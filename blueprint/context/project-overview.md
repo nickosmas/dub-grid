@@ -30,8 +30,8 @@ organization staff, managers, and platform operators.
 
 ## Features
 
-Items appear in build-plan order. Every item has shipped except 40, which is
-in progress.
+Items appear in build-plan order. Every item has shipped except 40 and 71, which
+are in progress.
 
 - **1** - Multi-tenant organizations with subdomain isolation and organization-specific settings.
 - **2** - Four-tier RBAC with per-person Admin permissions.
@@ -103,6 +103,7 @@ in progress.
 - **68** - Tours of the real schedule and hands-on lessons in Practice Mode, for everyone, regular users included.
 - **69** - Gridmaster roles: the Owner runs everything, an Administrator everything customers need, and Support, Security, Operations, Billing and Engineering each get one portal page for their job.
 - **70** - What only the DubGrid team may know has tables of its own that only the server reads: the private half of the activity log, and who the Owners and Administrators are.
+- **71** (in progress) - Gridmaster is a console: a side menu, a dashboard for each role and sortable tables, with every page at its own address.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -1172,6 +1173,10 @@ one it names.
 
 ### Platform and security
 
+- Gridmaster is a console (owner, 2026-12-27, item 71): a side menu that
+  collapses to icons, Home as a dashboard and every list a table that sorts,
+  searches and filters. Every role has the menu and a Home of its own, and every
+  page has an address.
 - Each Gridmaster role sees only what its job needs; the Owner sees everything,
   with who has each piece of work (owner, 2026-12-26). Only Owners and
   Administrators keep the platform role in the database, in

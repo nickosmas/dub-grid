@@ -175,7 +175,7 @@ export async function loginAsQaAccount(page: Page, email: string, origin: string
   await expect(dashboardLink).toBeVisible({ timeout: 15_000 });
 }
 
-/** The Owner's side menu in the Gridmaster portal; no other role has one. */
+/** The Gridmaster portal's side menu, which holds only the pages a role reaches. */
 export function gridmasterMenu(page: Page) {
   return page.getByRole("navigation", { name: "Gridmaster" });
 }

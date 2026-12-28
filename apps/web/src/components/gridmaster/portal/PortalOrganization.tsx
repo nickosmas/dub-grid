@@ -40,11 +40,11 @@ import {
   fetchOrganizationRoles,
   fetchShiftCategories,
 } from "@/features/settings/client";
-import { formatClientErrorMessage, formatClientLabel } from "@/lib/client-facing";
+import { formatClientErrorMessage } from "@/lib/client-facing";
 import { queryKeys } from "@/lib/query-keys";
 import type { Organization } from "@/types";
 import { formatDay, formatMoment } from "../person/person-format";
-import { ORGANIZATION_STATE_LABELS, plural, sentence } from "./labels";
+import { ORGANIZATION_STATE_LABELS, missingSetup, plural, sentence } from "./labels";
 import { usePortal } from "./navigation";
 import {
   FactRow,
@@ -131,9 +131,7 @@ function Snapshot({ orgId }: { orgId: string }) {
   return (
     <PortalCard title="Status">
       <FactRow label="Setup" tone={setup.isComplete ? "neutral" : "warning"}>
-        {setup.isComplete
-          ? "Complete"
-          : `Missing ${setup.missing.map((item) => formatClientLabel(item).toLowerCase()).join(", ")}`}
+        {setup.isComplete ? "Complete" : missingSetup(setup)}
       </FactRow>
       <FactRow label="Risks" tone={riskFlags.length > 0 ? "warning" : "neutral"}>
         <Hint content={oversightScoreHint(riskFlags).map(hint)}>

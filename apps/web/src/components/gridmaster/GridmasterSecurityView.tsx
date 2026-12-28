@@ -174,13 +174,15 @@ function Totals() {
 /** Who is signed in across every organization, and for the Owner, across the team. */
 export default function GridmasterSecurityView({
   organizations,
+  startStatus = "all",
 }: {
   organizations: Pick<Organization, "id" | "name">[];
+  startStatus?: string;
 }) {
   const [search, setSearch] = useState("");
   const [orgId, setOrgId] = useState("all");
   const [platform, setPlatform] = useState<PlatformFilter>("all");
-  const [status, setStatus] = useState("all");
+  const [status, setStatus] = useState(startStatus);
   const [page, setPage] = useState(0);
 
   const query = useQuery({

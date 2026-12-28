@@ -7,13 +7,16 @@ import { isGridmasterAccess, platformRoleCan, type PlatformAccess } from "@dubgr
 import { InboxView } from "@/app/(app)/alerts/AlertsInboxPage";
 import { useAuth } from "@/components/AuthProvider";
 import { Button } from "@/components/Button";
+import { EmptyState } from "@/components/EmptyState";
 import { useConfirmLeave } from "@/components/NavigationGuardProvider";
 import ProgressBar from "@/components/ProgressBar";
 import { LazyProgressFallback } from "@/components/ui/lazy-fallback";
 import type { GridmasterDashboardData } from "@/features/gridmaster/client";
-import { portalAreas, startArea } from "@/features/gridmaster/portal-areas";
+import { canOpenArea, portalAreaGroups, type PortalArea } from "@/features/gridmaster/portal-areas";
 import { useGridmasterRealtimeInvalidation, useLogout, usePermissions } from "@/hooks";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useClipTrailingWhitespace } from "@/hooks/useClipTrailingWhitespace";
+import { useRememberedFold } from "@/hooks/useRememberedFold";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 import type { Organization } from "@/types";
@@ -25,7 +28,9 @@ import {
 } from "./portal/navigation";
 import { PortalHeading } from "./portal/PortalCard";
 import { FindBox, FindResults, MIN_FIND_LENGTH } from "./portal/PortalFind";
-import { PortalHeader } from "./portal/PortalHeader";
+import { PortalSidebar, PortalTopBar } from "./portal/PortalSidebar";
+import { canOpenPlace } from "./portal/portal-address";
+import { usePortalAddress } from "./portal/usePortalAddress";
 import { useOwnerDashboard } from "./portal/usePortalData";
 
 // Each page is fetched when it is opened, since nobody opens them all.
@@ -74,6 +79,8 @@ const EnhancedImpersonation = dynamic(() => import("./EnhancedImpersonation"), {
   loading: LazyProgressFallback,
 });
 
+const HOME: PortalPlace = { page: "home" };
+
 function samePlace(left: PortalPlace, right: PortalPlace): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
@@ -102,15 +109,15 @@ function Page({
   const [handledAlert, setHandledAlert] = useState<string | null>(null);
   switch (place.page) {
     case "home":
-      return <PortalHome tab={place.tab} />;
+      return <PortalHome />;
     case "organizations":
-      return <PortalOrganizations />;
+      return <PortalOrganizations view={place.view} />;
     case "organization":
       return <PortalOrganization key={place.orgId} orgId={place.orgId} tab={place.tab} />;
     case "new-organization":
       return <OrganizationSetupWizard onCreated={onOrganizationCreated} onCancel={back} />;
     case "people":
-      return <PortalPeople />;
+      return <PortalPeople view={place.view} />;
     case "person":
       return (
         <GridmasterPersonView
@@ -132,8 +139,11 @@ function Page({
       );
     case "billing":
       return <PortalBilling tab={place.tab} />;
-    case "security":
-      return <PortalSecurity tab={place.tab} />;
+    case "activity":
+    case "sessions":
+    case "access":
+    case "compliance":
+      return <PortalSecurity place={place} />;
     case "platform":
       return <PlatformFeatureFlagsView />;
     case "team":
@@ -148,14 +158,27 @@ function Page({
   }
 }
 
+/** A list fills the window; a page read top to bottom keeps a readable width. */
+const WIDE_PAGES = new Set<PortalPlace["page"]>(["home", "organizations", "people"]);
+
+/** The menu item to light. Billing opens organizations from its own list. */
+function menuAreaOf(place: PortalPlace, access: PlatformAccess): PortalArea | null {
+  const area = areaOf(place);
+  if (area === null || canOpenArea(access, area)) return area;
+  return place.page === "organization" && canOpenArea(access, "billing") ? "billing" : null;
+}
+
 function Portal({ access, onSignOut }: { access: PlatformAccess; onSignOut: () => void }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const confirmLeave = useConfirmLeave();
-  const start = useMemo<PortalPlace>(() => ({ page: startArea(access) }), [access]);
-  const [trail, setTrail] = useState<PortalPlace[]>([start]);
+  const address = usePortalAddress();
+  const { push, replace, back } = address;
+  const place = address.place ?? HOME;
+  const found = address.place !== null && canOpenPlace(access, address.place);
   const [term, setTerm] = useState("");
-  const place = trail[trail.length - 1]!;
+  const [folded, setFolded] = useRememberedFold("gridmaster-menu");
+  const phone = useIsMobile();
   const clipRef = useClipTrailingWhitespace();
   const scroller = useRef<HTMLElement | null>(null);
   const mainRef = useCallback(
@@ -169,11 +192,12 @@ function Portal({ access, onSignOut }: { access: PlatformAccess; onSignOut: () =
 
   useGridmasterRealtimeInvalidation({ enabled: isGridmasterAccess(access), queryClient });
 
-  // A page opens at its top; switching a tab inside it stays where it is.
-  const step = trail.length;
+  // A page opens at its top; a tab or a view inside it stays where it is.
+  const opened = JSON.stringify({ ...place, tab: undefined, view: undefined });
   useEffect(() => {
     if (scroller.current) scroller.current.scrollTop = 0;
-  }, [step, place.page]);
+    setTerm("");
+  }, [opened]);
 
   const navigation = useMemo<PortalNavigation>(
     () => ({
@@ -183,18 +207,12 @@ function Portal({ access, onSignOut }: { access: PlatformAccess; onSignOut: () =
       go: (next) =>
         confirmLeave(() => {
           setTerm("");
-          setTrail((current) =>
-            samePlace(current[current.length - 1]!, next) ? current : [...current, next],
-          );
+          if (!samePlace(place, next)) push(next);
         }),
-      switchTo: (next) =>
-        confirmLeave(() => setTrail((current) => [...current.slice(0, -1), next])),
-      back: () =>
-        confirmLeave(() =>
-          setTrail((current) => (current.length > 1 ? current.slice(0, -1) : [start])),
-        ),
+      switchTo: (next) => confirmLeave(() => replace(next)),
+      back: () => confirmLeave(() => back({ page: menuAreaOf(place, access) ?? "home" })),
     }),
-    [access, user?.id, confirmLeave, start],
+    [access, user?.id, confirmLeave, place, push, replace, back],
   );
 
   function handleOrganizationCreated(organization: Organization) {
@@ -217,78 +235,65 @@ function Portal({ access, onSignOut }: { access: PlatformAccess; onSignOut: () =
       void queryClient.invalidateQueries({ queryKey });
     }
     // Back from the new organization skips the finished form.
-    setTrail((current) => [
-      ...current.slice(0, -1),
-      { page: "organization", orgId: organization.id },
-    ]);
+    replace({ page: "organization", orgId: organization.id });
   }
 
-  const areas = portalAreas(access);
-  const area = areaOf(place);
-  const searching = areas.length > 0 && term.trim().length >= MIN_FIND_LENGTH;
+  const canSearch = navigation.can("organizations.lookup") || navigation.can("people.lookup");
+  const searching = canSearch && term.trim().length >= MIN_FIND_LENGTH;
+  const menu = {
+    place,
+    area: searching || !found ? null : menuAreaOf(place, access),
+    onSignOut,
+    search: canSearch ? <FindBox value={term} onChange={setTerm} label="Search" /> : undefined,
+  };
 
   return (
     <PortalNavigationProvider value={navigation}>
-      <div className="flex h-[calc(100dvh-var(--dg-app-shell-header-height,0px))] flex-col overflow-hidden bg-[var(--dg-color-bg)]">
-        <PortalHeader
-          start={start}
-          place={place}
-          onSignOut={onSignOut}
-          search={
-            areas.length > 0 ? (
-              <FindBox value={term} onChange={setTerm} label="Name or email" />
-            ) : undefined
-          }
-        />
-        <div className="flex min-h-0 flex-1 max-md:flex-col">
-          {areas.length > 0 ? (
-            <nav
-              aria-label="Gridmaster"
-              className="flex shrink-0 gap-0.5 border-[var(--dg-color-border)] bg-[var(--dg-color-surface)] max-md:flex-wrap max-md:border-b max-md:px-[var(--dg-page-gutter)] max-md:py-2 md:w-[208px] md:flex-col md:border-r md:p-3"
-            >
-              {areas.map((item) => {
-                const current = !searching && item.value === area;
-                return (
-                  <Button
-                    key={item.value}
-                    aria-current={current ? "page" : undefined}
-                    className={cn(
-                      "flex min-h-9 items-center rounded-[var(--dg-radius-md)] px-3 text-left text-[14px] font-medium",
-                      current
-                        ? "bg-[var(--dg-color-nav-active-bg)] text-[var(--dg-type-attention-primary-color)]"
-                        : "text-[var(--dg-type-navigation-color)] hover:bg-[var(--dg-color-bg-secondary)]",
-                    )}
-                    onClick={() => navigation.go({ page: item.value })}
-                  >
-                    {item.label}
-                  </Button>
-                );
-              })}
-            </nav>
-          ) : null}
-          <main
-            ref={mainRef}
-            aria-label="Gridmaster content"
-            className="dg-own-scroll min-h-0 min-w-0 flex-1 overflow-y-auto px-[var(--dg-page-gutter)] py-4 md:py-6"
+      <div className="flex h-[calc(100dvh-var(--dg-app-shell-header-height,0px))] overflow-hidden bg-[var(--dg-color-bg)] max-md:flex-col">
+        {phone ? (
+          <PortalTopBar {...menu} />
+        ) : (
+          <PortalSidebar {...menu} folded={folded} onFold={setFolded} />
+        )}
+        <main
+          ref={mainRef}
+          aria-label="Gridmaster content"
+          className="dg-own-scroll min-h-0 min-w-0 flex-1 overflow-y-auto px-[var(--dg-page-gutter)] py-4 md:px-6 md:py-5"
+        >
+          <div
+            className={cn(
+              "w-full",
+              WIDE_PAGES.has(place.page) || searching ? "max-w-[1600px]" : "max-w-[960px]",
+            )}
           >
-            <div className="mx-auto w-full max-w-[880px]">
-              {searching ? (
-                <div className="flex flex-col gap-[18px]">
-                  <PortalHeading title="Results" />
-                  <FindResults term={term} />
-                </div>
-              ) : null}
-              {/* Kept mounted under the results, so nothing typed there is lost. */}
-              <div hidden={searching}>
+            {searching ? (
+              <div className="flex flex-col gap-[18px]">
+                <PortalHeading title="Results" />
+                <FindResults term={term} />
+              </div>
+            ) : null}
+            {/* Kept mounted under the results, so nothing typed there is lost. */}
+            <div hidden={searching}>
+              {found ? (
                 <Page
                   place={place}
                   back={navigation.back}
                   onOrganizationCreated={handleOrganizationCreated}
                 />
-              </div>
+              ) : (
+                <EmptyState
+                  title="This page isn't available"
+                  description="The address is wrong, or your role doesn't include this page."
+                  action={
+                    <Button className="dg-btn dg-btn-secondary" onClick={() => navigation.go(HOME)}>
+                      Go to Home
+                    </Button>
+                  }
+                />
+              )}
             </div>
-          </main>
-        </div>
+          </div>
+        </main>
       </div>
     </PortalNavigationProvider>
   );
@@ -307,7 +312,7 @@ export default function GridmasterPortal() {
       </div>
     );
   }
-  if (!teamAccess?.length) {
+  if (!teamAccess || portalAreaGroups(teamAccess).length === 0) {
     return (
       <div className="grid min-h-[calc(100dvh-var(--dg-app-shell-header-height,0px))] place-items-center bg-[var(--dg-color-bg)] p-6 text-center">
         <div className="max-w-[520px]">

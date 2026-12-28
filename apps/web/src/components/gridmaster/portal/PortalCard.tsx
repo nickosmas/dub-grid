@@ -176,11 +176,13 @@ export function PortalHeading({
           Back
         </Button>
       ) : null}
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="flex min-w-0 items-center gap-3.5">
           {avatar}
           <div className="min-w-0">
-            <h1 className="dg-type-page-title m-0 break-words">{title}</h1>
+            <h1 className="m-0 break-words text-[length:var(--dg-fs-card-title)] leading-tight font-semibold text-[var(--dg-color-text-primary)]">
+              {title}
+            </h1>
             {subtitle ? (
               <p className="m-0 mt-1 break-words text-[14px] text-[var(--dg-color-text-muted)]">
                 {subtitle}
