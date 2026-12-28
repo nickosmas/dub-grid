@@ -3,7 +3,7 @@ import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 
 export type SettingsArtName =
-  "details" | "security" | "devices" | "notifications" | "privacy" | "calendar" | "appearance";
+  "details" | "security" | "notifications" | "privacy" | "calendar" | "appearance";
 
 type Tones = {
   /** The one object, in a single tone. */
@@ -37,23 +37,6 @@ const DRAWINGS: Record<SettingsArtName, (tones: Tones) => ReactNode> = {
       <Path d="M60 8l38 13v29c0 25-16 40-38 50-22-10-38-25-38-50V21z" fill={main} />
       <Circle cx={60} cy={47} fill={WHITE} r={11} />
       <Path d="M55 52h10l4 22H51z" fill={WHITE} />
-    </>
-  ),
-  devices: ({ main, second, mark, gap }) => (
-    <>
-      <Rect fill={main} height={58} rx={9} width={84} x={10} y={18} />
-      <Rect fill={WHITE} height={42} rx={4} width={68} x={18} y={26} />
-      <Rect fill={main} height={10} rx={5} width={100} x={2} y={78} />
-      <Rect fill={gap} height={66} rx={12} width={44} x={72} y={36} />
-      <Rect fill={second} height={58} rx={9} width={36} x={76} y={40} />
-      <Path
-        d="M86 69l6 6 11-12"
-        fill="none"
-        stroke={mark}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={5}
-      />
     </>
   ),
   notifications: ({ main, alert, gap }) => (

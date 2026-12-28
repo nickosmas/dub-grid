@@ -995,10 +995,10 @@ one it names.
   name large and centered under it, one professional sentence on what the page
   is for, then white cards with no shadow on a soft gray ground (black, with
   gray cards, in dark). The bar holds only Back until the name has scrolled
-  under it, and Save and Discard join it with an edit. One step deeper,
-  Password, Two-factor authentication, one kind of notification and one device
-  are sheets; Signed-in devices is a page. In a drawing one object is one solid
-  tone, a second object is a lighter blue, and the bell's dot is red. Design:
+  under it, and Save and Discard join it with an edit. Anything opened inside
+  one of those pages is a sheet with no drawing, Signed-in devices included,
+  whose one device and ways to sign out are steps of that sheet (owner,
+  2026-12-27). In a drawing one object is one solid tone, a second object is a lighter blue, and the bell's dot is red. Design:
   "Settings in sheets" canvas, tab "Settings pages"
   (https://claude.ai/artifact/WPkKizVYbYp9vtK5nGwAry).
 - Your own Profile shows your face as large as a person's page shows theirs,

@@ -1415,7 +1415,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:e170951c3b3a85dbc5d162b685aff5649b47e561e8dc3d5a7d12e5ecce54fdfa"
+      "evidenceFingerprint": "sha256:84e7b368e7c74459a16ea79a7fadf9058d0881ed136e58b778bfe5b663d196b0"
     },
     {
       "id": "alerts",
@@ -1635,7 +1635,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:2ff48a1937683036fdb9ae5991f62e059dd3069610ceeaa2593610741fc7bfc5"
+      "evidenceFingerprint": "sha256:83c96ab2885c1c82a71403051e488f67189f3734161c1eb9ac6c924d8d958cea"
     },
     {
       "id": "security-sessions",
@@ -1658,8 +1658,7 @@
         "web:/reset-password",
         "mobile:screen:/(auth)/forgot-password:all",
         "mobile:screen:/(auth)/reset-password:all",
-        "mobile:screen:/(tabs)/profile/security:all",
-        "mobile:screen:/(tabs)/profile/sessions:all"
+        "mobile:screen:/(tabs)/profile/security:all"
       ],
       "sections": [
         {
@@ -1689,7 +1688,7 @@
             "apps/web/src/features/notifications/server/events.ts",
             "apps/web/src/emails/LoginEmailChangedEmail.tsx",
             "apps/mobile/src/features/profile/screens/ProfileSecurityScreen.tsx",
-            "apps/mobile/src/features/profile/screens/ProfileSessionsScreen.tsx",
+            "apps/mobile/src/features/profile/components/DevicesSheet.tsx",
             "apps/mobile/src/features/profile/components/TwoFactorSheet.tsx",
             "apps/mobile/src/features/profile/components/PasswordSheet.tsx",
             "apps/mobile/src/features/auth/screens/ForgotPasswordScreen.tsx",
@@ -1712,7 +1711,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:7c1f1e658227428638a5670b8776798d5165e086cdf26fe8a0a622591420b6fd"
+      "evidenceFingerprint": "sha256:272e6ef8e66b3688f775be004ae33a99a6ecaa6dafe3034d0bb5340084467664"
     },
     {
       "id": "privacy-controls",
