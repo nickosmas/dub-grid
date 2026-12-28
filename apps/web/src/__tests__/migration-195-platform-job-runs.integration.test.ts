@@ -87,7 +87,9 @@ describe.runIf(reachable)("job runs (195, live DB)", () => {
   });
 
   it("can be the subject of an alert", async () => {
-    const { rows } = await db.query<{ id: string }>("SELECT id FROM auth.users LIMIT 1");
+    const { rows } = await db.query<{ id: string }>(
+      "SELECT id FROM auth.users ORDER BY id LIMIT 1",
+    );
     expect(
       await as(
         "service_role",
