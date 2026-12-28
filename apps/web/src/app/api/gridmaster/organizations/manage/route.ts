@@ -111,7 +111,7 @@ const ACTION_PERMISSIONS = {
   createOrganizationSetup: "organizations.manage",
 } as const satisfies Record<z.infer<typeof requestSchema>["action"], PlatformPermission>;
 
-/** Counted against the hourly limit: each can shut an organization out or hand it over. */
+/** Needs fresh proof and counts against the hourly limit: each can shut an organization out or hand it over. */
 const HIGH_IMPACT_ACTIONS: ReadonlySet<string> = new Set([
   "archiveOrganization",
   "suspendOrganization",
@@ -190,12 +190,11 @@ export async function POST(req: NextRequest) {
   const refusal = refusePlatformAction(auth, ACTION_PERMISSIONS[parsed.data.action]);
   if (refusal) return refusal;
 
-  // Assigning a role can make any account Super Admin of any organization,
-  // so it needs fresh proof, as Gridmaster account changes do (41d3, F-16).
-  // Setup grants Super Admin too when it names one (41d4, F-55), and asks
-  // before it creates anything.
+  // Fresh proof, as Gridmaster account changes need (41d3, F-16): a session left
+  // open must not shut an organization out or hand it over. Setup grants Super
+  // Admin when it names one (41d4, F-55), and asks before it creates anything.
   if (
-    parsed.data.action === "assignOrgRoleByEmail" ||
+    HIGH_IMPACT_ACTIONS.has(parsed.data.action) ||
     (parsed.data.action === "createOrganizationSetup" && parsed.data.input.superAdminEmail)
   ) {
     const assurance = await requireSensitiveActionAuth(req);

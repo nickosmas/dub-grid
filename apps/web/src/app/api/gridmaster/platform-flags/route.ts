@@ -2,7 +2,11 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
-import { refusePlatformAction, requirePlatformPermission } from "@/lib/api-auth";
+import {
+  refusePlatformAction,
+  requirePlatformPermission,
+  requireSensitiveActionAuth,
+} from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
@@ -151,6 +155,11 @@ export async function POST(req: NextRequest) {
   if (key === BILLING_FLAG && !enabled) {
     const refusal = refusePlatformAction(auth, "billing.switch");
     if (refusal) return refusal;
+  }
+  // Off reaches every organization at once. Turning a feature back on never waits.
+  if (!enabled) {
+    const assurance = await requireSensitiveActionAuth(req);
+    if ("response" in assurance) return assurance.response;
   }
 
   try {

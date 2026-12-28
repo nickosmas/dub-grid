@@ -306,6 +306,21 @@ describe("POST /api/gridmaster/organizations/manage", () => {
     expect(cacheDel).toHaveBeenCalledWith(`dg:org:${ORG_ID}:organization`, "dg:org:slug:acme");
   });
 
+  it.each([
+    { action: "archiveOrganization", orgId: ORG_ID },
+    { action: "suspendOrganization", orgId: ORG_ID, reason: "Unpaid invoices" },
+  ])("shuts no organization out without fresh proof ($action)", async (body) => {
+    requireSensitiveActionAuth.mockResolvedValueOnce({
+      response: NextResponse.json({ code: "STEP_UP_REQUIRED" }, { status: 403 }),
+    });
+
+    const response = await POST(makeRequest(body));
+
+    expect(response.status).toBe(403);
+    expect(organizationUpdate).not.toHaveBeenCalled();
+    expect(cancelSubscription).not.toHaveBeenCalled();
+  });
+
   // A role grant can make anyone Super Admin of any organization (41d3, F-16).
   it("grants no role without fresh proof", async () => {
     requireSensitiveActionAuth.mockResolvedValueOnce({
