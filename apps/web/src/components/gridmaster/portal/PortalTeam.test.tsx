@@ -44,7 +44,7 @@ function member(id: string, access: PlatformAccess, firstName: string): Platform
     firstName,
     lastName: "Example",
     email: `${firstName.toLowerCase()}@example.com`,
-    lastSignInAt: null,
+    lastSignInAt: "2026-12-01T10:00:00Z",
     deactivatedAt: null,
   } as PlatformTeamMember;
 }

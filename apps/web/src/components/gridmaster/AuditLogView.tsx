@@ -51,11 +51,13 @@ export default function AuditLogView({
   orgId,
   title,
   initialActionFilter = "all",
+  startHighRisk = false,
   timeZone = null,
 }: {
   orgId?: string;
   title?: string;
   initialActionFilter?: string;
+  startHighRisk?: boolean;
   /** The organization's zone. Absent for the platform-wide log, which is UTC. */
   timeZone?: string | null;
 }) {
@@ -67,7 +69,7 @@ export default function AuditLogView({
   const [actionFilter, setActionFilter] = useState(initialActionFilter);
   const [resourceType, setResourceType] = useState("");
   const [target, setTarget] = useState("");
-  const [highRiskOnly, setHighRiskOnly] = useState(false);
+  const [highRiskOnly, setHighRiskOnly] = useState(startHighRisk);
   const [showAutomatic, setShowAutomatic] = useState(true);
   const [selectedItem, setSelectedItem] = useState<ActivityListItem<FullAuditLogEntry> | null>(
     null,

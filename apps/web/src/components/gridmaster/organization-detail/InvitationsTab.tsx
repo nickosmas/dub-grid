@@ -1,23 +1,61 @@
+import { useState } from "react";
 import { InvitationActions } from "@/components/gridmaster/person/PersonInvitationActions";
+import { StatusPill } from "@/components/ui/status-pill";
 import type { GridmasterInvitationRecord } from "@/features/gridmaster/client";
 import { formatOrganizationRoleLabel } from "@/lib/client-facing";
 import { formatDay } from "../person/person-format";
-import { PortalCard, PortalEmptyRow, PortalRow } from "../portal/PortalCard";
+import { CellText, PortalTable, type TableColumn } from "../portal/PortalTable";
+
+type InvitationView = "waiting" | "answered";
 
 function isOpen(invitation: GridmasterInvitationRecord): boolean {
   return !invitation.accepted_at && !invitation.revoked_at;
 }
 
-function describe(invitation: GridmasterInvitationRecord): string {
-  if (invitation.accepted_at) return `Accepted ${formatDay(invitation.accepted_at)}`;
-  if (invitation.revoked_at) return `Revoked ${formatDay(invitation.revoked_at)}`;
-  const sent = `Sent ${formatDay(invitation.created_at)}`;
-  return Date.parse(invitation.expires_at) <= Date.now()
-    ? `${sent}, expired ${formatDay(invitation.expires_at)}`
-    : `${sent}, expires ${formatDay(invitation.expires_at)}`;
+function InvitationStatus({ invitation }: { invitation: GridmasterInvitationRecord }) {
+  if (invitation.accepted_at) {
+    return <StatusPill tone="success">Accepted {formatDay(invitation.accepted_at)}</StatusPill>;
+  }
+  if (invitation.revoked_at) {
+    return <StatusPill>Revoked {formatDay(invitation.revoked_at)}</StatusPill>;
+  }
+  return Date.parse(invitation.expires_at) <= Date.now() ? (
+    <StatusPill tone="danger">Expired {formatDay(invitation.expires_at)}</StatusPill>
+  ) : (
+    <StatusPill tone="info">Expires {formatDay(invitation.expires_at)}</StatusPill>
+  );
 }
 
-/** Invitations still waiting, which can be sent again or revoked, then the answered ones. */
+const COLUMNS: TableColumn<GridmasterInvitationRecord>[] = [
+  {
+    id: "email",
+    label: "Email",
+    cell: (invitation) => <CellText title={invitation.email} />,
+    sortBy: (invitation) => invitation.email,
+  },
+  {
+    id: "role",
+    label: "Role",
+    cell: (invitation) => formatOrganizationRoleLabel(invitation.role_to_assign),
+    sortBy: (invitation) => formatOrganizationRoleLabel(invitation.role_to_assign),
+    from: "sm",
+  },
+  {
+    id: "sent",
+    label: "Sent",
+    cell: (invitation) => formatDay(invitation.created_at),
+    sortBy: (invitation) => invitation.created_at,
+    startsDescending: true,
+    from: "md",
+  },
+  {
+    id: "status",
+    label: "Status",
+    cell: (invitation) => <InvitationStatus invitation={invitation} />,
+  },
+];
+
+/** Invitations still waiting, which can be sent again or revoked, and the answered ones. */
 export function InvitationsTab({
   invitations,
   orgId,
@@ -27,39 +65,42 @@ export function InvitationsTab({
   orgId: string;
   onRefresh: () => void;
 }) {
-  const waiting = invitations.filter(isOpen);
-  const answered = invitations.filter((invitation) => !isOpen(invitation));
-  const row = (invitation: GridmasterInvitationRecord) => (
-    <PortalRow
-      key={invitation.id}
-      title={invitation.email}
-      subtitle={`${formatOrganizationRoleLabel(invitation.role_to_assign)}. ${describe(invitation)}`}
-      actions={
-        isOpen(invitation) ? (
-          <InvitationActions
-            invitation={{
-              id: invitation.id,
-              orgId,
-              email: invitation.email,
-              version: invitation.updated_at ?? invitation.created_at,
-            }}
-            onChanged={onRefresh}
-          />
-        ) : undefined
-      }
-    />
-  );
-
+  const [view, setView] = useState<InvitationView>("waiting");
+  const actions: TableColumn<GridmasterInvitationRecord> = {
+    id: "actions",
+    label: "",
+    align: "right",
+    cell: (invitation) => (
+      <span className="flex flex-wrap justify-end gap-2">
+        <InvitationActions
+          invitation={{
+            id: invitation.id,
+            orgId,
+            email: invitation.email,
+            version: invitation.updated_at ?? invitation.created_at,
+          }}
+          onChanged={onRefresh}
+        />
+      </span>
+    ),
+  };
   return (
-    <div className="flex flex-col gap-[18px]">
-      <PortalCard title="Waiting">
-        {waiting.length === 0 ? (
-          <PortalEmptyRow>No invitations are waiting.</PortalEmptyRow>
-        ) : (
-          waiting.map(row)
-        )}
-      </PortalCard>
-      {answered.length > 0 ? <PortalCard title="Answered">{answered.map(row)}</PortalCard> : null}
-    </div>
+    <PortalTable<GridmasterInvitationRecord, InvitationView>
+      label="Invitations"
+      one="invitation"
+      columns={view === "waiting" ? [...COLUMNS, actions] : COLUMNS}
+      rows={invitations}
+      rowKey={(invitation) => invitation.id}
+      startSort={{ id: "sent", direction: "desc" }}
+      views={[
+        { value: "waiting", label: "Waiting", match: isOpen },
+        { value: "answered", label: "Answered", match: (invitation) => !isOpen(invitation) },
+      ]}
+      view={view}
+      onView={setView}
+      searchLabel="Email"
+      searchOf={(invitation) => [invitation.email]}
+      empty={view === "waiting" ? "No invitations are waiting" : "No answered invitations"}
+    />
   );
 }

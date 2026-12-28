@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/Button";
 import { Banner } from "@/components/ui/Banner";
+import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { UnderlineTabs, underlineTabPanelProps } from "@/components/ui/underline-tabs";
 import { BillingHistoryCard } from "@/components/gridmaster/BillingHistoryCards";
 import {
@@ -11,22 +13,22 @@ import {
 } from "@/components/gridmaster/BillingPolicyCards";
 import { displayStatusFor } from "@/components/gridmaster/gridmaster-billing-rules";
 import { useGridmasterBillingActions } from "@/components/gridmaster/useGridmasterBillingActions";
-import { fetchGridmasterBilling } from "@/features/gridmaster/client";
+import {
+  fetchGridmasterBilling,
+  fetchGridmasterBillingHistory,
+} from "@/features/gridmaster/client";
 import { billingTabs, type BillingTab } from "@/features/gridmaster/portal-areas";
 import { formatBillingStatusLabel, formatClientErrorMessage } from "@/lib/client-facing";
 import { queryKeys } from "@/lib/query-keys";
 import type { GridmasterBillingOrgSummary } from "@/types";
 import { formatDay } from "../person/person-format";
-import { billingProblems } from "./billing-problems";
-import { plural } from "./labels";
+import { billingProblems, type BillingProblem } from "./billing-problems";
+import { RevenueChart, SeatsChart } from "./home-charts";
+import { timeOf } from "./labels";
 import { usePortal } from "./navigation";
-import {
-  PortalCard,
-  PortalEmptyRow,
-  PortalHeading,
-  PortalLoadingRows,
-  PortalRow,
-} from "./PortalCard";
+import { PortalHeading } from "./PortalCard";
+import { CellText, PortalTable, type TableColumn } from "./PortalTable";
+import type { TableView } from "./table-rows";
 
 export function useBillingSummary(enabled: boolean) {
   return useQuery({
@@ -37,82 +39,183 @@ export function useBillingSummary(enabled: boolean) {
   });
 }
 
-function accountSubtitle(org: GridmasterBillingOrgSummary): string {
-  const seats = org.seats === null ? "No seats yet" : plural(org.seats, "seat");
-  if (org.billingHold) return `${seats}, paused since ${formatDay(org.billingHold.pausedAt)}`;
-  if (org.cancelAt) return `${seats}, cancels ${formatDay(org.cancelAt)}`;
+type BillingView = "all" | "attention" | "paying" | "trial";
+
+interface AccountRow extends GridmasterBillingOrgSummary {
+  label: string;
+  problems: BillingProblem[];
+}
+
+const STATUS_TONES: Record<string, StatusPillTone> = {
+  active: "success",
+  trialing: "info",
+  past_due: "danger",
+  unpaid: "danger",
+};
+
+/** What happens to its billing next: a trial's end, a renewal, or the day it stops. */
+function nextDate(org: GridmasterBillingOrgSummary): { words: string; day: string | null } {
+  if (org.billingHold) return { words: "Paused since", day: org.billingHold.pausedAt };
+  if (org.cancelAt) return { words: "Cancels", day: org.cancelAt };
   if (org.status === "trialing" || !org.status) {
     return org.trialEndsAt
-      ? `Trial ends ${formatDay(org.trialEndsAt)}`
-      : "The trial has not started";
+      ? { words: "Trial ends", day: org.trialEndsAt }
+      : { words: "Trial not started", day: null };
   }
-  return org.currentPeriodEnd ? `${seats}, renews ${formatDay(org.currentPeriodEnd)}` : seats;
+  return org.currentPeriodEnd
+    ? { words: "Renews", day: org.currentPeriodEnd }
+    : { words: "None", day: null };
 }
+
+const VIEWS: TableView<AccountRow, BillingView>[] = [
+  { value: "all", label: "All" },
+  { value: "attention", label: "Needs attention", match: (row) => row.problems.length > 0 },
+  {
+    value: "paying",
+    label: "Paying",
+    match: (row) => row.status === "active" && Boolean(row.stripeSubscriptionId),
+  },
+  { value: "trial", label: "On trial", match: (row) => !row.status || row.status === "trialing" },
+];
+
+const COLUMNS: TableColumn<AccountRow>[] = [
+  {
+    id: "name",
+    label: "Organization",
+    cell: (row) => (
+      <CellText
+        title={row.orgName}
+        detail={row.problems.map((problem) => problem.detail).join(". ")}
+      />
+    ),
+    sortBy: (row) => row.orgName,
+  },
+  {
+    id: "status",
+    label: "Status",
+    cell: (row) => (
+      <StatusPill tone={STATUS_TONES[row.status ?? "trialing"] ?? "neutral"}>
+        {row.label}
+      </StatusPill>
+    ),
+    sortBy: (row) => row.label,
+  },
+  {
+    id: "seats",
+    label: "Billed seats",
+    cell: (row) => row.seats ?? "None",
+    sortBy: (row) => row.seats,
+    startsDescending: true,
+    align: "right",
+    from: "sm",
+  },
+  {
+    id: "app",
+    label: "People in the app",
+    cell: (row) => row.appUsers,
+    sortBy: (row) => row.appUsers,
+    startsDescending: true,
+    align: "right",
+    from: "lg",
+  },
+  {
+    id: "next",
+    label: "Next date",
+    cell: (row) => {
+      const next = nextDate(row);
+      return next.day ? `${next.words} ${formatDay(next.day)}` : next.words;
+    },
+    sortBy: (row) => timeOf(nextDate(row).day),
+    from: "md",
+  },
+];
 
 function Accounts() {
   const { can, go } = usePortal();
+  const [view, setView] = useState<BillingView>("all");
   const billing = useBillingSummary(true);
   const actions = useGridmasterBillingActions();
   const problems = billingProblems(billing.data);
-  const open = (orgId: string) => go({ page: "organization", orgId, tab: "billing" });
+  const rows = (billing.data?.organizations ?? []).map((org) => ({
+    ...org,
+    label: formatBillingStatusLabel(displayStatusFor(org)),
+    problems: problems.filter((problem) => problem.org.orgId === org.orgId),
+  }));
+  const fixOf = (row: AccountRow) =>
+    row.stripeSubscriptionId && can("billing.manage")
+      ? row.problems.find((problem) => problem.fix)?.fix
+      : undefined;
+  const labels = [...new Set(rows.map((row) => row.label))].sort();
+  const fix: TableColumn<AccountRow> = {
+    id: "fix",
+    label: "",
+    cell: (row) => {
+      const kind = fixOf(row);
+      return kind ? (
+        <Button
+          className="dg-btn dg-btn-ghost dg-btn-sm"
+          disabled={actions.busyOrgId !== null}
+          loading={actions.busyOrgId === row.orgId}
+          onClick={() => actions.confirm({ kind, org: row })}
+        >
+          Match seats
+        </Button>
+      ) : null;
+    },
+    align: "right",
+  };
 
   return (
-    <div className="flex flex-col gap-[18px]">
+    <div className="flex flex-col gap-4">
       {billing.error ? (
         <Banner tone="danger">
           {formatClientErrorMessage(billing.error, "Couldn't load billing. Try again.")}
         </Banner>
       ) : null}
-      {problems.length > 0 ? (
-        <PortalCard title="Needs you">
-          {problems.map((problem) => (
-            <PortalRow
-              key={`${problem.org.orgId}-${problem.title}`}
-              title={problem.title}
-              subtitle={problem.detail}
-              tone={problem.urgent ? "warning" : "neutral"}
-              actions={
-                <>
-                  <Button
-                    className="dg-btn dg-btn-secondary dg-btn-sm"
-                    onClick={() => open(problem.org.orgId)}
-                  >
-                    Open billing
-                  </Button>
-                  {problem.fix && problem.org.stripeSubscriptionId && can("billing.manage") ? (
-                    <Button
-                      className="dg-btn dg-btn-secondary dg-btn-sm"
-                      disabled={actions.busyOrgId !== null}
-                      loading={actions.busyOrgId === problem.org.orgId}
-                      onClick={() => actions.confirm({ kind: problem.fix!, org: problem.org })}
-                    >
-                      Match seats
-                    </Button>
-                  ) : null}
-                </>
-              }
-            />
-          ))}
-        </PortalCard>
-      ) : null}
-      <PortalCard title="All accounts">
-        {billing.isLoading ? (
-          <PortalLoadingRows />
-        ) : (billing.data?.organizations.length ?? 0) === 0 ? (
-          <PortalEmptyRow>No organizations to bill.</PortalEmptyRow>
-        ) : (
-          billing.data!.organizations.map((org) => (
-            <PortalRow
-              key={org.orgId}
-              title={org.orgName}
-              subtitle={accountSubtitle(org)}
-              meta={formatBillingStatusLabel(displayStatusFor(org))}
-              onOpen={() => open(org.orgId)}
-            />
-          ))
-        )}
-      </PortalCard>
+      <PortalTable<AccountRow, BillingView>
+        label="Billing accounts"
+        one="account"
+        columns={rows.some(fixOf) ? [...COLUMNS, fix] : COLUMNS}
+        rows={rows}
+        rowKey={(row) => row.orgId}
+        onOpen={(row) => () => go({ page: "organization", orgId: row.orgId, tab: "billing" })}
+        loading={billing.isLoading}
+        startSort={{ id: "name", direction: "asc" }}
+        views={VIEWS}
+        view={view}
+        onView={setView}
+        searchLabel="Organization"
+        searchOf={(row) => [row.orgName, row.orgSlug]}
+        filters={[
+          {
+            id: "status",
+            label: "Status",
+            options: labels.map((label) => ({ value: label, label })),
+            read: (row) => [row.label],
+          },
+        ]}
+        empty="No organizations to bill"
+      />
       {actions.dialogs}
+    </div>
+  );
+}
+
+function History() {
+  const history = useQuery({
+    queryKey: queryKeys.gridmaster.billingHistory(),
+    queryFn: fetchGridmasterBillingHistory,
+    staleTime: 60_000,
+  });
+  return (
+    <div className="flex flex-col gap-6">
+      {history.data?.months.length ? (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <RevenueChart history={history} />
+          <SeatsChart history={history} />
+        </div>
+      ) : null}
+      <BillingHistoryCard />
     </div>
   );
 }
@@ -133,9 +236,9 @@ export default function PortalBilling({ tab }: { tab?: BillingTab }) {
       />
       <div {...underlineTabPanelProps("portal-billing", current)}>
         {current === "accounts" ? <Accounts /> : null}
-        {current === "history" ? <BillingHistoryCard /> : null}
+        {current === "history" ? <History /> : null}
         {current === "defaults" ? (
-          <div className="flex flex-col gap-[18px]">
+          <div className="flex max-w-[960px] flex-col gap-[18px]">
             <PlatformBillingSwitchCard />
             <PlatformBillingPolicyCard />
           </div>

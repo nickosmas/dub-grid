@@ -2,6 +2,7 @@
 
 import { openConsentPreferences } from "@/components/CookieConsent";
 import { Button } from "@/components/Button";
+import { useTeamShell } from "./team-host";
 
 export function PageShell({
   children,
@@ -13,8 +14,9 @@ export function PageShell({
    * pages instead of the bare links shown everywhere else. */
   signInDisclaimer?: boolean;
 }) {
-  return (
-    <div className="dg-auth-shell">
+  const TeamShell = useTeamShell();
+  const page = (
+    <>
       {children}
 
       {/* Legal documents open in a new tab and may redirect to the apex.
@@ -83,8 +85,9 @@ export function PageShell({
           )}
         </div>
       </footer>
-    </div>
+    </>
   );
+  return TeamShell ? <TeamShell>{page}</TeamShell> : <div className="dg-auth-shell">{page}</div>;
 }
 
 type CardProps = Omit<React.ComponentPropsWithoutRef<"div">, "className">;

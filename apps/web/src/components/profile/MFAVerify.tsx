@@ -6,6 +6,7 @@ import { Form } from "@/components/Form";
 import { Button } from "@/components/Button";
 import { DubGridStackedLockup } from "@/components/Logo";
 import { PageShell, Card } from "@/components/auth/AuthCard";
+import { useTeamHost } from "@/components/auth/team-host";
 import { ApexLandingLink } from "@/components/auth/ApexLandingLink";
 import { OrganizationBadge } from "@/components/auth/OrganizationBadge";
 import { ShieldCheck } from "lucide-react";
@@ -32,6 +33,13 @@ interface MFAVerifyProps {
   baseDomain?: string;
 }
 
+/** Matches who may manage whom on the team. */
+const WHO_CAN_RESET = [
+  ["Owners", "Ask another Owner"],
+  ["Administrators", "Ask an Owner"],
+  ["Everyone else", "Ask an Administrator or an Owner"],
+] as const;
+
 export function MFAVerify({
   onVerified,
   onCancel,
@@ -39,6 +47,8 @@ export function MFAVerify({
   orgSlug,
   baseDomain,
 }: MFAVerifyProps) {
+  const teamHost = useTeamHost();
+  const [lost, setLost] = useState(false);
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -136,6 +146,34 @@ export function MFAVerify({
     }
   }
 
+  if (lost) {
+    return (
+      <PageShell>
+        <Card>
+          <h1 className="dg-auth-heading dg-auth-page-heading">Get back into your account</h1>
+          <p className="dg-auth-description">
+            Someone who manages your account can reset two-factor. They confirm by phone or in
+            person that it&apos;s you.
+          </p>
+          <dl className="dg-auth-facts">
+            {WHO_CAN_RESET.map(([role, who]) => (
+              <div key={role}>
+                <dt>{role}</dt>
+                <dd>{who}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="dg-auth-description">
+            After the reset, sign in with your password and set up two-factor on your new phone.
+          </p>
+          <Button type="button" onClick={() => setLost(false)} className="dg-auth-link">
+            Back to the code
+          </Button>
+        </Card>
+      </PageShell>
+    );
+  }
+
   return (
     <PageShell>
       <Card>
@@ -151,41 +189,17 @@ export function MFAVerify({
           />
         )}
 
-        <div
-          style={{
-            textAlign: "center",
-            marginBottom: 24,
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 10,
-              marginBottom: 8,
-            }}
-          >
-            <ShieldCheck size={32} style={{ color: "var(--dg-color-link)", flexShrink: 0 }} />
-            <h1 className="dg-auth-heading" style={{ marginBottom: 0 }}>
-              Two-factor authentication
-            </h1>
+        <div className="dg-auth-code-head">
+          <div className="dg-auth-code-title">
+            {teamHost ? null : (
+              <ShieldCheck size={32} className="dg-auth-code-icon" aria-hidden="true" />
+            )}
+            <h1 className="dg-auth-heading mb-0!">Two-factor authentication</h1>
           </div>
-          <p
-            style={{
-              fontSize: "var(--dg-fs-body-sm)",
-              color: "var(--dg-color-text-secondary)",
-              margin: 0,
-            }}
-          >
-            Enter the 6-digit code from your authenticator app.
-          </p>
+          <p>Enter the 6-digit code from your authenticator app.</p>
         </div>
 
-        <Form
-          onSubmit={handleVerify}
-          style={{ display: "flex", flexDirection: "column", gap: 16, alignItems: "center" }}
-        >
+        <Form onSubmit={handleVerify} className="dg-auth-code-form">
           <input
             ref={inputRef}
             type="text"
@@ -200,30 +214,13 @@ export function MFAVerify({
               setCode(val);
               setError(null);
             }}
-            style={{
-              width: 200,
-              padding: "14px 16px",
-              border: `2px solid ${error ? "var(--dg-color-danger)" : "var(--dg-color-brand)"}`,
-              borderRadius: "var(--dg-btn-radius)",
-              fontSize: 24,
-              fontFamily: "monospace",
-              letterSpacing: "0.25em",
-              textAlign: "center",
-              outline: "none",
-              color: "var(--dg-color-text-primary)",
-              background: "var(--dg-color-field)",
-            }}
+            aria-label="6-digit code"
+            aria-invalid={Boolean(error)}
+            className={`dg-auth-code-input${error ? " dg-auth-code-input--error" : ""}`}
           />
 
           {error && (
-            <p
-              style={{
-                color: "var(--dg-color-danger-dark)",
-                fontSize: "var(--dg-fs-body-sm)",
-                margin: 0,
-                textAlign: "center",
-              }}
-            >
+            <p role="alert" className="dg-auth-code-error">
               {error}
             </p>
           )}
@@ -250,8 +247,7 @@ export function MFAVerify({
           <button
             type="submit"
             disabled={loading || factorLoading || code.length !== 6 || !factorId}
-            className="dg-btn dg-btn-primary dg-btn-lg"
-            style={{ width: "100%", maxWidth: 280, marginTop: 4 }}
+            className="dg-btn dg-btn-primary dg-btn-lg dg-auth-code-submit"
           >
             <ButtonLoading
               loading={loading}
@@ -263,13 +259,13 @@ export function MFAVerify({
           </button>
         </Form>
 
-        <div style={{ marginTop: 20, textAlign: "center" }}>
-          <Button
-            type="button"
-            onClick={onCancel}
-            className="dg-auth-link"
-            style={{ color: "var(--dg-color-text-subtle)" }}
-          >
+        <div className="dg-auth-code-links">
+          {teamHost ? (
+            <Button type="button" onClick={() => setLost(true)} className="dg-auth-link">
+              Can&apos;t use your authenticator app?
+            </Button>
+          ) : null}
+          <Button type="button" onClick={onCancel} className="dg-auth-link dg-auth-link--subtle">
             Back to sign in
           </Button>
         </div>

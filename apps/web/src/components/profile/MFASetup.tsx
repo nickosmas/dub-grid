@@ -29,6 +29,8 @@ type MFAStep = "idle" | "enrolling" | "verifying" | "disabling" | "syncing";
 interface MFASetupProps {
   /** Whether the user currently has MFA enabled */
   mfaEnabled: boolean;
+  /** Their role needs two-factor, so it can't be turned off. */
+  required?: boolean;
   /** Called after MFA status changes */
   onStatusChange: (enabled: boolean) => void;
 }
@@ -85,7 +87,7 @@ function isStaleDubGridTotpFactor(factor: Factor): boolean {
   );
 }
 
-export function MFASetup({ mfaEnabled, onStatusChange }: MFASetupProps) {
+export function MFASetup({ mfaEnabled, required = false, onStatusChange }: MFASetupProps) {
   const [step, setStep] = useState<MFAStep>("idle");
   const [loading, setLoading] = useState(false);
   const [qrCode, setQrCode] = useState<string | null>(null);
@@ -298,6 +300,13 @@ export function MFASetup({ mfaEnabled, onStatusChange }: MFASetupProps) {
             </Button>
           </div>
         </div>
+      );
+    }
+    if (mfaEnabled && required) {
+      return (
+        <p className="dg-card-description">
+          Two-factor is on. Everyone on the DubGrid team needs it, so it can&apos;t be turned off.
+        </p>
       );
     }
     return (
