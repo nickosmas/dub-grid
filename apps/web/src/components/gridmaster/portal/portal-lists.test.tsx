@@ -114,14 +114,30 @@ describe("Sessions", () => {
       ],
       gridmasterSessions: [],
     });
-    const { go } = draw(<GridmasterSecurityView organizations={[]} />);
+    const { go } = draw(<GridmasterSecurityView />);
     fireEvent.click(await screen.findByRole("button", { name: /Ada Example/ }));
     const dialog = within(screen.getByRole("dialog", { name: "Ada Example" }));
     for (const fact of ["Birch, Admin", "203.0.113.9", "u1", "auth-1"]) {
       expect(dialog.getByText(fact)).toBeInTheDocument();
     }
     fireEvent.click(dialog.getByRole("button", { name: "Open person" }));
-    expect(go).toHaveBeenCalledWith({ page: "person", target: { kind: "user", userId: "u1" } });
+    expect(go).toHaveBeenCalledWith({
+      page: "person",
+      target: { kind: "user", userId: "u1" },
+      orgId: "o1",
+    });
+  });
+
+  it("reads one organization's sessions, without the totals that count everyone's", async () => {
+    client.fetchGridmasterSessions.mockResolvedValue({ sessions: [], gridmasterSessions: [] });
+    client.fetchGridmasterSecurity.mockClear();
+    draw(<GridmasterSecurityView orgId="o1" />);
+    await vi.waitFor(() =>
+      expect(client.fetchGridmasterSessions).toHaveBeenLastCalledWith(
+        expect.objectContaining({ orgId: "o1" }),
+      ),
+    );
+    expect(client.fetchGridmasterSecurity).not.toHaveBeenCalled();
   });
 });
 

@@ -13,6 +13,7 @@ const membershipLookup = vi.fn();
 const userSessionsIn = vi.fn();
 const mobileTokensIn = vi.fn();
 const membershipsIn = vi.fn();
+const membershipFilters = vi.fn();
 const forceLogoutOrder = vi.fn();
 const profilesIn = vi.fn();
 const endUserSessions = vi.fn();
@@ -63,6 +64,7 @@ import { GET, PATCH } from "./route";
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 const ORG_ID = "22222222-2222-4222-8222-222222222222";
+const OTHER_ORG_ID = "44444444-4444-4444-8444-444444444444";
 
 function makePatchRequest(body: unknown) {
   return new NextRequest("http://localhost/api/gridmaster/users", {
@@ -116,7 +118,20 @@ describe("GET /api/gridmaster/users", () => {
       error: null,
     });
     membershipsIn.mockResolvedValue({
-      data: [{ user_id: USER_ID, archived_at: null }],
+      data: [
+        {
+          user_id: USER_ID,
+          org_id: OTHER_ORG_ID,
+          org_role: "user",
+          organizations: { name: "Birch Court" },
+        },
+        {
+          user_id: USER_ID,
+          org_id: ORG_ID,
+          org_role: "admin",
+          organizations: { name: "Arden Wood" },
+        },
+      ],
       error: null,
     });
     forceLogoutOrder.mockResolvedValue({
@@ -146,7 +161,16 @@ describe("GET /api/gridmaster/users", () => {
         return { select: () => ({ in: mobileTokensIn }) };
       }
       if (table === "organization_memberships") {
-        return { select: () => ({ in: membershipsIn }) };
+        const chain = {
+          select: () => chain,
+          in: () => chain,
+          is: (...args: unknown[]) => (membershipFilters(...args), chain),
+          eq: (...args: unknown[]) => (membershipFilters(...args), chain),
+          order: () => chain,
+          range: () => chain,
+          returns: membershipsIn,
+        };
+        return chain;
       }
       if (table === "audit_log") {
         return {
@@ -194,7 +218,11 @@ describe("GET /api/gridmaster/users", () => {
           createdAt: "2026-05-01T15:00:00.000Z",
           lastSignInAt: null,
           deactivatedAt: null,
-          membershipCount: 1,
+          membershipCount: 2,
+          memberships: [
+            { orgId: ORG_ID, orgName: "Arden Wood", orgRole: "admin" },
+            { orgId: OTHER_ORG_ID, orgName: "Birch Court", orgRole: "user" },
+          ],
           activeSessionCount: 1,
           mobileDeviceCount: 1,
           lastForceLogoutAt: "2026-05-01T17:00:00.000Z",
@@ -203,6 +231,10 @@ describe("GET /api/gridmaster/users", () => {
         },
       ],
     });
+    expect(membershipFilters.mock.calls).toEqual([
+      ["archived_at", null],
+      ["organizations.workspace_kind", "real"],
+    ]);
     expect(requestRpc).toHaveBeenCalledWith("get_all_users_with_profiles");
     expect(serviceRpc).not.toHaveBeenCalled();
   });

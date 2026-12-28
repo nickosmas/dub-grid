@@ -122,7 +122,13 @@ test.describe("gridmaster portal states", () => {
       ["Staff", (c) => c.getByRole("table", { name: "Staff" })],
       ["Accounts", (c) => c.getByRole("table", { name: "Accounts" })],
       ["Invitations", (c) => c.getByRole("tabpanel", { name: "Invitations" })],
-      ["Schedule", (c) => c.getByText(/No shifts found|^Schedule area$/)],
+      [
+        "Schedule",
+        (c) =>
+          c
+            .getByRole("table", { name: "Schedule" })
+            .or(c.getByText("Nothing is scheduled in these dates")),
+      ],
       ["Billing", (c) => c.getByRole("heading", { name: "Subscription" })],
       ["Configuration", (c) => c.getByText("Short code")],
       ["Activity", (c) => c.getByRole("heading", { name: "Organization activity" })],

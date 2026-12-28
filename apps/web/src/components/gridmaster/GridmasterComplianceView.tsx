@@ -18,6 +18,7 @@ import { plural } from "./portal/labels";
 import { PortalHeading } from "./portal/PortalCard";
 import { KeyFigures, PortalSection } from "./portal/PortalFigures";
 import { CellText, PortalTable, type TableColumn } from "./portal/PortalTable";
+import { useOrganizationNamer } from "./portal/usePortalData";
 import { Banner } from "@/components/ui/Banner";
 import type { GridmasterComplianceSummary } from "@/types";
 
@@ -46,12 +47,19 @@ const RETENTION: TableColumn<Retention>[] = [
   },
 ];
 
-const EVENTS: TableColumn<ComplianceEvent>[] = [
+const eventColumns = (nameOf: (orgId: string | null) => string): TableColumn<ComplianceEvent>[] => [
   {
     id: "event",
     label: "Event",
     cell: (event) => <CellText title={describeAuditEvent(event.action, event.details)} />,
     sortBy: (event) => describeAuditEvent(event.action, event.details),
+  },
+  {
+    id: "organization",
+    label: "Organization",
+    cell: (event) => nameOf(event.orgId),
+    sortBy: (event) => (event.orgId ? nameOf(event.orgId) : null),
+    from: "md",
   },
   {
     id: "by",
@@ -75,6 +83,7 @@ export default function GridmasterComplianceView({
   /** Absent for a role that can't open organizations. */
   onSelectOrg?: (orgId: string) => void;
 }) {
+  const nameOf = useOrganizationNamer();
   const stepUp = useStepUpAction();
   const [exporting, setExporting] = useState(false);
   const [exportConfirm, setExportConfirm] = useState(false);
@@ -170,7 +179,7 @@ export default function GridmasterComplianceView({
         <PortalTable
           label="Data requests and deleted accounts"
           one="event"
-          columns={EVENTS}
+          columns={eventColumns(nameOf)}
           rows={events}
           rowKey={(event) => `${event.action}-${event.id}`}
           loading={!compliance && !complianceQuery.error}

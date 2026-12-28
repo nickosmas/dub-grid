@@ -5,8 +5,8 @@ import GridmasterComplianceView from "@/components/gridmaster/GridmasterComplian
 import GridmasterSecurityView from "@/components/gridmaster/GridmasterSecurityView";
 import ImpersonationHistory from "@/components/gridmaster/ImpersonationHistory";
 import { usePortal, type PortalPlace } from "./navigation";
+import { OrganizationPicker } from "./OrganizationPicker";
 import { PortalHeading } from "./PortalCard";
-import { useOwnerDashboard } from "./usePortalData";
 
 type SecurityPlace = Extract<
   PortalPlace,
@@ -20,8 +20,7 @@ const TITLES: Record<Exclude<SecurityPlace["page"], "compliance">, string> = {
 };
 
 export default function PortalSecurity({ place }: { place: SecurityPlace }) {
-  const { go, can } = usePortal();
-  const { query } = useOwnerDashboard();
+  const { go, can, switchTo } = usePortal();
   if (place.page === "compliance") {
     return (
       <GridmasterComplianceView
@@ -33,18 +32,32 @@ export default function PortalSecurity({ place }: { place: SecurityPlace }) {
   }
   return (
     <div className="flex flex-col gap-[18px]">
-      <PortalHeading title={TITLES[place.page]} />
+      <PortalHeading
+        title={TITLES[place.page]}
+        actions={
+          <OrganizationPicker
+            orgId={place.orgId}
+            onChange={(orgId) => switchTo({ ...place, orgId })}
+          />
+        }
+      />
       {place.page === "activity" ? (
-        <AuditLogView key={String(place.highRisk)} startHighRisk={place.highRisk} />
+        <AuditLogView
+          key={`${place.highRisk}-${place.orgId}`}
+          orgId={place.orgId}
+          startHighRisk={place.highRisk}
+        />
       ) : null}
       {place.page === "sessions" ? (
         <GridmasterSecurityView
-          organizations={query.data?.organizations ?? []}
-          key={place.view}
+          key={`${place.view}-${place.orgId}`}
+          orgId={place.orgId}
           startStatus={place.view}
         />
       ) : null}
-      {place.page === "access" ? <ImpersonationHistory /> : null}
+      {place.page === "access" ? (
+        <ImpersonationHistory key={place.orgId} orgId={place.orgId} />
+      ) : null}
     </div>
   );
 }

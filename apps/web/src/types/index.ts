@@ -1047,6 +1047,13 @@ export interface FocusAreaDistributionEntry {
 
 // ── Gridmaster Portal Types ──────────────────────────────────────────────────
 
+/** One organization an account belongs to, and its access role there. */
+export interface PlatformUserMembership {
+  orgId: string;
+  orgName: string;
+  orgRole: OrganizationRole;
+}
+
 /** A platform-wide user view for the gridmaster all-users table. */
 export interface PlatformUser {
   id: string;
@@ -1062,6 +1069,8 @@ export interface PlatformUser {
   lastSignInAt: string | null;
   deactivatedAt: string | null;
   membershipCount?: number;
+  /** Every organization they can sign in to, by name. */
+  memberships?: PlatformUserMembership[];
   activeSessionCount?: number;
   mobileDeviceCount?: number;
   lastForceLogoutAt?: string | null;

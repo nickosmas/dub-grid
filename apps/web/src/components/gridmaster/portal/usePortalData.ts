@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   fetchGridmasterOrgHealth,
+  fetchOrganizationNames,
   fetchPlatformOrganization,
   fetchPlatformOrganizations,
   type TenantStats,
@@ -20,6 +21,22 @@ export function usePortalOrganizations() {
     enabled: can("organizations.lookup"),
     staleTime: 30_000,
   });
+}
+
+/** Every organization by name, for any list that narrows to one. */
+export function useOrganizationNames() {
+  return useQuery({
+    queryKey: queryKeys.gridmaster.organizationNames(),
+    queryFn: () => fetchOrganizationNames().then((result) => result.organizations),
+    staleTime: 30_000,
+  });
+}
+
+/** An organization's name in a table that spans them all. */
+export function useOrganizationNamer(): (orgId: string | null) => string {
+  const { data } = useOrganizationNames();
+  const names = new Map((data ?? []).map(({ id, name }) => [id, name]));
+  return (orgId) => (orgId ? (names.get(orgId) ?? (data ? "Unknown" : "")) : "None");
 }
 
 /** One organization in full, for whoever sets it up. */

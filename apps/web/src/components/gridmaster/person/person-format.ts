@@ -1,7 +1,10 @@
 import type { GridmasterPersonRecord } from "@/features/gridmaster/person-record";
 
+/** A day without a time is that day everywhere, so it is never read as UTC midnight. */
 export function formatDay(value: string): string {
-  return new Date(value).toLocaleDateString(undefined, {
+  return new Date(
+    /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value,
+  ).toLocaleDateString(undefined, {
     year: "numeric",
     month: "short",
     day: "numeric",

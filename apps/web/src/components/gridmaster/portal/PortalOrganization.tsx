@@ -369,7 +369,9 @@ export default function PortalOrganization({
             </PortalCard>
           )
         ) : null}
-        {current === "staff" && staff.data ? <EmployeesTab {...staff.data} /> : null}
+        {current === "staff" && staff.data ? (
+          <EmployeesTab orgId={orgId} staff={staff.data} />
+        ) : null}
         {current === "accounts" && accounts.data ? (
           <UsersTab
             users={accounts.data}
