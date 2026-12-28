@@ -1003,6 +1003,27 @@ describe("dispatchNotificationEvent", () => {
       { trialEndsAt: "2026-06-08T00:00:00Z" },
     );
   });
+  it("tells Super Admins the date to pay by when payments return", async () => {
+    fromMock.mockImplementation(
+      makeBillingFromMock({ superAdmins: [{ user_id: "sa-1" }], priorBillingRowExists: false }),
+    );
+    const deadline = "2027-01-03T12:00:00.000Z";
+    await dispatchNotificationEvent("gm-1", {
+      action: "billing_payments_returned",
+      orgId: "org-1",
+      reason: "trial",
+      deadline,
+    });
+    expect(sendNotification).toHaveBeenLastCalledWith(
+      "sa-1",
+      "org-1",
+      "billing_trial_ending_soon",
+      "Billing is working again",
+      "You can pay again. Add a payment method by January 3, 2027 to keep your organization open.",
+      { reason: "trial", deadline },
+    );
+  });
+
   it("tells Super Admins their organization is on hold, once per lock", async () => {
     fromMock.mockImplementation(
       makeBillingFromMock({ superAdmins: [{ user_id: "sa-1" }], priorBillingRowExists: false }),

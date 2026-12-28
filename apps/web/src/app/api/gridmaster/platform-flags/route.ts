@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
@@ -9,8 +9,13 @@ import { retryAfterSeconds } from "@/lib/retry-after";
 import { getServiceClient } from "@/lib/supabase-service";
 import { invalidatePlatformFlagsCache, PLATFORM_FLAGS_TAG } from "@/lib/feature-flags";
 import { invalidatePlatformBillingPolicyCache } from "@/lib/billing-policy";
+import { moveDeadlinesForPaymentsReturn, type MovedDeadline } from "@/lib/payments-return";
+import { dispatchNotificationEvent } from "@/features/notifications/server/events";
 import { platformSwitch } from "@/features/gridmaster/platform-switches";
-import { writeGridmasterAuditLog } from "@/app/api/gridmaster/_lib/audit";
+import {
+  writeGridmasterAuditLog,
+  writeGridmasterAuditLogAfterCommit,
+} from "@/app/api/gridmaster/_lib/audit";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
 import { changedElsewhereMessage } from "@dubgrid/domain";
@@ -59,6 +64,32 @@ function toPlatformFeatureFlag(row: PlatformFlagRow) {
     updatedBy: row.updated_by,
     updatedAt: row.updated_at,
   };
+}
+
+/** Gives organizations time to pay before payments come back, and records each new date. */
+async function preparePaymentsReturn(
+  serviceClient: ReturnType<typeof getServiceClient>,
+  actor: { id: string; email?: string | null },
+  current: PlatformFlagRow,
+  req: NextRequest,
+): Promise<MovedDeadline[]> {
+  const moved = await moveDeadlinesForPaymentsReturn(serviceClient, current.updated_at);
+  for (const org of moved) {
+    await writeGridmasterAuditLogAfterCommit({
+      serviceClient,
+      actor,
+      action: org.reason === "trial" ? "billing.trial_changed" : "billing.payment_deadline_changed",
+      resourceType: "organization",
+      resourceId: org.orgId,
+      orgId: org.orgId,
+      details:
+        org.reason === "trial"
+          ? { previous_trial_ends_at: org.previousStart, trial_ends_at: org.start }
+          : { previous_deadline: org.previousDeadline, deadline: org.deadline },
+      request: req,
+    });
+  }
+  return moved;
 }
 
 export async function GET(req: NextRequest) {
@@ -125,6 +156,24 @@ export async function POST(req: NextRequest) {
   try {
     const serviceClient = getServiceClient();
 
+    let moved: MovedDeadline[] = [];
+    if (key === BILLING_FLAG && expectedUpdatedAt !== null) {
+      const { data, error: currentError } = await serviceClient
+        .from("platform_feature_flags")
+        .select("key, enabled, description, updated_by, updated_at")
+        .eq("key", key)
+        .maybeSingle();
+      if (currentError) throw currentError;
+      const current = data as PlatformFlagRow | null;
+      if (current?.updated_at === expectedUpdatedAt) {
+        // The row dates the outage, so writing "off" again would restart it.
+        if (current.enabled === enabled) {
+          return NextResponse.json({ flag: toPlatformFeatureFlag(current) });
+        }
+        if (enabled) moved = await preparePaymentsReturn(serviceClient, user, current, req);
+      }
+    }
+
     const flags = serviceClient.from("platform_feature_flags");
     const written =
       expectedUpdatedAt === null
@@ -155,6 +204,21 @@ export async function POST(req: NextRequest) {
     }
 
     await dropFlagCaches();
+    const told = moved.filter((org) => org.tell);
+    if (told.length > 0) {
+      after(() =>
+        Promise.all(
+          told.map((org) =>
+            dispatchNotificationEvent(user.id, {
+              action: "billing_payments_returned",
+              orgId: org.orgId,
+              reason: org.reason,
+              deadline: org.deadline,
+            }),
+          ),
+        ),
+      );
+    }
 
     // Best-effort audit — the flag update itself already succeeded and must not
     // be reported as failed to the gridmaster just because the audit write hiccuped.
@@ -165,7 +229,7 @@ export async function POST(req: NextRequest) {
         action: "platform_feature_flags.updated",
         resourceType: "platform_feature_flag",
         resourceId: key,
-        details: { key, enabled },
+        details: { key, enabled, ...(moved.length > 0 ? { deadlinesMoved: moved.length } : {}) },
         request: req,
       });
     } catch (auditErr) {

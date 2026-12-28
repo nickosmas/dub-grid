@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluateOrganizationBillingAccess } from "./billing";
+import { deadlineWhenPaymentsReturn, evaluateOrganizationBillingAccess } from "./billing";
 
 const now = new Date("2026-12-27T12:00:00Z");
 const evaluate = (input: Parameters<typeof evaluateOrganizationBillingAccess>[0]) =>
@@ -38,5 +38,21 @@ describe("while payments are switched off", () => {
     const off = { paymentsOffSince: "2026-12-01T00:00:00Z" };
     expect(evaluate({ subscriptionStatus: "canceled", ...off }).isLocked).toBe(true);
     expect(evaluate({ suspendedAt: "2026-12-05T00:00:00Z", ...off }).isLocked).toBe(true);
+  });
+});
+
+describe("when payments come back on", () => {
+  const offSince = "2026-12-20T00:00:00Z";
+  const moved = (deadline: string) =>
+    deadlineWhenPaymentsReturn(new Date(deadline), offSince, now)?.toISOString() ?? null;
+
+  it("gives a week to a deadline that passed meanwhile or is nearly here", () => {
+    expect(moved("2026-12-22T00:00:00Z")).toBe("2027-01-03T12:00:00.000Z");
+    expect(moved("2026-12-28T00:00:00Z")).toBe("2027-01-03T12:00:00.000Z");
+  });
+
+  it("leaves one that passed before, or is more than a week away", () => {
+    expect(moved("2026-12-19T00:00:00Z")).toBeNull();
+    expect(moved("2027-01-10T00:00:00Z")).toBeNull();
   });
 });

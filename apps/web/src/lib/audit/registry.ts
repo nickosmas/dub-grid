@@ -2074,6 +2074,20 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     headline: () => "Changed the trial end date",
     details: (d) => trialEndRows(d),
   },
+  "billing.payment_deadline_changed": {
+    category: "billing",
+    severity: "update",
+    headline: () => "Gave more time to pay",
+    details: (d) => {
+      const before = d.text("previous_deadline");
+      const after = d.text("deadline");
+      return fieldChange(
+        "Pay by",
+        before ? formatShortDate(before) : null,
+        after ? formatShortDate(after) : null,
+      );
+    },
+  },
   "billing.trial_ended": {
     category: "billing",
     severity: "warning",
@@ -2517,9 +2531,15 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     details: (d) => {
       const before = d.bool("previousEnabled", "fromEnabled");
       const after = d.bool("enabled", "toEnabled");
-      return before === null || after === null
-        ? []
-        : fieldChange("Turned on", before ? "Yes" : "No", after ? "Yes" : "No");
+      const moved = d.rawValue("deadlinesMoved");
+      return [
+        ...(before === null || after === null
+          ? []
+          : fieldChange("Turned on", before ? "Yes" : "No", after ? "Yes" : "No")),
+        ...(typeof moved === "number"
+          ? [{ label: "Organizations given more time to pay", value: String(moved) }]
+          : []),
+      ];
     },
   },
 };
