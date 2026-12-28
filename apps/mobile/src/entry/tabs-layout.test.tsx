@@ -259,7 +259,7 @@ describe("TabsLayout", () => {
     // open in sheets over them. People contributes
     // only its tab root: adding a person is a sheet over it, and Staff
     // Profile deliberately lives above the tabs in the root stack.
-    expect(stackScreenMock).toHaveBeenCalledTimes(16);
+    expect(stackScreenMock).toHaveBeenCalledTimes(15);
     const requestsOptions = stackScreenMock.mock.calls[0]?.[0].options;
     const peopleOptions = stackScreenMock.mock.calls[6]?.[0].options;
     const profileOptions = stackScreenMock.mock.calls[7]?.[0].options;
@@ -317,7 +317,6 @@ describe("TabsLayout", () => {
       "account",
       "work",
       "security",
-      "sessions",
       "notifications",
       "privacy",
       "calendar",

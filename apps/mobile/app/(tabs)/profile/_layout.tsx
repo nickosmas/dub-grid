@@ -11,7 +11,6 @@ const PAGES = [
   { name: "account", title: "Profile details" },
   { name: "work", title: "Profile details" },
   { name: "security", title: "Security & sessions" },
-  { name: "sessions", title: "Signed-in devices" },
   { name: "notifications", title: "Notifications" },
   { name: "privacy", title: "Privacy & data" },
   { name: "calendar", title: "Calendar subscription" },
