@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:79c6aa42c27bbceae35e0d144ea4f3cf9bcb17ba73234747a2fe2165e919b962",
+  "sourceDigest": "sha256:6be9a150b42a4afeaf6eef3ebd271f4e534b0d518e937a37990e0a54eba5781d",
   "webRoutes": [
     {
       "id": "web:/",
@@ -53,6 +53,17 @@
       "dynamicParameters": [],
       "source": {
         "path": "apps/web/src/app/(app)/alerts/page.tsx"
+      }
+    },
+    {
+      "id": "web:/auth/join",
+      "path": "/auth/join",
+      "routeGroups": [
+        "app"
+      ],
+      "dynamicParameters": [],
+      "source": {
+        "path": "apps/web/src/app/(app)/auth/join/page.tsx"
       }
     },
     {
@@ -3499,6 +3510,15 @@
       }
     },
     {
+      "id": "http:POST:/api/team-invitation",
+      "method": "POST",
+      "path": "/api/team-invitation",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/team-invitation/route.ts"
+      }
+    },
+    {
       "id": "http:POST:/api/test-sandbox",
       "method": "POST",
       "path": "/api/test-sandbox",
@@ -6147,13 +6167,23 @@
       }
     },
     {
-      "id": "migration:193_billing_alerts_say_what_happened.sql",
+      "id": "migration:193_team_invitations.sql",
       "version": "193",
-      "name": "billing_alerts_say_what_happened",
-      "file": "193_billing_alerts_say_what_happened.sql",
-      "sha256": "8c6691484688083e5ca8b06aa144147d9d06e05a4b046bbece6a49f8ddfce9e8",
+      "name": "team_invitations",
+      "file": "193_team_invitations.sql",
+      "sha256": "2300d8ed6a147377561f6c499a5bfb939ab2e24ce5cbe259170c94039bcacdd1",
       "source": {
-        "path": "supabase/migrations/193_billing_alerts_say_what_happened.sql"
+        "path": "supabase/migrations/193_team_invitations.sql"
+      }
+    },
+    {
+      "id": "migration:194_billing_alerts_say_what_happened.sql",
+      "version": "194",
+      "name": "billing_alerts_say_what_happened",
+      "file": "194_billing_alerts_say_what_happened.sql",
+      "sha256": "823ca2d04e23b83922dcf59e0ae7fb74184650ef3bd15ba2bde275d77b5bb9f1",
+      "source": {
+        "path": "supabase/migrations/194_billing_alerts_say_what_happened.sql"
       }
     }
   ],
@@ -6552,6 +6582,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/186_platform_succession.sql"
+      }
+    },
+    {
+      "id": "rls:public.platform_team_invitations",
+      "schema": "public",
+      "table": "platform_team_invitations",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/193_team_invitations.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/193_team_invitations.sql"
       }
     },
     {

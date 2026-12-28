@@ -140,7 +140,7 @@ export async function POST(req: NextRequest) {
         // alert to the org's super_admins. The dispatcher dedupes on
         // stripeInvoiceId so Stripe retries don't multiply rows. When Stripe
         // then flips the subscription to past_due, the organizations trigger
-        // (193) alerts only the DubGrid team.
+        // (194) alerts only the DubGrid team.
         const result = await writeStripePaymentFailedAuditLog(getServiceClient(), invoice, {
           stripeEventId: event.id,
           stripeEventType: event.type,

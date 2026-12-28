@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 /**
- * Migration 193: billing alerts written by the organizations trigger say what
+ * Migration 194: billing alerts written by the organizations trigger say what
  * happened, once. Runs inside a transaction that is rolled back.
  *
  * Skipped when the local Postgres is unreachable (CI without Supabase).
@@ -18,7 +18,7 @@ const DB_CONFIG = {
   connectionString: DB_URL,
   ssl: DB_URL.includes("supabase.co") ? { rejectUnauthorized: false } : false,
 } as const;
-const MIGRATION = readFileSync(migrationPath("193_billing_alerts_say_what_happened.sql"), "utf8");
+const MIGRATION = readFileSync(migrationPath("194_billing_alerts_say_what_happened.sql"), "utf8");
 
 async function probeDb(): Promise<boolean> {
   const probe = new Client(DB_CONFIG);
@@ -74,7 +74,7 @@ afterAll(async () => {
   await db?.end().catch(() => undefined);
 });
 
-describe.runIf(reachable)("billing alerts (193, live DB)", () => {
+describe.runIf(reachable)("billing alerts (194, live DB)", () => {
   beforeEach(async () => {
     await db.query("BEGIN");
     await db.query(MIGRATION);

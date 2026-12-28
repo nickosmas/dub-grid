@@ -3,7 +3,7 @@
 **Type:** Fix
 
 Found in the same search as the false two-factor email (owner, 2026-12-27).
-All four came from the organizations trigger; migration 193 replaces it.
+All four came from the organizations trigger; migration 194 replaces it.
 
 - A failed payment alerted each Super Admin twice. The Stripe webhook's alert,
   which has the invoice and the email, is the one that stays.
