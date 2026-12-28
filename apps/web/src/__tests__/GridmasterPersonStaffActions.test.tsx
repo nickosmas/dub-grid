@@ -125,13 +125,50 @@ beforeEach(() => {
 });
 
 describe("PersonStaffActions", () => {
+  it("says which organization a change reaches and which it leaves alone", () => {
+    render(
+      <PersonStaffActions
+        employee={staff({ focusAreaIds: [1] })}
+        organizationName="Calm Haven"
+        otherOrganizationNames={["Birch Court", "Cedar Grove"]}
+        onChanged={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Mark away" }));
+    const dialog = screen.getByRole("alertdialog", {
+      name: "Mark Ada Lovelace away at Calm Haven?",
+    });
+    expect(dialog).toHaveTextContent("Nothing changes at Birch Court and Cedar Grove.");
+  });
+
+  it("names the organization an offboarded person can't sign in to", () => {
+    render(
+      <PersonStaffActions
+        employee={staff({ userId: "user-1" })}
+        organizationName="Calm Haven"
+        otherOrganizationNames={["Birch", "Cedar", "Dale", "Elm"]}
+        onChanged={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Offboard" }));
+    const dialog = screen.getByRole("alertdialog");
+    expect(dialog).toHaveTextContent("They can no longer sign in to Calm Haven.");
+    expect(dialog).toHaveTextContent("Nothing changes at their 4 other organizations.");
+  });
+
   it("marks someone on the schedule away with a note and the record's version", async () => {
     const onChanged = vi.fn();
-    render(<PersonStaffActions employee={staff({ focusAreaIds: [1] })} onChanged={onChanged} />);
+    render(
+      <PersonStaffActions
+        organizationName="Calm Haven"
+        employee={staff({ focusAreaIds: [1] })}
+        onChanged={onChanged}
+      />,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Mark away" }));
     fireEvent.change(screen.getByLabelText("Status note"), { target: { value: " Leave " } });
-    confirm("Mark Ada Lovelace away?", "Mark away");
+    confirm("Mark Ada Lovelace away at Calm Haven?", "Mark away");
 
     // Through step-up after the credential check, with the assured token (F-96).
     await waitFor(() =>
@@ -142,7 +179,9 @@ describe("PersonStaffActions", () => {
   });
 
   it("disables Mark away, saying why, for someone off the schedule", () => {
-    render(<PersonStaffActions employee={staff()} onChanged={vi.fn()} />);
+    render(
+      <PersonStaffActions organizationName="Calm Haven" employee={staff()} onChanged={vi.fn()} />,
+    );
 
     const markAway = screen.getByRole("button", { name: "Mark away" });
     expect(markAway).toHaveAttribute("aria-disabled", "true");
@@ -157,6 +196,7 @@ describe("PersonStaffActions", () => {
   it("disables a second Mark away for someone with an away planned", () => {
     render(
       <PersonStaffActions
+        organizationName="Calm Haven"
         employee={staff({
           focusAreaIds: [1],
           plannedStatus: "away",
@@ -172,36 +212,54 @@ describe("PersonStaffActions", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Offboard" }));
     expect(
-      within(screen.getByRole("alertdialog", { name: "Offboard Ada Lovelace?" })).getByText(
-        "The time away planned from Jan 5 is canceled.",
-      ),
+      within(
+        screen.getByRole("alertdialog", { name: "Offboard Ada Lovelace at Calm Haven?" }),
+      ).getByText("The time away planned from Jan 5 is canceled."),
     ).toBeInTheDocument();
   });
 
   it("says nothing of sign-in when archiving someone with no account", () => {
-    render(<PersonStaffActions employee={staff({ userId: null })} onChanged={vi.fn()} />);
+    render(
+      <PersonStaffActions
+        organizationName="Calm Haven"
+        employee={staff({ userId: null })}
+        onChanged={vi.fn()}
+      />,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Offboard" }));
     expect(
-      screen.getByRole("alertdialog", { name: "Offboard Ada Lovelace?" }),
+      screen.getByRole("alertdialog", { name: "Offboard Ada Lovelace at Calm Haven?" }),
     ).not.toHaveTextContent(/sign in/i);
   });
 
   it("restores an archived record", async () => {
-    render(<PersonStaffActions employee={staff({ status: "removed" })} onChanged={vi.fn()} />);
+    render(
+      <PersonStaffActions
+        organizationName="Calm Haven"
+        employee={staff({ status: "removed" })}
+        onChanged={vi.fn()}
+      />,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Restore" }));
-    confirm("Restore Ada Lovelace?", "Restore");
+    confirm("Restore Ada Lovelace at Calm Haven?", "Restore");
 
     await waitFor(() => expect(activateEmployee).toHaveBeenCalledWith(STAFF, ORG, 4));
   });
 
   it("marks an away record active", async () => {
-    render(<PersonStaffActions employee={staff({ status: "inactive" })} onChanged={vi.fn()} />);
+    render(
+      <PersonStaffActions
+        organizationName="Calm Haven"
+        employee={staff({ status: "inactive" })}
+        onChanged={vi.fn()}
+      />,
+    );
 
     expect(screen.queryByRole("button", { name: "Mark away" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Mark active" }));
-    confirm("Mark Ada Lovelace active?", "Mark active");
+    confirm("Mark Ada Lovelace active at Calm Haven?", "Mark active");
 
     await waitFor(() => expect(activateEmployee).toHaveBeenCalledWith(STAFF, ORG, 4));
   });
@@ -209,10 +267,12 @@ describe("PersonStaffActions", () => {
   it("reloads and says so when the record changed elsewhere", async () => {
     removeEmployee.mockRejectedValueOnce(new EmployeeStatusConflictError());
     const onChanged = vi.fn();
-    render(<PersonStaffActions employee={staff()} onChanged={onChanged} />);
+    render(
+      <PersonStaffActions organizationName="Calm Haven" employee={staff()} onChanged={onChanged} />,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Offboard" }));
-    confirm("Offboard Ada Lovelace?", "Offboard");
+    confirm("Offboard Ada Lovelace at Calm Haven?", "Offboard");
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
@@ -223,12 +283,14 @@ describe("PersonStaffActions", () => {
   });
 
   it("keeps a linked record's sign-in email when saving its details", async () => {
-    render(<PersonStaffActions employee={staff()} onChanged={vi.fn()} />);
+    render(
+      <PersonStaffActions organizationName="Calm Haven" employee={staff()} onChanged={vi.fn()} />,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Edit staff record" }));
     expect(screen.queryByLabelText("Staff email")).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Staff phone"), { target: { value: "555-0199" } });
-    confirm("Edit staff record", "Save staff record");
+    confirm("Edit staff record at Calm Haven", "Save staff record");
 
     await waitFor(() => expect(updateEmployee).toHaveBeenCalled());
     const [saved, orgId, version] = updateEmployee.mock.calls[0];
@@ -242,19 +304,27 @@ describe("PersonStaffActions", () => {
     updateEmployee.mockRejectedValueOnce(
       new EmployeeContactConflictError("That email is already used by another person."),
     );
-    render(<PersonStaffActions employee={staff({ userId: null })} onChanged={vi.fn()} />);
+    render(
+      <PersonStaffActions
+        organizationName="Calm Haven"
+        employee={staff({ userId: null })}
+        onChanged={vi.fn()}
+      />,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Edit staff record" }));
     fireEvent.change(screen.getByLabelText("Staff email"), {
       target: { value: "grace@example.com" },
     });
-    confirm("Edit staff record", "Save staff record");
+    confirm("Edit staff record at Calm Haven", "Save staff record");
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith("That email is already used by another person."),
     );
     expect(updateEmployee.mock.calls[0][0]).toMatchObject({ email: "grace@example.com" });
-    expect(screen.getByRole("alertdialog", { name: "Edit staff record" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("alertdialog", { name: "Edit staff record at Calm Haven" }),
+    ).toBeInTheDocument();
   });
 });
 

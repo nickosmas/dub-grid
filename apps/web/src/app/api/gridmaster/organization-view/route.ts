@@ -35,6 +35,7 @@ const requestSchema = z.union([startSchema, z.object({ action: z.literal("end") 
 const historySchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),
   offset: z.coerce.number().int().min(0).default(0),
+  orgId: z.guid().optional(),
 });
 
 type ServiceClient = ReturnType<typeof getServiceClient>;
@@ -194,16 +195,18 @@ export async function GET(req: NextRequest) {
     const parsed = historySchema.safeParse({
       limit: req.nextUrl.searchParams.get("limit") ?? undefined,
       offset: req.nextUrl.searchParams.get("offset") ?? undefined,
+      orgId: req.nextUrl.searchParams.get("orgId") ?? undefined,
     });
     if (!parsed.success) return refuse(API_ERRORS.INVALID_REQUEST, 400);
-    const { limit, offset } = parsed.data;
+    const { limit, offset, orgId } = parsed.data;
 
     const client = getServiceClient();
-    const { data, error } = await client
+    const views = client
       .from("organization_view_sessions")
       .select(
         "session_id, viewer_id, org_id, org_role, target_user_id, reason, ip_address, user_agent, created_at, expires_at, ended_at, organizations(name)",
-      )
+      );
+    const { data, error } = await (orgId ? views.eq("org_id", orgId) : views)
       .order("created_at", { ascending: false })
       .order("session_id")
       .range(offset, offset + limit - 1);

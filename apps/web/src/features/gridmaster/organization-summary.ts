@@ -1,5 +1,11 @@
 import type { Organization } from "@/types";
 
+/** An organization as a list's organization picker names it. */
+export interface OrganizationName {
+  id: string;
+  name: string;
+}
+
 export interface PlatformOrganizationSummary {
   id: string;
   name: string;

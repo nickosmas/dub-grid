@@ -1615,3 +1615,6 @@
   - [x] 71d. **Invitations to the team that last** - a new teammate sets their
         password from a one-time link that works for 72 hours, and it can be
         sent again.
+  - [x] 71e. **Everything by organization** - people, activity, sessions and
+        support access read per organization, every action on a person names the
+        organization it changes, and schedules are grids.

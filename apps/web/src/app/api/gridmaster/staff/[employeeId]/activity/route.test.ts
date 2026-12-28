@@ -13,15 +13,15 @@ vi.mock("@/lib/api-auth", () => ({
 }));
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({ service: true }) }));
 vi.mock("@/features/gridmaster/server/person-activity", () => ({
-  loadPersonSchedule: (client: unknown, id: string) => loadSchedule(client, id),
+  loadPersonSchedule: (...args: unknown[]) => loadSchedule(...args),
 }));
 
 import { GET } from "./route";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 
-function call(id = ID) {
-  return GET(new NextRequest(`http://localhost/api/gridmaster/staff/${id}/activity`), {
+function call(id = ID, query = "") {
+  return GET(new NextRequest(`http://localhost/api/gridmaster/staff/${id}/activity${query}`), {
     params: Promise.resolve({ employeeId: id }),
   });
 }
@@ -55,8 +55,24 @@ describe("GET /api/gridmaster/staff/[employeeId]/activity", () => {
     const response = await call();
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ schedule: { shifts: [] } });
-    expect(loadSchedule).toHaveBeenCalledWith({ service: true }, ID);
+    expect(loadSchedule).toHaveBeenCalledWith({ service: true }, ID, undefined);
   });
+
+  it("reads the month asked for", async () => {
+    expect((await call(ID, "?from=2026-12-01&to=2026-12-31")).status).toBe(200);
+    expect(loadSchedule).toHaveBeenCalledWith({ service: true }, ID, {
+      from: "2026-12-01",
+      to: "2026-12-31",
+    });
+  });
+
+  it.each(["?from=2026-12-01", "?from=2026-12-31&to=2026-12-01", "?from=2020-01-01&to=2026-01-01"])(
+    "refuses dates it can't read: %s",
+    async (query) => {
+      expect((await call(ID, query)).status).toBe(400);
+      expect(loadSchedule).not.toHaveBeenCalled();
+    },
+  );
 
   it("answers 500 without detail when the read fails", async () => {
     loadSchedule.mockRejectedValueOnce(new Error("db down"));

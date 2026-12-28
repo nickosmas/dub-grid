@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/Button";
+import CustomSelect from "@/components/CustomSelect";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { SpanTabs } from "@/components/ui/span-tabs";
 import { startOrganizationView } from "@/features/gridmaster/client";
@@ -25,11 +26,14 @@ export function ViewAppButton({
   orgId,
   organizationName,
   person,
+  organizations = [],
   primary = false,
 }: {
   orgId: string;
   organizationName: string;
   person?: { userId: string; name: string };
+  /** Every organization the person can sign in to; more than one asks which to open. */
+  organizations?: { id: string; name: string }[];
   primary?: boolean;
 }) {
   const queryClient = useQueryClient();
@@ -38,6 +42,11 @@ export function ViewAppButton({
   const [role, setRole] = useState<OrganizationViewRole>("super_admin");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const chosen = organizations.find(({ id }) => id === (chosenId ?? orgId)) ?? {
+    id: orgId,
+    name: organizationName,
+  };
 
   async function start() {
     if (reason.trim().length < MIN_REASON_LENGTH) {
@@ -49,7 +58,7 @@ export function ViewAppButton({
       const completed = await stepUp.run(async (accessToken) => {
         await startOrganizationView(
           {
-            orgId,
+            orgId: chosen.id,
             reason: reason.trim(),
             ...(person ? { targetUserId: person.userId } : { role }),
           },
@@ -84,9 +93,17 @@ export function ViewAppButton({
             <div className="flex flex-col gap-4">
               <span>
                 {person
-                  ? `This opens ${organizationName} with ${person.name}'s access. Changes are disabled, and ${person.name} is notified by email.`
+                  ? `This opens ${chosen.name} with ${person.name}'s access. Changes are disabled, and ${person.name} is notified by email.`
                   : "This opens the app with the access you select. Changes are disabled, and the session ends after 30 minutes."}
               </span>
+              {organizations.length > 1 ? (
+                <CustomSelect
+                  ariaLabel="Organization"
+                  value={chosen.id}
+                  options={organizations.map(({ id, name }) => ({ value: id, label: name }))}
+                  onChange={setChosenId}
+                />
+              ) : null}
               {person ? null : (
                 <SpanTabs aria-label="View as" value={role} onChange={setRole} items={ROLES} />
               )}

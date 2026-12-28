@@ -143,6 +143,64 @@ describe("GET /api/gridmaster/impersonation", () => {
     });
     expect(serviceRpc).not.toHaveBeenCalled();
   });
+
+  it("reads one organization's history when asked for it", async () => {
+    const filters: unknown[][] = [];
+    serviceFrom.mockImplementation((table: string) => {
+      const row = {
+        session_id: SESSION_ID,
+        gridmaster_id: "gridmaster-user",
+        target_user_id: TARGET_USER_ID,
+        justification: "Support",
+        created_at: "2026-05-01T15:00:00.000Z",
+        expires_at: "2026-05-01T17:00:00.000Z",
+      };
+      const chain: Record<string, unknown> = {
+        select: () => chain,
+        order: () => chain,
+        eq: (...args: unknown[]) => (filters.push([table, ...args]), chain),
+        range: async (...args: unknown[]) => (
+          filters.push([table, ...args]),
+          { data: [row], error: null }
+        ),
+        maybeSingle: async () => ({ data: { name: "Calm Haven" }, error: null }),
+      };
+      return chain;
+    });
+    serviceRpc.mockResolvedValue({
+      data: [{ id: TARGET_USER_ID, email: "user@example.com" }],
+      error: null,
+    });
+
+    const response = await GET(
+      new NextRequest(
+        `http://localhost/api/gridmaster/impersonation?limit=25&offset=25&orgId=${ORG_ID}`,
+      ),
+    );
+
+    expect((await response.json()).entries).toEqual([
+      expect.objectContaining({
+        targetOrgId: ORG_ID,
+        targetOrgName: "Calm Haven",
+        targetEmail: "user@example.com",
+        gridmasterEmail: "Unknown account",
+      }),
+    ]);
+    expect(filters).toEqual([
+      ["impersonation_sessions", "target_org_id", ORG_ID],
+      ["impersonation_sessions", 25, 49],
+      ["organizations", "id", ORG_ID],
+    ]);
+    expect(requestRpc).not.toHaveBeenCalled();
+  });
+
+  it("refuses an organization that is not an id", async () => {
+    const response = await GET(
+      new NextRequest("http://localhost/api/gridmaster/impersonation?orgId=nope"),
+    );
+    expect(response.status).toBe(400);
+    expect(requestRpc).not.toHaveBeenCalled();
+  });
 });
 
 describe("POST /api/gridmaster/impersonation", () => {

@@ -14,7 +14,9 @@ import { plural } from "./labels";
 import { FindBox } from "./PortalFind";
 import {
   filterRows,
+  groupRows,
   sortRows,
+  type RowGroup,
   type SortDirection,
   type SortValue,
   type TableFilter,
@@ -22,6 +24,9 @@ import {
 } from "./table-rows";
 
 const PAGE_SIZE = 50;
+/** A grouped list shows the first few of each heading, so every heading is near. */
+const GROUP_SIZE = 10;
+const GROUPS_PER_PAGE = 20;
 
 export interface TableColumn<T> {
   id: string;
@@ -75,6 +80,8 @@ export function PlainTable<T>({
   onOpen,
   sort,
   onSort,
+  groups,
+  onShowGroup,
 }: {
   label: string;
   columns: TableColumn<T>[];
@@ -84,7 +91,49 @@ export function PlainTable<T>({
   onOpen?: (row: T) => (() => void) | null;
   sort?: { id: string; direction: SortDirection };
   onSort?: (column: TableColumn<T>) => void;
+  /** The rows under headings instead of `rows`. `total` is how many a heading holds in all. */
+  groups?: (RowGroup<T> & { total: number })[];
+  onShowGroup?: (key: string) => void;
 }) {
+  const drawRow = (row: T) => {
+    const open = onOpen?.(row) ?? null;
+    return (
+      <tr
+        key={rowKey(row)}
+        className={cn(
+          "border-b border-[var(--dg-color-border-light)] last:border-0",
+          open && "cursor-pointer hover:bg-[var(--dg-color-bg-secondary)]",
+        )}
+        onClick={
+          open
+            ? (event) => {
+                // A button or link inside the row does its own job.
+                if (!(event.target as HTMLElement).closest("button, a")) open();
+              }
+            : undefined
+        }
+      >
+        {columns.map((column, index) => (
+          <td
+            key={column.id}
+            className={cn(
+              cellClass(column),
+              "dg-tabular-nums h-11 py-1.5 align-middle text-[var(--dg-color-text-secondary)]",
+            )}
+          >
+            {index === 0 && open ? (
+              <Button className="dg-table-row-link whitespace-normal!" onClick={open}>
+                {column.cell(row)}
+              </Button>
+            ) : (
+              column.cell(row)
+            )}
+          </td>
+        ))}
+      </tr>
+    );
+  };
+
   return (
     <div className="overflow-x-auto rounded-[var(--dg-radius-lg)] border border-[var(--dg-color-border)] bg-[var(--dg-color-surface)]">
       <table aria-label={label} className="w-full border-collapse text-left text-[14px]">
@@ -120,46 +169,42 @@ export function PlainTable<T>({
             })}
           </tr>
         </thead>
-        <tbody>
-          {rows.map((row) => {
-            const open = onOpen?.(row) ?? null;
-            return (
-              <tr
-                key={rowKey(row)}
-                className={cn(
-                  "border-b border-[var(--dg-color-border-light)] last:border-0",
-                  open && "cursor-pointer hover:bg-[var(--dg-color-bg-secondary)]",
-                )}
-                onClick={
-                  open
-                    ? (event) => {
-                        // A button or link inside the row does its own job.
-                        if (!(event.target as HTMLElement).closest("button, a")) open();
-                      }
-                    : undefined
-                }
-              >
-                {columns.map((column, index) => (
-                  <td
-                    key={column.id}
-                    className={cn(
-                      cellClass(column),
-                      "dg-tabular-nums h-11 py-1.5 align-middle text-[var(--dg-color-text-secondary)]",
-                    )}
-                  >
-                    {index === 0 && open ? (
-                      <Button className="dg-table-row-link whitespace-normal!" onClick={open}>
-                        {column.cell(row)}
-                      </Button>
-                    ) : (
-                      column.cell(row)
-                    )}
-                  </td>
-                ))}
+        {groups ? (
+          groups.map((group) => (
+            <tbody
+              key={group.key}
+              className="[&:not(:last-child)>tr:last-child]:border-b [&:not(:last-child)>tr:last-child]:border-[var(--dg-color-border)]"
+            >
+              <tr className="border-b border-[var(--dg-color-border-light)] bg-[var(--dg-color-bg-secondary)]">
+                <th scope="rowgroup" colSpan={columns.length} className="h-10 px-4 py-1.5">
+                  <span className="flex items-center gap-2">
+                    <span className="min-w-0 break-words font-semibold text-[var(--dg-color-text-primary)]">
+                      {group.label}
+                    </span>
+                    <span className="dg-tabular-nums text-[13px] font-normal text-[var(--dg-color-text-muted)]">
+                      {group.total.toLocaleString("en-US")}
+                    </span>
+                  </span>
+                </th>
               </tr>
-            );
-          })}
-        </tbody>
+              {group.rows.map(drawRow)}
+              {group.total > group.rows.length ? (
+                <tr className="border-b border-[var(--dg-color-border-light)] last:border-0">
+                  <td colSpan={columns.length} className="px-2 py-1.5">
+                    <Button
+                      className="dg-btn dg-btn-ghost dg-btn-sm"
+                      onClick={() => onShowGroup?.(group.key)}
+                    >
+                      Show all {group.total.toLocaleString("en-US")} in {group.label}
+                    </Button>
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          ))
+        ) : (
+          <tbody>{rows.map(drawRow)}</tbody>
+        )}
       </table>
     </div>
   );
@@ -203,6 +248,9 @@ export function PortalTable<T, V extends string = string>({
   term: controlledTerm,
   onTerm,
   filters = [],
+  groupOf,
+  withoutGroup = "None",
+  countOf,
   empty,
 }: {
   label: string;
@@ -225,6 +273,11 @@ export function PortalTable<T, V extends string = string>({
   term?: string;
   onTerm?: (term: string) => void;
   filters?: TableFilter<T>[];
+  /** Puts the rows under headings; null for a row that belongs under none. */
+  groupOf?: (row: T) => { key: string; label: string } | null;
+  withoutGroup?: string;
+  /** What a row counts as, when one thing can stand on several rows. */
+  countOf?: (row: T) => string;
   empty: string;
 }) {
   const [ownTerm, setOwnTerm] = useState("");
@@ -233,6 +286,7 @@ export function PortalTable<T, V extends string = string>({
   const [filtering, setFiltering] = useState(false);
   const [sort, setSort] = useState(startSort);
   const [page, setPage] = useState(1);
+  const [opened, setOpened] = useState<readonly string[]>([]);
   const term = controlledTerm ?? ownTerm;
 
   const matching = filterRows(rows, { term, searchOf, filters, chosen });
@@ -241,10 +295,20 @@ export function PortalTable<T, V extends string = string>({
   const sortColumn = columns.find((column) => column.id === sort?.id);
   const ordered =
     sort && sortColumn?.sortBy ? sortRows(inView, sortColumn.sortBy, sort.direction) : inView;
-  const pages = Math.max(1, Math.ceil(ordered.length / PAGE_SIZE));
+  const groups = groupOf ? groupRows(ordered, groupOf, withoutGroup) : null;
+  const perPage = groups ? GROUPS_PER_PAGE : PAGE_SIZE;
+  const pages = Math.max(1, Math.ceil((groups ?? ordered).length / perPage));
   const shownPage = Math.min(page, pages);
-  const from = (shownPage - 1) * PAGE_SIZE;
-  const shown = ordered.slice(from, from + PAGE_SIZE);
+  const from = (shownPage - 1) * perPage;
+  const shownGroups = groups?.slice(from, from + perPage).map((group) => ({
+    ...group,
+    total: group.rows.length,
+    rows: opened.includes(group.key) ? group.rows : group.rows.slice(0, GROUP_SIZE),
+  }));
+  const countRows = (list: readonly T[]) =>
+    countOf ? new Set(list.map(countOf)).size : list.length;
+  const total = plural(countRows(ordered), one, many);
+  const shown = groups ? ordered : ordered.slice(from, from + PAGE_SIZE);
   const ticked = Object.values(chosen).reduce((total, values) => total + values.length, 0);
   const narrowed = ticked > 0 || term.trim() !== "";
   // A filter with one possible answer can't narrow anything.
@@ -268,7 +332,7 @@ export function PortalTable<T, V extends string = string>({
             <SpanTabs<V>
               aria-label={`${label} shown`}
               items={views.map((item) => {
-                const count = item.match ? matching.filter(item.match).length : matching.length;
+                const count = countRows(item.match ? matching.filter(item.match) : matching);
                 return {
                   value: item.value,
                   label: item.label,
@@ -364,17 +428,19 @@ export function PortalTable<T, V extends string = string>({
             onOpen={onOpen}
             sort={sort}
             onSort={handleSort}
+            groups={shownGroups}
+            onShowGroup={(key) => setOpened((now) => [...now, key])}
           />
           {pages > 1 ? (
             <Pagination
               page={shownPage}
               totalPages={pages}
               onPageChange={setPage}
-              summary={`Showing ${from + 1}-${from + shown.length} of ${plural(ordered.length, one, many)}`}
+              summary={groups ? total : `Showing ${from + 1}-${from + shown.length} of ${total}`}
             />
           ) : (
             <p className="dg-tabular-nums m-0 text-[13px] text-[var(--dg-color-text-muted)]">
-              {plural(ordered.length, one, many)}
+              {total}
             </p>
           )}
         </>

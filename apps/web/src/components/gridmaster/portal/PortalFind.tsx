@@ -73,10 +73,11 @@ function accountState(user: PlatformUser): string | null {
 }
 
 function accountSubtitle(user: PlatformUser): string {
-  if (!user.orgRole || !user.orgName) return user.email ?? "No organization";
-  const more = (user.membershipCount ?? 1) - 1;
-  const at = `${formatOrganizationRoleLabel(user.orgRole)} at ${user.orgName}`;
-  return more > 0 ? `${at} and ${more} more` : at;
+  const memberships = user.memberships ?? [];
+  if (memberships.length === 0) return user.email ?? "No organization";
+  return memberships
+    .map(({ orgRole, orgName }) => `${formatOrganizationRoleLabel(orgRole)} at ${orgName}`)
+    .join(", ");
 }
 
 function matches(term: string, ...fields: (string | null | undefined)[]): boolean {
@@ -104,7 +105,13 @@ export function PeopleResults({ term, title }: { term: string; title?: string })
   const users = (accounts.data?.users ?? []).filter(
     (user) =>
       user.platformRole !== "gridmaster" &&
-      (!query || matches(query, accountName(user), user.email, user.orgName)),
+      (!query ||
+        matches(
+          query,
+          accountName(user),
+          user.email,
+          ...(user.memberships ?? []).map((membership) => membership.orgName),
+        )),
   );
   const withoutAccount = query.length >= MIN_FIND_LENGTH ? (staff.data ?? []) : [];
   const loading = accounts.isLoading || staff.isLoading;
@@ -150,7 +157,11 @@ export function PeopleResults({ term, title }: { term: string; title?: string })
                 subtitle={person.orgName}
                 meta="No account"
                 onOpen={() =>
-                  go({ page: "person", target: { kind: "staff", employeeId: person.employeeId } })
+                  go({
+                    page: "person",
+                    target: { kind: "staff", employeeId: person.employeeId },
+                    orgId: person.orgId,
+                  })
                 }
               />
             ))}

@@ -108,7 +108,7 @@ function columnsAt(now: number, kind: HistoryKind): TableColumn<ImpersonationHis
 }
 
 /** Who is acting as someone else now, and every past time it happened. */
-export default function ImpersonationHistory() {
+export default function ImpersonationHistory({ orgId }: { orgId?: string }) {
   const now = useNow();
   const [page, setPage] = useState(0);
   const [kind, setKind] = useState<HistoryKind>("changes");
@@ -116,8 +116,8 @@ export default function ImpersonationHistory() {
   const fetchHistory =
     kind === "view" ? fetchOrganizationViewHistory : fetchGridmasterImpersonationHistory;
   const historyQuery = useQuery({
-    queryKey: [...queryKeys.gridmaster.impersonationHistory(page, PAGE_SIZE), kind],
-    queryFn: () => fetchHistory({ limit: PAGE_SIZE, offset: page * PAGE_SIZE }),
+    queryKey: [...queryKeys.gridmaster.impersonationHistory(page, PAGE_SIZE, orgId), kind],
+    queryFn: () => fetchHistory({ limit: PAGE_SIZE, offset: page * PAGE_SIZE, orgId }),
     staleTime: 30_000,
   });
   const entries = historyQuery.data ?? [];
@@ -157,7 +157,7 @@ export default function ImpersonationHistory() {
       ) : (
         <PlainTable
           label="Support sessions"
-          columns={columnsAt(now, kind)}
+          columns={columnsAt(now, kind).filter(({ id }) => !orgId || id !== "organization")}
           rows={ordered}
           rowKey={(entry) => entry.sessionId}
           onOpen={(entry) => () => setOpened(entry)}

@@ -203,7 +203,7 @@ function linkedRecord(overrides: Partial<GridmasterPersonRecord> = {}): Gridmast
 function renderView(
   record: GridmasterPersonRecord,
   target: GridmasterPersonTarget = { kind: "user", userId: USER },
-  { tab, role }: { tab?: PersonTab; role?: PlatformTeamRole } = {},
+  { tab, role, orgId }: { tab?: PersonTab; role?: PlatformTeamRole; orgId?: string } = {},
 ) {
   fetchGridmasterPerson.mockResolvedValue({ person: record });
   fetchGridmasterPersonNotifications.mockResolvedValue({
@@ -214,11 +214,12 @@ function renderView(
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const tree = () => (
     <QueryClientProvider client={queryClient}>
-      <TestPortal role={role} start={{ page: "person", target, tab }} go={go} back={back}>
+      <TestPortal role={role} start={{ page: "person", target, tab, orgId }} go={go} back={back}>
         {(place) => (
           <GridmasterPersonView
             target={target}
             tab={place.page === "person" ? place.tab : undefined}
+            orgId={place.page === "person" ? place.orgId : undefined}
           />
         )}
       </TestPortal>
@@ -383,6 +384,42 @@ describe("GridmasterPersonView", () => {
     expect(back).toHaveBeenCalled();
   });
 
+  it("shows one organization's schedule at a time, starting with the one they were opened from", async () => {
+    const home = { ...linkedRecord().organizations[0]!, employees: [staffRecord()] };
+    const birch = {
+      ...home,
+      org: { id: BIRCH, name: "Birch Court", slug: null },
+      employees: [staffRecord({ id: "emp-birch", orgId: BIRCH })],
+      invitations: [],
+    };
+    fetchGridmasterStaffActivity.mockResolvedValue({
+      schedule: {
+        window: { from: "", to: "" },
+        recurring: [],
+        series: [],
+        shifts: [],
+        indicators: [],
+        publishChanges: [],
+        shiftRequests: [],
+        profileChangeRequests: [],
+        actors: {},
+      },
+    });
+    renderView(linkedRecord({ organizations: [home, birch] }), undefined, {
+      tab: "schedule",
+      orgId: BIRCH,
+    });
+
+    expect(await screen.findByRole("heading", { name: "Schedule at Birch Court" })).toBeVisible();
+    expect(screen.getAllByRole("grid")).toHaveLength(1);
+    expect(fetchGridmasterStaffActivity).toHaveBeenCalledWith("emp-birch", expect.anything());
+    expect(screen.getByText(/ at Birch Court, .* at Calm Haven$/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Organization" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Calm Haven" }));
+    expect(await screen.findByRole("heading", { name: "Schedule at Calm Haven" })).toBeVisible();
+  });
+
   it("offers reinstate rather than impersonation for a terminated account", async () => {
     renderView(
       linkedRecord({
@@ -463,7 +500,9 @@ describe("GridmasterPersonView", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Staff record" }));
     const staff = within(
-      screen.getByRole("heading", { name: "Calm Haven" }).closest("section") as HTMLElement,
+      screen
+        .getByRole("heading", { name: "Staff record at Calm Haven" })
+        .closest("section") as HTMLElement,
     );
     for (const fact of [
       "Wings",

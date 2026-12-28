@@ -11,11 +11,14 @@ import { validateCsrfOrigin } from "@/lib/csrf";
 import { getServiceClient } from "@/lib/supabase-service";
 import { writeGridmasterAuditLog } from "@/app/api/gridmaster/_lib/audit";
 import { scheduleImpersonationNotice } from "@/app/api/gridmaster/_lib/impersonation-notice";
+import { resolveActors } from "@/features/gridmaster/server/person-record";
 import logger from "@/lib/logger";
+import type { ImpersonationHistoryEntry } from "@/types";
 
 const historyQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).optional(),
   offset: z.coerce.number().int().min(0).optional(),
+  orgId: z.guid().optional(),
 });
 
 const startSchema = z.object({
@@ -60,6 +63,50 @@ async function readOwnImpersonation(
   );
 }
 
+/** One organization's impersonations, newest first. The database's own list has no organization filter. */
+async function loadOrganizationHistory(
+  orgId: string,
+  limit: number,
+  offset: number,
+): Promise<ImpersonationHistoryEntry[]> {
+  const service = getServiceClient();
+  const [sessions, organization] = await Promise.all([
+    service
+      .from("impersonation_sessions")
+      .select(
+        "session_id, gridmaster_id, target_user_id, justification, ip_address, user_agent, created_at, ended_at, end_reason, expires_at",
+      )
+      .eq("target_org_id", orgId)
+      .order("created_at", { ascending: false })
+      .order("session_id")
+      .range(offset, offset + limit - 1),
+    service.from("organizations").select("name").eq("id", orgId).maybeSingle(),
+  ]);
+  if (sessions.error) throw sessions.error;
+  if (organization.error) throw organization.error;
+  const rows = sessions.data ?? [];
+  const emails = await resolveActors(
+    service,
+    rows.flatMap((row) => [row.gridmaster_id as string, row.target_user_id as string]),
+  );
+  return rows.map((row) => ({
+    sessionId: row.session_id as string,
+    gridmasterId: row.gridmaster_id as string,
+    gridmasterEmail: emails[row.gridmaster_id as string] ?? "Unknown account",
+    targetUserId: row.target_user_id as string,
+    targetEmail: emails[row.target_user_id as string] ?? "Unknown account",
+    targetOrgId: orgId,
+    targetOrgName: (organization.data?.name as string | undefined) ?? null,
+    justification: (row.justification as string | null) ?? "",
+    ipAddress: (row.ip_address as string | null) ?? null,
+    userAgent: (row.user_agent as string | null) ?? null,
+    createdAt: row.created_at as string,
+    endedAt: (row.ended_at as string | null) ?? null,
+    endReason: (row.end_reason as string | null) ?? null,
+    expiresAt: row.expires_at as string,
+  }));
+}
+
 // start_impersonation raises these for caller mistakes, not outages. Answer
 // them with their own message so the portal can say what to do next.
 const START_CONFLICTS: ReadonlyArray<{ match: string; status: 400 | 409 }> = [
@@ -87,14 +134,22 @@ export async function GET(req: NextRequest) {
     const parsed = historyQuerySchema.safeParse({
       limit: req.nextUrl.searchParams.get("limit") ?? undefined,
       offset: req.nextUrl.searchParams.get("offset") ?? undefined,
+      orgId: req.nextUrl.searchParams.get("orgId") ?? undefined,
     });
     if (!parsed.success) {
       return NextResponse.json({ error: API_ERRORS.INVALID_REQUEST }, { status: 400 });
     }
 
+    const { limit = 50, offset = 0, orgId } = parsed.data;
+    if (orgId) {
+      return NextResponse.json({
+        entries: await loadOrganizationHistory(orgId, limit, offset),
+      });
+    }
+
     const { data, error } = await platformRpcClient(req, auth).rpc("get_impersonation_history", {
-      p_limit: parsed.data.limit ?? 50,
-      p_offset: parsed.data.offset ?? 0,
+      p_limit: limit,
+      p_offset: offset,
     });
     if (error) {
       throw error;

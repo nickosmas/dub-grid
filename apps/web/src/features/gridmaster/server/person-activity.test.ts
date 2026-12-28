@@ -82,7 +82,7 @@ describe("loadPersonSchedule", () => {
     filters = {};
   });
 
-  function load(tables: Record<string, unknown>) {
+  function load(tables: Record<string, unknown>, range?: { from: string; to: string }) {
     const client = makeClient(
       {
         employees: { id: EMPLOYEE_ID, org_id: ORG_ID, organizations: { workspace_kind: "real" } },
@@ -90,7 +90,7 @@ describe("loadPersonSchedule", () => {
       },
       filters,
     );
-    return loadPersonSchedule(client as never, EMPLOYEE_ID, NOW);
+    return loadPersonSchedule(client as never, EMPLOYEE_ID, range, NOW);
   }
 
   it("returns null for a staff record that does not exist", async () => {
@@ -112,7 +112,7 @@ describe("loadPersonSchedule", () => {
   it("labels each day's published and draft state, keeping the draft only when it differs", async () => {
     const schedule = await load({
       absence_types: [
-        { id: 5, name: "Vacation" },
+        { id: 5, name: "Vacation", color: "#fde68a", border_color: "#000", text_color: "#111" },
         { id: 6, name: "Sick" },
       ],
       schedule_cells: [
@@ -145,12 +145,26 @@ describe("loadPersonSchedule", () => {
         date: "2026-10-01",
         published: "Vacation",
         draft: "Sick",
+        draftKind: "modified",
+        publishedNames: ["Vacation"],
         source: "recurring",
       }),
       expect.objectContaining({
         date: "2026-09-30",
         published: "Vacation",
         draft: null,
+        draftKind: null,
+        items: [
+          {
+            kind: "absence",
+            name: "Vacation",
+            job: null,
+            focusArea: null,
+            start: null,
+            end: null,
+            colors: { color: "#fde68a", border: "#000", text: "#111" },
+          },
+        ],
         source: "series",
       }),
     ]);
@@ -176,6 +190,8 @@ describe("loadPersonSchedule", () => {
     expect(schedule?.shifts[0]).toMatchObject({
       published: "Vacation",
       draft: "",
+      draftKind: "deleted",
+      items: [{ name: "Vacation" }],
       source: "manual",
     });
   });
@@ -238,6 +254,17 @@ describe("loadPersonSchedule", () => {
       { date: "2026-10-01", name: "Charge", status: "draft" },
       { date: "2026-09-29", name: "Note", status: "published" },
     ]);
+  });
+
+  it("reads only the days asked for", async () => {
+    const range = { from: "2026-12-01", to: "2026-12-31" };
+    expect((await load({}, range))?.window).toEqual(range);
+    expect(filters.schedule_cells).toEqual(
+      expect.arrayContaining([
+        ["gte", "date", range.from],
+        ["lte", "date", range.to],
+      ]),
+    );
   });
 
   it("scopes every read to the staff record and its organization, in the window", async () => {
@@ -368,7 +395,12 @@ describe("loadPersonSchedule", () => {
         return from(table);
       });
 
-      const schedule = await loadPersonSchedule(partnerClient as never, EMPLOYEE_ID, NOW);
+      const schedule = await loadPersonSchedule(
+        partnerClient as never,
+        EMPLOYEE_ID,
+        undefined,
+        NOW,
+      );
 
       expect(schedule?.shiftRequests[0].partner).toBe("Ada Lovelace");
       expect(filters.partners).toEqual(

@@ -10,10 +10,18 @@ const fetchGridmasterUsers = vi.fn();
 const searchGridmasterStaff = vi.fn();
 
 vi.mock("@/features/gridmaster/client", () => ({
-  fetchPlatformOrganizations: async () => ({ organizations: [] }),
+  fetchOrganizationNames: async () => ({
+    organizations: [
+      { id: "o-2", name: "Birch Court" },
+      { id: "o-1", name: "Calm Haven" },
+    ],
+  }),
   fetchGridmasterUsers: () => fetchGridmasterUsers(),
   searchGridmasterStaff: (term: string) => searchGridmasterStaff(term),
 }));
+
+const CALM = "o-1";
+const BIRCH = "o-2";
 
 const account = (id: string, firstName: string, extra: Partial<PlatformUser> = {}) =>
   ({
@@ -22,9 +30,7 @@ const account = (id: string, firstName: string, extra: Partial<PlatformUser> = {
     lastName: "Example",
     email: `${firstName.toLowerCase()}@example.com`,
     platformRole: "none",
-    orgRole: "admin",
-    orgName: "Calm Haven",
-    membershipCount: 1,
+    memberships: [{ orgId: CALM, orgName: "Calm Haven", orgRole: "admin" }],
     lastSignInAt: "2026-12-01T00:00:00Z",
     ...extra,
   }) as PlatformUser;
@@ -36,7 +42,7 @@ function renderPeople(role: PlatformTeamRole = "support") {
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <TestPortal role={role} start={{ page: "people" }} go={go}>
-        {() => <PortalPeople />}
+        {(place) => <PortalPeople orgId={place.page === "people" ? place.orgId : undefined} />}
       </TestPortal>
     </QueryClientProvider>,
   );
@@ -61,7 +67,11 @@ describe("finding people", () => {
   it("lists accounts, leaves the Owner out, and opens one", async () => {
     const go = renderPeople();
     fireEvent.click(await screen.findByRole("button", { name: /Ada Example/ }));
-    expect(go).toHaveBeenCalledWith({ page: "person", target: { kind: "user", userId: "u-1" } });
+    expect(go).toHaveBeenCalledWith({
+      page: "person",
+      target: { kind: "user", userId: "u-1" },
+      orgId: CALM,
+    });
     expect(screen.getByText("Deactivated")).toBeInTheDocument();
     expect(screen.queryByText(/Gridmaster Example/)).not.toBeInTheDocument();
     expect(searchGridmasterStaff).not.toHaveBeenCalled();
@@ -75,7 +85,37 @@ describe("finding people", () => {
     expect(go).toHaveBeenCalledWith({
       page: "person",
       target: { kind: "staff", employeeId: "e-1" },
+      orgId: CALM,
     });
+  });
+
+  it("lists people under each organization they belong to, with their role there", async () => {
+    fetchGridmasterUsers.mockResolvedValue({
+      users: [
+        account("u-1", "Ada", {
+          memberships: [
+            { orgId: BIRCH, orgName: "Birch Court", orgRole: "user" },
+            { orgId: CALM, orgName: "Calm Haven", orgRole: "super_admin" },
+          ],
+        }),
+        account("u-2", "Bea", { memberships: [] }),
+      ],
+    });
+    renderPeople();
+    await screen.findAllByRole("button", { name: /Ada Example/ });
+    expect(screen.getAllByRole("rowheader").map((heading) => heading.textContent)).toEqual([
+      "Birch Court1",
+      "Calm Haven1",
+      "No organization1",
+    ]);
+    // One person in two organizations is still one person.
+    expect(screen.getByText("2 people")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Organization" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Birch Court" }));
+    expect(screen.getAllByRole("button", { name: /Example/ })).toHaveLength(1);
+    expect(screen.getByRole("cell", { name: "User" })).toBeInTheDocument();
+    expect(screen.queryAllByRole("rowheader")).toHaveLength(0);
   });
 
   it("never searches staff records for Security, who can't read them", async () => {

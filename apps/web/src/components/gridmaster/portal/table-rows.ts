@@ -60,3 +60,35 @@ export function sortRows<T>(
       : sign * (Number(a) - Number(b));
   });
 }
+
+export interface RowGroup<T> {
+  key: string;
+  label: string;
+  rows: T[];
+}
+
+/** Rows under the heading each belongs to: headings by name, the ones without one last. */
+export function groupRows<T>(
+  rows: readonly T[],
+  groupOf: (row: T) => { key: string; label: string } | null,
+  withoutLabel: string,
+): RowGroup<T>[] {
+  const groups = new Map<string, RowGroup<T>>();
+  const without: T[] = [];
+  for (const row of rows) {
+    const group = groupOf(row);
+    if (!group) {
+      without.push(row);
+      continue;
+    }
+    const existing = groups.get(group.key);
+    if (existing) existing.rows.push(row);
+    else groups.set(group.key, { ...group, rows: [row] });
+  }
+  const named = [...groups.values()].sort((a, b) =>
+    a.label.localeCompare(b.label, undefined, { sensitivity: "base", numeric: true }),
+  );
+  return without.length > 0
+    ? [...named, { key: "none", label: withoutLabel, rows: without }]
+    : named;
+}
