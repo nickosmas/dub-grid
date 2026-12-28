@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:8287cff535d6b9efc3151c0a2f2d4c47f2e567670a36805560c42fe7e4af8b7f",
+  "sourceDigest": "sha256:089e42f9af00234060e32b8ac6e23361996568791d40c1629511314c12715b7c",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1395,6 +1395,15 @@
       }
     },
     {
+      "id": "http:GET:/api/employees/move-back",
+      "method": "GET",
+      "path": "/api/employees/move-back",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/employees/move-back/route.ts"
+      }
+    },
+    {
       "id": "http:GET:/api/export",
       "method": "GET",
       "path": "/api/export",
@@ -1854,6 +1863,18 @@
       },
       "implementationSource": {
         "path": "apps/web/src/features/mobile/server/routes/person.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/mobile/v1/people/[id]/move-back",
+      "method": "GET",
+      "path": "/api/mobile/v1/people/[id]/move-back",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/mobile/v1/people/[id]/move-back/route.ts"
+      },
+      "implementationSource": {
+        "path": "apps/web/src/features/mobile/server/routes/person-move-back.ts"
       }
     },
     {
@@ -2724,6 +2745,15 @@
       }
     },
     {
+      "id": "http:POST:/api/employees/move-back",
+      "method": "POST",
+      "path": "/api/employees/move-back",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/employees/move-back/route.ts"
+      }
+    },
+    {
       "id": "http:POST:/api/employees/move-email",
       "method": "POST",
       "path": "/api/employees/move-email",
@@ -3117,6 +3147,18 @@
       },
       "implementationSource": {
         "path": "apps/web/src/features/mobile/server/routes/person-invitation.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/mobile/v1/people/[id]/move-back",
+      "method": "POST",
+      "path": "/api/mobile/v1/people/[id]/move-back",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/mobile/v1/people/[id]/move-back/route.ts"
+      },
+      "implementationSource": {
+        "path": "apps/web/src/features/mobile/server/routes/person-move-back.ts"
       }
     },
     {

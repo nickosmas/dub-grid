@@ -9,6 +9,7 @@ import { ImpersonationNoticeEmail } from "./ImpersonationNoticeEmail";
 import { InviteEmail } from "./InviteEmail";
 import { LoginEmailChangedEmail } from "./LoginEmailChangedEmail";
 import { NotificationEmail } from "./NotificationEmail";
+import { AccessReturnedEmail } from "./AccessReturnedEmail";
 import { SignInMovedEmail } from "./SignInMovedEmail";
 import { TeamInviteEmail } from "./TeamInviteEmail";
 import { TwoFactorResetEmail } from "./TwoFactorResetEmail";
@@ -38,6 +39,12 @@ const logoUrl = "https://app.test";
  * (41c3). Add a new sign-in email here.
  */
 const APP_AUTH_EMAILS: AppAuthEmail[] = [
+  {
+    name: "access returned",
+    Component: AccessReturnedEmail as ComponentType<never>,
+    props: { orgName: "Acme Health", logoUrl },
+    notice: true,
+  },
   {
     name: "sign-in moved",
     Component: SignInMovedEmail as ComponentType<never>,

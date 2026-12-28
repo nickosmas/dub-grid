@@ -63,3 +63,18 @@ export function describeMoveEmailSteps(
     },
   ];
 }
+
+/** Undoing a move for someone who can open their old mailbox again, before they join with the new one. */
+export const MOVE_BACK_LABEL = "Move back to old email";
+
+export function describeMoveBack(oldEmail: string, hasOpenInvite: boolean) {
+  return {
+    title: `Move back to ${oldEmail}?`,
+    message: "Only do this if they can open that email again.",
+    points: [
+      "They can sign in with it again, at the same access role.",
+      ...(hasOpenInvite ? ["The invite to the new email stops working."] : []),
+    ],
+    confirmLabel: "Move back",
+  };
+}
