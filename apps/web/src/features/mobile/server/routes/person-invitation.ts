@@ -504,6 +504,18 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     );
   }
 
+  await insertMobileAuditLogEntry(loaded.auth.serviceClient, {
+    org_id: loaded.auth.currentOrg.id,
+    actor_id: loaded.auth.user.id,
+    actor_email: loaded.auth.user.email ?? null,
+    action: "invitation.resent",
+    resource_type: "invitation",
+    resource_id: refresh.invitation.id,
+    details: { email: refresh.invitation.email, employeeId: id },
+    ip_address: getRequestIp(req),
+    user_agent: req.headers?.get("user-agent") ?? null,
+  });
+
   const person = await loadMobilePerson(loaded.auth.serviceClient, loaded.auth.currentOrg.id, id);
   return NextResponse.json(
     mobilePersonInvitationResponseSchema.parse({

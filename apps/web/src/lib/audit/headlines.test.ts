@@ -99,6 +99,21 @@ describe("schedule headlines say what happened to the day", () => {
     ]);
   });
 
+  it("says which days a previous schedule was imported into", () => {
+    expect(
+      describeAction({
+        action: "schedule.imported",
+        details: {
+          sourceStartDate: "2026-12-06",
+          sourceEndDate: "2026-12-12",
+          startDate: "2026-12-13",
+          endDate: "2026-12-19",
+          importedCount: 12,
+        },
+      }),
+    ).toMatch(/^Imported the previous schedule into Dec 13/);
+  });
+
   it("says draft changes were discarded for the period, never 'their own'", () => {
     expect(
       describeAction({

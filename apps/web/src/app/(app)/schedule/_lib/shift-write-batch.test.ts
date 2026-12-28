@@ -3,6 +3,7 @@ import {
   cellWriteBatchMessage,
   chunk,
   lastWritePerCell,
+  onlyUnsavedWrites,
   reconcileCellWrites,
   tallyCellWrites,
   withoutUnsavedWrites,
@@ -138,6 +139,17 @@ describe("withoutUnsavedWrites", () => {
     expect(withoutUnsavedWrites(applied, new Set(["b_2026-11-02"]))).toEqual({
       before: [write("a")],
       writes: [write("a")],
+    });
+  });
+});
+
+describe("onlyUnsavedWrites", () => {
+  it("keeps what an Undo couldn't save, so it can be undone again", () => {
+    const write = (employeeId: string) => ({ employeeId, dateKey: "2026-11-02", input: null });
+    const applied = { before: [write("a"), write("b")], writes: [write("a"), write("b")] };
+    expect(onlyUnsavedWrites(applied, new Set(["b_2026-11-02"]))).toEqual({
+      before: [write("b")],
+      writes: [write("b")],
     });
   });
 });
