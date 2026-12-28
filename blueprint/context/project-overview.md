@@ -1191,7 +1191,10 @@ one it names.
   listed one after another. Wherever their data is shown, a searchable list of
   them stays at the left with each one's count, "All organizations" first, and
   the chosen one's data sits beside it (a menu above the data where there isn't
-  room). Tables with one row per organization stay tables. Design: option 1 on
+  room). Tables with one row per organization stay tables. Accounts in no
+  organization, team ones included, never mix with them: they sit in groups of
+  their own under the list, still naming where the person was or was invited
+  (owner, 2026-12-28). Design: option 1 on
   the "Gridmaster lists by organization" canvas
   (https://claude.ai/artifact/LkunZJ2cvu32UsmfQYwNAL).
 - Each Gridmaster role sees only what its job needs; the Owner sees everything,

@@ -10,6 +10,7 @@ describe("the portal's address", () => {
     { page: "home" },
     { page: "organizations", view: "at-risk" },
     { page: "people" },
+    { page: "people", group: "left" },
     { page: "billing", tab: "history" },
     { page: "activity", highRisk: true },
     { page: "sessions", view: "stale" },

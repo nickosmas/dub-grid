@@ -128,7 +128,7 @@ function Page({
     case "new-organization":
       return <OrganizationSetupWizard onCreated={onOrganizationCreated} onCancel={back} />;
     case "people":
-      return <PortalPeople view={place.view} orgId={place.orgId} />;
+      return <PortalPeople view={place.view} orgId={place.orgId} group={place.group} />;
     case "person":
       return (
         <GridmasterPersonView
@@ -222,6 +222,7 @@ function Portal({ access, onSignOut }: { access: PlatformAccess; onSignOut: () =
     ...place,
     tab: undefined,
     view: undefined,
+    group: undefined,
     orgId: place.page === "organization" ? place.orgId : undefined,
   });
   useEffect(() => {

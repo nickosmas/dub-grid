@@ -97,7 +97,7 @@ describe("Data by organization", () => {
       </TestPortal>,
     );
     const nav = await list();
-    expect(await nav.findByRole("button", { name: /All organizations\s*3/ })).toBeInTheDocument();
+    expect(await nav.findByRole("button", { name: /All organizations\s*2/ })).toBeInTheDocument();
     expect(nav.getByRole("button", { name: /Birch\s*2/ })).toBeInTheDocument();
 
     fireEvent.click(nav.getByRole("button", { name: /Cedar\s*1/ }));
@@ -111,5 +111,52 @@ describe("Data by organization", () => {
     expect(screen.queryByRole("table", { name: "People" })).not.toBeInTheDocument();
     expect(nav.getByRole("button", { name: /Birch\s*1/ })).toBeInTheDocument();
     expect(nav.getByRole("button", { name: /Cedar\s*0/ })).toBeInTheDocument();
+  });
+
+  it("keeps accounts outside every organization in groups of their own", async () => {
+    const user = (id: string, firstName: string, extra: object) => ({
+      id,
+      firstName,
+      lastName: "Example",
+      email: `${id}@example.com`,
+      platformRole: "none",
+      lastSignInAt: null,
+      memberships: [],
+      ...extra,
+    });
+    const left = { orgId: "a", orgName: "Birch", orgRole: "admin", leftAt: "2026-12-03T18:00:00Z" };
+    client.fetchGridmasterUsers.mockResolvedValue({
+      users: [
+        user("ada", "Ada", {
+          memberships: [{ orgId: "b", orgName: "Cedar", orgRole: "user" }],
+          pastMemberships: [left],
+        }),
+        user("ben", "Ben", { invitedTo: { orgId: "b", orgName: "Cedar" } }),
+        user("cal", "Cal", { formerTeam: true }),
+        user("dee", "Dee", { terminatedAt: "2026-12-04T00:00:00Z", pastMemberships: [left] }),
+      ],
+    });
+    wrap(
+      <TestPortal start={{ page: "people" }}>
+        {(place) =>
+          place.page === "people" ? <PortalPeople orgId={place.orgId} group={place.group} /> : null
+        }
+      </TestPortal>,
+    );
+    const nav = await list();
+    const table = () => screen.getByRole("table", { name: "People" });
+    expect(await nav.findByRole("button", { name: /All organizations\s*1/ })).toBeInTheDocument();
+    expect(nav.getByRole("button", { name: /Birch\s*0/ })).toBeInTheDocument();
+    expect(table()).not.toHaveTextContent("Dee Example");
+    const others = within(nav.getByRole("group", { name: "Other accounts" }));
+
+    fireEvent.click(others.getByRole("button", { name: /Left an organization\s*1/ }));
+    expect(table()).toHaveTextContent(/Ada Example.*Birch.*Admin.*Dec 3, 2026/);
+    fireEvent.click(others.getByRole("button", { name: /Never joined\s*1/ }));
+    expect(table()).toHaveTextContent(/Invited to.*Ben Example.*Cedar/);
+    fireEvent.click(others.getByRole("button", { name: /Former DubGrid team\s*1/ }));
+    expect(table()).toHaveTextContent("Cal Example");
+    fireEvent.click(others.getByRole("button", { name: /Terminated\s*1/ }));
+    expect(table()).toHaveTextContent(/Dee Example.*Birch/);
   });
 });

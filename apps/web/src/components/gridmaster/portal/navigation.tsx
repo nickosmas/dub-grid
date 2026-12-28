@@ -11,6 +11,9 @@ import type {
 } from "@/features/gridmaster/portal-areas";
 
 export type OrganizationsView = "all" | "active" | "at-risk" | "setup" | "suspended" | "archived";
+/** Accounts that aren't in an organization, by how that came about. */
+export const PEOPLE_GROUPS = ["left", "never-joined", "former-team", "terminated"] as const;
+export type PeopleGroup = (typeof PEOPLE_GROUPS)[number];
 export type PeopleView = "all" | "admins" | "never" | "blocked";
 export type SessionsView = "all" | "active" | "stale";
 
@@ -18,7 +21,7 @@ export type SessionsView = "all" | "active" | "stale";
 export type PortalPlace =
   | { page: "home" }
   | { page: "organizations"; view?: OrganizationsView }
-  | { page: "people"; view?: PeopleView; orgId?: string }
+  | { page: "people"; view?: PeopleView; orgId?: string; group?: PeopleGroup }
   | { page: "billing"; tab?: BillingTab }
   | { page: "activity"; highRisk?: boolean; orgId?: string }
   | { page: "sessions"; view?: SessionsView; orgId?: string }

@@ -64,6 +64,7 @@ import { GET, PATCH } from "./route";
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 const ORG_ID = "22222222-2222-4222-8222-222222222222";
+const PAST_ORG_ID = "55555555-5555-4555-8555-555555555555";
 const OTHER_ORG_ID = "44444444-4444-4444-8444-444444444444";
 
 function makePatchRequest(body: unknown) {
@@ -130,6 +131,13 @@ describe("GET /api/gridmaster/users", () => {
           org_id: ORG_ID,
           org_role: "admin",
           organizations: { name: "Arden Wood" },
+        },
+        {
+          user_id: USER_ID,
+          org_id: PAST_ORG_ID,
+          org_role: "user",
+          archived_at: "2026-04-01T00:00:00.000Z",
+          organizations: { name: "Cedar House" },
         },
       ],
       error: null,
@@ -223,6 +231,14 @@ describe("GET /api/gridmaster/users", () => {
             { orgId: ORG_ID, orgName: "Arden Wood", orgRole: "admin" },
             { orgId: OTHER_ORG_ID, orgName: "Birch Court", orgRole: "user" },
           ],
+          pastMemberships: [
+            {
+              orgId: PAST_ORG_ID,
+              orgName: "Cedar House",
+              orgRole: "user",
+              leftAt: "2026-04-01T00:00:00.000Z",
+            },
+          ],
           activeSessionCount: 1,
           mobileDeviceCount: 1,
           lastForceLogoutAt: "2026-05-01T17:00:00.000Z",
@@ -231,10 +247,7 @@ describe("GET /api/gridmaster/users", () => {
         },
       ],
     });
-    expect(membershipFilters.mock.calls).toEqual([
-      ["archived_at", null],
-      ["organizations.workspace_kind", "real"],
-    ]);
+    expect(membershipFilters.mock.calls).toEqual([["organizations.workspace_kind", "real"]]);
     expect(requestRpc).toHaveBeenCalledWith("get_all_users_with_profiles");
     expect(serviceRpc).not.toHaveBeenCalled();
   });

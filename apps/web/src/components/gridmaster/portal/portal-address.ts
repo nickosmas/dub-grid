@@ -1,6 +1,6 @@
 import { platformRoleCan, type PlatformAccess, type PlatformPermission } from "@dubgrid/authz";
 import { canOpenArea } from "@/features/gridmaster/portal-areas";
-import { areaOf, type PortalPlace } from "./navigation";
+import { PEOPLE_GROUPS, areaOf, type PortalPlace } from "./navigation";
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const TABS = {
@@ -51,6 +51,9 @@ export function placeToSearch(place: PortalPlace): string {
       if (place.orgId) params.set("org", place.orgId);
       break;
     case "people":
+      if (place.orgId) params.set("org", place.orgId);
+      if (place.group) params.set("group", place.group);
+      break;
     case "sessions":
     case "access":
     case "compliance":
@@ -81,7 +84,12 @@ export function placeFromSearch(search: string): PortalPlace | null {
     case "organizations":
       return { page, view: one("view", VIEWS.organizations) };
     case "people":
-      return { page, view: one("view", VIEWS.people), orgId: id("org") };
+      return {
+        page,
+        view: one("view", VIEWS.people),
+        orgId: id("org"),
+        group: one("group", PEOPLE_GROUPS),
+      };
     case "sessions":
       return { page, view: one("view", VIEWS.sessions), orgId: id("org") };
     case "billing":

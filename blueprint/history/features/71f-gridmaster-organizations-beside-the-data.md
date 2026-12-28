@@ -18,7 +18,10 @@ wherever organizations' data is viewed.
 - `GET /api/gridmaster/organizations/counts` counts each list under its own
   filters, checking the permission for that list. The Activity log shows no
   counts while a search or High risk is on, which it can't count.
-- People in no organization are found with a filter.
+- People keeps accounts outside the organizations apart (owner, 2026-12-28),
+  under Other accounts: Left an organization (one row for each they left, with
+  their role and the date), Never joined (with who invited them), Former DubGrid
+  team, and Terminated. "All organizations" holds only people in one.
 - Compliance no longer stops at 25 events of each kind.
 - The Activity log's day counts read past 1,000 events, where the database cuts
   a request off without saying so.

@@ -108,9 +108,10 @@ describe("finding people", () => {
     const table = within(screen.getByRole("table", { name: "People" }));
     expect(table.getAllByRole("button", { name: /Ada Example/ })).toHaveLength(2);
     expect(table.getByRole("button", { name: "Calm Haven" })).toBeInTheDocument();
-    expect(table.getAllByRole("cell", { name: "None" })).not.toHaveLength(0);
+    // Bea is in no organization, so that account isn't among them.
+    expect(table.queryByRole("button", { name: /Bea Example/ })).not.toBeInTheDocument();
     // One person in two organizations is still one person.
-    expect(screen.getAllByText("2 people")).not.toHaveLength(0);
+    expect(screen.getAllByText("1 person")).not.toHaveLength(0);
 
     fireEvent.click(table.getByRole("button", { name: "Birch Court" }));
     expect(screen.getAllByRole("button", { name: /Example/ })).toHaveLength(1);

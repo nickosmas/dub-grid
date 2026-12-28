@@ -39,18 +39,34 @@ function useOrganizationCounts(query: OrganizationCountsQuery | null): Organizat
   return data ?? null;
 }
 
+/** Rows that belong to no organization, kept apart from the ones that do. */
+export interface OtherGroup {
+  value: string;
+  label: string;
+  count?: number;
+}
+
+export interface OtherGroups {
+  title: string;
+  items: OtherGroup[];
+  value: string | undefined;
+  onChange: (value: string) => void;
+}
+
 function OrganizationList({
   organizations,
   orgId,
   onChange,
   counts,
   all,
+  others,
 }: {
   organizations: OrganizationName[];
   orgId: string | undefined;
   onChange: (orgId: string | undefined) => void;
   counts: OrganizationCounts | null;
   all: boolean;
+  others: OtherGroups | undefined;
 }) {
   const [term, setTerm] = useState("");
   const list = useRef<HTMLDivElement>(null);
@@ -65,18 +81,24 @@ function OrganizationList({
     if (below > list.current.scrollTop || chosen.offsetTop < list.current.scrollTop) {
       list.current.scrollTop = Math.max(0, below + 80);
     }
-  }, [orgId]);
+  }, [orgId, others?.value]);
 
-  const row = (id: string | undefined, name: string, count: number | undefined) => (
+  const row = (
+    key: string,
+    name: string,
+    count: number | undefined,
+    chosen: boolean,
+    choose: () => void,
+  ) => (
     <Button
-      key={id ?? EVERY}
-      aria-current={id === orgId ? "true" : undefined}
+      key={key}
+      aria-current={chosen ? "true" : undefined}
       onClick={() => {
-        if (id !== orgId) onChange(id);
+        if (!chosen) choose();
       }}
       className={cn(
         "flex min-h-9 w-full cursor-pointer items-baseline justify-between gap-3 rounded-[var(--dg-radius-md)] px-2.5 py-1.5 text-left text-[14px] text-[var(--dg-color-text-primary)]",
-        id === orgId
+        chosen
           ? "bg-[var(--dg-color-bg-secondary)] font-semibold"
           : "bg-transparent hover:bg-[var(--dg-color-bg-secondary)]",
       )}
@@ -99,14 +121,34 @@ function OrganizationList({
         <FindBox value={term} onChange={setTerm} label="Find an organization" />
       </div>
       <div ref={list} className="relative flex min-h-0 flex-col gap-0.5 overflow-y-auto p-2">
-        {all && !wanted ? row(undefined, "All organizations", counts?.total) : null}
+        {all && !wanted
+          ? row(EVERY, "All organizations", counts?.total, !orgId && !others?.value, () =>
+              onChange(undefined),
+            )
+          : null}
         {found.map(({ id, name }) =>
-          row(id, name, counts ? (counts.byOrganization[id] ?? 0) : undefined),
+          row(id, name, counts ? (counts.byOrganization[id] ?? 0) : undefined, id === orgId, () =>
+            onChange(id),
+          ),
         )}
         {found.length === 0 && wanted ? (
           <p className="m-0 px-2.5 py-3 text-[14px] text-[var(--dg-color-text-muted)]">
             No organization matches.
           </p>
+        ) : null}
+        {others && others.items.length > 0 && !wanted ? (
+          <div
+            role="group"
+            aria-label={others.title}
+            className="mt-2 flex flex-col gap-0.5 border-t border-[var(--dg-color-border-light)] pt-2"
+          >
+            <p className="m-0 px-2.5 py-1.5 text-[13px] text-[var(--dg-color-text-muted)]">
+              {others.title}
+            </p>
+            {others.items.map(({ value, label, count }) =>
+              row(value, label, count, value === others.value, () => others.onChange(value)),
+            )}
+          </div>
         ) : null}
       </div>
     </nav>
@@ -124,6 +166,7 @@ export function ByOrganization({
   counts = null,
   noun,
   all = true,
+  others,
   children,
 }: {
   orgId: string | undefined;
@@ -133,16 +176,27 @@ export function ByOrganization({
   noun?: readonly [one: string, many?: string];
   /** Off where only one organization can be shown at a time. */
   all?: boolean;
+  others?: OtherGroups;
   children: ReactNode;
 }) {
   const { data: organizations = [], isLoading } = useOrganizationNames();
-  const listed = isLoading || organizations.length > 1 || orgId !== undefined;
-  const chosen = orgId
-    ? organizations.find(({ id }) => id === orgId)?.name
-    : all
-      ? "All organizations"
+  const listed =
+    isLoading || organizations.length > 1 || orgId !== undefined || (others?.items.length ?? 0) > 0;
+  const other = others?.items.find(({ value }) => value === others.value);
+  const chosen = other
+    ? other.label
+    : orgId
+      ? organizations.find(({ id }) => id === orgId)?.name
+      : all
+        ? "All organizations"
+        : undefined;
+  const count = other
+    ? other.count
+    : counts
+      ? orgId
+        ? (counts.byOrganization[orgId] ?? 0)
+        : counts.total
       : undefined;
-  const count = counts ? (orgId ? (counts.byOrganization[orgId] ?? 0) : counts.total) : undefined;
 
   // The data keeps its place in the tree, so it isn't redrawn once the names arrive.
   return (
@@ -156,6 +210,7 @@ export function ByOrganization({
           onChange={onChange}
           counts={counts}
           all={all}
+          others={others}
         />
       ) : null}
       <div className="flex min-w-0 flex-col gap-4">
@@ -163,12 +218,16 @@ export function ByOrganization({
           <div className="flex xl:hidden">
             <CustomSelect
               ariaLabel="Organization"
-              value={orgId ?? EVERY}
+              value={other?.value ?? orgId ?? EVERY}
               options={[
                 ...(all ? [{ value: EVERY, label: "All organizations" }] : []),
                 ...organizations.map(({ id, name }) => ({ value: id, label: name })),
+                ...(others?.items ?? []).map(({ value, label }) => ({ value, label })),
               ]}
-              onChange={(next) => onChange(next === EVERY ? undefined : next)}
+              onChange={(next) => {
+                if (others?.items.some(({ value }) => value === next)) others.onChange(next);
+                else onChange(next === EVERY ? undefined : next);
+              }}
             />
           </div>
         ) : null}
