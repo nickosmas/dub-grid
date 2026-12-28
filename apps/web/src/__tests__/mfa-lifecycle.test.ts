@@ -22,6 +22,8 @@ const mocks = vi.hoisted(() => ({
   audit: vi.fn(),
   recordMfaOff: vi.fn(),
   alert: vi.fn(),
+  adminList: vi.fn(),
+  adminDelete: vi.fn(),
 }));
 // Runs each after() task at once, so its writes can be asserted on return.
 const after = vi.hoisted(() =>
@@ -44,6 +46,13 @@ vi.mock("@/lib/api-auth", () => ({
       mfa: { challengeAndVerify: mocks.challenge },
       refreshSession: mocks.refresh,
       signOut: mocks.signOut,
+    },
+  }),
+}));
+vi.mock("@/lib/supabase-service", () => ({
+  getServiceClient: () => ({
+    auth: {
+      admin: { mfa: { listFactors: mocks.adminList, deleteFactor: mocks.adminDelete } },
     },
   }),
 }));
@@ -102,6 +111,11 @@ beforeEach(() => {
     error: null,
   });
   mocks.unenroll.mockResolvedValue({ error: null });
+  mocks.adminList.mockImplementation(async () => ({
+    data: { factors: user.factors },
+    error: null,
+  }));
+  mocks.adminDelete.mockResolvedValue({ data: { id: factorId }, error: null });
   mocks.signIn.mockResolvedValue({ data: { user, session }, error: null });
   mocks.refresh.mockResolvedValue({ data: { session }, error: null });
   mocks.signOut.mockResolvedValue({ error: null });
@@ -154,21 +168,69 @@ describe.each([
     user.factors = [{ id: factorId, factor_type: "totp", status: "verified" }];
     expect((await post(request({ action: "cleanup", factorId }))).status).toBe(409);
     expect(mocks.unenroll).not.toHaveBeenCalled();
+    expect(mocks.adminDelete).not.toHaveBeenCalled();
   });
 
-  it("cleans up an unverified factor but never accepts an arbitrary path", async () => {
-    user.factors = [{ id: factorId, factor_type: "totp", status: "unverified" }];
-    expect((await post(request({ action: "cleanup", factorId }))).status).toBe(200);
-    expect(mocks.unenroll).toHaveBeenCalledWith({ factorId });
+  // Unenrolling as the person makes Supabase email that a verification method
+  // was removed, whether or not setup was ever finished.
+  it.each(["cleanup", "remove"])(
+    "drops an unfinished setup on %s without unenrolling it",
+    async (action) => {
+      user.factors = [{ id: factorId, factor_type: "totp", status: "unverified" }];
+      expect((await post(request({ action, factorId }))).status).toBe(200);
+      expect(mocks.adminDelete).toHaveBeenCalledExactlyOnceWith({ id: factorId, userId: "user-1" });
+      expect(mocks.unenroll).not.toHaveBeenCalled();
+      expect(mocks.audit).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ reason: "factor_enrollment_cancelled" }),
+      );
+      expect(mocks.recordMfaOff).not.toHaveBeenCalled();
+    },
+  );
+
+  it("never accepts an arbitrary path as a factor", async () => {
     expect((await post(request({ action: "remove", factorId: "../user" }))).status).toBe(400);
-    expect(mocks.unenroll).toHaveBeenCalledTimes(1);
+    expect(mocks.unenroll).not.toHaveBeenCalled();
+    expect(mocks.adminDelete).not.toHaveBeenCalled();
   });
+
+  it("keeps a factor that was verified while its setup was being cancelled", async () => {
+    user.factors = [{ id: factorId, factor_type: "totp", status: "unverified" }];
+    mocks.adminList.mockResolvedValue({
+      data: { factors: [{ id: factorId, factor_type: "totp", status: "verified" }] },
+      error: null,
+    });
+    expect((await post(request({ action: "cleanup", factorId }))).status).toBe(409);
+    expect(mocks.adminDelete).not.toHaveBeenCalled();
+    expect(mocks.audit).not.toHaveBeenCalled();
+  });
+
+  it("records nothing when the unfinished setup is already gone", async () => {
+    user.factors = [{ id: factorId, factor_type: "totp", status: "unverified" }];
+    mocks.adminList.mockResolvedValue({ data: { factors: [] }, error: null });
+    expect((await post(request({ action: "cleanup", factorId }))).status).toBe(200);
+    expect(mocks.adminDelete).not.toHaveBeenCalled();
+    expect(mocks.audit).not.toHaveBeenCalled();
+  });
+
+  it.each(["adminList", "adminDelete"] as const)(
+    "reports a cancel that failed at %s and records nothing",
+    async (step) => {
+      user.factors = [{ id: factorId, factor_type: "totp", status: "unverified" }];
+      mocks[step].mockResolvedValue({ data: null, error: new Error("private provider detail") });
+      const response = await post(request({ action: "cleanup", factorId }));
+      expect(response.status).toBe(502);
+      expect(await response.text()).not.toContain("private provider detail");
+      expect(mocks.audit).not.toHaveBeenCalled();
+    },
+  );
 
   it("removes verified factors only through the sensitive gate", async () => {
     user.factors = [{ id: factorId, factor_type: "totp", status: "verified" }];
     expect((await post(request({ action: "remove", factorId }))).status).toBe(200);
     expect(surface === "web" ? mocks.sensitive : mocks.mobileSensitive).toHaveBeenCalledOnce();
     expect(mocks.unenroll).toHaveBeenCalledWith({ factorId });
+    expect(mocks.adminDelete).not.toHaveBeenCalled();
+    expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({ reason: "factor_removed" }));
   });
 
   // The alert used to wait for the client's follow-up status call (41c1).

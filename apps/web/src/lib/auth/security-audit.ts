@@ -17,6 +17,7 @@ export type SecurityEventReason =
   | "service_unavailable"
   | "recovery_completed"
   | "factor_enrollment_started"
+  | "factor_enrollment_cancelled"
   | "factor_removed"
   | "reauthenticated"
   | "session_revoked"
