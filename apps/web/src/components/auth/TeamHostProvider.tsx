@@ -4,20 +4,15 @@ import type { ReactNode } from "react";
 import { DubGridLogo } from "@/components/Logo";
 import { TeamHostContext } from "./team-host";
 
-/** The form on the left and the mark on the right, which a narrow window drops. */
+/** One card under the team's name, on the console's own background. */
 function TeamAuthShell({ children }: { children: ReactNode }) {
   return (
-    <div className="dg-auth-split">
-      <div className="dg-auth-split__main">
-        <div className="dg-auth-split__brand">
-          <DubGridLogo size={28} />
-          <span>Gridmaster</span>
-        </div>
-        {children}
+    <div className="dg-auth-team">
+      <div className="dg-auth-team__brand">
+        <DubGridLogo size={32} />
+        <span>Gridmaster</span>
       </div>
-      <div className="dg-auth-split__panel" aria-hidden="true">
-        <DubGridLogo size={360} tone="onBrand" />
-      </div>
+      {children}
     </div>
   );
 }
