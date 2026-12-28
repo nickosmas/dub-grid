@@ -198,7 +198,6 @@ DECLARE
   org uuid := 'b7c335a0-6218-4f4e-9a82-1d5f7c8e2b90';
   -- Department IDs
   dept_nursing  bigint;
-  dept_visiting bigint;
   -- Certification IDs
   cert_jlcsn  bigint;
   cert_staff  bigint;
@@ -229,17 +228,16 @@ BEGIN
 
   -- ── Look up department IDs ──────────────────────────────────────────────────
   SELECT id INTO dept_nursing  FROM public.departments WHERE org_id = org AND name = 'Nursing';
-  SELECT id INTO dept_visiting FROM public.departments WHERE org_id = org AND name = 'Visiting';
 
   -- ── Certifications ──────────────────────────────────────────────────────────
-  INSERT INTO public.certifications (org_id, department_ids, name, abbr, sort_order)
+  INSERT INTO public.certifications (org_id, name, abbr, sort_order)
   VALUES
-    (org, ARRAY[dept_nursing],  'Journal Listed Christian Science Nurse', 'JLCSN',  0),
-    (org, ARRAY[dept_nursing],  'Staff',                                'Staff',  1),
-    (org, ARRAY[dept_nursing],  'Christian Science Nurse IV',            'CSN IV', 2),
-    (org, ARRAY[dept_nursing],  'Christian Science Nurse III',           'CSN III',3),
-    (org, ARRAY[dept_nursing],  'Christian Science Nurse II',            'CSN II', 4),
-    (org, ARRAY[dept_nursing],  'Christian Science Nurse I',             'CSN I',  5)
+    (org, 'Journal Listed Christian Science Nurse', 'JLCSN',  0),
+    (org, 'Staff',                                'Staff',  1),
+    (org, 'Christian Science Nurse IV',            'CSN IV', 2),
+    (org, 'Christian Science Nurse III',           'CSN III',3),
+    (org, 'Christian Science Nurse II',            'CSN II', 4),
+    (org, 'Christian Science Nurse I',             'CSN I',  5)
   ON CONFLICT (org_id, name) WHERE archived_at IS NULL DO NOTHING;
 
   SELECT id INTO cert_jlcsn FROM public.certifications WHERE org_id = org AND name = 'Journal Listed Christian Science Nurse';
@@ -249,18 +247,18 @@ BEGIN
   SELECT id INTO cert_staff FROM public.certifications WHERE org_id = org AND name = 'Staff';
 
   -- ── Organization Roles ────────────────────────────────────────────────────────
-  INSERT INTO public.organization_roles (org_id, department_ids, name, abbr, sort_order)
+  INSERT INTO public.organization_roles (org_id, name, abbr, sort_order)
   VALUES
-    (org, ARRAY[dept_nursing],  'Director of Christian Science Nursing',           'DCSN',       0),
-    (org, ARRAY[dept_visiting], 'Director of Visiting Christian Science Nursing', 'DVCSN',      1),
-    (org, ARRAY[dept_nursing],  'Director of Christian Science Nursing Training', 'DCSNT',      2),
-    (org, ARRAY[dept_nursing],  'Assistant Director of Christian Science Nursing','ADCSN',      3),
-    (org, ARRAY[]::bigint[],          'Supervisor',                                     'Supv',       4),
-    (org, ARRAY[]::bigint[],          'Mentor',                                         'Mentor',     5),
-    (org, ARRAY[]::bigint[],          'Nurse',                                          'Nurse',      6),
-    (org, ARRAY[dept_nursing],  'Sheltered Care Manager',                         'SC Mgr',     7),
-    (org, ARRAY[dept_nursing],  'Activity Coordinator',                           'Act Cor',    8),
-    (org, ARRAY[dept_nursing],  'SC/Asst/Act/Cor',                                'SC/Act. Cor',9)
+    (org, 'Director of Christian Science Nursing',           'DCSN',       0),
+    (org, 'Director of Visiting Christian Science Nursing', 'DVCSN',      1),
+    (org, 'Director of Christian Science Nursing Training', 'DCSNT',      2),
+    (org, 'Assistant Director of Christian Science Nursing','ADCSN',      3),
+    (org, 'Supervisor',                                     'Supv',       4),
+    (org, 'Mentor',                                         'Mentor',     5),
+    (org, 'Nurse',                                          'Nurse',      6),
+    (org, 'Sheltered Care Manager',                         'SC Mgr',     7),
+    (org, 'Activity Coordinator',                           'Act Cor',    8),
+    (org, 'SC/Asst/Act/Cor',                                'SC/Act. Cor',9)
   ON CONFLICT (org_id, name) WHERE archived_at IS NULL DO NOTHING;
 
   SELECT id INTO role_dcsn   FROM public.organization_roles WHERE org_id = org AND abbr = 'DCSN';
