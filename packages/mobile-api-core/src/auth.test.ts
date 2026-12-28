@@ -168,6 +168,25 @@ describe("loginMobileUser org reconciliation", () => {
   });
 });
 
+describe("loginMobileUser refusals", () => {
+  it.each([
+    [400, 401, "Invalid email or password"],
+    [500, 503, "DubGrid is unavailable right now. Try again."],
+    [0, 503, "DubGrid is unavailable right now. Try again."],
+  ])("answers an Auth error of status %i with %i", async (authStatus, status, message) => {
+    const { client } = buildSessionClient(ORG_B, false);
+    client.auth.signInWithPassword = (async () => ({
+      data: { session: null, user: null },
+      error: { message: "refused", status: authStatus },
+    })) as never;
+
+    await expect(loginMobileUser(buildServiceClient(), client, LOGIN_INPUT)).rejects.toMatchObject({
+      status,
+      message,
+    });
+  });
+});
+
 describe("loginMobileUser read order", () => {
   function profileClient(profile: Promise<{ data: unknown; error: unknown }>) {
     const base = buildServiceClient();

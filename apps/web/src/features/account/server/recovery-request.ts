@@ -110,7 +110,7 @@ async function sendRecoveryEmail(email: string, origin: string, targetHash: stri
     event: "security.auth.recovery",
     ...(status === 429
       ? { outcome: "throttled" as const, reason: "rate_limited" as const }
-      : status >= 500
+      : error
         ? { outcome: "failed" as const, reason: "service_unavailable" as const }
         : { outcome: "succeeded" as const, reason: "accepted" as const }),
     metadata: { targetHash },

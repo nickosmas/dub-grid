@@ -148,6 +148,7 @@ describe("handleRecoveryRequest", () => {
       "rate_limited",
     ],
     [{ status: 500, message: "Error sending recovery email" }, "failed", "service_unavailable"],
+    [{ status: 0, message: "fetch failed" }, "failed", "service_unavailable"],
     [null, "succeeded", "accepted"],
   ])(
     "gives every address the same answer and audits the provider's %j as %s",

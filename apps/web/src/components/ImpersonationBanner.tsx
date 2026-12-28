@@ -68,6 +68,7 @@ export default function ImpersonationBanner() {
   async function handleEnd() {
     if (!imp || ending) return;
     setEnding(true);
+    let ended = true;
     try {
       await endGridmasterImpersonation({
         sessionId: imp.sessionId,
@@ -76,9 +77,11 @@ export default function ImpersonationBanner() {
       });
     } catch {
       // Best-effort — cookie clear + redirect is what matters
+      ended = false;
     }
     clearImpersonationCookie();
-    toast.success("Impersonation ended");
+    if (ended) toast.success("Impersonation ended");
+    else toast.warning("You left the account, but the session stays open until it expires.");
     // Mark the transition before anything else tears down: clearing the
     // cache mid-flight surfaced a transient null session that ProtectedRoute
     // answered with a bounce to /login on Firefox (F-73), and the mark holds

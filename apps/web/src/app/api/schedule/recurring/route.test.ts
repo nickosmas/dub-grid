@@ -183,6 +183,43 @@ describe("POST /api/schedule/recurring", () => {
     );
   });
 
+  it("logs the days that saved and says some didn't when one fails", async () => {
+    const rpc = vi
+      .fn()
+      .mockResolvedValueOnce({ error: null })
+      .mockResolvedValueOnce({ error: { message: "boom" } });
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    requireOrgPermissions.mockResolvedValue({
+      actor: { id: ACTOR_ID, email: null },
+      orgId: ORG_ID,
+      userClient: { rpc },
+      serviceClient: { from: () => ({ insert }) },
+    });
+    const input = { kind: "worked", segments: [{ shiftId: 4, jobId: 9, position: 0 }] };
+
+    const response = await POST(
+      new NextRequest("http://localhost/api/schedule/recurring", {
+        method: "POST",
+        body: JSON.stringify({
+          action: "saveRecurringShifts",
+          orgId: ORG_ID,
+          effectiveFrom: "2026-12-04",
+          changes: [1, 2].map((dayOfWeek) => ({ employeeId: EMPLOYEE_ID, dayOfWeek, input })),
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({
+      error: "Some of the recurring schedule wasn't saved. Try again.",
+    });
+    await vi.waitFor(() =>
+      expect(insert).toHaveBeenCalledWith(
+        expect.objectContaining({ details: { changed: 1, cleared: 0 } }),
+      ),
+    );
+  });
+
   describe("shift preferences", () => {
     type Result = { data: unknown; error: null };
     // A chainable query that answers with what each table is given.

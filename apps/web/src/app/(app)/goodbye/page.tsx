@@ -24,7 +24,12 @@ function parseScope(value: string | string[] | undefined): LogoutScope | null {
 
 function parseReason(value: string | string[] | undefined): LogoutReason | null {
   const v = Array.isArray(value) ? value[0] : value;
-  return v === "inactivity" || v === "password-changed" || v === "password-unconfirmed" ? v : null;
+  return v === "inactivity" ||
+    v === "password-changed" ||
+    v === "password-unconfirmed" ||
+    v === "billing-not-canceled"
+    ? v
+    : null;
 }
 
 // Server component so the random pick happens once per request and is baked

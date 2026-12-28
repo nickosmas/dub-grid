@@ -36,6 +36,28 @@ async function upsertSubscription(stripe: Stripe, subscriptionId: string, event:
   });
 }
 
+const BILLING_DETAIL_FIELDS = ["address", "email", "name", "phone", "shipping", "tax_exempt"];
+
+/** Stripe also sends customer.updated for its own bookkeeping, such as a balance. */
+function billingDetailsChanged(previous: object | undefined): boolean {
+  return BILLING_DETAIL_FIELDS.some((field) => field in (previous ?? {}));
+}
+
+/**
+ * Stripe redelivers a missed event for days, so an old failure can arrive after
+ * the invoice was paid. A failed lookup alerts anyway: a missed payment alert
+ * costs more than a late one.
+ */
+async function invoiceNoLongerOwed(stripe: Stripe, invoiceId: string): Promise<boolean> {
+  try {
+    const { status } = await stripe.invoices.retrieve(invoiceId);
+    return status === "paid" || status === "void";
+  } catch (error) {
+    logger.warn({ error, invoiceId }, "Couldn't re-read a failed invoice before alerting");
+    return false;
+  }
+}
+
 export async function POST(req: NextRequest) {
   // 503 so Stripe retries the event later rather than dropping it.
   const stripeDisabled = await requireStripeEnabled();
@@ -139,15 +161,17 @@ export async function POST(req: NextRequest) {
           });
         }
         if (result?.orgId && invoice.id) {
-          after(() =>
-            dispatchNotificationEvent("stripe-webhook", {
+          const invoiceId = invoice.id;
+          after(async () => {
+            if (await invoiceNoLongerOwed(stripe, invoiceId)) return;
+            await dispatchNotificationEvent("stripe-webhook", {
               action: "billing_payment_failed",
               orgId: result.orgId,
-              stripeInvoiceId: invoice.id,
+              stripeInvoiceId: invoiceId,
               amountDue: invoice.amount_due ?? null,
               currency: invoice.currency ?? null,
-            }),
-          );
+            });
+          });
         }
         break;
       }
@@ -176,6 +200,7 @@ export async function POST(req: NextRequest) {
       }
       case "customer.updated": {
         const customer = event.data.object as Stripe.Customer;
+        if (!billingDetailsChanged(event.data.previous_attributes)) break;
         await writeStripeCustomerBillingActivityLog(getServiceClient(), {
           customerId: customer.id,
           action: "billing.billing_details_updated",

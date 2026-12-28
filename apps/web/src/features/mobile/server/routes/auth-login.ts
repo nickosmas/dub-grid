@@ -268,7 +268,12 @@ async function handlePOST(req: NextRequest, timer: Timer) {
       await writeSecurityAuditEvent({
         event: "security.auth.login",
         outcome: error.status >= 500 ? "failed" : "rejected",
-        reason: error.status >= 500 ? "service_unavailable" : "policy_denied",
+        reason:
+          error.status >= 500
+            ? "service_unavailable"
+            : error.status === 401
+              ? "invalid_credentials"
+              : "policy_denied",
         metadata: { targetHash: emailHash, sourceHash, surface: "mobile" },
       });
       return json(

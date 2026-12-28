@@ -1,10 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { endUserSessions } from "@/lib/auth/revocation";
 
+/** `authenticatorRemoved`: a finished one went, not only a setup never completed. */
+export type TwoFactorRemoval = { factorsRemoved: number; authenticatorRemoved: boolean };
+
 /** A reset that failed after it had already removed `factorsRemoved` factors. */
 export class PartialTwoFactorResetError extends Error {
   constructor(
     readonly factorsRemoved: number,
+    readonly authenticatorRemoved: boolean,
     readonly cause: unknown,
   ) {
     super("Two-factor reset stopped part way");
@@ -21,7 +25,7 @@ export class PartialTwoFactorResetError extends Error {
 export async function resetPersonTwoFactor(
   client: SupabaseClient,
   userId: string,
-): Promise<{ factorsRemoved: number }> {
+): Promise<TwoFactorRemoval> {
   const { data, error } = await client.auth.admin.mfa.listFactors({ userId });
   if (error) throw error;
   const factors = data?.factors ?? [];
@@ -32,6 +36,7 @@ export async function resetPersonTwoFactor(
     .eq("id", userId);
   if (flagError) throw flagError;
   let factorsRemoved = 0;
+  let authenticatorRemoved = false;
   try {
     for (const factor of factors) {
       const { error: deleteError } = await client.auth.admin.mfa.deleteFactor({
@@ -40,6 +45,7 @@ export async function resetPersonTwoFactor(
       });
       if (deleteError) throw deleteError;
       factorsRemoved += 1;
+      if (factor.status === "verified") authenticatorRemoved = true;
     }
 
     const { error: offError } = await client
@@ -52,8 +58,9 @@ export async function resetPersonTwoFactor(
   } catch (error) {
     // Once a factor is gone the person must hear of it and the reset must be
     // on record, even though the rest still needs a retry (F-90).
-    if (factorsRemoved > 0) throw new PartialTwoFactorResetError(factorsRemoved, error);
+    if (factorsRemoved > 0)
+      throw new PartialTwoFactorResetError(factorsRemoved, authenticatorRemoved, error);
     throw error;
   }
-  return { factorsRemoved };
+  return { factorsRemoved, authenticatorRemoved };
 }

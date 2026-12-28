@@ -38,7 +38,8 @@ interface RunLogoutTeardownProps {
   reason?: LogoutReason | null;
 }
 
-export type LogoutReason = "inactivity" | "password-changed" | "password-unconfirmed";
+export type LogoutReason =
+  "inactivity" | "password-changed" | "password-unconfirmed" | "billing-not-canceled";
 
 const REASON_MESSAGES: Record<LogoutReason, string> = {
   inactivity: "You were signed out after 30 minutes of inactivity.",
@@ -48,6 +49,8 @@ const REASON_MESSAGES: Record<LogoutReason, string> = {
   // signed out as if it had (41b2).
   "password-unconfirmed":
     "Couldn't confirm the change, so you're signed out everywhere. Try your new password, then your old one.",
+  "billing-not-canceled":
+    "Your organization was deleted, but we couldn't cancel its subscription. Email support@dubgrid.com and we'll cancel it.",
 };
 
 /**
@@ -77,7 +80,10 @@ export function RunLogoutTeardown({ scope, reason = null }: RunLogoutTeardownPro
   // A password notice says everything was signed out, so it waits for that
   // sign-out to succeed, and a local scope never shows one (41b2/F-04).
   const [passwordSignedOut, setPasswordSignedOut] = useState(false);
-  const showReason = reason === "inactivity" || (passwordReason && passwordSignedOut);
+  const showReason =
+    reason === "inactivity" ||
+    reason === "billing-not-canceled" ||
+    (passwordReason && passwordSignedOut);
 
   useEffect(() => {
     if (!reason || !showReason) return;

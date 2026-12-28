@@ -11,7 +11,7 @@ export interface SignOutOptions {
   /** Override the post-logout destination. Defaults to /goodbye. */
   redirectTo?: string;
   /** Explains the sign-out on /goodbye. */
-  reason?: "password-changed" | "password-unconfirmed";
+  reason?: "password-changed" | "password-unconfirmed" | "billing-not-canceled";
 }
 
 /**
