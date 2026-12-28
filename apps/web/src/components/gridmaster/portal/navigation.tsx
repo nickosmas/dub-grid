@@ -8,18 +8,22 @@ import type {
   OrganizationTab,
   PersonTab,
   PortalArea,
-  SecurityTab,
 } from "@/features/gridmaster/portal-areas";
 
-export type HomeTab = "todo" | "numbers";
+export type OrganizationsView = "all" | "active" | "at-risk" | "setup" | "suspended" | "archived";
+export type PeopleView = "all" | "admins" | "never" | "blocked";
+export type SessionsView = "all" | "active" | "stale";
 
 /** Where someone is in the portal. A page with tabs keeps the open one here, so Back returns to it. */
 export type PortalPlace =
-  | { page: "home"; tab?: HomeTab }
-  | { page: "organizations" }
-  | { page: "people" }
+  | { page: "home" }
+  | { page: "organizations"; view?: OrganizationsView }
+  | { page: "people"; view?: PeopleView }
   | { page: "billing"; tab?: BillingTab }
-  | { page: "security"; tab?: SecurityTab }
+  | { page: "activity"; highRisk?: boolean }
+  | { page: "sessions"; view?: SessionsView }
+  | { page: "access" }
+  | { page: "compliance" }
   | { page: "platform" }
   | { page: "team"; memberId?: string }
   | { page: "organization"; orgId: string; tab?: OrganizationTab }

@@ -78,7 +78,7 @@ async function startImpersonation(page: Page) {
 
   // Impersonation starts from the person's own page.
   const content = page.getByLabel("Gridmaster content");
-  await page.getByRole("banner").getByRole("searchbox").fill(QA_REGULAR_EMAIL);
+  await page.getByRole("searchbox", { name: "Search", exact: true }).fill(QA_REGULAR_EMAIL);
   await content
     .getByRole("button", { name: /QA Regular/ })
     .first()

@@ -41,8 +41,6 @@ export type ProfileRowVariant =
   | "toggle"
   /** A toggle with no caption. */
   | "switch"
-  /** A signed-in device: round platform badge, a title over three lines. */
-  | "session"
   /** A form field row: its label at the row's height, the entry beside it. */
   | "field";
 
@@ -75,20 +73,6 @@ function ProfileRow({ variant }: { variant: ProfileRowVariant }) {
           <SkeletonLine variant="cardTitle" width="48%" />
         </View>
         <SkeletonPill height={31} width={51} />
-      </View>
-    );
-  }
-
-  if (variant === "session") {
-    return (
-      <View style={[styles.row, styles.sessionRow]}>
-        <SkeletonCircle size={36} />
-        <View style={styles.rowCopy}>
-          <SkeletonLine variant="rowTitle" width="48%" />
-          <SkeletonLine variant="caption" width="40%" />
-          <SkeletonLine variant="caption" width="34%" />
-          <SkeletonLine variant="caption" width="44%" />
-        </View>
       </View>
     );
   }
@@ -338,10 +322,6 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean, cardSurface: 
       alignItems: "center",
     },
     // The real row's 112pt floor, so a device list stands in at full height.
-    sessionRow: {
-      minHeight: 112,
-      alignItems: "flex-start",
-    },
     section: {
       gap: mobileSpace.md,
     },

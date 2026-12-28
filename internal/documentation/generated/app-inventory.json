@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:827b385d8af816a440a9bd4ba27ab79a04d5dca6d299039c968c295e6524d68e",
+  "sourceDigest": "sha256:f402fe9ae1117fcad1db79d176f9bd8b5857b2eaa3bcdfda9acef4cfb90b1ff6",
   "webRoutes": [
     {
       "id": "web:/",
@@ -579,17 +579,6 @@
       "dynamicParameters": [],
       "source": {
         "path": "apps/mobile/app/(tabs)/profile/security.tsx"
-      }
-    },
-    {
-      "id": "mobile:screen:/(tabs)/profile/sessions:all",
-      "routerPath": "/(tabs)/profile/sessions",
-      "urlPattern": "/profile/sessions",
-      "kind": "screen",
-      "platform": "all",
-      "dynamicParameters": [],
-      "source": {
-        "path": "apps/mobile/app/(tabs)/profile/sessions.tsx"
       }
     },
     {

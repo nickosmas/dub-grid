@@ -264,7 +264,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:97dd013d46233384e82303015fefa91022db9c5bc6abda82537f3570e56e0b98"
+      "evidenceFingerprint": "sha256:a653bbeb497839810791a5e6120e905017aceed28b757d57fda5cf79e524b41f"
     },
     {
       "id": "onboarding",
@@ -347,7 +347,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:0e8c3e2103c885f414580055a0605ad42d5564b2f7e05be430ded84aec6747b0"
+      "evidenceFingerprint": "sha256:2b68a2e6a3c88b3ee548c73c007c3fb69583165d01af90e0b68be5a5df279d9d"
     },
     {
       "id": "learn-dubgrid",
@@ -937,7 +937,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:a0581fb943da376fe6f2f264334ece2b7ee4688fe338a7f7d817b5a044953c45"
+      "evidenceFingerprint": "sha256:cd6966f77629b24b4846182c2b5e2b594b50a1c7b2de36ae1ace9e2fea6096ea"
     },
     {
       "id": "invitations",
@@ -1415,7 +1415,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:e170951c3b3a85dbc5d162b685aff5649b47e561e8dc3d5a7d12e5ecce54fdfa"
+      "evidenceFingerprint": "sha256:84e7b368e7c74459a16ea79a7fadf9058d0881ed136e58b778bfe5b663d196b0"
     },
     {
       "id": "alerts",
@@ -1483,7 +1483,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:5fc25e3995fa1156ec344575d33fcb6be8a4af92822996c01285ffc607662fb1"
+      "evidenceFingerprint": "sha256:f17cf69903f6bf5300e1654ed99b036e13d0d2a842d8f93c6befa350da14a397"
     },
     {
       "id": "reports",
@@ -1635,7 +1635,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:e7295c1b4600733ba8753e996b9385c08ee583c6b3d2d9fdf64d0c5ccb2cff62"
+      "evidenceFingerprint": "sha256:83c96ab2885c1c82a71403051e488f67189f3734161c1eb9ac6c924d8d958cea"
     },
     {
       "id": "security-sessions",
@@ -1658,8 +1658,7 @@
         "web:/reset-password",
         "mobile:screen:/(auth)/forgot-password:all",
         "mobile:screen:/(auth)/reset-password:all",
-        "mobile:screen:/(tabs)/profile/security:all",
-        "mobile:screen:/(tabs)/profile/sessions:all"
+        "mobile:screen:/(tabs)/profile/security:all"
       ],
       "sections": [
         {
@@ -1689,7 +1688,7 @@
             "apps/web/src/features/notifications/server/events.ts",
             "apps/web/src/emails/LoginEmailChangedEmail.tsx",
             "apps/mobile/src/features/profile/screens/ProfileSecurityScreen.tsx",
-            "apps/mobile/src/features/profile/screens/ProfileSessionsScreen.tsx",
+            "apps/mobile/src/features/profile/components/DevicesSheet.tsx",
             "apps/mobile/src/features/profile/components/TwoFactorSheet.tsx",
             "apps/mobile/src/features/profile/components/PasswordSheet.tsx",
             "apps/mobile/src/features/auth/screens/ForgotPasswordScreen.tsx",
@@ -1712,7 +1711,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b3b741c961982020a4a480720e3a37dce4fa9ecbbdde31f22ae68fac35483828"
+      "evidenceFingerprint": "sha256:272e6ef8e66b3688f775be004ae33a99a6ecaa6dafe3034d0bb5340084467664"
     },
     {
       "id": "privacy-controls",
@@ -1775,7 +1774,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:75af69fe4ca76d8f3878c475faa6fd7c47baff1485cd4a785763629390328d55"
+      "evidenceFingerprint": "sha256:970db76783a71e2a57e998ca0052a13fe15bd3ab9cd86b3c35c3c9d6437e33d8"
     },
     {
       "id": "schedule-rules-display",

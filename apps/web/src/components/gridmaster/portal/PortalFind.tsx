@@ -53,7 +53,7 @@ export function FindBox({
   );
 }
 
-function useSettled(value: string, delay = 250): string {
+export function useSettled(value: string, delay = 250): string {
   const [settled, setSettled] = useState(value);
   useEffect(() => {
     const timer = setTimeout(() => setSettled(value), delay);

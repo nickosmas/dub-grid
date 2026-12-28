@@ -14,19 +14,22 @@ export function useTeamAction() {
   const stepUp = useStepUpAction();
   const [busy, setBusy] = useState(false);
 
-  async function run(
-    action: (accessToken: string) => Promise<unknown>,
-    success: string,
+  async function run<Result>(
+    action: (accessToken: string) => Promise<Result>,
+    /** Null says nothing, for a result the caller tells in its own words. */
+    success: string | ((result: Result) => string | null),
     failure: string,
   ): Promise<boolean> {
     setBusy(true);
+    let result: Result;
     try {
       const completed = await stepUp.run(async (accessToken) => {
         await requireCredentialAssurance(accessToken);
-        await action(accessToken);
+        result = await action(accessToken);
       });
       if (!completed) return false;
-      toast.success(success);
+      const message = typeof success === "string" ? success : success(result!);
+      if (message) toast.success(message);
       void queryClient.invalidateQueries({ queryKey: queryKeys.gridmaster.team() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.gridmaster.auditAll() });
       return true;

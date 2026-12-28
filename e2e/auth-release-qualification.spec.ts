@@ -86,7 +86,10 @@ test.describe("authentication release qualification", () => {
     await page.getByRole("textbox", { name: "Password" }).fill(QA_SUPER_ADMIN_PASSWORD);
     await page.getByRole("button", { name: "Sign In" }).click();
 
-    const termsHeading = page.getByRole("heading", { name: "Updated Terms of Service" });
+    const termsHeading = page.getByRole("heading", {
+      level: 1,
+      name: /^(Updated )?Terms of Service$/,
+    });
     const inactiveBanner = page.getByText("You're away.", { exact: true });
     // Away keeps the app as it is, so someone who never finished the
     // orientation gets it now, like anyone else.
@@ -202,7 +205,10 @@ test.describe("authentication release qualification", () => {
       await page.getByPlaceholder("000000").fill(generateLocalTotp(secret));
       await page.getByRole("button", { name: "Verify" }).click();
 
-      const termsHeading = page.getByRole("heading", { name: "Updated Terms of Service" });
+      const termsHeading = page.getByRole("heading", {
+        level: 1,
+        name: /^(Updated )?Terms of Service$/,
+      });
       const dashboardLink = page.getByRole("link", { name: "Dashboard" });
       await Promise.race([
         termsHeading.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {}),

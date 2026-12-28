@@ -1,16 +1,15 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { MobileProfileSession } from "@dubgrid/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
+import { AppText } from "../../../shared/components/AppText";
+import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
 import { Button } from "../../../shared/components/Button";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
 import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
 import { PressableRow } from "../../../shared/components/PressableRow";
-import { StatusBanner } from "../../../shared/components/StatusBanner";
-import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import { useModalHandoff } from "../../../shared/hooks/useModalHandoff";
-import { useMobileContentState } from "../../../shared/hooks/useMobileContentState";
 import { mobileQueryKeys } from "../../../shared/lib/mobile-query-keys";
 import {
   getProfileSessions,
@@ -28,6 +27,7 @@ import { DisclosureChevron } from "../../../shared/motion/DisclosureChevron";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { useToast } from "../../../shared/providers/ToastProvider";
 import {
+  mobileSheetText,
   mobileSpace,
   mobileText,
   mobileTextWeighted,
@@ -35,11 +35,9 @@ import {
 } from "../../../shared/theme/tokens";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
-import { ProfileList, ProfileListAction, ProfileSection } from "../components/ProfilePrimitives";
-import { SettingsPage } from "../components/SettingsPage";
-import { ProfileSkeleton } from "../components/ProfileSkeleton";
-import { SessionDetailSheet } from "../components/SessionDetailSheet";
-import { SignOutScopeSheet, type SignOutScope } from "../components/SignOutScopeSheet";
+import { ProfileList } from "./ProfilePrimitives";
+import { SessionDetails } from "./SessionDetails";
+import { SignOutScopes, type SignOutScope } from "./SignOutScopes";
 import { useMobileStepUpAction } from "../hooks/useMobileStepUpAction";
 import {
   formatSessionDeviceLabel,
@@ -47,39 +45,41 @@ import {
   formatSessionLastActive,
   formatSessionPlatform,
   sessionPlatformIcon,
-} from "../components/session-format";
+} from "./session-format";
 import { AppIcon } from "../../../shared/components/AppIcon";
 
 type SessionConfirmation =
   { kind: "scope"; scope: SignOutScope } | { kind: "revoke"; session: MobileProfileSession };
 
+type Step =
+  { kind: "list" } | { kind: "device"; session: MobileProfileSession } | { kind: "signOut" };
+
+const LIST: Step = { kind: "list" };
+
 /**
- * Every device signed in to this account.
- *
- * Split out of the security page, where it was the fifth section on a screen
- * that also held three editors. The two bulk sign-outs have moved from above
- * the list (leading with the destructive actions) to below it, behind
- * `SignOutScopeSheet`; per-session detail and revoke have moved into
- * `SessionDetailSheet`; and stale sessions are collapsed by default rather
- * than printed as a second, actionless list.
+ * Every device signed in to this account. One sheet with steps, since a sheet
+ * never opens another: the list, then one device or the ways to sign several out.
  */
-export default function ProfileSessionsScreen() {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+export function DevicesSheet({ visible, onDismiss }: { visible: boolean; onDismiss: () => void }) {
   const accessToken = useAccessToken();
   const { pushToast } = useToast();
   const handoff = useModalHandoff();
   const stepUp = useMobileStepUpAction();
-  const [openSession, setOpenSession] = useState<MobileProfileSession | null>(null);
-  const [isScopeSheetVisible, setScopeSheetVisible] = useState(false);
+  const [step, setStep] = useState<Step>(LIST);
   const [pendingConfirmation, setPendingConfirmation] = useState<SessionConfirmation | null>(null);
   const [sessionScopeLoading, setSessionScopeLoading] = useState<SignOutScope | null>(null);
-  const [isStaleOpen, setStaleOpen] = useState(false);
+  // Reset as it opens, so the sheet doesn't change under the closing slide.
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) setStep(LIST);
+  }
 
   const sessionsQuery = useQuery({
     queryKey: mobileQueryKeys.profileSessions(accessToken),
     queryFn: ({ signal }) => getProfileSessions(accessToken!, signal),
-    enabled: Boolean(accessToken),
+    // Asked as it opens, so the list is current.
+    enabled: Boolean(accessToken) && visible,
   });
   const revokeMutation = useMutation({
     mutationFn: ({
@@ -105,13 +105,6 @@ export default function ProfileSessionsScreen() {
       });
     },
   });
-  const manualRefresh = useManualRefresh(() => sessionsQuery.refetch());
-  const contentState = useMobileContentState({
-    hasData: Boolean(sessionsQuery.data),
-    isLoading: sessionsQuery.isLoading,
-    error: sessionsQuery.error,
-  });
-
   const active = sessionsQuery.data?.active ?? [];
   const stale = sessionsQuery.data?.stale ?? [];
   const hasOtherActiveSession = active.some((session) => !session.isCurrent);
@@ -158,14 +151,12 @@ export default function ProfileSessionsScreen() {
 
     if (action.kind === "scope") {
       setPendingConfirmation(null);
-      // One modal at a time: the confirmation has already gone, the sheet
-      // follows once it has finished leaving. Tearing both down in one commit
-      // is the case iOS drops, which left the scope sheet up over a signed-out
-      // app. The sign-out still runs after the sheet is closed, which is what
-      // the same-tick version was for — a global sign-out tears the session
-      // down underneath whatever is still mounted over it.
+      // Signing out everywhere ends the session under whatever is still open,
+      // so the sheet closes first, and only once the confirmation has left:
+      // iOS drops one of two modals closed together.
       handoff(() => {
-        setScopeSheetVisible(false);
+        if (action.scope === "global") onDismiss();
+        else setStep(LIST);
         void handleSessionAction(action.scope);
       });
       return;
@@ -182,7 +173,7 @@ export default function ProfileSessionsScreen() {
         }),
       );
       if (!completed) return;
-      handoff(() => setOpenSession(null));
+      setStep(LIST);
     } catch {
       // The mutation owns its user-facing error. The device stays open for an
       // explicit retry or cancel.
@@ -204,137 +195,148 @@ export default function ProfileSessionsScreen() {
       ? undefined
       : "It will lose access right away.";
 
+  const busy = revokeMutation.isPending || sessionScopeLoading != null;
+  const session = step.kind === "device" ? step.session : null;
+  let title = "Signed-in devices";
+  let footer: ReactNode = null;
+  if (session) {
+    title = formatSessionDeviceLabel(session);
+    // Signing this device out belongs to "All devices", which says so.
+    footer = session.isCurrent ? null : (
+      <Button
+        label="Sign out"
+        loading={revokeMutation.isPending}
+        onPress={() => setPendingConfirmation({ kind: "revoke", session })}
+        tone="danger"
+      />
+    );
+  } else if (step.kind === "signOut") {
+    title = "Sign out devices";
+  } else {
+    footer = (
+      <Button
+        label="Sign out devices"
+        loading={sessionScopeLoading != null}
+        onPress={() => setStep({ kind: "signOut" })}
+        tone="neutral"
+      />
+    );
+  }
+
   return (
-    <SettingsPage
-      art="devices"
-      caption="Review where your account is signed in. If you don't recognize a device, sign it out and change your password."
-      title="Signed-in devices"
-      refreshing={manualRefresh.isRefreshing}
-      onRefresh={manualRefresh.refresh}
-      scrollEnabled={contentState.kind !== "loading"}
-    >
-      {contentState.kind === "loading" ? (
-        contentState.showSkeleton ? (
-          <ProfileSkeleton sections={[{ rows: 3, rowVariant: "session" }]} showHero={false} />
-        ) : null
-      ) : contentState.kind === "error" ? (
-        <StatusBanner
-          actionLabel="Try again"
-          body={contentState.message}
-          cause={contentState.reason}
-          fillScreen
-          title="Couldn't load your devices"
-          variant="centered"
-          onAction={() => {
-            void sessionsQuery.refetch();
-          }}
-        />
-      ) : (
-        <>
-          <ProfileSection>
-            {active.length === 0 ? (
-              <EmptyStateCard compact title="No devices signed in" />
-            ) : (
-              <ProfileList>
-                {active.map((session, index) => (
-                  <SessionRow
-                    key={session.id}
-                    isLast={index === active.length - 1}
-                    session={session}
-                    onPress={() => setOpenSession(session)}
-                  />
-                ))}
-              </ProfileList>
-            )}
-          </ProfileSection>
-
-          {stale.length > 0 ? (
-            <ProfileSection>
-              <ProfileList>
-                {/* A disclosure row as the system's lists draw one: the
-                    chevron points on while closed and turns down open. */}
-                <PressableRow
-                  accessibilityLabel={`Inactive devices (${stale.length})`}
-                  style={[
-                    styles.disclosureRow,
-                    isStaleOpen && !IS_NATIVE_LIST && styles.sessionRowDivider,
-                  ]}
-                  onPress={() => setStaleOpen((open) => !open)}
-                >
-                  <Text style={styles.disclosureLabel}>Inactive devices ({stale.length})</Text>
-                  <DisclosureChevron
-                    closed={IS_NATIVE_LIST ? "forward" : "down"}
-                    color={mobileColors.textSubtle}
-                    open={isStaleOpen}
-                    size={IS_NATIVE_LIST ? 17 : 20}
-                  />
-                  {isStaleOpen && IS_NATIVE_LIST ? <View style={styles.insetDivider} /> : null}
-                </PressableRow>
-                <Collapsible open={isStaleOpen}>
-                  {stale.map((session, index) => (
-                    <SessionRow
-                      key={session.id}
-                      isLast={index === stale.length - 1}
-                      session={session}
-                      onPress={() => setOpenSession(session)}
-                    />
-                  ))}
-                </Collapsible>
-              </ProfileList>
-            </ProfileSection>
-          ) : null}
-
-          {/* Below the list, not above it: the page should open on what is
-              signed in, not on the two ways to sign everything out. */}
-          <ProfileSection>
-            {IS_NATIVE_LIST ? (
-              <ProfileList>
-                <ProfileListAction
-                  align="center"
-                  isLast
-                  label="Sign out devices"
-                  loading={sessionScopeLoading != null}
-                  onPress={() => setScopeSheetVisible(true)}
-                  tone="danger"
-                />
-              </ProfileList>
-            ) : (
-              <Button
-                label="Sign out devices"
-                loading={sessionScopeLoading != null}
-                onPress={() => setScopeSheetVisible(true)}
-                tone="danger"
-              />
-            )}
-          </ProfileSection>
-        </>
-      )}
-
-      <SessionDetailSheet
-        revoking={revokeMutation.isPending}
-        session={openSession}
-        onDismiss={() => setOpenSession(null)}
-        onRevoke={(session) => setPendingConfirmation({ kind: "revoke", session })}
-      />
-      <SignOutScopeSheet
-        hasOtherSessions={hasOtherActiveSession}
-        visible={isScopeSheetVisible}
-        onDismiss={() => setScopeSheetVisible(false)}
-        onSelect={(scope) => setPendingConfirmation({ kind: "scope", scope })}
-      />
+    <>
+      <BottomSheetModal
+        debugName="Signed-in devices"
+        dismissDisabled={busy}
+        footer={footer}
+        header={
+          <SheetHeader
+            onBack={step.kind === "list" || busy ? undefined : () => setStep(LIST)}
+            subtitle={session?.isCurrent ? "This device" : undefined}
+            title={title}
+          />
+        }
+        onDismiss={onDismiss}
+        scrollable
+        visible={visible && !stepUp.active}
+      >
+        {session ? (
+          <SessionDetails session={session} />
+        ) : step.kind === "signOut" ? (
+          <SignOutScopes
+            hasOtherSessions={hasOtherActiveSession}
+            onSelect={(scope) => setPendingConfirmation({ kind: "scope", scope })}
+          />
+        ) : (
+          <DeviceList
+            active={active}
+            onOpen={(opened) => setStep({ kind: "device", session: opened })}
+            stale={stale}
+          />
+        )}
+      </BottomSheetModal>
       <ConfirmationModal
         body={confirmationBody}
         iconName="signOut"
         confirmLabel="Sign out"
         confirmTone="danger"
-        loading={revokeMutation.isPending || sessionScopeLoading != null}
+        loading={busy}
         onCancel={() => setPendingConfirmation(null)}
         onConfirm={confirmSessionAction}
         title={confirmationTitle}
         visible={pendingConfirmation != null}
       />
       {stepUp.sheet}
-    </SettingsPage>
+    </>
+  );
+}
+
+function DeviceList({
+  active,
+  stale,
+  onOpen,
+}: {
+  active: MobileProfileSession[];
+  stale: MobileProfileSession[];
+  onOpen: (session: MobileProfileSession) => void;
+}) {
+  const mobileColors = useMobileColors();
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const [isStaleOpen, setStaleOpen] = useState(false);
+
+  return (
+    <View style={styles.list}>
+      <AppText style={mobileSheetText} tone="secondary" variant="body">
+        If you don't recognize a device, sign it out and change your password.
+      </AppText>
+      {active.length === 0 ? (
+        <EmptyStateCard compact title="No devices signed in" />
+      ) : (
+        <ProfileList>
+          {active.map((session, index) => (
+            <SessionRow
+              key={session.id}
+              isLast={index === active.length - 1}
+              session={session}
+              onPress={() => onOpen(session)}
+            />
+          ))}
+        </ProfileList>
+      )}
+      {stale.length > 0 ? (
+        <ProfileList>
+          {/* A disclosure row as the system's lists draw one: the
+              chevron points on while closed and turns down open. */}
+          <PressableRow
+            accessibilityLabel={`Inactive devices (${stale.length})`}
+            style={[
+              styles.disclosureRow,
+              isStaleOpen && !IS_NATIVE_LIST && styles.sessionRowDivider,
+            ]}
+            onPress={() => setStaleOpen((open) => !open)}
+          >
+            <Text style={styles.disclosureLabel}>Inactive devices ({stale.length})</Text>
+            <DisclosureChevron
+              closed={IS_NATIVE_LIST ? "forward" : "down"}
+              color={mobileColors.textSubtle}
+              open={isStaleOpen}
+              size={IS_NATIVE_LIST ? 17 : 20}
+            />
+            {isStaleOpen && IS_NATIVE_LIST ? <View style={styles.insetDivider} /> : null}
+          </PressableRow>
+          <Collapsible open={isStaleOpen}>
+            {stale.map((session, index) => (
+              <SessionRow
+                key={session.id}
+                isLast={index === stale.length - 1}
+                session={session}
+                onPress={() => onOpen(session)}
+              />
+            ))}
+          </Collapsible>
+        </ProfileList>
+      ) : null}
+    </View>
   );
 }
 
@@ -394,6 +396,9 @@ function SessionRow({
 
 const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
+    list: {
+      gap: mobileSpace.md,
+    },
     sessionRow: {
       alignItems: "center",
       flexDirection: "row",

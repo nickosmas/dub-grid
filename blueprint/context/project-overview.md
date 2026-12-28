@@ -30,8 +30,8 @@ organization staff, managers, and platform operators.
 
 ## Features
 
-Items appear in build-plan order. Every item has shipped except 40, which is
-in progress.
+Items appear in build-plan order. Every item has shipped except 40, which
+is in progress.
 
 - **1** - Multi-tenant organizations with subdomain isolation and organization-specific settings.
 - **2** - Four-tier RBAC with per-person Admin permissions.
@@ -103,6 +103,7 @@ in progress.
 - **68** - Tours of the real schedule and hands-on lessons in Practice Mode, for everyone, regular users included.
 - **69** - Gridmaster roles: the Owner runs everything, an Administrator everything customers need, and Support, Security, Operations, Billing and Engineering each get one portal page for their job.
 - **70** - What only the DubGrid team may know has tables of its own that only the server reads: the private half of the activity log, and who the Owners and Administrators are.
+- **71** - Gridmaster is a console: a side menu, a dashboard for each role and sortable tables, with every page at its own address and sign-in pages of its own.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -994,10 +995,10 @@ one it names.
   name large and centered under it, one professional sentence on what the page
   is for, then white cards with no shadow on a soft gray ground (black, with
   gray cards, in dark). The bar holds only Back until the name has scrolled
-  under it, and Save and Discard join it with an edit. One step deeper,
-  Password, Two-factor authentication, one kind of notification and one device
-  are sheets; Signed-in devices is a page. In a drawing one object is one solid
-  tone, a second object is a lighter blue, and the bell's dot is red. Design:
+  under it, and Save and Discard join it with an edit. Anything opened inside
+  one of those pages is a sheet with no drawing, Signed-in devices included,
+  whose one device and ways to sign out are steps of that sheet (owner,
+  2026-12-27). In a drawing one object is one solid tone, a second object is a lighter blue, and the bell's dot is red. Design:
   "Settings in sheets" canvas, tab "Settings pages"
   (https://claude.ai/artifact/WPkKizVYbYp9vtK5nGwAry).
 - Your own Profile shows your face as large as a person's page shows theirs,
@@ -1181,6 +1182,10 @@ one it names.
 
 ### Platform and security
 
+- Gridmaster is a console (owner, 2026-12-27, item 71): a side menu that
+  collapses to icons, Home as a dashboard and every list a table that sorts,
+  searches and filters. Every role has the menu and a Home of its own, and every
+  page has an address.
 - Each Gridmaster role sees only what its job needs; the Owner sees everything,
   with who has each piece of work (owner, 2026-12-26). Only Owners and
   Administrators keep the platform role in the database, in

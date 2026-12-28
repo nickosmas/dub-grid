@@ -41,15 +41,19 @@ import type { Notification } from "@/types";
  *   account-freshness realtime channel (profile, session and preference
  *   changes), and unmounting it there would silently drop those invalidations
  *   on that one route.
+ * @param opens Which way the list opens. `above` is for a bell at the foot of
+ *   a side menu on the left of the window.
  */
 export default function NotificationBell({
   onViewAll,
   onOpenItem,
   hidden = false,
+  opens = "below",
 }: {
   onViewAll?: () => void;
   onOpenItem?: (id: string) => void;
   hidden?: boolean;
+  opens?: "below" | "above";
 } = {}) {
   const { user } = useAuth();
   const isView = useIsOrganizationView();
@@ -172,7 +176,7 @@ export default function NotificationBell({
   return (
     <div ref={ref} style={{ position: "relative", display: "flex", alignItems: "center" }}>
       {/* The badge stops at 9+, so the hint gives the real count. */}
-      <Hint content={hint(bellLabel)} side="bottom">
+      <Hint content={hint(bellLabel)} side={opens === "above" ? "right" : "bottom"}>
         <Button
           onClick={handleToggle}
           aria-label={bellLabel}
@@ -237,8 +241,9 @@ export default function NotificationBell({
           aria-label="Alerts"
           style={{
             position: "absolute",
-            top: "calc(100% + 6px)",
-            right: 0,
+            ...(opens === "above"
+              ? { bottom: "calc(100% + 6px)", left: 0 }
+              : { top: "calc(100% + 6px)", right: 0 }),
             width: 360,
             maxHeight: 440,
             background: "var(--dg-color-surface)",
