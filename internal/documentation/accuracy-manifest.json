@@ -264,7 +264,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:d6974100393228928cb36d5d72c1f8f2d51bec5eda5850b72824c7833a120720"
+      "evidenceFingerprint": "sha256:9db2a89f716ea2ba0c22c6d7048c273f3a6179933d2bad194067224eba53597d"
     },
     {
       "id": "onboarding",
@@ -347,7 +347,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:0e8c3e2103c885f414580055a0605ad42d5564b2f7e05be430ded84aec6747b0"
+      "evidenceFingerprint": "sha256:2b68a2e6a3c88b3ee548c73c007c3fb69583165d01af90e0b68be5a5df279d9d"
     },
     {
       "id": "learn-dubgrid",
@@ -937,7 +937,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b331ced17f55e3cc707b45d973dabf027578a5245902719b8bc9a31cd28fb3a1"
+      "evidenceFingerprint": "sha256:06191306e63750968302801a8d341b9603a47e43cd339e94813bd753d4de538b"
     },
     {
       "id": "invitations",
@@ -1483,7 +1483,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:5fc25e3995fa1156ec344575d33fcb6be8a4af92822996c01285ffc607662fb1"
+      "evidenceFingerprint": "sha256:f17cf69903f6bf5300e1654ed99b036e13d0d2a842d8f93c6befa350da14a397"
     },
     {
       "id": "reports",
@@ -1635,7 +1635,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:4d4c8d3dc73a162131245561f8db93ed9f70284098cb6ceb7beff0bff2950263"
+      "evidenceFingerprint": "sha256:aaca7dbd57611d4cc580bc019a6ddfee03fca99175ce4b4594b1f725bafd5726"
     },
     {
       "id": "security-sessions",
@@ -1711,7 +1711,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:5bb5a80a7ba5ddb45ba0270b6d0bd28d9146a9ddbd1d5261b46a3dc1f55e2c4e"
+      "evidenceFingerprint": "sha256:6435886ccc2a4a280804327ecc9284c24a577384988edde11f32c8ebcf751631"
     },
     {
       "id": "privacy-controls",
@@ -1774,7 +1774,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:75af69fe4ca76d8f3878c475faa6fd7c47baff1485cd4a785763629390328d55"
+      "evidenceFingerprint": "sha256:970db76783a71e2a57e998ca0052a13fe15bd3ab9cd86b3c35c3c9d6437e33d8"
     },
     {
       "id": "schedule-rules-display",

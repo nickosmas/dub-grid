@@ -32,6 +32,8 @@ import { useOwnContactCheck } from "@/components/account/useOwnContactCheck";
 import { UnsavedChangesBar, UnsavedChangesScope } from "@/components/ui/UnsavedChangesBar";
 import { useUnsavedChangesPrompt } from "@/components/ui/use-unsaved-changes-prompt";
 import { useIsInSandbox } from "@/hooks";
+import type { PlatformAccess } from "@dubgrid/authz";
+import { teamAccessLabel } from "@/features/gridmaster/team";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
 import {
   cancelOwnProfileChangeRequest,
@@ -83,6 +85,8 @@ interface ProfilePanelProps {
   orgId: string | null;
   canEditProfileDirectly: boolean;
   isGridmaster: boolean;
+  /** What someone on the DubGrid team may do there. */
+  teamAccess?: PlatformAccess | null;
   /** Effective permission role (e.g. "user" / "admin" / "super_admin" / "gridmaster"). */
   role: string;
   departments: Department[];
@@ -168,6 +172,7 @@ export function ProfilePanel({
   orgId,
   canEditProfileDirectly,
   isGridmaster,
+  teamAccess = null,
   role,
   departments,
   isOnSchedule,
@@ -848,7 +853,10 @@ export function ProfilePanel({
       {isGridmaster || canManageManagementAccess || showAccessRole ? (
         <AccountCard title={accessRoleOnly ? "Access role" : "Access"}>
           {isGridmaster ? (
-            <Field label="Platform role" value="Gridmaster" />
+            <Field
+              label="Team role"
+              value={teamAccess ? teamAccessLabel(teamAccess) : "Gridmaster"}
+            />
           ) : canManageManagementAccess && selfOrgRole ? (
             <MemberAccessControls
               orgRole={selfOrgRole}

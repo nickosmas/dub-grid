@@ -1,47 +1,54 @@
-import { PLATFORM_STAFF_ROLES } from "@dubgrid/authz";
 import { describe, expect, it } from "vitest";
 import {
   billingTabs,
+  canOpenArea,
   organizationTabs,
   personTabs,
-  portalAreas,
-  securityTabs,
-  startArea,
+  portalAreaGroups,
 } from "./portal-areas";
 
 const values = (tabs: { value: string }[]) => tabs.map((tab) => tab.value);
+const menu = (...access: Parameters<typeof portalAreaGroups>[0]) =>
+  portalAreaGroups(access).flatMap((group) => values(group.areas));
 const person = { hasAccount: true, hasStaffRecord: true };
 
 describe("what each role's portal holds", () => {
-  it("gives a menu to Gridmasters, and none to someone with one job", () => {
-    expect(portalAreas(["administrator"])).toEqual(portalAreas(["owner"]));
-    expect(values(portalAreas(["owner"]))).toEqual([
+  it("groups every page for an Owner and an Administrator", () => {
+    expect(portalAreaGroups(["administrator"])).toEqual(portalAreaGroups(["owner"]));
+    expect(portalAreaGroups(["owner"]).map((group) => [group.label, values(group.areas)])).toEqual([
+      [null, ["home"]],
+      ["Customers", ["organizations", "people", "billing"]],
+      ["Security", ["activity", "sessions", "access", "compliance"]],
+      ["DubGrid", ["platform", "team"]],
+    ]);
+  });
+
+  it("gives a working role Home and only the pages its permissions reach", () => {
+    expect(menu("support")).toEqual(["home", "organizations", "people"]);
+    expect(menu("security")).toEqual([
+      "home",
+      "people",
+      "activity",
+      "sessions",
+      "access",
+      "compliance",
+    ]);
+    expect(menu("operations")).toEqual(["home", "organizations"]);
+    expect(menu("billing")).toEqual(["home", "billing"]);
+    expect(menu("engineering")).toEqual(["home", "platform"]);
+    expect(menu()).toEqual([]);
+    expect(canOpenArea(["billing"], "organizations")).toBe(false);
+    expect(canOpenArea(["billing"], "billing")).toBe(true);
+  });
+
+  it("puts each of someone's jobs in their menu, and their tabs together", () => {
+    expect(menu("engineering", "support", "billing")).toEqual([
       "home",
       "organizations",
       "people",
       "billing",
-      "security",
-      "platform",
-      "team",
-    ]);
-    for (const role of PLATFORM_STAFF_ROLES) expect(portalAreas([role])).toEqual([]);
-  });
-
-  it("opens each role on the page for its job", () => {
-    expect(startArea(["support"])).toBe("home");
-    expect(startArea(["security"])).toBe("security");
-    expect(startArea(["operations"])).toBe("organizations");
-    expect(startArea(["billing"])).toBe("billing");
-    expect(startArea(["engineering"])).toBe("platform");
-  });
-
-  it("puts each of someone's jobs in their menu, and their tabs together", () => {
-    expect(values(portalAreas(["engineering", "support", "billing"]))).toEqual([
-      "home",
-      "billing",
       "platform",
     ]);
-    expect(startArea(["engineering", "billing"])).toBe("billing");
     expect(values(organizationTabs(["operations", "billing"]))).toEqual([
       "overview",
       "invitations",
@@ -97,7 +104,5 @@ describe("what each role's portal holds", () => {
     expect(values(billingTabs(["administrator"]))).toEqual(["accounts", "history"]);
     expect(values(billingTabs(["billing"]))).toEqual(["accounts", "history"]);
     expect(values(billingTabs(["owner"]))).toContain("defaults");
-    expect(values(securityTabs(["security"]))[0]).toBe("people");
-    expect(values(securityTabs(["owner"]))).not.toContain("people");
   });
 });

@@ -2,12 +2,14 @@ import AuthProvider from "@/components/AuthProvider";
 import ConsentRecordSync from "@/components/ConsentRecordSync";
 import QueryProvider from "@/components/QueryProvider";
 import AppChrome from "@/components/AppChrome";
+import { TeamHostProvider } from "@/components/auth/TeamHostProvider";
+import { parseHost } from "@/lib/subdomain";
 import SignInPrefetch from "@/components/SignInPrefetch";
 import PostHogProvider from "@/components/PostHogProvider";
 import { preconnect, prefetchDNS } from "react-dom";
 import { getClientFeatureFlags, isFeatureEnabled } from "@/lib/feature-flags";
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { verifyAccessToken } from "@/lib/auth/verify-token";
 import logger from "@/lib/logger";
 import { Timer } from "@/lib/server-timing";
@@ -95,6 +97,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ]);
   const initialFeatureFlags =
     verifiedUserId && clientFlags ? { flags: clientFlags, readAt: Date.now() } : undefined;
+  const teamHost = parseHost((await headers()).get("host") ?? "").subdomain === "gridmaster";
   const timing = timer.header();
   if (timing) logger.info({ timing }, "app layout timing");
 
@@ -112,7 +115,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               had downloaded and hydrated. The gate now owns a tight boundary
               around only the part that reads them. */}
           <SignInPrefetch />
-          <AppChrome>{children}</AppChrome>
+          <TeamHostProvider value={teamHost}>
+            <AppChrome>{children}</AppChrome>
+          </TeamHostProvider>
         </QueryProvider>
       </PostHogProvider>
     </AuthProvider>

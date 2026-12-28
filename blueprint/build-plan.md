@@ -1602,3 +1602,13 @@
   - [x] 70c. **Owners and Administrators in a table of their own** instead of
         columns on everyone's profile.
   - [x] 70d. **The old profile columns are gone**, now that 70c is live.
+- [x] 71. **Gridmaster as a console** - dashboards and clear tables, the way
+      other companies present this kind of data, and sign-in to match (owner,
+      2026-12-27, direction A on the "Gridmaster redesign" prototype).
+  - [x] 71a. **The shell, Home and the lists** - a side menu that collapses to
+        icons, a Home for each role, Organizations and People as tables, and an
+        address for every page.
+  - [x] 71b. **Every other page** - an organization, a person, billing, the
+        activity log, sessions, support access, compliance, features and team.
+  - [x] 71c. **Signing in** - sign-in, two-factor, joining, terms and every way
+        a session ends.

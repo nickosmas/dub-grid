@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import GridmasterPortal from "./GridmasterPortal";
+
+const ORG_ID = "0b6f3c52-7d0a-4f5e-9d63-2f1f0f6a8e11";
 
 const permissions = vi.hoisted(() => ({
   current: { isGridmaster: false, teamAccess: [] as string[], isLoading: false },
@@ -58,35 +60,43 @@ describe("the Gridmaster portal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     sessionStorage.clear();
+    localStorage.clear();
+    window.history.replaceState(null, "", "/gridmaster");
     client.fetchPlatformOrganizations.mockResolvedValue({
-      organizations: [{ id: "o-1", name: "Calm Haven", slug: "calmhaven", state: "active" }],
+      organizations: [{ id: ORG_ID, name: "Calm Haven", slug: "calmhaven", state: "active" }],
     });
     client.fetchGridmasterUsers.mockResolvedValue({ users: [] });
     client.searchGridmasterStaff.mockResolvedValue({ staff: [] });
   });
 
+  const menuItems = () =>
+    [...screen.getByRole("navigation", { name: "Gridmaster" }).querySelectorAll("button")].map(
+      (button) => button.textContent,
+    );
+
   it.each([
-    ["support", "PortalHome"],
-    ["security", "PortalSecurity"],
-    ["operations", "PortalOrganizations"],
-    ["billing", "PortalBilling"],
-    ["engineering", "PlatformFeatureFlagsView"],
-  ])("opens %s on their one page, with no menu and no search", (role, page) => {
+    ["support", ["Home", "Organizations", "People"]],
+    ["security", ["Home", "People", "Activity log", "Sessions", "Support access", "Compliance"]],
+    ["operations", ["Home", "Organizations"]],
+    ["billing", ["Home", "Billing"]],
+    ["engineering", ["Home", "Features and jobs"]],
+  ])("opens %s on Home, with only the pages their job needs", (role, pages) => {
     renderAs(role);
-    expect(screen.getByText(new RegExp(`^${page}`))).toBeInTheDocument();
-    expect(screen.queryByRole("navigation", { name: "Gridmaster" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    expect(screen.getByText(/^PortalHome/)).toBeInTheDocument();
+    expect(menuItems()).toEqual(pages);
   });
 
   it("gives the Owner every page", () => {
     renderAs("owner");
-    const menu = screen.getByRole("navigation", { name: "Gridmaster" });
-    expect([...menu.querySelectorAll("button")].map((button) => button.textContent)).toEqual([
+    expect(menuItems()).toEqual([
       "Home",
       "Organizations",
       "People",
       "Billing",
-      "Security",
+      "Activity log",
+      "Sessions",
+      "Support access",
+      "Compliance",
       "Features and jobs",
       "Team",
     ]);
@@ -95,12 +105,40 @@ describe("the Gridmaster portal", () => {
     expect(screen.getByRole("button", { name: "Team" })).toHaveAttribute("aria-current", "page");
   });
 
+  it("keeps the page in the address, so a refresh stays and Back returns", async () => {
+    renderAs("owner");
+    fireEvent.click(screen.getByRole("button", { name: "Sessions" }));
+    expect(window.location.search).toBe("?page=sessions");
+    cleanup();
+    renderAs("owner");
+    expect(screen.getByText(/^PortalSecurity \{"place":\{"page":"sessions"/)).toBeInTheDocument();
+    act(() => window.history.back());
+    expect(await screen.findByText(/^PortalHome/)).toBeInTheDocument();
+  });
+
+  it("doesn't open an address the role may not see", () => {
+    window.history.replaceState(null, "", "/gridmaster?page=billing");
+    renderAs("support");
+    expect(screen.getByText("This page isn't available")).toBeInTheDocument();
+    expect(screen.queryByText(/^PortalBilling/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Go to Home" }));
+    expect(screen.getByText(/^PortalHome/)).toBeInTheDocument();
+  });
+
+  it("remembers a folded menu in this browser", () => {
+    renderAs("owner");
+    fireEvent.click(screen.getByRole("button", { name: "Collapse menu" }));
+    cleanup();
+    renderAs("owner");
+    expect(screen.getByRole("button", { name: "Expand menu" })).toBeInTheDocument();
+  });
+
   it("finds an organization from any page and opens it", async () => {
     renderAs("owner");
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "calm" } });
     fireEvent.click(await screen.findByRole("button", { name: /Calm Haven/ }));
     await waitFor(() =>
-      expect(screen.getByText(/^PortalOrganization \{"orgId":"o-1"\}/)).toBeInTheDocument(),
+      expect(screen.getByText(`PortalOrganization {"orgId":"${ORG_ID}"}`)).toBeInTheDocument(),
     );
     expect(screen.getByRole("searchbox")).toHaveValue("");
   });

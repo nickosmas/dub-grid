@@ -270,161 +270,169 @@ export default function GridmasterPersonView({
 
   const overview = (
     <>
-      <PortalCard title="Account">
-        {account ? (
-          <>
-            <FactRow
-              label="Name"
-              actions={
-                can("people.record.manage") ? (
-                  <Button
-                    className={small}
-                    disabled={busy}
-                    onClick={() => {
-                      setNameDraft({
-                        firstName: profile?.firstName ?? "",
-                        lastName: profile?.lastName ?? "",
-                      });
-                      setDialog("editName");
-                    }}
-                  >
-                    Edit name
-                  </Button>
-                ) : null
-              }
-            >
-              {[profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || "Not set"}
-            </FactRow>
-            <FactRow
-              label="Email"
-              actions={
-                mayManageAccess && !terminated ? (
-                  <Button
-                    className={small}
-                    disabled={busy}
-                    onClick={() => {
-                      setEmailDraft(account.email);
-                      setDialog("changeEmail");
-                    }}
-                  >
-                    Change email
-                  </Button>
-                ) : null
-              }
-            >
-              {account.email}
-              <span className="block text-[13px] text-[var(--dg-color-text-muted)]">
-                {account.emailConfirmedAt
-                  ? `Confirmed ${formatDay(account.emailConfirmedAt)}`
-                  : "Not confirmed"}
-              </span>
-            </FactRow>
-            <FactRow
-              label="Password"
-              actions={
-                mayRecover ? (
-                  <Button className={small} disabled={busy} onClick={() => setDialog("reset")}>
-                    Send password reset
-                  </Button>
-                ) : null
-              }
-            >
-              They set it themselves
-            </FactRow>
-            {twoFactor ? (
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+        <PortalCard title="Account">
+          {account ? (
+            <>
               <FactRow
-                label="Two-factor"
+                label="Name"
                 actions={
-                  mayManageAccess ? (
-                    <Button className={small} disabled={busy} onClick={() => setDialog("mfaReset")}>
-                      Reset two-factor
+                  can("people.record.manage") ? (
+                    <Button
+                      className={small}
+                      disabled={busy}
+                      onClick={() => {
+                        setNameDraft({
+                          firstName: profile?.firstName ?? "",
+                          lastName: profile?.lastName ?? "",
+                        });
+                        setDialog("editName");
+                      }}
+                    >
+                      Edit name
                     </Button>
                   ) : null
                 }
               >
-                {twoFactor.enabled
-                  ? "On"
-                  : twoFactor.reenrollRequiredAt
-                    ? "Reset. They set it up at their next sign-in."
-                    : "Off"}
+                {[profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || "Not set"}
               </FactRow>
-            ) : null}
-            <FactRow
-              label="Sign-in lock"
-              tone={record.loginLock?.locked ? "warning" : "neutral"}
-              actions={
-                record.loginLock?.locked && mayRecover ? securityActions.loginLockActions : null
-              }
-            >
-              {record.loginLock === null
-                ? "Only tracked in production"
-                : record.loginLock.locked
-                  ? "Locked after too many attempts"
-                  : "Not locked"}
+              <FactRow
+                label="Email"
+                actions={
+                  mayManageAccess && !terminated ? (
+                    <Button
+                      className={small}
+                      disabled={busy}
+                      onClick={() => {
+                        setEmailDraft(account.email);
+                        setDialog("changeEmail");
+                      }}
+                    >
+                      Change email
+                    </Button>
+                  ) : null
+                }
+              >
+                {account.email}
+                <span className="block text-[13px] text-[var(--dg-color-text-muted)]">
+                  {account.emailConfirmedAt
+                    ? `Confirmed ${formatDay(account.emailConfirmedAt)}`
+                    : "Not confirmed"}
+                </span>
+              </FactRow>
+              <FactRow
+                label="Password"
+                actions={
+                  mayRecover ? (
+                    <Button className={small} disabled={busy} onClick={() => setDialog("reset")}>
+                      Send password reset
+                    </Button>
+                  ) : null
+                }
+              >
+                They set it themselves
+              </FactRow>
+              {twoFactor ? (
+                <FactRow
+                  label="Two-factor"
+                  actions={
+                    mayManageAccess ? (
+                      <Button
+                        className={small}
+                        disabled={busy}
+                        onClick={() => setDialog("mfaReset")}
+                      >
+                        Reset two-factor
+                      </Button>
+                    ) : null
+                  }
+                >
+                  {twoFactor.enabled
+                    ? "On"
+                    : twoFactor.reenrollRequiredAt
+                      ? "Reset. They set it up at their next sign-in."
+                      : "Off"}
+                </FactRow>
+              ) : null}
+              <FactRow
+                label="Sign-in lock"
+                tone={record.loginLock?.locked ? "warning" : "neutral"}
+                actions={
+                  record.loginLock?.locked && mayRecover ? securityActions.loginLockActions : null
+                }
+              >
+                {record.loginLock === null
+                  ? "Only tracked in production"
+                  : record.loginLock.locked
+                    ? "Locked after too many attempts"
+                    : "Not locked"}
+              </FactRow>
+              <FactRow label="Last signed in">
+                {account.lastSignInAt ? formatMoment(account.lastSignInAt) : "Never"}
+              </FactRow>
+              <FactRow label="Account created">{formatDay(account.createdAt)}</FactRow>
+              {profile?.deactivatedAt ? (
+                <FactRow label="Deactivated" tone="warning">
+                  {formatDay(profile.deactivatedAt)} by{" "}
+                  {formatActor(record, profile.deactivatedBy) ?? "someone not recorded"}
+                </FactRow>
+              ) : null}
+              {profile?.deactivationWarnedAt ? (
+                <FactRow label="Inactivity warning">
+                  Sent {formatDay(profile.deactivationWarnedAt)}
+                </FactRow>
+              ) : null}
+              {profile?.scheduledDeletionAt ? (
+                <FactRow label="Deletion" tone="warning">
+                  Set for {formatDay(profile.scheduledDeletionAt)}
+                </FactRow>
+              ) : null}
+              {profile?.terminatedAt ? (
+                <FactRow label="Terminated" tone="danger">
+                  {formatDay(profile.terminatedAt)} by{" "}
+                  {formatActor(record, profile.terminatedBy) ?? "someone not recorded"}
+                  {profile.terminatedReason ? (
+                    <span className="block text-[13px] text-[var(--dg-color-text-muted)]">
+                      {profile.terminatedReason}
+                    </span>
+                  ) : null}
+                </FactRow>
+              ) : null}
+            </>
+          ) : (
+            <FactRow label="Account">
+              None. They have a staff record but never got an account.
             </FactRow>
-            <FactRow label="Last signed in">
-              {account.lastSignInAt ? formatMoment(account.lastSignInAt) : "Never"}
-            </FactRow>
-            <FactRow label="Account created">{formatDay(account.createdAt)}</FactRow>
-            {profile?.deactivatedAt ? (
-              <FactRow label="Deactivated" tone="warning">
-                {formatDay(profile.deactivatedAt)} by{" "}
-                {formatActor(record, profile.deactivatedBy) ?? "someone not recorded"}
-              </FactRow>
-            ) : null}
-            {profile?.deactivationWarnedAt ? (
-              <FactRow label="Inactivity warning">
-                Sent {formatDay(profile.deactivationWarnedAt)}
-              </FactRow>
-            ) : null}
-            {profile?.scheduledDeletionAt ? (
-              <FactRow label="Deletion" tone="warning">
-                Set for {formatDay(profile.scheduledDeletionAt)}
-              </FactRow>
-            ) : null}
-            {profile?.terminatedAt ? (
-              <FactRow label="Terminated" tone="danger">
-                {formatDay(profile.terminatedAt)} by{" "}
-                {formatActor(record, profile.terminatedBy) ?? "someone not recorded"}
-                {profile.terminatedReason ? (
-                  <span className="block text-[13px] text-[var(--dg-color-text-muted)]">
-                    {profile.terminatedReason}
-                  </span>
-                ) : null}
-              </FactRow>
-            ) : null}
-          </>
-        ) : (
-          <FactRow label="Account">
-            None. They have a staff record but never got an account.
-          </FactRow>
-        )}
-      </PortalCard>
+          )}
+        </PortalCard>
 
-      <PersonOrganizations
-        record={record}
-        userId={account?.userId ?? null}
-        email={account && !terminated ? account.email : null}
-        name={name}
-        onChanged={refresh}
-      />
-
-      {invited.map((organization) => (
-        <PersonSection
-          key={organization.org.id}
-          title={`Invitations from ${organization.org.name}`}
-        >
-          <InvitationHistory
-            invitations={organization.invitations}
+        <div className="flex min-w-0 flex-col gap-[18px]">
+          <PersonOrganizations
             record={record}
-            renderActions={(invitation) => (
-              <PersonInvitationActions invitation={invitation} onChanged={refresh} />
-            )}
+            userId={account?.userId ?? null}
+            email={account && !terminated ? account.email : null}
+            name={name}
+            onChanged={refresh}
           />
-        </PersonSection>
-      ))}
 
-      {account && can("compliance.read") ? <PersonConsentCard record={record} /> : null}
+          {invited.map((organization) => (
+            <PersonSection
+              key={organization.org.id}
+              title={`Invitations from ${organization.org.name}`}
+            >
+              <InvitationHistory
+                invitations={organization.invitations}
+                record={record}
+                renderActions={(invitation) => (
+                  <PersonInvitationActions invitation={invitation} onChanged={refresh} />
+                )}
+              />
+            </PersonSection>
+          ))}
+
+          {account && can("compliance.read") ? <PersonConsentCard record={record} /> : null}
+        </div>
+      </div>
 
       {account && (can("people.hide") || mayManageAccess || can("people.terminate")) ? (
         <PortalFoot>

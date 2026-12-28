@@ -302,193 +302,199 @@ export function OverviewTab({
 
   return (
     <div className="flex flex-col gap-[18px]">
-      {editing ? (
-        <div style={sectionStyle}>
-          <div style={sectionBodyStyle}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div>
-                <label style={labelStyle}>Name</label>
-                <input
-                  className="dg-input"
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_440px]">
+        {editing ? (
+          <div style={sectionStyle}>
+            <div style={sectionBodyStyle}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                <div>
+                  <label style={labelStyle}>Name</label>
+                  <input
+                    className="dg-input"
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                  />
+                </div>
+                <OrganizationLocationFields
+                  value={{
+                    phone: editPhone,
+                    timezone: editTimezone,
+                    addressLine1: editAddressLine1,
+                    addressLine2: editAddressLine2,
+                    addressCity: editAddressCity,
+                    addressState: editAddressState,
+                    addressPostalCode: editAddressPostalCode,
+                    addressCountry: editAddressCountry,
+                  }}
+                  onChange={(patch) => {
+                    if (patch.phone !== undefined) setEditPhone(patch.phone);
+                    if (patch.timezone !== undefined) setEditTimezone(patch.timezone);
+                    if (patch.addressLine1 !== undefined) setEditAddressLine1(patch.addressLine1);
+                    if (patch.addressLine2 !== undefined) setEditAddressLine2(patch.addressLine2);
+                    if (patch.addressCity !== undefined) setEditAddressCity(patch.addressCity);
+                    if (patch.addressState !== undefined) setEditAddressState(patch.addressState);
+                    if (patch.addressPostalCode !== undefined)
+                      setEditAddressPostalCode(patch.addressPostalCode);
+                    if (patch.addressCountry !== undefined)
+                      setEditAddressCountry(patch.addressCountry);
+                  }}
+                  employeeCount={health.data?.supportSnapshot.employeeCount ?? null}
+                  employeeCountLoading={!health.data}
+                  gridTemplateColumns="repeat(auto-fit, minmax(220px, 1fr))"
+                />
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                    gap: 16,
+                  }}
+                >
+                  <div>
+                    <label style={labelStyle}>Shift display</label>
+                    <CustomSelect
+                      value={editShiftDisplayMode}
+                      options={[
+                        { value: "code", label: "Abbreviations" },
+                        { value: "name", label: "Full names" },
+                      ]}
+                      onChange={(val) => setEditShiftDisplayMode(val as "code" | "name")}
+                    />
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, paddingTop: 22 }}>
+                    <input
+                      type="checkbox"
+                      id="editConflictPrevention"
+                      checked={editEnforceConflictPrevention}
+                      onChange={(e) => setEditEnforceConflictPrevention(e.target.checked)}
+                    />
+                    <Hint content={hint(CONFLICT_PREVENTION_HINT)}>
+                      <label
+                        htmlFor="editConflictPrevention"
+                        style={{ ...labelStyle, marginBottom: 0, cursor: "pointer" }}
+                      >
+                        Block overlapping shifts
+                      </label>
+                    </Hint>
+                  </div>
+                  <div>
+                    <label style={labelStyle} htmlFor="editDataRetentionDays">
+                      Data retention (days)
+                    </label>
+                    <NumberField
+                      id="editDataRetentionDays"
+                      min={1}
+                      value={editDataRetentionDays}
+                      onChange={setEditDataRetentionDays}
+                    />
+                  </div>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <div>
+                    <label style={labelStyle} htmlFor="editFocusAreaLabel">
+                      Schedule areas are called
+                    </label>
+                    <input
+                      id="editFocusAreaLabel"
+                      className="dg-input"
+                      value={editFocusAreaLabel}
+                      onChange={(e) => setEditFocusAreaLabel(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label style={labelStyle} htmlFor="editCertLabel">
+                      Certifications are called
+                    </label>
+                    <input
+                      id="editCertLabel"
+                      className="dg-input"
+                      value={editCertLabel}
+                      onChange={(e) => setEditCertLabel(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label style={labelStyle} htmlFor="editRoleLabel">
+                      Roles are called
+                    </label>
+                    <input
+                      id="editRoleLabel"
+                      className="dg-input"
+                      value={editRoleLabel}
+                      onChange={(e) => setEditRoleLabel(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <EditorActionRow
+                  className="dg-footer-bar dg-footer-bar--bleed"
+                  floating
+                  secondaryAction={
+                    <Button
+                      className="dg-btn dg-btn-secondary"
+                      onClick={hasChanges ? handleDiscardEditing : handleCancelEditing}
+                      disabled={saving}
+                    >
+                      {getEditorDismissLabel({ hasUnsavedChanges: hasChanges })}
+                    </Button>
+                  }
+                  primaryAction={
+                    <Button
+                      className="dg-btn dg-btn-primary"
+                      onClick={handleReview}
+                      disabled={saving || !hasChanges}
+                    >
+                      Review &amp; Save
+                    </Button>
+                  }
                 />
               </div>
-              <OrganizationLocationFields
-                value={{
-                  phone: editPhone,
-                  timezone: editTimezone,
-                  addressLine1: editAddressLine1,
-                  addressLine2: editAddressLine2,
-                  addressCity: editAddressCity,
-                  addressState: editAddressState,
-                  addressPostalCode: editAddressPostalCode,
-                  addressCountry: editAddressCountry,
-                }}
-                onChange={(patch) => {
-                  if (patch.phone !== undefined) setEditPhone(patch.phone);
-                  if (patch.timezone !== undefined) setEditTimezone(patch.timezone);
-                  if (patch.addressLine1 !== undefined) setEditAddressLine1(patch.addressLine1);
-                  if (patch.addressLine2 !== undefined) setEditAddressLine2(patch.addressLine2);
-                  if (patch.addressCity !== undefined) setEditAddressCity(patch.addressCity);
-                  if (patch.addressState !== undefined) setEditAddressState(patch.addressState);
-                  if (patch.addressPostalCode !== undefined)
-                    setEditAddressPostalCode(patch.addressPostalCode);
-                  if (patch.addressCountry !== undefined)
-                    setEditAddressCountry(patch.addressCountry);
-                }}
-                employeeCount={health.data?.supportSnapshot.employeeCount ?? null}
-                employeeCountLoading={!health.data}
-                gridTemplateColumns="repeat(auto-fit, minmax(220px, 1fr))"
-              />
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                  gap: 16,
-                }}
-              >
-                <div>
-                  <label style={labelStyle}>Shift display</label>
-                  <CustomSelect
-                    value={editShiftDisplayMode}
-                    options={[
-                      { value: "code", label: "Abbreviations" },
-                      { value: "name", label: "Full names" },
-                    ]}
-                    onChange={(val) => setEditShiftDisplayMode(val as "code" | "name")}
-                  />
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, paddingTop: 22 }}>
-                  <input
-                    type="checkbox"
-                    id="editConflictPrevention"
-                    checked={editEnforceConflictPrevention}
-                    onChange={(e) => setEditEnforceConflictPrevention(e.target.checked)}
-                  />
-                  <Hint content={hint(CONFLICT_PREVENTION_HINT)}>
-                    <label
-                      htmlFor="editConflictPrevention"
-                      style={{ ...labelStyle, marginBottom: 0, cursor: "pointer" }}
-                    >
-                      Block overlapping shifts
-                    </label>
-                  </Hint>
-                </div>
-                <div>
-                  <label style={labelStyle} htmlFor="editDataRetentionDays">
-                    Data retention (days)
-                  </label>
-                  <NumberField
-                    id="editDataRetentionDays"
-                    min={1}
-                    value={editDataRetentionDays}
-                    onChange={setEditDataRetentionDays}
-                  />
-                </div>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div>
-                  <label style={labelStyle} htmlFor="editFocusAreaLabel">
-                    Schedule areas are called
-                  </label>
-                  <input
-                    id="editFocusAreaLabel"
-                    className="dg-input"
-                    value={editFocusAreaLabel}
-                    onChange={(e) => setEditFocusAreaLabel(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label style={labelStyle} htmlFor="editCertLabel">
-                    Certifications are called
-                  </label>
-                  <input
-                    id="editCertLabel"
-                    className="dg-input"
-                    value={editCertLabel}
-                    onChange={(e) => setEditCertLabel(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label style={labelStyle} htmlFor="editRoleLabel">
-                    Roles are called
-                  </label>
-                  <input
-                    id="editRoleLabel"
-                    className="dg-input"
-                    value={editRoleLabel}
-                    onChange={(e) => setEditRoleLabel(e.target.value)}
-                  />
-                </div>
-              </div>
-              <EditorActionRow
-                className="dg-footer-bar dg-footer-bar--bleed"
-                floating
-                secondaryAction={
-                  <Button
-                    className="dg-btn dg-btn-secondary"
-                    onClick={hasChanges ? handleDiscardEditing : handleCancelEditing}
-                    disabled={saving}
-                  >
-                    {getEditorDismissLabel({ hasUnsavedChanges: hasChanges })}
-                  </Button>
-                }
-                primaryAction={
-                  <Button
-                    className="dg-btn dg-btn-primary"
-                    onClick={handleReview}
-                    disabled={saving || !hasChanges}
-                  >
-                    Review &amp; Save
-                  </Button>
-                }
-              />
             </div>
           </div>
-        </div>
-      ) : (
-        <PortalCard
-          title="Details"
-          actions={
-            can("organizations.manage") ? (
-              <Button
-                className="dg-btn dg-btn-secondary dg-btn-sm"
-                onClick={() => {
-                  resetEditState();
-                  setEditing(true);
-                }}
-              >
-                Edit
-              </Button>
-            ) : null
-          }
-        >
-          <FactRow label="Name">{organization.name}</FactRow>
-          <FactRow label="Web address">
-            {organization.slug ? `${organization.slug}.dubgrid.com` : "Not set"}
-          </FactRow>
-          <FactRow label="Address">{organization.address || "Not set"}</FactRow>
-          <FactRow label="Phone">{organization.phone || "Not set"}</FactRow>
-          <FactRow label="Time zone">
-            {organization.timezone ? formatTimezoneLabel(organization.timezone) : "Not set"}
-          </FactRow>
-          <FactRow label="Shifts show as">
-            {organization.shiftDisplayMode === "code" ? "Short labels" : "Full names"}
-          </FactRow>
-          <FactRow label="Overlapping shifts">
-            {organization.enforceConflictPrevention ? "Blocked" : "Allowed"}
-          </FactRow>
-          <FactRow label="Data is kept for">{organization.dataRetentionDays ?? 365} days</FactRow>
-          <FactRow label="Their words">
-            {[organization.focusAreaLabel, organization.certificationLabel, organization.roleLabel]
-              .filter(Boolean)
-              .join(", ")}
-          </FactRow>
-        </PortalCard>
-      )}
+        ) : (
+          <PortalCard
+            title="Details"
+            actions={
+              can("organizations.manage") ? (
+                <Button
+                  className="dg-btn dg-btn-secondary dg-btn-sm"
+                  onClick={() => {
+                    resetEditState();
+                    setEditing(true);
+                  }}
+                >
+                  Edit
+                </Button>
+              ) : null
+            }
+          >
+            <FactRow label="Name">{organization.name}</FactRow>
+            <FactRow label="Web address">
+              {organization.slug ? `${organization.slug}.dubgrid.com` : "Not set"}
+            </FactRow>
+            <FactRow label="Address">{organization.address || "Not set"}</FactRow>
+            <FactRow label="Phone">{organization.phone || "Not set"}</FactRow>
+            <FactRow label="Time zone">
+              {organization.timezone ? formatTimezoneLabel(organization.timezone) : "Not set"}
+            </FactRow>
+            <FactRow label="Shifts show as">
+              {organization.shiftDisplayMode === "code" ? "Short labels" : "Full names"}
+            </FactRow>
+            <FactRow label="Overlapping shifts">
+              {organization.enforceConflictPrevention ? "Blocked" : "Allowed"}
+            </FactRow>
+            <FactRow label="Data is kept for">{organization.dataRetentionDays ?? 365} days</FactRow>
+            <FactRow label="Their words">
+              {[
+                organization.focusAreaLabel,
+                organization.certificationLabel,
+                organization.roleLabel,
+              ]
+                .filter(Boolean)
+                .join(", ")}
+            </FactRow>
+          </PortalCard>
+        )}
 
-      {children}
+        {children ? <div className="flex flex-col gap-[18px]">{children}</div> : null}
+      </div>
 
       {can("organizations.manage") || can("organizations.archive") ? (
         <PortalFoot>
