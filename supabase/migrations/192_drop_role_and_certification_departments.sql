@@ -31,7 +31,7 @@ CREATE OR REPLACE FUNCTION public.save_named_settings(p_table text, p_org_id uui
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'public'
+ SET search_path = 'public'
 AS $function$
 DECLARE
   v_columns text[];
