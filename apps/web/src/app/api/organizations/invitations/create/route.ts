@@ -47,6 +47,7 @@ import {
 } from "@/features/organization/server/invitation-delivery";
 import { invitationAdminPermissions } from "@/features/organization/server/invitation-permissions";
 import { escapeLikePattern } from "@/features/employees/server/contact-conflicts";
+import { ENDED_ACCESS_MESSAGE, hasEndedAccessHere } from "@/features/employees/server/move-back";
 import { OUTAGE_REASONS } from "@/lib/feature-outage";
 
 const postSchema = z.object({
@@ -425,6 +426,10 @@ export async function POST(req: NextRequest) {
         : "";
     const text = rawMessage.toLowerCase();
     if (text.includes("user is already a member")) {
+      // The database counts an ended membership too, such as the one left by
+      // Move to a new email, and that person is not a member.
+      const ended = await hasEndedAccessHere(serviceClient, orgId, inviteeEmail).catch(() => false);
+      if (ended) return NextResponse.json({ error: ENDED_ACCESS_MESSAGE }, { status: 409 });
       return NextResponse.json(
         {
           error:

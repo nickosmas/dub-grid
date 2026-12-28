@@ -38,6 +38,8 @@ const INDEPENDENTLY_AUTHENTICATED_ROUTES: Record<string, string> = {
     "The live invitation token, CSRF protection, and rate limits authorize registration.",
   "apps/web/src/app/api/stripe/webhook/route.ts":
     "Stripe signature verification authenticates the raw webhook payload.",
+  "apps/web/src/app/api/team-invitation/route.ts":
+    "The live team invitation token, CSRF protection and rate limits authorize the first password.",
 };
 
 const AUTHENTICATED_SCOPED_ROUTES: Record<string, string> = {
@@ -104,6 +106,8 @@ const DELEGATED_SERVICE_HELPERS: Record<string, string> = {
     "Scopes acceptance to the authenticated user ID.",
   "apps/web/src/features/employees/server/move-email.ts":
     "Runs only after a move-email route's fresh proof and staff permission check, for that route's organization and one employee in it.",
+  "apps/web/src/features/employees/server/move-back.ts":
+    "Runs only after a move-back route's staff permission check, with fresh proof for the write, for that route's organization and one employee in it.",
   "apps/web/src/features/employees/server/status-change.ts":
     "Runs only after a status route's live canManageEmployees check, for that route's effective organization and one employee in it.",
   "apps/web/src/features/employees/server/suspension-notice.ts":

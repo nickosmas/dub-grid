@@ -32,6 +32,7 @@ The mobile API (`/api/mobile/v1/*`) uses a Bearer token in the `Authorization` h
 | POST   | `/api/consent`               | Record cookie consent preference                                                                                              | None                                                                                                 |
 | GET    | `/api/invitations/lookup`    | Look up a live invitation by token: organization, deadline and the invitee's first name (uniform 404 for any dead token)      | `apiLimiter` per IP                                                                                  |
 | POST   | `/api/invitations/register`  | Create the invitee's pre-confirmed auth account (token is the credential)                                                     | `apiLimiter` per IP + `emailTargetLimiter` per address                                               |
+| POST   | `/api/team-invitation`       | Look up an invitation to the DubGrid team, or set the account's first password with it (the token is the credential)          | `apiLimiter` per IP                                                                                  |
 | POST   | `/api/users/check-email`     | Check email availability for supported public flows                                                                           | `apiLimiter` per IP                                                                                  |
 | POST   | `/api/stripe/webhook`        | Stripe webhook handler (signature-verified, replay-idempotent)                                                                | None                                                                                                 |
 
@@ -308,19 +309,20 @@ The mobile app (Expo) communicates exclusively with these endpoints. All routes 
 
 ### People
 
-| Method              | Path                                           | Purpose                                                           |
-| ------------------- | ---------------------------------------------- | ----------------------------------------------------------------- |
-| GET                 | `/api/mobile/v1/people`                        | Paginated people directory                                        |
-| POST                | `/api/mobile/v1/people`                        | Add a staff member (`canManageEmployees`)                         |
-| POST                | `/api/mobile/v1/people/contact-check`          | Pre-flight duplicate email/phone check for the person forms       |
-| GET                 | `/api/mobile/v1/people/[id]`                   | Person detail (fields redacted by the caller's permissions)       |
-| PATCH               | `/api/mobile/v1/people/[id]`                   | Update a person record                                            |
-| PATCH               | `/api/mobile/v1/people/[id]/status`            | Update employee status                                            |
-| PATCH               | `/api/mobile/v1/people/[id]/access`            | Change the person's org role (member or pending invitation)       |
-| POST, PATCH, DELETE | `/api/mobile/v1/people/[id]/invitation`        | Send, resend, or revoke an invitation for a person                |
-| PUT, DELETE         | `/api/mobile/v1/people/[id]/management-access` | Grant or revoke management access (departments only)              |
-| PATCH               | `/api/mobile/v1/people/[id]/permissions`       | An Admin's permissions (Super Admin only)                         |
-| POST                | `/api/mobile/v1/people/[id]/move-email`        | Move to a new email, as web's route (fresh sensitive-action auth) |
+| Method              | Path                                           | Purpose                                                                             |
+| ------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------- |
+| GET                 | `/api/mobile/v1/people`                        | Paginated people directory                                                          |
+| POST                | `/api/mobile/v1/people`                        | Add a staff member (`canManageEmployees`)                                           |
+| POST                | `/api/mobile/v1/people/contact-check`          | Pre-flight duplicate email/phone check for the person forms                         |
+| GET                 | `/api/mobile/v1/people/[id]`                   | Person detail (fields redacted by the caller's permissions)                         |
+| PATCH               | `/api/mobile/v1/people/[id]`                   | Update a person record                                                              |
+| PATCH               | `/api/mobile/v1/people/[id]/status`            | Update employee status                                                              |
+| PATCH               | `/api/mobile/v1/people/[id]/access`            | Change the person's org role (member or pending invitation)                         |
+| POST, PATCH, DELETE | `/api/mobile/v1/people/[id]/invitation`        | Send, resend, or revoke an invitation for a person                                  |
+| PUT, DELETE         | `/api/mobile/v1/people/[id]/management-access` | Grant or revoke management access (departments only)                                |
+| PATCH               | `/api/mobile/v1/people/[id]/permissions`       | An Admin's permissions (Super Admin only)                                           |
+| GET, POST           | `/api/mobile/v1/people/[id]/move-back`         | Move back to the old email, as web's route (POST needs fresh sensitive-action auth) |
+| POST                | `/api/mobile/v1/people/[id]/move-email`        | Move to a new email, as web's route (fresh sensitive-action auth)                   |
 
 ### Management Users
 

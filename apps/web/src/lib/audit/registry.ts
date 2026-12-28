@@ -1161,6 +1161,12 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     details: (d) =>
       fieldChange("Email", recordEmail(d.record("from")), recordEmail(d.record("to"))),
   },
+  "employee.moved_back_to_old_email": {
+    category: "people",
+    severity: "warning",
+    headline: (d, ctx) => `Moved ${who(d, ctx, "a staff member")} back to their old email`,
+    details: (d) => fieldChange("Email", d.text("from"), d.text("to")),
+  },
   "employee.email_synced": {
     category: "people",
     severity: "update",
@@ -2477,6 +2483,20 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const role = d.text("toRole");
       return `Added ${who(d, ctx, "an account")} to the team${role ? ` as ${titleCase(role)}` : ""}`;
     },
+    details: () => [],
+  },
+  "gridmaster_team.invited": {
+    audience: "platform",
+    category: "platform",
+    severity: "update",
+    headline: (d, ctx) => `Sent ${who(d, ctx, "a teammate")} another invitation to the team`,
+    details: () => [],
+  },
+  "gridmaster_team.joined": {
+    audience: "platform",
+    category: "platform",
+    severity: "create",
+    headline: () => "Set a password and joined the team",
     details: () => [],
   },
   "gridmaster_team.role_changed": {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:54d5635c4b7f5c736ec6575e5be32b1eb3c4a98db8c08ece2a2eb4333d44cec4",
+  "sourceDigest": "sha256:089e42f9af00234060e32b8ac6e23361996568791d40c1629511314c12715b7c",
   "webRoutes": [
     {
       "id": "web:/",
@@ -53,6 +53,17 @@
       "dynamicParameters": [],
       "source": {
         "path": "apps/web/src/app/(app)/alerts/page.tsx"
+      }
+    },
+    {
+      "id": "web:/auth/join",
+      "path": "/auth/join",
+      "routeGroups": [
+        "app"
+      ],
+      "dynamicParameters": [],
+      "source": {
+        "path": "apps/web/src/app/(app)/auth/join/page.tsx"
       }
     },
     {
@@ -1384,6 +1395,15 @@
       }
     },
     {
+      "id": "http:GET:/api/employees/move-back",
+      "method": "GET",
+      "path": "/api/employees/move-back",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/employees/move-back/route.ts"
+      }
+    },
+    {
       "id": "http:GET:/api/export",
       "method": "GET",
       "path": "/api/export",
@@ -1843,6 +1863,18 @@
       },
       "implementationSource": {
         "path": "apps/web/src/features/mobile/server/routes/person.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/mobile/v1/people/[id]/move-back",
+      "method": "GET",
+      "path": "/api/mobile/v1/people/[id]/move-back",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/mobile/v1/people/[id]/move-back/route.ts"
+      },
+      "implementationSource": {
+        "path": "apps/web/src/features/mobile/server/routes/person-move-back.ts"
       }
     },
     {
@@ -2713,6 +2745,15 @@
       }
     },
     {
+      "id": "http:POST:/api/employees/move-back",
+      "method": "POST",
+      "path": "/api/employees/move-back",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/employees/move-back/route.ts"
+      }
+    },
+    {
       "id": "http:POST:/api/employees/move-email",
       "method": "POST",
       "path": "/api/employees/move-email",
@@ -3109,6 +3150,18 @@
       }
     },
     {
+      "id": "http:POST:/api/mobile/v1/people/[id]/move-back",
+      "method": "POST",
+      "path": "/api/mobile/v1/people/[id]/move-back",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/mobile/v1/people/[id]/move-back/route.ts"
+      },
+      "implementationSource": {
+        "path": "apps/web/src/features/mobile/server/routes/person-move-back.ts"
+      }
+    },
+    {
       "id": "http:POST:/api/mobile/v1/people/[id]/move-email",
       "method": "POST",
       "path": "/api/mobile/v1/people/[id]/move-email",
@@ -3454,6 +3507,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/stripe/webhook/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/team-invitation",
+      "method": "POST",
+      "path": "/api/team-invitation",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/team-invitation/route.ts"
       }
     },
     {
@@ -6103,6 +6165,16 @@
       "source": {
         "path": "supabase/migrations/192_drop_role_and_certification_departments.sql"
       }
+    },
+    {
+      "id": "migration:193_team_invitations.sql",
+      "version": "193",
+      "name": "team_invitations",
+      "file": "193_team_invitations.sql",
+      "sha256": "2300d8ed6a147377561f6c499a5bfb939ab2e24ce5cbe259170c94039bcacdd1",
+      "source": {
+        "path": "supabase/migrations/193_team_invitations.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6500,6 +6572,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/186_platform_succession.sql"
+      }
+    },
+    {
+      "id": "rls:public.platform_team_invitations",
+      "schema": "public",
+      "table": "platform_team_invitations",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/193_team_invitations.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/193_team_invitations.sql"
       }
     },
     {
