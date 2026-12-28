@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS public.deleted_accounts (
   last_name TEXT,
   account_created_at TIMESTAMPTZ,
   last_sign_in_at TIMESTAMPTZ,
-  -- Every organization they belonged to, with the role and dates.
+  -- Every organization they belonged to: role, dates and staff record.
   organizations JSONB NOT NULL DEFAULT '[]'::JSONB
     CHECK (jsonb_typeof(organizations) = 'array'),
   -- Roles on the DubGrid team, with their dates.
@@ -61,6 +61,110 @@ ALTER TABLE public.role_change_log
   DROP CONSTRAINT IF EXISTS role_change_log_changed_by_id_fkey,
   DROP CONSTRAINT IF EXISTS role_change_log_target_user_id_fkey;
 
+-- Support sessions are security history, for the person viewed and for whoever
+-- on the team viewed them. They stay with a saved record and go without one.
+ALTER TABLE public.impersonation_sessions
+  DROP CONSTRAINT IF EXISTS impersonation_sessions_gridmaster_id_fkey,
+  DROP CONSTRAINT IF EXISTS impersonation_sessions_target_user_id_fkey;
+ALTER TABLE public.organization_view_sessions
+  DROP CONSTRAINT IF EXISTS organization_view_sessions_viewer_id_fkey,
+  DROP CONSTRAINT IF EXISTS organization_view_sessions_target_user_id_fkey;
+
+CREATE OR REPLACE FUNCTION public.settle_support_sessions_of_deleted_account()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.deleted_accounts WHERE user_id = OLD.id) THEN
+    UPDATE public.impersonation_sessions SET ended_at = now(), end_reason = 'expired'
+     WHERE OLD.id IN (gridmaster_id, target_user_id) AND ended_at IS NULL;
+    UPDATE public.organization_view_sessions SET ended_at = now()
+     WHERE (viewer_id = OLD.id OR target_user_id = OLD.id) AND ended_at IS NULL;
+  ELSE
+    DELETE FROM public.impersonation_sessions WHERE OLD.id IN (gridmaster_id, target_user_id);
+    DELETE FROM public.organization_view_sessions
+     WHERE viewer_id = OLD.id OR target_user_id = OLD.id;
+  END IF;
+  RETURN NULL;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.settle_support_sessions_of_deleted_account()
+  FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS settle_support_sessions ON public.profiles;
+CREATE TRIGGER settle_support_sessions
+  AFTER DELETE ON public.profiles
+  FOR EACH ROW EXECUTE FUNCTION public.settle_support_sessions_of_deleted_account();
+
+-- Accounts nobody can use: in no organization, not on the DubGrid team, and
+-- with nothing open that could still bring them in. `due_on` is when each may be
+-- deleted without anyone asking; a terminated account never is.
+CREATE OR REPLACE FUNCTION public.list_unused_accounts(p_user_id UUID DEFAULT NULL)
+RETURNS TABLE (user_id UUID, kind TEXT, unused_since TIMESTAMPTZ, due_on TIMESTAMPTZ)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  WITH account AS (
+    SELECT u.id, lower(u.email::TEXT) AS email, u.created_at, p.terminated_at,
+      (SELECT max(m.archived_at)
+         FROM public.organization_memberships m
+         JOIN public.organizations o ON o.id = m.org_id AND o.workspace_kind = 'real'
+        WHERE m.user_id = u.id) AS left_at,
+      GREATEST(
+        (SELECT max(t.revoked_at) FROM public.platform_role_assignments t WHERE t.user_id = u.id),
+        -- An Owner or Administrator who left has no assignment, only this.
+        (SELECT max(a.created_at) FROM public.audit_log a
+          WHERE a.resource_id = u.id::TEXT
+            AND a.action IN ('gridmaster_team.removed', 'gridmaster_account.demoted'))
+      ) AS left_team_at
+    FROM auth.users u
+    JOIN public.profiles p ON p.id = u.id
+    WHERE (p_user_id IS NULL OR u.id = p_user_id)
+      AND NOT p.is_internal
+      AND NOT public.is_platform_lead(u.id)
+      AND NOT EXISTS (
+        SELECT 1 FROM public.platform_role_assignments t
+         WHERE t.user_id = u.id AND t.revoked_at IS NULL)
+      AND NOT EXISTS (
+        SELECT 1 FROM public.organization_memberships m
+          JOIN public.organizations o ON o.id = m.org_id AND o.workspace_kind = 'real'
+         WHERE m.user_id = u.id AND m.archived_at IS NULL)
+      AND NOT EXISTS (
+        SELECT 1 FROM public.employees e
+          JOIN public.organizations o ON o.id = e.org_id AND o.workspace_kind = 'real'
+         WHERE e.user_id = u.id AND e.archived_at IS NULL AND e.status <> 'removed')
+      AND NOT EXISTS (
+        SELECT 1 FROM public.invitations i
+         WHERE lower(i.email) = lower(u.email::TEXT)
+           AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > now())
+      AND NOT EXISTS (
+        SELECT 1 FROM public.platform_team_invitations i
+         WHERE (i.user_id = u.id OR lower(i.email) = lower(u.email::TEXT))
+           AND i.expires_at > now())
+  )
+  SELECT id,
+    CASE
+      WHEN terminated_at IS NOT NULL THEN 'terminated'
+      WHEN left_at IS NOT NULL THEN 'left'
+      WHEN left_team_at IS NOT NULL THEN 'former-team'
+      ELSE 'never-joined'
+    END,
+    COALESCE(terminated_at, GREATEST(left_at, left_team_at), created_at),
+    CASE
+      WHEN terminated_at IS NOT NULL THEN NULL
+      WHEN left_at IS NOT NULL OR left_team_at IS NOT NULL
+        THEN GREATEST(left_at, left_team_at) + INTERVAL '90 days'
+      ELSE created_at + INTERVAL '30 days'
+    END
+  FROM account
+  ORDER BY 4 NULLS LAST, 1;
+$$;
+REVOKE ALL ON FUNCTION public.list_unused_accounts(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.list_unused_accounts(UUID) TO service_role;
+
 -- Saves the record. The caller deletes the account only once this succeeds.
 CREATE OR REPLACE FUNCTION public.keep_deleted_account(
   p_user_id UUID,
@@ -76,7 +180,25 @@ BEGIN
     RAISE EXCEPTION 'An Owner or Administrator leaves the team before their account is deleted';
   END IF;
 
-  INSERT INTO public.deleted_accounts AS kept (
+  -- An organization finds past people by their staff record, so one who had
+  -- access without a record gets one before the membership goes.
+  INSERT INTO public.employees (org_id, user_id, first_name, last_name, email, seniority, status)
+  SELECT m.org_id, m.user_id,
+    COALESCE(NULLIF(btrim(p.first_name), ''), split_part(u.email::TEXT, '@', 1)),
+    COALESCE(btrim(p.last_name), ''), lower(u.email::TEXT),
+    COALESCE((SELECT max(e.seniority) FROM public.employees e WHERE e.org_id = m.org_id), 0) + 1,
+    'removed'
+  FROM public.organization_memberships m
+  JOIN public.organizations o ON o.id = m.org_id AND o.workspace_kind = 'real'
+  JOIN auth.users u ON u.id = m.user_id
+  LEFT JOIN public.profiles p ON p.id = m.user_id
+  WHERE m.user_id = p_user_id
+    AND NOT EXISTS (
+      SELECT 1 FROM public.employees e WHERE e.org_id = m.org_id AND e.user_id = m.user_id)
+  -- Someone listed there under the same name or email is already their record.
+  ON CONFLICT DO NOTHING;
+
+  INSERT INTO public.deleted_accounts (
     user_id, email, first_name, last_name, account_created_at, last_sign_in_at,
     organizations, team_roles, terminated_at, terminated_reason, deleted_by, reason
   )
@@ -84,7 +206,11 @@ BEGIN
     COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'orgId', o.id, 'orgName', o.name, 'orgRole', m.org_role,
-        'joinedAt', m.joined_at, 'leftAt', m.archived_at
+        'joinedAt', m.joined_at, 'leftAt', m.archived_at,
+        'employeeId', (
+          SELECT e.id FROM public.employees e
+           WHERE e.org_id = m.org_id AND e.user_id = m.user_id
+           ORDER BY e.archived_at NULLS FIRST LIMIT 1)
       ) ORDER BY m.joined_at)
       FROM public.organization_memberships m
       JOIN public.organizations o ON o.id = m.org_id AND o.workspace_kind = 'real'

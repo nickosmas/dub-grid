@@ -7,6 +7,7 @@ const client = vi.hoisted(() => ({
   fetchOrganizationNames: vi.fn(),
   fetchOrganizationCounts: vi.fn(),
   fetchGridmasterUsers: vi.fn(),
+  fetchDeletedAccounts: async () => ({ accounts: [] }),
   searchGridmasterStaff: vi.fn(),
 }));
 vi.mock("@/features/gridmaster/client", () => client);

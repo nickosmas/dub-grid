@@ -58,3 +58,21 @@ export async function fetchAccountNames(db: Db, ids: string[]): Promise<DeletedA
   const gone = ids.filter((id) => !found.has(id));
   return gone.length > 0 ? [...current, ...(await fetchDeletedAccountNames(db, gone))] : current;
 }
+
+/**
+ * Erases who earlier deleted accounts under this email belonged to, once the
+ * person asks for their data to be deleted. A terminated account's email stays,
+ * because it is what keeps that person blocked.
+ */
+export async function eraseDeletedAccountDetails(db: Db, email: string): Promise<void> {
+  const erased = { first_name: null, last_name: null, erased_at: new Date().toISOString() };
+  const address = email.toLowerCase();
+  const names = await db.from("deleted_accounts").update(erased).eq("email", address);
+  if (names.error) throw names.error;
+  const emails = await db
+    .from("deleted_accounts")
+    .update({ email: null })
+    .eq("email", address)
+    .is("terminated_at", null);
+  if (emails.error) throw emails.error;
+}

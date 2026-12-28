@@ -53,6 +53,7 @@ const OPEN_TO: Record<PlatformStaffRole, string[]> = {
     "users/[userId]",
     "users/[userId]/notifications",
     "users/[userId]/security",
+    "users/deleted",
   ],
   security: [
     "audit-log",
@@ -77,6 +78,7 @@ const OPEN_TO: Record<PlatformStaffRole, string[]> = {
     "users/[userId]/history/export",
     "users/[userId]/security",
     "users/[userId]/two-factor-reset",
+    "users/deleted",
   ],
   operations: [
     "emails",

@@ -90,6 +90,9 @@ describe.runIf(reachable)("deleted accounts (197, live DB)", () => {
   it("are read and kept by the server alone", async () => {
     for (const role of ["anon", "authenticated"]) {
       expect(await as(role, "SELECT 1 FROM public.deleted_accounts")).toMatch(/permission denied/);
+      expect(await as(role, "SELECT * FROM public.list_unused_accounts()")).toMatch(
+        /permission denied/,
+      );
       expect(await as(role, "SELECT public.keep_deleted_account($1, NULL, 'x')", [user])).toMatch(
         /permission denied/,
       );
@@ -113,7 +116,7 @@ describe.runIf(reachable)("deleted accounts (197, live DB)", () => {
         email: "leaver-197@example.com",
         first_name: "Lee",
         last_name: "Leaver",
-        organizations: [{ orgId: org, orgRole: "user" }],
+        organizations: [{ orgId: org, orgRole: "user", employeeId: expect.any(String) }],
       },
     ]);
     const publish = await db.query(
@@ -144,6 +147,118 @@ describe.runIf(reachable)("deleted accounts (197, live DB)", () => {
   it("are refused for an account that doesn't exist", async () => {
     await remove();
     await expect(keep()).rejects.toThrow(/Account not found/);
+  });
+
+  it("stay on an organization's staff list, with a record made if they had none", async () => {
+    await keep();
+    await remove();
+    const { rows } = await db.query(
+      `SELECT first_name, last_name, status, user_id FROM public.employees
+        WHERE org_id = $1 AND email = 'leaver-197@example.com'`,
+      [org],
+    );
+    expect(rows).toEqual([
+      { first_name: "Lee", last_name: "Leaver", status: "removed", user_id: null },
+    ]);
+  });
+
+  describe("support sessions", () => {
+    const sessions = async () =>
+      (
+        await db.query(
+          `SELECT ended_at IS NOT NULL AS ended FROM public.impersonation_sessions
+            WHERE target_user_id = $1`,
+          [user],
+        )
+      ).rows;
+    beforeEach(async () => {
+      await db.query("ALTER TABLE public.impersonation_sessions DISABLE TRIGGER USER");
+      await db.query(
+        `INSERT INTO public.impersonation_sessions
+           (gridmaster_id, target_user_id, target_org_id, justification, expires_at)
+         VALUES (gen_random_uuid(), $1, $2, 'Looking into a report', now() + interval '1 hour')`,
+        [user, org],
+      );
+    });
+
+    it("stay with a saved record, and an open one ends", async () => {
+      await keep();
+      await remove();
+      expect(await sessions()).toEqual([{ ended: true }]);
+    });
+
+    it("go with someone who asked to be deleted", async () => {
+      await remove();
+      expect(await sessions()).toEqual([]);
+    });
+  });
+
+  describe("unused accounts", () => {
+    const unused = async () =>
+      (
+        await db.query<{ kind: string; days: number | null }>(
+          `SELECT kind, round(extract(epoch FROM due_on - now()) / 86400)::int AS days
+             FROM public.list_unused_accounts($1)`,
+          [user],
+        )
+      ).rows;
+    const leave = (days: number) =>
+      db.query(
+        `UPDATE public.organization_memberships
+            SET archived_at = now() - make_interval(days => $2) WHERE user_id = $1`,
+        [user, days],
+      );
+    const neverJoined = async () => {
+      await db.query("DELETE FROM public.organization_memberships WHERE user_id = $1", [user]);
+      await db.query(
+        "UPDATE auth.users SET created_at = now() - interval '10 days' WHERE id = $1",
+        [user],
+      );
+    };
+
+    it("never include anyone in an organization", async () => {
+      expect(await unused()).toEqual([]);
+    });
+
+    it("are due 90 days after leaving the last organization", async () => {
+      await leave(20);
+      expect(await unused()).toEqual([{ kind: "left", days: 70 }]);
+    });
+
+    it("are due 30 days after an account that never joined was made", async () => {
+      await neverJoined();
+      expect(await unused()).toEqual([{ kind: "never-joined", days: 20 }]);
+    });
+
+    it("don't include someone with an open invitation", async () => {
+      await neverJoined();
+      await db.query(
+        `INSERT INTO public.invitations (org_id, email, role_to_assign, expires_at)
+         VALUES ($1, 'leaver-197@example.com', 'user', now() + interval '1 day')`,
+        [org],
+      );
+      expect(await unused()).toEqual([]);
+    });
+
+    it("don't include the team until 90 days after they left it", async () => {
+      await neverJoined();
+      await db.query(
+        "INSERT INTO public.platform_role_assignments (user_id, role) VALUES ($1, 'support')",
+        [user],
+      );
+      expect(await unused()).toEqual([]);
+      await db.query(
+        "UPDATE public.platform_role_assignments SET revoked_at = now() WHERE user_id = $1",
+        [user],
+      );
+      expect(await unused()).toEqual([{ kind: "former-team", days: 90 }]);
+    });
+
+    it("never fall due once terminated", async () => {
+      await leave(200);
+      await db.query("UPDATE public.profiles SET terminated_at = now() WHERE id = $1", [user]);
+      expect(await unused()).toEqual([{ kind: "terminated", days: null }]);
+    });
   });
 
   it("are never blocked by a column that must name someone", async () => {

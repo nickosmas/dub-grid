@@ -4,6 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DbEmployee, DbInvitation, DbOrganization } from "@/lib/db/types";
 import { rowToEmployee, rowToInvitation, rowToOrganizationTerminology } from "@/lib/db/mappers";
 import { isPlatformTeamAccount, readPlatformLead } from "@/lib/platform-team";
+import { readDeletedAccount, readEarlierAccounts } from "./deleted-accounts";
+import { fetchDeletedAccountNames } from "@/lib/db/deleted-accounts";
 import { readLoginLock } from "@/lib/rate-limit";
 import logger from "@/lib/logger";
 import type { Invitation, OrganizationRole } from "@/types";
@@ -140,9 +142,16 @@ export async function resolveActors(
     return {};
   }
   const rows = (data ?? []) as Array<{ id: string; email: string | null }>;
-  return Object.fromEntries(
+  const actors = Object.fromEntries(
     rows.filter((row) => row.email).map((row) => [row.id, row.email as string]),
   );
+  const gone = unique.filter((id) => !actors[id]);
+  if (gone.length === 0) return actors;
+  for (const { id, first_name, last_name } of await fetchDeletedAccountNames(client, gone)) {
+    const name = [first_name, last_name].filter(Boolean).join(" ");
+    if (name) actors[id] = name;
+  }
+  return actors;
 }
 
 async function groupByOrganization(
@@ -238,6 +247,7 @@ function actorIds(record: Omit<GridmasterPersonRecord, "actors">): (string | nul
   return [
     record.profile?.deactivatedBy ?? null,
     record.profile?.terminatedBy ?? null,
+    record.deleted?.deletedBy ?? null,
     record.liveImpersonation?.gridmasterId ?? null,
     ...record.organizations.flatMap((organization) => [
       organization.membership?.archivedBy ?? null,
@@ -367,7 +377,7 @@ export async function buildPersonRecordForUser(
     return null;
   throwUnlessNotFound(authResult.error);
   const authUser = authResult.data?.user ?? null;
-  if (!authUser && !profile) return null;
+  if (!authUser && !profile) return buildPersonRecordForDeleted(client, userId);
 
   const email = authUser?.email ?? null;
   const nowIso = new Date().toISOString();
@@ -415,6 +425,8 @@ export async function buildPersonRecordForUser(
   );
 
   const record: Omit<GridmasterPersonRecord, "actors"> = {
+    deleted: null,
+    earlierAccounts: email ? await readEarlierAccounts(client, email) : [],
     account: authUser
       ? {
           userId: authUser.id,
@@ -452,6 +464,43 @@ export async function buildPersonRecordForUser(
   return { ...record, actors: await resolveActors(client, actorIds(record)) };
 }
 
+/** What is still held about someone after their account was deleted. */
+async function buildPersonRecordForDeleted(
+  client: SupabaseClient,
+  userId: string,
+): Promise<GridmasterPersonRecord | null> {
+  const deleted = await readDeletedAccount(client, userId);
+  if (!deleted) return null;
+  const employeeIds = deleted.organizations.flatMap(({ employeeId }) => employeeId ?? []);
+  const employees =
+    employeeIds.length > 0
+      ? (
+          unwrap(
+            await client.from("employees").select(EMPLOYEE_COLUMNS).in("id", employeeIds),
+          ) as EmployeeRow[]
+        ).map(mapStaff)
+      : [];
+  const record: Omit<GridmasterPersonRecord, "actors"> = {
+    deleted,
+    earlierAccounts: [],
+    account: null,
+    profile: null,
+    termsAcceptances: [],
+    cookieConsents: [],
+    liveImpersonation: null,
+    loginLock: null,
+    security: null,
+    sessions: null,
+    organizations: await groupByOrganization(
+      client,
+      [],
+      employees,
+      await fetchInvitations(client, deleted.email, employeeIds),
+    ),
+  };
+  return { ...record, actors: await resolveActors(client, actorIds(record)) };
+}
+
 /**
  * The record for a staff row. A linked row resolves to its account's full
  * record; an unlinked one carries the row and the invitations sent for it.
@@ -475,6 +524,8 @@ export async function buildPersonRecordForStaff(
   const staff = mapStaff(row);
   const invitations = await fetchInvitations(client, staff.email.trim() || null, [staff.id]);
   const record: Omit<GridmasterPersonRecord, "actors"> = {
+    deleted: null,
+    earlierAccounts: [],
     account: null,
     profile: null,
     termsAcceptances: [],
