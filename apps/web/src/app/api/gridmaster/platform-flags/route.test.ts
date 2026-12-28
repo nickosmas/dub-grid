@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const validateCsrfOrigin = vi.fn();
 const requirePlatformPermission = vi.fn();
+const requireSensitiveActionAuth = vi.fn();
 const checkRateLimit = vi.fn();
 const serviceFrom = vi.fn();
 const invalidatePlatformFlagsCache = vi.fn();
@@ -19,6 +20,7 @@ vi.mock("@/lib/api-auth", () => ({
     ...(await requirePlatformPermission(req, permission)),
   }),
   refusePlatformAction: () => null,
+  requireSensitiveActionAuth: (req: NextRequest) => requireSensitiveActionAuth(req),
 }));
 
 vi.mock("@/lib/rate-limit", () => ({
@@ -90,6 +92,7 @@ describe("/api/gridmaster/platform-flags", () => {
     vi.clearAllMocks();
     validateCsrfOrigin.mockReturnValue(null);
     requirePlatformPermission.mockResolvedValue({ user: GRIDMASTER });
+    requireSensitiveActionAuth.mockResolvedValue({ user: GRIDMASTER });
     checkRateLimit.mockResolvedValue({ limited: false });
   });
 
@@ -170,6 +173,36 @@ describe("/api/gridmaster/platform-flags", () => {
 
       expect(response.status).toBe(404);
       expect(serviceFrom).not.toHaveBeenCalled();
+    });
+
+    it("turns nothing off without fresh proof", async () => {
+      requireSensitiveActionAuth.mockResolvedValueOnce({
+        response: NextResponse.json({ code: "STEP_UP_REQUIRED" }, { status: 403 }),
+      });
+
+      const response = await POST(
+        makeRequest({ key: "reports", enabled: false, expectedUpdatedAt: null }),
+      );
+
+      expect(response.status).toBe(403);
+      expect(serviceFrom).not.toHaveBeenCalled();
+    });
+
+    it("turns a feature back on without waiting for proof", async () => {
+      serviceFrom.mockReturnValue({
+        insert: () => ({
+          select: () => ({
+            maybeSingle: async () => ({ data: { ...FLAG_ROW, key: "reports" }, error: null }),
+          }),
+        }),
+      });
+
+      const response = await POST(
+        makeRequest({ key: "reports", enabled: true, expectedUpdatedAt: null }),
+      );
+
+      expect(response.status).toBe(200);
+      expect(requireSensitiveActionAuth).not.toHaveBeenCalled();
     });
 
     it("creates the row the first time a switch is used", async () => {
