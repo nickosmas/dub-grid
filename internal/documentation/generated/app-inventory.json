@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:883e119527722d17ecc6ad64ce6cdec6ec6d327d078323cc68f6149724437677",
+  "sourceDigest": "sha256:aae90766c685665094706f9611b7391876a37dbacaca3cb75df95faf0f1ae9a7",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6134,6 +6134,16 @@
       "sha256": "399d617bb14549360ed76d00a74fc469090348dd32e38ae186c97606273518b9",
       "source": {
         "path": "supabase/migrations/191_drop_profile_platform_columns.sql"
+      }
+    },
+    {
+      "id": "migration:192_drop_role_and_certification_departments.sql",
+      "version": "192",
+      "name": "drop_role_and_certification_departments",
+      "file": "192_drop_role_and_certification_departments.sql",
+      "sha256": "f1a1008df8fcc1b5a40cb292de3d00ac54d9e7f3665a98743b5c7d591c6c2576",
+      "source": {
+        "path": "supabase/migrations/192_drop_role_and_certification_departments.sql"
       }
     }
   ],
