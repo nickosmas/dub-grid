@@ -72,19 +72,28 @@ WITH org_tables_without_rls AS (
   WHERE attribute.attrelid = to_regclass('public.organizations')
     AND attribute.attname IN ('billing_paused_at', 'payment_grace_started_at')
     AND NOT attribute.attisdropped
+), role_departments AS (
+  SELECT EXISTS (
+    SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '192'
+  ) AS dropped
 ), checks AS (
   SELECT 'org_scoped_tables_have_rls' AS check_name,
          count = 0 AS passed,
          count::text AS detail
   FROM org_tables_without_rls
   UNION ALL
-  SELECT 'legacy_department_array_columns', count(*) = 2, count(*)::text
+  -- 192 drops both columns, and their two indexes with them.
+  SELECT 'legacy_department_array_columns',
+         count(*) = CASE WHEN (SELECT dropped FROM role_departments) THEN 0 ELSE 2 END,
+         count(*)::text
   FROM information_schema.columns
   WHERE table_schema = 'public'
     AND table_name IN ('organization_roles', 'certifications')
     AND column_name = 'department_ids'
   UNION ALL
-  SELECT 'legacy_department_indexes', count(*) = 4, count(*)::text
+  SELECT 'legacy_department_indexes',
+         count(*) = CASE WHEN (SELECT dropped FROM role_departments) THEN 2 ELSE 4 END,
+         count(*)::text
   FROM pg_indexes
   WHERE schemaname = 'public'
     AND indexname IN (
