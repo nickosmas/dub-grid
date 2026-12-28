@@ -70,9 +70,9 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 18px;
-  height: 18px;
-  font-size: 11px;
+  width: 19px;
+  height: 19px;
+  font-size: var(--dg-fs-footnote);
   transform: translate(-68%, -62%);
 }
 
