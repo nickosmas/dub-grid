@@ -16,8 +16,8 @@ import {
   type SampleShift,
 } from "./sample-schedule";
 
-/** Two people can ask each other for shifts, a third is free, and a fourth covers rest days. */
-const MAX_PRACTICE_TEAMMATES = 4;
+/** Two people can ask each other for shifts, a third is free, and two more cover rest days on a full week. */
+const MAX_PRACTICE_TEAMMATES = 5;
 
 type Qualifications = Pick<SamplePerson, "focusAreaIds" | "roleIds" | "certificationId">;
 

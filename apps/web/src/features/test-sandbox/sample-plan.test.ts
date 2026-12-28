@@ -148,6 +148,22 @@ describe("planSampleSchedule", () => {
     expect(planSampleSchedule(input, SCHEDULER).missingLessons).toEqual([]);
   });
 
+  it("has a shift to swap when a one-person team needs six people a day", () => {
+    const input = inputWith({
+      people: [me({ focusAreaIds: [1] })],
+      requirements: needs([
+        { preferredShiftId: 12, dayOfWeek: 6 },
+        { minStaff: 5 },
+        { dayOfWeek: 1 },
+        { preferredShiftId: 12, dayOfWeek: 3 },
+      ]),
+      todayKey: "2026-12-20",
+      dayOffAbsenceTypeId: null,
+    });
+    expect(planSampleSchedule(input, STAFF).missingLessons).toEqual([]);
+    expect(planSampleSchedule(input, SCHEDULER).missingLessons).toEqual([]);
+  });
+
   it("has every example whoever the staff are", { timeout: 60_000 }, () => {
     const areaIds = fc.constantFrom<number[][]>([1], [2], [1, 2]);
     const staff = fc.record({

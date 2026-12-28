@@ -92,6 +92,13 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
       /\bforbidIfSandboxCookie\s*\([\s\S]*?\brequireSensitiveActionAuth\s*\([\s\S]*?\bcanManageEmployees\s*\([\s\S]*?\bmoveStaffRecordToNewEmail\s*\(/,
     ],
   },
+  // Undoes that move: reopens access, so it asks for the same proof.
+  "apps/web/src/app/api/employees/move-back/route.ts": {
+    policy: "sensitive",
+    assertions: [
+      /\bexport async function POST[\s\S]*?\bforbidIfSandboxCookie\s*\([\s\S]*?\brequireSensitiveActionAuth\s*\([\s\S]*?\bcanManageEmployees\s*\([\s\S]*?\bmoveStaffRecordBack\s*\(/,
+    ],
+  },
   "apps/web/src/app/api/employees/status/route.ts": {
     policy: "authorized-target-revocation",
     assertions: [
@@ -422,6 +429,9 @@ const MOBILE_DELEGATES: Record<string, RegExp[]> = {
   // access to this organization.
   "apps/web/src/features/mobile/server/routes/person-move-email.ts": [
     /const auth = await requireMobileSensitiveActionAuth\(req\);\s*if \("response" in auth\) return auth\.response;\s*if \(!auth\.permissions\.canManageEmployees\)[\s\S]*?\bmoveStaffRecordToNewEmail\s*\(/,
+  ],
+  "apps/web/src/features/mobile/server/routes/person-move-back.ts": [
+    /export async function POST[\s\S]*?const auth = await requireMobileSensitiveActionAuth\(req\);\s*if \("response" in auth\) return auth\.response;\s*if \(!auth\.permissions\.canManageEmployees\)[\s\S]*?\bmoveStaffRecordBack\s*\(/,
   ],
   "apps/web/src/features/mobile/server/routes/profile-sessions.ts": [
     /export async function DELETE[\s\S]*?\brequireMobileSensitiveActionAuth\s*\(/,
