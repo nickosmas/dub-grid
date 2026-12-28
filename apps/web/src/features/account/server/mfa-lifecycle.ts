@@ -11,6 +11,7 @@ import { verifyAccessToken } from "@/lib/auth/verify-token";
 import { apiLimiter, checkRateLimit, loginLimiter } from "@/lib/rate-limit";
 import { writeSecurityAuditEvent } from "@/lib/auth/security-audit";
 import logger from "@/lib/logger";
+import { getServiceClient } from "@/lib/supabase-service";
 import { hashSessionId } from "@/lib/auth/sign-in-completion";
 import { recordSelfMfaOff } from "./profile";
 import { scheduleSecurityAlert } from "./security-alerts";
@@ -48,8 +49,30 @@ async function settleTwoFactorOff(userId: string, orgId: string | null): Promise
   }
 }
 
-/** User-scoped provider mutations, never Auth Admin mutations. Both transports
- * run their existing authentication gates before entering the same lifecycle. */
+/**
+ * Drops a setup that was never finished. Unenrolling as the person makes
+ * Supabase email that a verification method was removed, whatever the factor's
+ * status, so this goes through Auth Admin, which sends nothing. Admin also skips
+ * Supabase's own check that a verified factor needs a two-factor session, so
+ * the status is read again right before the delete.
+ */
+async function cancelPendingSetup(
+  userId: string,
+  factorId: string,
+): Promise<"cancelled" | "gone" | "verified" | "failed"> {
+  const { mfa } = getServiceClient().auth.admin;
+  const { data, error } = await mfa.listFactors({ userId });
+  if (error || !data) return "failed";
+  const factor = data.factors.find((candidate) => candidate.id === factorId);
+  if (!factor) return "gone";
+  if (factor.status !== "unverified") return "verified";
+  const { error: deleteError } = await mfa.deleteFactor({ id: factorId, userId });
+  return deleteError ? "failed" : "cancelled";
+}
+
+/** User-scoped provider mutations, never Auth Admin ones except to drop an
+ * unfinished setup. Both transports run their existing authentication gates
+ * before entering the same lifecycle. */
 export function createMfaLifecycleHandler(options: {
   liveAuth: Gate;
   sensitiveAuth: Gate;
@@ -207,10 +230,32 @@ export function createMfaLifecycleHandler(options: {
       if (!factor) return reply({ success: true }); // Retry after an already completed deletion.
       if (factor.factor_type !== "totp")
         return reply({ error: "You can't change this factor." }, 400);
-      if (input.action === "cleanup" && factor.status !== "unverified") {
-        // Cancel is never permission to remove an enrolled authenticator.
-        return reply({ error: "This authenticator is already verified. Refresh its status." }, 409);
+      const orgId = typeof auth.claims.org_id === "string" ? auth.claims.org_id : null;
+      const alreadyVerified = () =>
+        reply({ error: "This authenticator is already verified. Refresh its status." }, 409);
+      if (factor.status === "unverified") {
+        const outcome = await cancelPendingSetup(auth.user.id, factor.id);
+        if (outcome === "verified") return alreadyVerified();
+        if (outcome === "failed")
+          return reply(
+            { error: "Couldn't cancel two-factor setup. Refresh, then try again." },
+            502,
+          );
+        if (outcome === "cancelled")
+          after(() =>
+            writeSecurityAuditEvent({
+              event: "security.auth.mfa",
+              outcome: "succeeded",
+              reason: "factor_enrollment_cancelled",
+              actorId: auth.user.id,
+              orgId,
+              metadata: { surface: options.surface, method: "totp" },
+            }),
+          );
+        return reply({ success: true });
       }
+      // Cancel is never permission to remove an enrolled authenticator.
+      if (input.action === "cleanup") return alreadyVerified();
       const result = await client.auth.mfa.unenroll({ factorId: factor.id });
       if (result.error)
         return reply(
@@ -220,7 +265,6 @@ export function createMfaLifecycleHandler(options: {
           },
           502,
         );
-      const orgId = typeof auth.claims.org_id === "string" ? auth.claims.org_id : null;
       after(() =>
         writeSecurityAuditEvent({
           event: "security.auth.mfa",
@@ -237,7 +281,7 @@ export function createMfaLifecycleHandler(options: {
           candidate.factor_type === "totp" &&
           candidate.status === "verified",
       );
-      if (factor.status === "verified" && !stillProtected) {
+      if (!stillProtected) {
         await settleTwoFactorOff(auth.user.id, orgId);
       }
       return reply({ success: true });
