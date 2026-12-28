@@ -896,6 +896,48 @@ describe("ProfileWorkScreen", () => {
     await waitFor(() => expect(updateProfilePhone).toHaveBeenCalledTimes(1));
     expect(createProfileChangeRequest).not.toHaveBeenCalled();
   });
+
+  it("says only that a name change was asked for when nothing was saved", async () => {
+    useBootstrap.mockReturnValue({
+      data: { permissions: { canManageEmployees: false }, focusAreas: [], departments: [] },
+      error: null,
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+    useMutation.mockImplementation(
+      (options: {
+        mutationFn: (variables?: unknown) => Promise<unknown>;
+        onSuccess?: (result: unknown) => unknown;
+      }) => ({
+        isPending: false,
+        mutate: vi.fn(),
+        mutateAsync: vi.fn(async (variables?: unknown) => {
+          const result = await options.mutationFn(variables);
+          await options.onSuccess?.(result);
+          return result;
+        }),
+      }),
+    );
+    useQuery.mockReturnValue({
+      data: profileData,
+      error: null,
+      isLoading: false,
+      refetch: vi.fn().mockResolvedValue({ data: profileData }),
+    });
+    render(<ProfileWorkScreen />);
+    fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Mia" } });
+    fireEvent.click(screen.getByRole("button", { name: /Save|Send request/ }));
+    const alert = screen.queryByRole("alert");
+    if (alert) fireEvent.click(within(alert).getByRole("button", { name: "Send request" }));
+
+    await waitFor(() =>
+      expect(pushToast).toHaveBeenCalledWith({
+        tone: "success",
+        message: "Name change request sent.",
+      }),
+    );
+  });
+
   it("refuses an email another account uses without saying whose, or to try again", async () => {
     updateUser.mockResolvedValue({
       error: {

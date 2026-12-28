@@ -3,7 +3,7 @@ import "server-only";
 import { createElement } from "react";
 import { after } from "next/server";
 import { render } from "@react-email/components";
-import { TWO_FACTOR_RESET_SUBJECT, TwoFactorResetEmail } from "@/emails/TwoFactorResetEmail";
+import { twoFactorResetSubject, TwoFactorResetEmail } from "@/emails/TwoFactorResetEmail";
 import { getInvitationEmailConfig } from "@/features/mobile/server/invitation-email";
 import { emailBaseUrl, sanitizeHeaderValue } from "@/lib/email";
 import logger from "@/lib/logger";
@@ -16,7 +16,7 @@ import * as Sentry from "@/lib/sentry";
  */
 export function scheduleTwoFactorResetNotice(
   to: string,
-  options: { partial?: boolean } = {},
+  options: { partial: boolean; authenticatorRemoved: boolean },
 ): void {
   after(async () => {
     try {
@@ -29,11 +29,11 @@ export function scheduleTwoFactorResetNotice(
         apiKey: config.apiKey,
         from: config.from,
         to,
-        subject: sanitizeHeaderValue(TWO_FACTOR_RESET_SUBJECT),
+        subject: sanitizeHeaderValue(twoFactorResetSubject(options.authenticatorRemoved)),
         html: await render(
           createElement(TwoFactorResetEmail, {
             logoUrl: emailBaseUrl(),
-            partial: options.partial ?? false,
+            ...options,
           }),
         ),
       });

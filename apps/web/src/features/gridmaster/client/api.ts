@@ -922,12 +922,17 @@ export function endOrganizationView(): Promise<{ success: true }> {
   });
 }
 
-export function archiveGridmasterOrganization(orgId: string): Promise<void> {
-  return requestGridmasterJson<{ success: true }>("/api/gridmaster/organizations/manage", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "archiveOrganization", orgId }),
-  }).then(() => undefined);
+export function archiveGridmasterOrganization(
+  orgId: string,
+): Promise<{ billingCancelFailed?: boolean }> {
+  return requestGridmasterJson<{ success: true; billingCancelFailed?: boolean }>(
+    "/api/gridmaster/organizations/manage",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "archiveOrganization", orgId }),
+    },
+  );
 }
 
 export function restoreGridmasterOrganization(orgId: string): Promise<void> {

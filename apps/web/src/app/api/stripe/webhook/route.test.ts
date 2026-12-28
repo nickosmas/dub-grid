@@ -15,6 +15,17 @@ const dedupRelease = vi.fn();
 const organizationIs = vi.fn();
 const seatHistoryInsert = vi.fn();
 const invoiceEventUpsert = vi.fn();
+const invoicesRetrieve = vi.fn();
+const dispatchNotificationEvent = vi.fn();
+const afterTasks: Promise<unknown>[] = [];
+
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (task: () => Promise<unknown>) => afterTasks.push(Promise.resolve(task())),
+}));
+vi.mock("@/features/notifications/server/events", () => ({
+  dispatchNotificationEvent: (...args: unknown[]) => dispatchNotificationEvent(...args),
+}));
 
 vi.mock("@/lib/stripe", async () => ({
   ...(await vi.importActual<typeof import("@/lib/stripe")>("@/lib/stripe")),
@@ -25,6 +36,7 @@ vi.mock("@/lib/stripe", async () => ({
     subscriptions: {
       retrieve: subscriptionsRetrieve,
     },
+    invoices: { retrieve: invoicesRetrieve },
   }),
   requireStripeEnabled: async () => null,
 }));
@@ -64,6 +76,8 @@ function makeRequest() {
 describe("POST /api/stripe/webhook", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    afterTasks.length = 0;
+    invoicesRetrieve.mockResolvedValue({ status: "open" });
     process.env.STRIPE_WEBHOOK_SECRET = "whsec_mock";
     subscriptionUpsert.mockResolvedValue({ error: null });
     subscriptionMaybeSingle.mockResolvedValue({ data: null, error: null });
@@ -304,6 +318,26 @@ describe("POST /api/stripe/webhook", () => {
     await POST(makeRequest());
 
     expect(seatHistoryInsert).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["is still owed", async () => ({ status: "open" }), 1],
+    ["was paid before a late delivery", async () => ({ status: "paid" }), 0],
+    ["was voided before a late delivery", async () => ({ status: "void" }), 0],
+    ["can't be read again", async () => Promise.reject(new Error("stripe down")), 1],
+  ])("alerts about a failed payment only when the invoice %s", async (_case, retrieve, alerts) => {
+    invoicesRetrieve.mockImplementation(retrieve);
+    constructEvent.mockReturnValue({
+      id: "evt_failed_alert",
+      type: "invoice.payment_failed",
+      created: 1_780_000_000,
+      data: { object: { id: "in_123", customer: "cus_123", currency: "usd", amount_due: 5000 } },
+    });
+
+    expect((await POST(makeRequest())).status).toBe(200);
+    await Promise.all(afterTasks);
+
+    expect(dispatchNotificationEvent).toHaveBeenCalledTimes(alerts);
   });
 
   it.each([
@@ -568,6 +602,64 @@ describe("POST /api/stripe/webhook", () => {
     );
   });
 
+  it.each([
+    ["a failed payment's delinquent mark", { delinquent: false }],
+    ["nothing named", undefined],
+  ])("logs no billing details update for %s", async (_case, previous_attributes) => {
+    constructEvent.mockReturnValue({
+      id: "evt_customer_housekeeping",
+      type: "customer.updated",
+      data: { object: { id: "cus_123" }, previous_attributes },
+    });
+
+    expect((await POST(makeRequest())).status).toBe(200);
+    expect(auditInsert).not.toHaveBeenCalled();
+  });
+
+  it("logs an end asked for in the portal as scheduled while the subscription runs", async () => {
+    const stored = {
+      stripe_subscription_id: "sub_123",
+      status: "active",
+      quantity: 9,
+      current_period_end: "2026-06-01T00:00:00.000Z",
+      cancel_at: null,
+      canceled_at: null,
+      trial_end: null,
+    };
+    subscriptionMaybeSingle.mockResolvedValue({ data: stored, error: null });
+    constructEvent.mockReturnValue({
+      id: "evt_cancel_at_period_end",
+      type: "customer.subscription.updated",
+      data: {
+        object: {
+          id: "sub_123",
+          customer: "cus_123",
+          status: "active",
+          metadata: { org_id: "11111111-1111-4111-8111-111111111111" },
+          items: {
+            data: [
+              {
+                price: { id: "price_123" },
+                quantity: 9,
+                current_period_start: 1_778_284_800,
+                current_period_end: 1_780_876_800,
+              },
+            ],
+          },
+          cancel_at: 1_780_876_800,
+          canceled_at: 1_778_300_000,
+          trial_end: null,
+        },
+      },
+    });
+
+    expect((await POST(makeRequest())).status).toBe(200);
+    expect(auditInsert).toHaveBeenCalledTimes(1);
+    expect(auditInsert).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "billing.subscription_cancel_scheduled" }),
+    );
+  });
+
   it("records Stripe customer billing details updates from the portal", async () => {
     constructEvent.mockReturnValue({
       id: "evt_customer_updated",
@@ -576,6 +668,7 @@ describe("POST /api/stripe/webhook", () => {
         object: {
           id: "cus_123",
         },
+        previous_attributes: { address: null },
       },
     });
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { describeIdentityCheckFailure } from "@dubgrid/client-errors";
 import { getUserIdFromAccessToken } from "../../../shared/lib/access-token";
 import {
   clearSavedStepUpPassword,
@@ -166,7 +167,7 @@ export function useMobileStepUpAction() {
       if (pending.current !== request) return;
       const required = getMobileStepUpMethod(failure);
       if (required) setMethod(required);
-      setError("Couldn't confirm your identity. Check your details and try again.");
+      setError(describeIdentityCheckFailure(failure));
       return;
     }
 

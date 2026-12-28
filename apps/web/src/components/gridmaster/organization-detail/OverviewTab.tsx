@@ -236,8 +236,14 @@ export function OverviewTab({
         toast.success("Organization restored");
         onOrgUpdated?.({ ...organization, archivedAt: null });
       } else {
-        await archiveGridmasterOrganization(organization.id);
-        toast.success("Organization archived");
+        const { billingCancelFailed } = await archiveGridmasterOrganization(organization.id);
+        if (billingCancelFailed) {
+          toast.warning(
+            "Organization archived, but its subscription wasn't canceled. Cancel it in Stripe.",
+          );
+        } else {
+          toast.success("Organization archived");
+        }
         onOrgUpdated?.({ ...organization, archivedAt: new Date().toISOString() });
       }
       setArchiveConfirm(false);

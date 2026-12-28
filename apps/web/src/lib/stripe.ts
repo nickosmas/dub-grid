@@ -668,10 +668,13 @@ function billingAuditAction(input: {
   if (next.status === "canceled" && previous.status !== "canceled") {
     return "billing.subscription_canceled";
   }
-  if (next.canceled_at && changed(previous.canceled_at, next.canceled_at)) {
-    return "billing.subscription_canceled";
-  }
-  if (next.cancel_at && changed(previous.cancel_at, next.cancel_at)) {
+  // Stripe stamps canceled_at when an end is asked for, so while the status says
+  // otherwise the subscription is only scheduled to end.
+  if (
+    next.status !== "canceled" &&
+    ((next.cancel_at && changed(previous.cancel_at, next.cancel_at)) ||
+      (next.canceled_at && changed(previous.canceled_at, next.canceled_at)))
+  ) {
     return "billing.subscription_cancel_scheduled";
   }
 

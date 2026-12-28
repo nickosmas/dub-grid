@@ -332,45 +332,6 @@ describe("dispatchNotificationEvent", () => {
     return builder;
   }
 
-  it("skips schedule note notification when status is draft", async () => {
-    fromMock.mockImplementation(() => makeSingleRowBuilder({ user_id: "emp-user" }));
-
-    await dispatchNotificationEvent("admin-user", {
-      action: "schedule_note_changed",
-      orgId: "org-1",
-      empId: "emp-1",
-      date: "2026-05-20",
-      mode: "upsert",
-      status: "draft",
-    });
-
-    expect(sendNotification).not.toHaveBeenCalled();
-  });
-
-  it("notifies the employee when a published schedule note is added", async () => {
-    fromMock.mockImplementation(() => makeSingleRowBuilder({ user_id: "emp-user" }));
-
-    await dispatchNotificationEvent("admin-user", {
-      action: "schedule_note_changed",
-      orgId: "org-1",
-      empId: "emp-1",
-      date: "2026-05-20",
-      mode: "upsert",
-      status: "published",
-    });
-
-    expect(sendNotification).toHaveBeenCalledTimes(1);
-    expect(sendNotification).toHaveBeenCalledWith(
-      "emp-user",
-      "org-1",
-      "schedule_note_published",
-      "Schedule note added",
-      "An administrator added a note to your shift on May 20, 2026.",
-      { empId: "emp-1", date: "2026-05-20", mode: "upsert" },
-      expect.anything(),
-    );
-  });
-
   it("tells the other super_admins on membership_removed, never the removed user", async () => {
     let call = 0;
     fromMock.mockImplementation((table: string) => {

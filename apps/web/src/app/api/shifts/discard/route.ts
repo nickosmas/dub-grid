@@ -1,3 +1,4 @@
+import { subtractDraftBreakdown } from "@/lib/draft-utils";
 import { NextRequest, NextResponse } from "next/server";
 import { auditOrigin } from "@/lib/audit/origin";
 import { z } from "zod";
@@ -81,14 +82,15 @@ export async function POST(req: NextRequest) {
     // Effective organization: a sandboxed caller discards the sandbox's drafts.
     const orgId = orgAuth.orgId;
 
-    // Snapshot the breakdown that's about to be discarded, for the audit log.
-    const discardedSummary = await fetchScheduleDraftBreakdown({
-      orgId,
-      updatedBy: scope === "mine" ? user.id : undefined,
-      startDate,
-      endDate,
-      serviceClient,
-    });
+    const readDrafts = () =>
+      fetchScheduleDraftBreakdown({
+        orgId,
+        updatedBy: scope === "mine" ? user.id : undefined,
+        startDate,
+        endDate,
+        serviceClient,
+      });
+    const before = await readDrafts();
 
     await discardScheduleDraftsDirect({
       orgId,
@@ -97,6 +99,13 @@ export async function POST(req: NextRequest) {
       endDate,
       serviceClient,
     });
+
+    // Drafts a status change made stay, so the log counts what really went. The
+    // discard has already happened, so a failed read can't fail the request.
+    const discardedSummary = await readDrafts().then(
+      (left) => subtractDraftBreakdown(before, left),
+      () => before,
+    );
 
     await serviceClient.from("audit_log").insert({
       ...(await auditOrigin()),

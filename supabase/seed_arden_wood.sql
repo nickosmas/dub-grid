@@ -141,20 +141,9 @@ BEGIN
   WHERE org_id = source_org
   ORDER BY sort_order;
 
-  INSERT INTO public.certifications (org_id, department_ids, name, abbr, sort_order)
+  INSERT INTO public.certifications (org_id, name, abbr, sort_order)
   SELECT
     target_org,
-    COALESCE(
-      (
-        SELECT array_agg(target_dept.id ORDER BY target_dept.id)
-        FROM unnest(source_cert.department_ids) AS source_dept_id
-        JOIN public.departments source_dept ON source_dept.id = source_dept_id
-        JOIN public.departments target_dept
-          ON target_dept.org_id = target_org
-         AND target_dept.name = source_dept.name
-      ),
-      ARRAY[]::bigint[]
-    ),
     source_cert.name,
     source_cert.abbr,
     source_cert.sort_order
@@ -163,27 +152,16 @@ BEGIN
   ORDER BY source_cert.sort_order;
 
   INSERT INTO public.organization_roles (
-    org_id, department_ids, name, abbr, sort_order, required_certification_ids
+    org_id, name, abbr, sort_order, required_certification_ids
   )
   SELECT
     target_org,
-    COALESCE(
-      (
-        SELECT array_agg(target_dept.id ORDER BY target_dept.id)
-        FROM unnest(source_role.department_ids) AS source_dept_id
-        JOIN public.departments source_dept ON source_dept.id = source_dept_id
-        JOIN public.departments target_dept
-          ON target_dept.org_id = target_org
-         AND target_dept.name = source_dept.name
-      ),
-      ARRAY[]::bigint[]
-    ),
     source_role.name,
     source_role.abbr,
     source_role.sort_order,
-    -- Requirements point at certification ids, so they need remapping by name
-    -- the same way department_ids do; copying them verbatim would reference the
-    -- source org's rows and leave every gated role unassignable here.
+    -- Requirements point at certification ids, so they need remapping by name;
+    -- copying them verbatim would reference the source org's rows and leave
+    -- every gated role unassignable here.
     COALESCE(
       (
         SELECT array_agg(target_cert.id ORDER BY target_cert.id)

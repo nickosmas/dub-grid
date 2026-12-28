@@ -57,7 +57,7 @@ beforeEach(() => {
   requirePlatformPermission.mockResolvedValue({ user: { id: "gm", email: "gm@dubgrid.com" } });
   requireSensitiveActionAuth.mockResolvedValue({ user: { id: "gm" }, sessionId: "s" });
   loadPersonTarget.mockResolvedValue({ userId: USER, email: "ada@example.com" });
-  resetPersonTwoFactor.mockResolvedValue({ factorsRemoved: 1 });
+  resetPersonTwoFactor.mockResolvedValue({ factorsRemoved: 1, authenticatorRemoved: true });
   writeAudit.mockResolvedValue(undefined);
 });
 
@@ -88,6 +88,7 @@ describe("POST /api/gridmaster/users/[userId]/two-factor-reset", () => {
     expect(resetPersonTwoFactor).toHaveBeenCalledWith(serviceClient, USER);
     expect(scheduleTwoFactorResetNotice).toHaveBeenCalledWith("ada@example.com", {
       partial: false,
+      authenticatorRemoved: true,
     });
     expect(writeAudit).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -96,6 +97,15 @@ describe("POST /api/gridmaster/users/[userId]/two-factor-reset", () => {
         details: { targetUserId: USER, reason: "Lost phone, verified by call", factorsRemoved: 1 },
       }),
     );
+  });
+
+  it("never says an authenticator was removed when there was none", async () => {
+    resetPersonTwoFactor.mockResolvedValueOnce({ factorsRemoved: 0, authenticatorRemoved: false });
+    expect((await post({ reason: "Lost phone" })).status).toBe(200);
+    expect(scheduleTwoFactorResetNotice).toHaveBeenCalledWith("ada@example.com", {
+      partial: false,
+      authenticatorRemoved: false,
+    });
   });
 
   it("sends nothing and records nothing when the reset fails", async () => {
@@ -108,7 +118,7 @@ describe("POST /api/gridmaster/users/[userId]/two-factor-reset", () => {
 
   it("records and announces a reset that stopped after removing a factor (F-90)", async () => {
     resetPersonTwoFactor.mockRejectedValueOnce(
-      new PartialTwoFactorResetError(1, new Error("auth down")),
+      new PartialTwoFactorResetError(1, true, new Error("auth down")),
     );
     const response = await post({ reason: "Lost phone" });
 
@@ -116,6 +126,7 @@ describe("POST /api/gridmaster/users/[userId]/two-factor-reset", () => {
     expect(scheduleTwoFactorResetNotice).toHaveBeenCalledTimes(1);
     expect(scheduleTwoFactorResetNotice).toHaveBeenCalledWith("ada@example.com", {
       partial: true,
+      authenticatorRemoved: true,
     });
     expect(writeAudit).toHaveBeenCalledWith(
       expect.objectContaining({
