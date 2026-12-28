@@ -193,7 +193,7 @@ function createSessionClientMock(input?: {
     created_at?: string;
     updated_at?: string;
   }>;
-  signInError?: { message: string } | null;
+  signInError?: { message: string; status?: number } | null;
   /**
    * The org the freshly signed-in token is pinned to. Defaults to the org being
    * logged into, i.e. nothing to reconcile.
@@ -532,7 +532,9 @@ describe("mobile auth login route", () => {
     checkRateLimit.mockResolvedValue({ limited: false, misconfigured: false });
     getServiceClient.mockReturnValue(createServiceClientMock());
     createClient.mockReturnValue(
-      createSessionClientMock({ signInError: { message: "Invalid login credentials" } }),
+      createSessionClientMock({
+        signInError: { message: "Invalid login credentials", status: 400 },
+      }),
     );
 
     const { POST } = await import("./auth-login");

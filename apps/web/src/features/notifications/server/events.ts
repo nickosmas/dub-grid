@@ -88,17 +88,6 @@ export type NotificationEvent =
       fromRole: string;
       toRole: string;
     }
-  // ── Schedule (non-publish flows) ────────────────────────────────────────
-  | {
-      action: "schedule_note_changed";
-      orgId: string;
-      empId: string;
-      date: string;
-      mode: "upsert" | "delete";
-      /** Resulting note status — only notifies when 'published'. */
-      status: "draft" | "published" | "draft_deleted";
-      noteTypeId?: number;
-    }
   // ── Membership lifecycle ────────────────────────────────────────────────
   | {
       action: "invitation_created";
@@ -567,20 +556,6 @@ const EMPLOYMENT_LABELS: Record<string, string> = {
 };
 
 /** Never throws: the note's name is a nicety on an alert that must still go out. */
-async function getNoteTypeName(orgId: string, noteTypeId: number | undefined) {
-  if (noteTypeId == null) return null;
-  try {
-    const { data } = await orgDb(getServiceClient(), orgId)
-      .query("indicator_types", (rows) => rows.select("name"))
-      .eq("id", noteTypeId)
-      .maybeSingle();
-    return (data?.name as string | null | undefined) ?? null;
-  } catch (error) {
-    logger.error({ error, orgId }, "Failed to read a schedule note's name");
-    return null;
-  }
-}
-
 /** "$49.00", from Stripe's amount in the currency's smallest unit. */
 function formatInvoiceAmount(amountDue: number, currency: string | null | undefined): string {
   const code = (currency ?? "usd").toUpperCase();
@@ -1298,47 +1273,6 @@ async function dispatchNotificationEventInternal(
           },
         );
       }
-      return;
-    }
-
-    // ── Schedule (non-publish flows) ────────────────────────────────────
-
-    case "schedule_note_changed": {
-      // Only notify when the resulting note is published — drafts are
-      // editor-only state and shouldn't surface in user inboxes.
-      if (event.status !== "published") return;
-      const userId = await getEmployeeUserId(event.orgId, event.empId);
-      if (!userId || userId === actorUserId) return;
-      const title = event.mode === "delete" ? "Schedule note removed" : "Schedule note added";
-      const noteActor = await getActorName(actorUserId);
-      const noteDate = formatNotificationDate(event.date);
-      const noteName = await getNoteTypeName(event.orgId, event.noteTypeId);
-      // The date sits at the end rather than inside the noun phrase — "your
-      // May 20, 2026 shift" reads badly once the year is spelled out.
-      const message =
-        event.mode === "delete"
-          ? `${noteActor} removed the note on your shift on ${noteDate}.`
-          : `${noteActor} added a note to your shift on ${noteDate}.`;
-      await sendNotification(
-        userId,
-        event.orgId,
-        "schedule_note_published" as NotificationType,
-        title,
-        message,
-        { empId: event.empId, date: event.date, mode: event.mode },
-        {
-          email: {
-            intro:
-              event.mode === "delete"
-                ? `${noteActor} removed a note from your shift.`
-                : `${noteActor} added a note to your shift.`,
-            details: [
-              { label: "Date", value: noteDate },
-              ...(noteName ? [{ label: "Note", value: noteName }] : []),
-            ],
-          },
-        },
-      );
       return;
     }
 

@@ -71,6 +71,7 @@ export default function DangerZone({ organization }: DangerZoneProps) {
 
   async function handleDelete() {
     setIsDeleting(true);
+    let billingCancelFailed = false;
     try {
       const completed = await stepUp.run(async (accessToken) => {
         await requireCredentialAssurance(accessToken);
@@ -89,13 +90,18 @@ export default function DangerZone({ organization }: DangerZoneProps) {
             { status: res.status, code: data?.code, method: data?.method },
           );
         }
+        const data = await res.json().catch(() => ({}));
+        billingCancelFailed = data?.billingCancelFailed === true;
       });
       if (!completed) return;
-      toast.success("Organization deleted.");
+      if (!billingCancelFailed) toast.success("Organization deleted.");
       // The org is gone for this user. Sign out globally so every device's
       // session is invalidated; /goodbye handles the teardown.
       try {
-        signOut({ scope: "global" });
+        signOut({
+          scope: "global",
+          ...(billingCancelFailed ? { reason: "billing-not-canceled" as const } : {}),
+        });
       } catch (signOutErr) {
         Sentry.captureException(signOutErr);
         toast.error("Couldn't sign you out. Refresh the page and try again.");

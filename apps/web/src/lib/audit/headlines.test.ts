@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { describeAction, type ActivityViewer } from "@/lib/activity-log-utils";
+import { AuditDetails } from "@/lib/audit/details";
+import { AUDIT_ACTIONS } from "@/lib/audit/registry";
 import type { FullAuditLogEntry } from "@/types";
 
 type Entry = Partial<FullAuditLogEntry> & { action: string };
@@ -309,5 +311,81 @@ describe("request headlines name the request by who asked", () => {
     expect(row("shift_request.expired", {}, null)).toBe(
       "Maria Garcia's pickup request for Dec 15 expired before it was decided",
     );
+  });
+});
+
+describe("headlines never say more than what happened", () => {
+  const headline = (action: string, details: Record<string, unknown>) =>
+    describeAction({ action, details });
+
+  it.each([
+    [
+      "security.auth.recovery",
+      { outcome: "succeeded", reason: "accepted" },
+      "Asked for a password reset",
+    ],
+    [
+      "security.auth.recovery",
+      { outcome: "succeeded", reason: "recovery_completed" },
+      "Reset their password",
+    ],
+    ["coverage_requirements.saved", { count: 7 }, "Updated a coverage requirement"],
+    ["coverage_requirements.saved", { count: 0 }, "Cleared a coverage requirement"],
+    [
+      "certifications.saved",
+      { created: 0, updated: 0, archived: 0, deleted: 1 },
+      "Updated certifications: 1 deleted",
+    ],
+    ["recurring_shift.upserted", { changed: 2, cleared: 2 }, "Removed 2 recurring shifts"],
+    [
+      "recurring_shift.upserted",
+      { changed: 5, cleared: 1 },
+      "Saved 4 recurring shifts and removed 1",
+    ],
+    ["recurring_shift.upserted", { changed: 1, cleared: 0 }, "Saved 1 recurring shift"],
+    [
+      "shift_series.updated",
+      { input: { kind: "worked" }, fromDate: "2026-12-01" },
+      "Changed shifts in a repeating series",
+    ],
+    [
+      "shift_series.updated",
+      { frequency: "weekly", shiftsRemoved: 3 },
+      "Changed when a repeating shift repeats",
+    ],
+    [
+      "billing.payment_method_updated",
+      { stripe_event_type: "payment_method.detached" },
+      "Removed a payment method",
+    ],
+    [
+      "billing.payment_method_updated",
+      { stripe_event_type: "payment_method.attached" },
+      "Updated the payment method",
+    ],
+  ])("%s %j", (action, details, expected) => {
+    expect(headline(action, details)).toBe(expected);
+  });
+
+  it("tells a note put back from a new one", () => {
+    expect(headline("schedule_note.upserted", { status: "published" })).toMatch(/^Kept /);
+    expect(headline("schedule_note.upserted", { status: "draft" })).toMatch(/^Added /);
+  });
+
+  it("lists how many people each day needs", () => {
+    const rows = AUDIT_ACTIONS["coverage_requirements.saved"]!.details!(
+      new AuditDetails({
+        count: 2,
+        requirements: [
+          { dayOfWeek: null, minStaff: 5, maxStaff: null },
+          { dayOfWeek: 1, minStaff: 1, maxStaff: 3 },
+        ],
+      }),
+      {} as never,
+    );
+    expect(rows).toEqual([
+      { label: "Every day", value: "5 people" },
+      { label: "Every Monday", value: "1 to 3 people" },
+    ]);
   });
 });

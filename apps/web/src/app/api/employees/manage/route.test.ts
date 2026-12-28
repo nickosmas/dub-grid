@@ -496,11 +496,13 @@ describe("POST /api/employees/manage", () => {
   });
 
   describe("updateEmployee", () => {
-    it("never names seniority in the alert to the person", async () => {
+    it("never names seniority or contact notes in the alert to the person", async () => {
       mockAuth({ canManageEmployees: true });
-      rowToEmployee.mockReturnValue(makeEmployee({ seniority: 1, focusAreaIds: [3] }));
+      rowToEmployee.mockReturnValue(
+        makeEmployee({ seniority: 1, contactNotes: "Old", focusAreaIds: [3] }),
+      );
 
-      await POST(updateEmployeeRequest({ seniority: 7, focusAreaIds: [3] }));
+      await POST(updateEmployeeRequest({ seniority: 7, contactNotes: "New", focusAreaIds: [3] }));
 
       const alertFields = dispatchNotificationEvent.mock.calls
         .map(([, event]) => event as { action: string; fields?: string[] })
@@ -508,6 +510,7 @@ describe("POST /api/employees/manage", () => {
         .flatMap((event) => event.fields ?? []);
       expect(alertFields.length).toBeGreaterThan(0);
       expect(alertFields).not.toContain("seniority");
+      expect(alertFields).not.toContain("contactNotes");
     });
 
     it("rejects clearing focus areas for an employee with no management access", async () => {

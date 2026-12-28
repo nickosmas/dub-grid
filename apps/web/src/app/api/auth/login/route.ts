@@ -600,7 +600,8 @@ export async function POST(req: NextRequest) {
     // telling the user their credentials are wrong here is actively
     // misleading. Only a genuine credential rejection (4xx) gets the
     // generic "Invalid email or password" (to avoid email enumeration).
-    if (typeof error.status === "number" && error.status >= 500) {
+    // No status means Auth couldn't be reached at all.
+    if (!error.status || error.status >= 500) {
       await writeSecurityAuditEvent({
         event: "security.auth.login",
         outcome: "failed",

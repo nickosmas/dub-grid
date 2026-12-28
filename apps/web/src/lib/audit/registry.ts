@@ -374,7 +374,7 @@ function noteRows(d: AuditDetails, ctx: AuditContext): DetailItem[] {
 }
 
 /**
- * `saveNamedEntities` records `{ created, updated, archived }` as counts. The
+ * `saveNamedEntities` records `{ created, updated, archived, deleted }` as counts. The
  * old renderer showed "Created: 3 · Archived: 1" with no subject; say what was
  * counted and skip the zeroes.
  */
@@ -382,11 +382,13 @@ function summarizeSaveCounts(d: AuditDetails, noun: string): string {
   const created = d.count("created");
   const updated = d.count("updated");
   const archived = d.count("archived");
+  const deleted = d.count("deleted");
 
   const parts: string[] = [];
   if (created) parts.push(`${created} added`);
   if (updated) parts.push(`${updated} changed`);
   if (archived) parts.push(`${archived} removed`);
+  if (deleted) parts.push(`${deleted} deleted`);
 
   if (parts.length === 0) return `Reviewed ${noun} without making changes`;
   return `Updated ${noun}: ${parts.join(", ")}`;
@@ -527,6 +529,29 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
 
 function weekdayName(day: number | null): string | null {
   return day !== null && day >= 0 && day < 7 ? `Every ${WEEKDAYS[day]}` : null;
+}
+
+function coverageRequirementRows(d: AuditDetails): DetailItem[] {
+  const requirements = d.rawValue("requirements");
+  if (!Array.isArray(requirements)) return [];
+  return requirements.flatMap((entry: unknown) => {
+    const { dayOfWeek, minStaff, maxStaff } = (entry ?? {}) as Record<string, unknown>;
+    if (typeof minStaff !== "number") return [];
+    const people =
+      typeof maxStaff === "number" && maxStaff !== minStaff
+        ? `${minStaff} to ${maxStaff} people`
+        : pluralize(minStaff, "person", "people");
+    const day = typeof dayOfWeek === "number" ? weekdayName(dayOfWeek) : "Every day";
+    return day ? [{ label: day, value: people }] : [];
+  });
+}
+
+function recordEmail(value: Record<string, unknown> | null): string | null {
+  return typeof value?.email === "string" ? value.email : null;
+}
+
+function billingLeftOpen(d: AuditDetails): string | null {
+  return d.rawValue("billingCancelFailed") === true ? "Couldn't be canceled in Stripe" : null;
 }
 
 const PREFERENCE_MODES: Record<string, string> = {
@@ -1133,7 +1158,8 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     category: "people",
     severity: "warning",
     headline: (d, ctx) => `Moved ${who(d, ctx, "a staff member")} to a new email`,
-    details: (d) => fieldChange("Email", d.text("from"), d.text("to")),
+    details: (d) =>
+      fieldChange("Email", recordEmail(d.record("from")), recordEmail(d.record("to"))),
   },
   "employee.moved_back_to_old_email": {
     category: "people",
@@ -1307,7 +1333,10 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const where = shift
         ? `${whose(d, ctx, "a team member", "the ")}${shift}`
         : `${whose(d, ctx, "a team member", "the ")}shift`;
-      return `Added ${what} to ${where}${onDate(ctx)}`;
+      // Saved as published only when a removal nobody had seen was taken back.
+      return d.text("status") === "published"
+        ? `Kept ${what} on ${where}${onDate(ctx)}`
+        : `Added ${what} to ${where}${onDate(ctx)}`;
     },
     details: (d, ctx) => noteRows(d, ctx),
   },
@@ -1745,14 +1774,10 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
   "coverage_requirements.saved": {
     category: "setup",
     severity: "update",
-    headline: (d) => {
-      const count = d.number("count");
-      if (count === null) return "Updated coverage requirements";
-      return count === 0
-        ? "Cleared a coverage requirement"
-        : `Updated a coverage requirement to ${pluralize(count, "person", "people")}`;
-    },
-    details: (d) => factRows([["People needed", d.number("count")?.toString()]]),
+    // `count` is how many rows were saved, one a day, never how many people.
+    headline: (d) =>
+      d.number("count") === 0 ? "Cleared a coverage requirement" : "Updated a coverage requirement",
+    details: (d) => coverageRequirementRows(d),
   },
   "coverage_rule_config.saved": {
     category: "setup",
@@ -1765,7 +1790,15 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
   "recurring_shift.upserted": {
     category: "recurring",
     severity: "update",
-    headline: () => "Saved a recurring shift",
+    headline: (d) => {
+      const changed = d.number("changed");
+      if (changed === null) return "Saved a recurring shift";
+      const cleared = d.number("cleared") ?? 0;
+      const saved = changed - cleared;
+      if (saved === 0) return `Removed ${pluralize(cleared, "recurring shift")}`;
+      const savedText = `Saved ${pluralize(saved, "recurring shift")}`;
+      return cleared === 0 ? savedText : `${savedText} and removed ${cleared}`;
+    },
     details: (d) => {
       const cell = describeScheduleCell(d);
       return factRows([
@@ -1840,10 +1873,18 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
   "shift_series.updated": {
     category: "recurring",
     severity: "update",
-    headline: () => "Changed every shift in a repeating series",
+    headline: (d) =>
+      d.record("input")
+        ? "Changed shifts in a repeating series"
+        : "Changed when a repeating shift repeats",
     details: (d) => {
-      const cell = describeScheduleCell(d);
-      return cell ? [{ label: "Changed to", value: cell }] : [];
+      const removed = d.number("shiftsRemoved");
+      return factRows([
+        ["Changed to", describeScheduleCell(d)],
+        ["From", d.date("fromDate", "startDate")],
+        ["Through", d.date("toDate", "endDate")],
+        ["Shifts removed", removed ? String(removed) : null],
+      ]);
     },
   },
   "shift_series.archived": {
@@ -1889,7 +1930,11 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     category: "organization",
     severity: "delete",
     headline: () => "Archived the organization",
-    details: () => factRows([["Restorable until", "90 days after it was archived"]]),
+    details: (d) =>
+      factRows([
+        ["Restorable until", "90 days after it was archived"],
+        ["Subscription", billingLeftOpen(d)],
+      ]),
   },
   "org.restored": {
     category: "organization",
@@ -1940,7 +1985,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const name = d.text("name") ?? ctx.orgName;
       return name ? `Deleted the organization ${name}` : "Deleted the organization";
     },
-    details: () => [],
+    details: (d) => factRows([["Subscription", billingLeftOpen(d)]]),
   },
   "feature_flags.updated": {
     audience: "platform",
@@ -2121,7 +2166,10 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
   "billing.payment_method_updated": {
     category: "billing",
     severity: "update",
-    headline: () => "Updated the payment method",
+    headline: (d) =>
+      d.text("stripe_event_type") === "payment_method.detached"
+        ? "Removed a payment method"
+        : "Updated the payment method",
     details: (d) => {
       const type = d.text("payment_method_type");
       return type ? [{ label: "Payment method", value: titleCase(type) }] : [];
@@ -2347,7 +2395,12 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     audience: "platform",
     category: "security",
     severity: "warning",
-    headline: (d) => securityHeadline(d, "Reset their password", "Password reset"),
+    headline: (d) =>
+      securityHeadline(
+        d,
+        d.text("reason") === "accepted" ? "Asked for a password reset" : "Reset their password",
+        "Password reset",
+      ),
     details: () => [],
   },
   "security.auth.mfa": {

@@ -130,6 +130,7 @@ export async function POST(req: NextRequest) {
   // Cancel the Stripe subscription. A Stripe failure must not block the
   // delete: the org is already archived. Log and continue.
   let stripeCanceled = false;
+  let billingCancelFailed = false;
   try {
     const { data: sub } = await orgDb(serviceClient, effectiveOrgId)
       .query("subscriptions", (rows) => rows.select("stripe_subscription_id"))
@@ -142,6 +143,7 @@ export async function POST(req: NextRequest) {
       stripeCanceled = true;
     }
   } catch (stripeError) {
+    billingCancelFailed = true;
     Sentry.captureException(stripeError, {
       extra: { orgId: effectiveOrgId, context: "org-deletion-stripe" },
     });
@@ -160,7 +162,11 @@ export async function POST(req: NextRequest) {
       action: DELETE_ORG_AUDIT_ACTION,
       resource_type: "organization",
       resource_id: effectiveOrgId,
-      details: { name: org.name, stripeCanceled },
+      details: {
+        name: org.name,
+        stripeCanceled,
+        ...(billingCancelFailed ? { billingCancelFailed } : {}),
+      },
     });
   } catch (auditError) {
     logger.error(
@@ -171,5 +177,8 @@ export async function POST(req: NextRequest) {
 
   logger.info({ orgId: effectiveOrgId, actorId: actor.id }, "Organization deleted");
 
-  return NextResponse.json({ success: true });
+  return NextResponse.json({
+    success: true,
+    ...(billingCancelFailed ? { billingCancelFailed } : {}),
+  });
 }

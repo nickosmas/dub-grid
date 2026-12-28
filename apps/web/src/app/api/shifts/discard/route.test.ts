@@ -197,16 +197,33 @@ describe("POST /api/shifts/discard", () => {
     auditInsert.mockResolvedValue({ error: null });
   });
 
-  it("discards the caller's drafts and records the pre-discard summary in the audit log", async () => {
-    const summary = {
+  it("discards the caller's drafts and records what really went in the audit log", async () => {
+    const none = {
       newShifts: 0,
+      newAbsences: 0,
+      modifiedShifts: 0,
+      deletedShifts: 0,
+      newNotes: 0,
+      deletedNotes: 0,
+      totalChanges: 0,
+    };
+    // The discard keeps two drafts a status change made.
+    fetchScheduleDraftBreakdown
+      .mockResolvedValueOnce({
+        ...none,
+        modifiedShifts: 1,
+        deletedShifts: 3,
+        deletedNotes: 1,
+        totalChanges: 5,
+      })
+      .mockResolvedValueOnce({ ...none, deletedShifts: 2, totalChanges: 2 });
+    const summary = {
+      ...none,
       modifiedShifts: 1,
       deletedShifts: 1,
-      newNotes: 0,
       deletedNotes: 1,
       totalChanges: 3,
     };
-    fetchScheduleDraftBreakdown.mockResolvedValue(summary);
     discardScheduleDraftsDirect.mockResolvedValue(undefined);
 
     const response = await POST(
