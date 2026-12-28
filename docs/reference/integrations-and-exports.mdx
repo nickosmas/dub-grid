@@ -7,30 +7,77 @@ DubGrid connects to other tools through calendar subscriptions and file exports.
 
 ## Your shifts in your calendar
 
-Each person can subscribe to their own published shifts and absences from a calendar app. The subscription covers 12 weeks from the start of the current week and updates on its own. Events use the full names of shifts, jobs and absences, not their grid codes. Each shift's event names its schedule area, in its title and as its location. A shift with an absence beside it is one event at the shift's times, with the absence and the time it covers in its title.
+Subscribe to your own published shifts and absences from your calendar app. The subscription covers 12 weeks from the start of the current week and updates on its own.
 
-- **On the web**: in your profile's **Schedule**, **Calendar subscription** adds your shifts to Apple Calendar, Google Calendar, or Outlook in one click, or **Copy link** for another app. Select **Create private link** first.
-- **In the DubGrid app**: **Profile > Calendar subscription** adds them to your phone's calendar, Google, or Outlook, or shares the link.
+You need an active staff record and a place on the schedule. The subscription stops while you're suspended, or if your account is deactivated.
 
-The link is private: calendar apps read it without signing in. **Replace link** stops the old link at once; **Turn off** stops updates until you create a new link. Calendar subscriptions are for people on the schedule with an active staff record, and stop while they're suspended or if the account is deactivated.
+### Add it on the web
+
+1. Open your profile and select **Schedule**.
+2. Under **Calendar subscription**, select **Create private link**.
+3. Select **Apple Calendar**, **Google Calendar** or **Outlook**. For another app, select **Copy link**.
+
+### Add it in the DubGrid app
+
+1. Go to **Profile > Calendar subscription**.
+2. Choose your phone's calendar, Google or Outlook, or share the link.
+
+### What each event shows
+
+- The full names of the shift and job, or of the absence.
+- The schedule area, in the title and as the location.
+- For a shift with an absence beside it, the shift's times. The title names the absence and the time it covers.
+
+### Keep the link private
+
+Anyone with the link can see your shifts, because calendar apps read it without signing in.
+
+- **Replace link** stops the old link at once. Every calendar that uses it needs the new one.
+- **Turn off** stops updates until you create a new link.
 
 ## Printing the schedule
 
-On **Schedule**, **More tools > Print** opens **Print schedule** (if you can't edit shifts, **Print** is a button on the toolbar): choose the view (1 week or 2 weeks; a month on screen prints its first two weeks), the font size, and which schedule areas, then **Preview & Print**. When your organization shows full shift names, only the 1-week view is offered. To save a PDF, choose your browser's print-to-PDF option. Printing may not be available in every organization.
+1. On **Schedule**, select **More tools > Print**. If you can't edit shifts, **Print** is on the toolbar.
+2. Choose 1 week or 2 weeks, the font size and the schedule areas.
+3. Select **Preview**.
+
+To save a PDF, choose your browser's print-to-PDF option.
+
+- When a month is on screen, its first two weeks are printed.
+- When your organization shows full shift names, you can print only 1 week at a time.
+- Printing may not be available in every organization.
 
 ## Exporting to a spreadsheet
 
-| Export           | Where                                                                                                                                                                                                                                              | Who                               |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| **The schedule** | **Schedule > More tools > Export CSV** exports what's on screen.                                                                                                                                                                                   | People who can edit shifts        |
-| **Staff**        | **People > Export**, on a desktop-sized screen. Includes each person's name, contact details, schedule areas, certification, roles, employment, upcoming first day, notes, status, and seniority.                                                  | People who can view staff details |
-| **Reports**      | **Export CSV** or **Export PDF** on any report. See [Reports](/features/reports).                                                                                                                                                                  | People who can view reports       |
-| **Everything**   | **Download your data** when deleting the organization: a ZIP of your staff list, every published day, every shift request, and the activity log. See [Delete Organization](/configuration/organization-activity-and-controls#delete-organization). | Super Admins                      |
-
-In the schedule export, a shift with an absence beside it reads as the shift and the absence with the time it covers, such as `Day / Sick 11:00 AM - 3:00 PM`, or the absence first when the person arrived late. An absence saved without its own time reads `Day / Sick`.
-
-The schedule export lists each person's schedule areas beside their name, and a shift in another schedule area names it, such as `Day Shift · West Wing`.
-
-The staff export uses your organization's names for schedule areas, certifications, and roles, and its columns are the ones [Import](/staff/roster#importing-a-list) reads, so the file imports again. Status reads as people see it, such as `Away until Jan 4`, `Suspended`, or `Offboarded`. A cell that starts with `=`, `+`, `-`, or `@` is written with an apostrophe first, so a spreadsheet shows it as text instead of running it.
+| Export           | Where                                                                             | Who                               |
+| ---------------- | --------------------------------------------------------------------------------- | --------------------------------- |
+| **The schedule** | **Schedule > More tools > Export CSV**. It exports what's on screen.              | People who can edit shifts        |
+| **Staff**        | **People > Export**, on a desktop-sized screen.                                   | People who can view staff details |
+| **Reports**      | **Export CSV** or **Export PDF** on any report. See [Reports](/features/reports). | People who can view reports       |
+| **Everything**   | **Download your data**, when deleting the organization.                           | Super Admins                      |
 
 Staff and report exports may not be available in every organization.
+
+### What's in the schedule export
+
+- Each person's schedule areas are listed beside their name.
+- A shift in another schedule area names it, such as `Day Shift · West Wing`.
+- A shift with an absence beside it shows both, with the time the absence covers, such as `Day / Sick 11:00 AM - 3:00 PM`. The absence comes first when the person arrived late.
+
+### What's in the staff export
+
+The file lists each person's:
+
+- Name and contact details
+- Schedule areas, certification and roles
+- Employment, status and seniority
+- Upcoming first day
+- Notes
+
+It uses your organization's own names for schedule areas, certifications and roles. You can [import](/staff/roster#importing-a-list) the same file again.
+
+A cell that starts with `=`, `+`, `-` or `@` has an apostrophe added in front, so a spreadsheet shows it as text instead of running it.
+
+### What's in Download your data
+
+A ZIP file with your staff list, every published day, every shift request and the activity log. See [Delete Organization](/configuration/organization-activity-and-controls#delete-organization).

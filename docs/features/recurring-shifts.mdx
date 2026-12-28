@@ -5,49 +5,86 @@ description: "Give people a regular weekly pattern, repeat a single shift, and f
 
 DubGrid has two ways to schedule shifts that repeat:
 
-- A **recurring schedule** is a person's regular week: which shifts they work, or which absence they take, on each day from Sunday to Saturday. It doesn't change the schedule until you apply it.
-- A **repeating shift** is a day's shift, two shifts, or an absence set to repeat on the schedule itself, daily, weekly, or every two weeks.
+- A **recurring schedule** is a person's regular week, Sunday to Saturday. It doesn't change the schedule until you fill the schedule from it.
+- A **repeating shift** is a shift or absence on the schedule itself, set to repeat daily, weekly or every two weeks.
 
 ## Recurring schedules
 
-Open **People** and select the **Recurring Shifts** tab. The grid shows each person's regular week, Sunday to Saturday. A person's own recurring schedule also appears on their profile under **Recurring schedule**.
+Open **People** and select the **Recurring Shifts** tab to see each person's regular week. It also appears on their profile under **Recurring schedule**.
 
-If you can manage recurring schedules, select a cell to choose that day:
+### Change a recurring schedule
 
-- Pick a shift, or two for a double shift such as Day and Evening. They show in time order. A shift that would overlap the first one is listed under **Can't be added**.
-- Pick an absence to make the day an absence. It replaces any shifts. A recurring day never holds a shift and an absence together.
-- A change you haven't saved shows with a dashed outline. Adding a shift beside a saved one outlines only the new shift.
-- **Clear selection** takes away what you haven't saved and leaves the saved day; on a day with nothing unsaved, it empties the day. **Done** closes the picker.
+You need permission to manage recurring shifts.
 
-Then:
+1. Select a day in the person's row.
+2. Choose a shift, two shifts for a double, or an absence. An absence replaces any shifts.
+3. Select **Done**. Changes you haven't saved have a dashed outline.
+4. Select **Save**.
 
-- **Save Draft** keeps your changes to finish later.
-- **Save** applies them. The schedule itself doesn't change until you fill it from them.
-- **Discard** throws away the changes you haven't saved.
+A shift that would overlap the first one is listed under **Can't be added**. The schedule itself doesn't change until you fill it.
+
+| Button              | What it does                                                                                          |
+| ------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Clear selection** | Takes away what you haven't saved on that day. If everything on the day is saved, it empties the day. |
+| **Save Draft**      | Keeps your changes to finish later.                                                                   |
+| **Save**            | Applies your changes to the recurring schedules.                                                      |
+| **Discard**         | Throws away changes you haven't saved.                                                                |
 
 ## Filling the schedule from recurring schedules
 
-On the **Schedule** tab, open **More tools** and select **Fill from Recurring Schedules**. DubGrid counts the empty slots in the period on screen that recurring schedules would fill and asks to fill them, such as **Fill 4 empty slots from recurring schedules?**. When some days a recurring schedule covers already have something on them, it says how many it skips, such as "2 days skipped: already scheduled." Select **Fill**.
+1. On the **Schedule** tab, open **More tools** and select **Fill from Recurring Schedules**.
+2. Check how many empty slots will be filled in the period on screen, and how many days are skipped.
+3. Select **Fill**.
 
-It only fills empty slots: it never overwrites a shift already on the schedule. Everything it adds is a draft, so review it and [publish](/features/draft-publish) when you're ready.
+Everything it adds is a draft. Review it, then [publish](/features/draft-publish) when you're ready.
 
-It leaves a cell as it is when it already has a visible entry, the day was removed in the draft, the day is before today (past days are [corrected](/features/schedule-grid) instead), the recurring pattern is outside its effective date range, it refers to an archived shift, job, or absence type, or it's a [shift without a job](/configuration/shifts-jobs-and-absences#turning-off-shifts-without-a-job) while those are turned off. A day is also skipped when its shifts would overlap a shift the day before or after, and the result says how many. Review the resulting coverage gaps instead of assuming every recurring pattern was applied.
+### Days it leaves alone
 
-The [Schedule Builder](/features/coverage-and-open-shifts#auto-build) starts every build the same way, filling empty cells from recurring schedules by the same rules, before it fills the shifts still short.
+It never overwrites a shift already on the schedule. It also skips a day when:
+
+- The day is before today. You can [correct a past day](/features/schedule-grid#correct-a-past-day) instead.
+- The day was removed in the draft.
+- The recurring schedule hadn't started by then, or has ended.
+- Its shift, job or absence type is archived.
+- It's a [shift without a job](/configuration/shifts-jobs-and-absences#turning-off-shifts-without-a-job) and your organization has turned those off.
+- Its shifts would overlap a shift the day before or after.
+
+Check coverage afterward, since some days may still need people. [Auto-build](/features/coverage-and-open-shifts#auto-build) fills from recurring schedules by the same rules before it fills short shifts.
 
 ## Preferences
 
-On **People > Recurring Shifts**, the **Preferences** column shows each person's shift and job preferences. Select it to open the dialog, then choose **Shifts** or **Jobs**; each shows its current setting. **Back** returns to that first step and keeps what you chose, and **Save** saves both.
+Preferences tell Auto-build which shifts and jobs suit each person. On **People > Recurring Shifts**, the **Preferences** column shows them, such as "Only Supervisor · Prefers Day Shift".
 
-- **Any shift** or **Any job**: Auto-build can give them any shift or job they're qualified for.
-- **Prefers some shifts** or **Prefers some jobs**: they get the ones you tick first, and others when needed.
-- **Only some shifts** or **Only some jobs**: Auto-build and its suggestions never give them any other, for example someone who only supervises.
+### Set someone's preferences
 
-Each schedule area has its own shifts, so the dialog lists only the shifts of the person's schedule areas (and any shift for every schedule area), with their times, grouped by schedule area. With Only, a schedule area where you choose no shift means they get no shifts in that area, and the dialog says so. The jobs listed are the ones they're qualified for in their schedule areas. Choose at least one for Prefers or Only. Both apply together: someone with Only Supervisor and Prefers Day Shift gets only Supervisor work, Day shifts first. The column then reads, for example, "Only Supervisor · Prefers Day Shift". A preference saves straight away and does not change their recurring schedule, which recurring fills still follow. Anyone who can edit shifts also sees a person's preferences when choosing their shift on the [schedule](/features/schedule-grid#editing-shifts), and is told when a shift goes outside an Only preference.
+1. Select their **Preferences** cell.
+2. Choose **Shifts** or **Jobs**.
+3. Choose a setting. For Prefers and Only, choose at least one shift or job.
+4. Select **Save**, which saves both shifts and jobs.
+
+| Setting                                        | What it means                                               |
+| ---------------------------------------------- | ----------------------------------------------------------- |
+| **Any shift**, **Any job**                     | Auto-build can give them anything they're qualified for.    |
+| **Prefers some shifts**, **Prefers some jobs** | They get the ones you choose first, and others when needed. |
+| **Only some shifts**, **Only some jobs**       | Auto-build and its suggestions never give them any other.   |
+
+### How preferences work
+
+- **They take effect right away** and don't change the person's recurring schedule, which is still filled as it is.
+- **Both apply together**. Someone with Only Supervisor and Prefers Day Shift gets only Supervisor work, Day shifts first.
+- **You choose from** shifts in the person's schedule areas and jobs they're qualified for.
+- **Only applies to every schedule area**. If you choose no shift in one of their areas, they get no shifts there.
+- **Scheduling by hand**: people who edit shifts see preferences when choosing a shift, with a warning when it goes outside an Only preference. They can still save it.
 
 ## Repeating shifts
 
-Select a cell on the schedule, choose the shift, and open the panel's **Repeating** section. A day with two shifts repeats both of them; a shift with an absence beside it can't repeat. The section asks for:
+Set a shift or absence to repeat from its panel on the schedule. Its days are drafts until you publish.
+
+### Create a repeating shift
+
+1. Select a day on the schedule and choose the shift or absence.
+2. Open **Repeating** and fill in the fields below.
+3. Select **Create repeating shift**.
 
 | Field            | Options                                            |
 | ---------------- | -------------------------------------------------- |
@@ -56,13 +93,18 @@ Select a cell on the schedule, choose the shift, and open the panel's **Repeatin
 | **Start Date**   | The first day                                      |
 | **Ends**         | Never, On a date, or After a number of occurrences |
 
-A repeating shift runs for at most 183 occurrences, about six months. Its shifts are drafts until published.
+- **Longest series**: 183 occurrences, about six months.
+- **Two shifts on a day**: both repeat.
+- **A shift with an absence beside it** can't repeat.
 
-If some of its days already have a shift or absence, DubGrid asks before creating it. **Replace** puts the repeating shift on those days too. **Keep existing** leaves them as they are, and those days are not part of the series.
+If some days already have a shift or absence, you choose what happens to them:
 
-Selecting a repeating shift or absence opens its details: how often it repeats, its dates and day count, which day of the series this is, and a calendar of its days. The calendar marks the day you selected and any day changed on its own. A day changed on its own also says what the rest of the series has.
+- **Replace** puts the repeating shift on those days too.
+- **Keep existing** leaves those days as they are, outside the series.
 
-**Edit** and **Remove** at the bottom each ask which days they apply to:
+### Change or remove a repeating shift
+
+Select any day of the series to see how often it repeats, its dates and any day changed on its own. Then select **Edit** or **Remove** and choose which days:
 
 | Choice                     | Applies to                                   |
 | -------------------------- | -------------------------------------------- |
@@ -71,20 +113,21 @@ Selecting a repeating shift or absence opens its details: how often it repeats, 
 | **This and earlier days**  | That day and every earlier one in the series |
 | **All days in the series** | Every day in the series                      |
 
-Each choice reaches only today and later: days before today stay as they are, and you [correct them](/features/schedule-grid) instead. Each choice shows its dates and how many days it reaches. When you remove, the button counts them, such as **Remove 3 days**, and the removal is saved to the draft at once. Removed days that were published come off the schedule when you publish. Removing **This and later days** ends the series the day before, and removing every day ends the series, or ends it yesterday when it has days before today.
+- **Days before today** never change, whichever you choose. You can [correct them](/features/schedule-grid#correct-a-past-day) instead.
+- **Removing** saves to the draft at once. Published days come off the schedule when you publish.
+- **Removing later days or all days** ends the series.
+- **Editing more than one day** changes only the shift or absence. To change times or notes, edit **This day only**.
+- **Times**: each day keeps its own, unless you change its shift. It then uses the new shift's standard times.
 
-When you edit more than one day, the change reaches only the shift or absence itself. Times and notes change one day at a time, so edit **This day only** to change them. Each day keeps its own times unless the edit changes its shift, which then starts at the new shift's standard times. Select **Save** to apply the edit.
+### Change when it repeats
 
-Changing or removing a series this way affects only its own days, never a day you kept when you created it.
+1. Select a day in the series, choose **Edit**, then **All days in the series**.
+2. Select **Edit dates and pattern**. Save or cancel any change to the shift itself first.
+3. Change the dates or pattern. The summary says how many days are added and removed.
+4. Under **Days already in the series**, choose **Keep their changes** or **Reset to match**.
+5. Select **Save repeating shift**.
 
-To change when a repeating shift happens, choose **Edit**, then **All days in the series**, and select **Edit dates and pattern**. The same fields open with the series' current values, and the summary says how many days the change adds and removes. Save or cancel any change to the shift itself first.
-
-Under **Days already in the series**, choose what happens to days that stay in the pattern:
-
-- **Keep their changes**: a day you changed on its own keeps that change.
-- **Reset to match**: every day goes back to the repeating shift.
-
-Days that leave the pattern are removed the same way as above. If a day joining it already has a shift or absence, DubGrid asks first, as when creating one. Select **Save Repeating Shift** to apply it.
+**Keep their changes** keeps any day you changed on its own. **Reset to match** puts every day back to the repeating shift. If a new day already has a shift or absence, you choose whether to replace it.
 
 ## Who can do what
 
@@ -95,4 +138,4 @@ Days that leave the pattern are removed the same way as above. If a day joining 
 | Use Fill from Recurring Schedules | Permission to edit shifts and to fill from recurring schedules |
 | Create or delete repeating shifts | Permission to edit shifts and to manage repeating shifts       |
 
-Super Admins can do all of these. New Admins have them on by default, and their Super Admin can change that per person. See [Roles and permissions](/reference/roles).
+Super Admins can do all of these. New Admins have them on by default, and a Super Admin can change that for each person. See [Roles and permissions](/reference/roles).

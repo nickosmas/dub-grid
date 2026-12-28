@@ -3,43 +3,74 @@ title: "Schedule Rules and Display"
 description: "Scheduling rules, and how shifts appear on the schedule."
 ---
 
-Both sections are for Super Admins only.
+Both sections are for Super Admins only. In either one, select **Save** to apply your changes, or **Discard** to undo them.
 
 ## Schedule Rules
 
-**Settings > Schedule Rules** holds the rules your schedule follows. Turning off approval for pickups and swaps asks you to confirm first.
+**Settings > Schedule Rules** holds the rules your schedule follows.
 
-| Rule                                       | What it does                                                                                                                                                                                                                                                               |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Block overlapping shifts**               | Two shifts on the same day can't overlap. The shift editor also checks the day before and after.                                                                                                                                                                           |
-| **Require approval for pickups and swaps** | On by default: a manager approves each one before the schedule changes. Turned off, the schedule changes as soon as a teammate claims a shift or accepts a request. See [Pickups and swaps without approval](/features/shift-requests#pickups-and-swaps-without-approval). |
-| **Pay period start**                       | Set one date and every two-week view of the schedule lines up with that repeating pay period. Leave it blank to line two-week views up with calendar weeks.                                                                                                                |
-| **Mentored staff in coverage**             | How much a mentored person counts toward coverage: **Counts fully** (the default), **Counts as half**, or **Does not count**.                                                                                                                                              |
-| **Day off absence**                        | The absence that means a regular day off. Auto-build writes it into the empty days of everyone it schedules. Until you save a choice, it is picked from an absence named Off, Day off or Rest (or coded X); choose **None** to leave empty days empty.                     |
-| **Show coverage shortages to staff**       | **When it fits their availability**, **Always show**, or **Hidden**. Schedulers always see shortages.                                                                                                                                                                      |
-| **Show called-off shifts to staff**        | The same three choices, for shifts left open by a call-off.                                                                                                                                                                                                                |
+### Conflicts and approval
+
+- **Block overlapping shifts**: nobody can work two shifts at once. The shift editor also checks the day before and the day after.
+- **Require approval for pickups and swaps**: on by default, so a manager approves each one before the schedule changes.
+
+If you turn approval off, the schedule changes as soon as a teammate claims a shift or accepts a request. You confirm before it's turned off. See [Pickups and swaps without approval](/features/shift-requests#pickups-and-swaps-without-approval).
+
+### Pay period start
+
+Set one date, and every two-week view lines up with your pay periods. Leave it blank to follow calendar weeks.
+
+### Mentored staff in coverage
+
+Choose how much a mentored person counts toward coverage: **Counts fully** (the default), **Counts as half** or **Does not count**.
+
+### Day off absence
+
+Choose the absence that means a regular day off. Auto-build puts it on the empty days of everyone it schedules.
+
+Until you save a choice, DubGrid uses an absence named Off, Day off or Rest, or with the code X. Choose **None** to leave empty days empty.
+
+### What staff see about open shifts
+
+**Show coverage shortages to staff** covers shifts that are short of people. **Show called-off shifts to staff** covers shifts left open by a call-off. Each has the same choices:
+
+- **When it fits their availability**
+- **Always show**
+- **Hidden**
+
+Schedulers always see both.
 
 ## Schedule Display
 
-**Settings > Schedule Display** chooses how shifts appear on the schedule:
+**Settings > Schedule Display** chooses how shifts appear on the schedule.
 
-- **Short Codes**: abbreviations such as D, EVE, or N in the schedule, the month view, recurring schedules, and the previews in **Settings > Jobs**. Denser.
-- **Full Names**: each shift's full name. Easier to read, but cells take more room.
+### Short codes or full names
 
-Two more options:
+- **Short Codes** shows abbreviations such as D, EVE or N, so more fits on screen.
+- **Full Names** shows each shift's full name. It's easier to read but takes more room. Shift codes aren't needed, and codes for jobs and absences are optional.
 
-- **Shift detail hover cards** (on by default): hovering over a shift on the schedule shows its full details, times, assignment, and status.
-- **Use compact role and certification labels** (off by default): show the abbreviations you've set instead of full role and certification names. See [Roles, certifications, and schedule notes](/configuration/roles-certifications-and-indicators).
+Your choice applies to the schedule, the month view, recurring schedules and the previews in **Settings > Jobs**.
+
+### Hover details and short names
+
+- **Show shift details on hover** (on by default) shows a shift's full details when you point at it.
+- **Short role and certification names** (off by default) shows the abbreviations you've set instead of full names. See [Roles, certifications, and schedule notes](/configuration/roles-certifications-and-indicators).
 
 ### What staff see after a publish
 
-Two switches, both on by default, decide what staff see about a published change. People who can edit or publish the schedule, and Super Admins, always see both.
+Two switches decide what staff see about a published change. Both are on by default.
 
-- **What changed**: staff see what each changed shift was before. Turned off, staff still see that a shift is new, changed or removed, but not what it was.
-- **Who published**: staff see who published the schedule. Turned off, staff see only when it was published, and the names of people who edited shifts are hidden too.
+- **What changed**: staff see what each changed shift was before. Turned off, they see only that a shift is new, changed or removed.
+- **Who published**: staff see who published the schedule. Turned off, they see only when. The names of people who edited shifts are hidden too.
+
+Super Admins, and anyone who can edit or publish the schedule, always see both.
 
 ### What staff see about time off
 
-**Absence names** (on by default) decides whether staff see what kind of absence a colleague has, such as Vacation or Sick. Turned off, a colleague's absence shows as **Time off** on the schedule, in requests and in what changed, on the web and in the app. Each person still sees the names of their own absences, and your organization's day off absence keeps its name. People who can edit or publish the schedule, approve requests or manage staff, and Super Admins, always see every name.
+**Absence names** (on by default) shows staff what kind of absence a colleague has, such as Vacation or Sick. Turned off, a colleague's absence reads **Time off** on the schedule, in requests and in what changed, on the web and in the app.
 
-With **Full Names**, shift codes aren't needed, and codes for jobs and absences become optional. Select **Save** at the bottom to apply, or **Discard** to undo your changes.
+These names always show:
+
+- Your own absences, to you.
+- Your organization's day off absence, to everyone.
+- Every absence, to Super Admins and anyone who can edit or publish the schedule, approve requests or manage staff.
