@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { Form } from "@/components/Form";
 import { PasswordInput } from "@/components/auth/PasswordInput";
+import { useTeamHost } from "@/components/auth/team-host";
 
 /**
  * The email + password sign-in form shared by the org and gridmaster login
@@ -19,6 +20,7 @@ export function EmailPasswordForm({
   onSubmit,
   submitLabel,
   forgotPasswordHref,
+  error,
 }: {
   email: string;
   setEmail: (v: string) => void;
@@ -28,8 +30,16 @@ export function EmailPasswordForm({
   onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
   submitLabel: string;
   forgotPasswordHref?: string;
+  /** Why the last try failed, shown above the button. */
+  error?: string | null;
 }) {
+  const teamHost = useTeamHost();
   const [showPassword, setShowPassword] = useState(false);
+  const forgot = forgotPasswordHref ? (
+    <a href={forgotPasswordHref} className="dg-auth-link dg-auth-link--subtle">
+      Forgot password?
+    </a>
+  ) : null;
   return (
     <Form onSubmit={onSubmit} className="dg-auth-form dg-auth-form--narrow">
       <div>
@@ -47,7 +57,7 @@ export function EmailPasswordForm({
         />
       </div>
 
-      <div>
+      <div className={teamHost && forgot ? "dg-auth-password--forgot" : undefined}>
         <label htmlFor="auth-password" className="dg-auth-field-label">
           Password
         </label>
@@ -62,15 +72,16 @@ export function EmailPasswordForm({
           minLength={1}
           disabled={loading}
         />
+        {teamHost ? forgot : null}
       </div>
 
-      {forgotPasswordHref && (
-        <div className="dg-auth-forgot">
-          <a href={forgotPasswordHref} className="dg-auth-link dg-auth-link--subtle">
-            Forgot password?
-          </a>
-        </div>
-      )}
+      {forgot && !teamHost ? <div className="dg-auth-forgot">{forgot}</div> : null}
+
+      {error ? (
+        <p role="alert" className="dg-form-error m-0!">
+          {error}
+        </p>
+      ) : null}
 
       <button
         type="submit"

@@ -4,6 +4,32 @@ import { openConsentPreferences } from "@/components/CookieConsent";
 import { Button } from "@/components/Button";
 import { useTeamShell } from "./team-host";
 
+/** The team accepts the terms on a page of their own, so signing in only links to them. */
+function TeamLegalLinks({ signIn }: { signIn: boolean }) {
+  const link = (href: string, name: string) => (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="dg-auth-footer-link">
+      {name}
+    </a>
+  );
+  return (
+    <>
+      {link("/terms", "Terms of Service")}
+      {link("/privacy", "Privacy Policy")}
+      {signIn ? (
+        link("/cookie-policy", "Cookie Policy")
+      ) : (
+        <Button
+          type="button"
+          onClick={openConsentPreferences}
+          className="dg-auth-footer-link dg-auth-footer-button"
+        >
+          Cookie preferences
+        </Button>
+      )}
+    </>
+  );
+}
+
 export function PageShell({
   children,
   signInDisclaimer = false,
@@ -23,7 +49,9 @@ export function PageShell({
           Native links avoid cross-origin RSC prefetches from login pages. */}
       <footer className="dg-auth-footer">
         <div className="dg-auth-footer-content">
-          {signInDisclaimer ? (
+          {TeamShell ? (
+            <TeamLegalLinks signIn={signInDisclaimer} />
+          ) : signInDisclaimer ? (
             <span>
               By continuing, I agree to DubGrid&apos;s{" "}
               <a

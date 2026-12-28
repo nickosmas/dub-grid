@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { decodeJwt } from "jose";
 import { useTheme } from "next-themes";
-import { toast } from "sonner";
 import { PublicRoute } from "@/components/RouteGuards";
 import { useAuth } from "@/components/AuthProvider";
 import { primeSignInQueries } from "@/components/SignInPrefetch";
@@ -57,6 +56,7 @@ export default function GridmasterLogin({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [mfaRequired, setMfaRequired] = useState(false);
   const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
   const [accountDisabled, setAccountDisabled] = useState(false);
@@ -72,7 +72,7 @@ export default function GridmasterLogin({
 
   const { theme } = useTheme();
   const { parsed, protocol } = useClientHost();
-  // The apex is a separate origin with its own localStorage, so every link
+  // The apex is a separate origin with its own localStorage, so the link
   // back to it hands the theme over, the way the domain selector does on the
   // way in. next-themes reads localStorage synchronously on the client but
   // has nothing on the server, so its value only takes over once hydration
@@ -80,7 +80,6 @@ export default function GridmasterLogin({
   // building the same href.
   const handoverTheme = isHydrated ? theme : initialTheme;
   const apexOrigin = `${protocol}//${parsed?.rootDomain ?? "localhost"}${parsed?.port ?? ""}`;
-  const landingUrl = withThemeParam(`${apexOrigin}/`, handoverTheme);
   const apexLoginUrl = withThemeParam(`${apexOrigin}/login`, handoverTheme);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -89,6 +88,7 @@ export default function GridmasterLogin({
     submittingRef.current = true;
     const priorUserId = signedInUser?.id ?? null;
     setLoading(true);
+    setError(null);
 
     try {
       // Use server-side login route for brute-force protection. For the
@@ -109,7 +109,7 @@ export default function GridmasterLogin({
 
       if (!res.ok) {
         if (res.status === 429) {
-          toast.error("Too many sign-in attempts. Wait a few minutes and try again.");
+          setError("Too many sign-in attempts. Wait a few minutes and try again.");
           setLoading(false);
           return;
         }
@@ -120,11 +120,11 @@ export default function GridmasterLogin({
           return;
         }
         if (res.status === 401) {
-          toast.error("Check your email and password and try again.");
+          setError("Check your email and password and try again.");
           setLoading(false);
           return;
         }
-        toast.error(
+        setError(
           getWebAuthRecoveryMessage({ status: res.status }, "Couldn't sign you in. Try again."),
         );
         setLoading(false);
@@ -164,7 +164,7 @@ export default function GridmasterLogin({
       markAuthTransition();
       router.replace(takeReturnDestination(result.destination, result.user?.id));
     } catch (err: unknown) {
-      toast.error(getWebAuthRecoveryMessage(err, "Couldn't sign you in. Try again."));
+      setError(getWebAuthRecoveryMessage(err, "Couldn't sign you in. Try again."));
       setLoading(false);
     } finally {
       submittingRef.current = false;
@@ -221,16 +221,13 @@ export default function GridmasterLogin({
             loading={loading}
             onSubmit={handleSubmit}
             submitLabel="Sign in"
+            error={error}
             forgotPasswordHref="/forgot-password"
           />
 
-          {/* Navigation links */}
           <div className="dg-auth-login-navigation">
             <a href={apexLoginUrl} className="dg-auth-link">
               Sign in to your organization instead
-            </a>
-            <a href={landingUrl} className="dg-auth-link">
-              Go to dubgrid.com
             </a>
           </div>
         </Card>
