@@ -2,16 +2,18 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/Button";
 import { Banner } from "@/components/ui/Banner";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { StatusPill } from "@/components/ui/status-pill";
 import { fetchGridmasterUsers, searchGridmasterStaff } from "@/features/gridmaster/client";
 import { formatClientErrorMessage, formatOrganizationRoleLabel } from "@/lib/client-facing";
+import type { OrganizationCounts } from "@/features/gridmaster/organization-summary";
 import { queryKeys } from "@/lib/query-keys";
 import type { PlatformUser } from "@/types";
 import { daysAgo, timeOf } from "./labels";
-import { usePortal, type PeopleView } from "./navigation";
-import { OrganizationPicker } from "./OrganizationPicker";
+import { PEOPLE_GROUPS, usePortal, type PeopleGroup, type PeopleView } from "./navigation";
+import { ByOrganization } from "./ByOrganization";
 import { PortalHeading } from "./PortalCard";
 import { MIN_FIND_LENGTH, accountName, useSettled } from "./PortalFind";
 import { CellText, PortalTable, type TableColumn } from "./PortalTable";
@@ -23,14 +25,20 @@ export interface PersonRow {
   key: string;
   name: string;
   email: string | null;
-  /** Null for an account in no organization. */
+  /** The one they are in, or with a group, the one they left or were invited to. */
   organization: { id: string; name: string } | null;
+  /** Set when this row isn't a place in an organization today. */
+  group: PeopleGroup | null;
+  leftAt: string | null;
   role: string | null;
   account: string;
   lastSignInAt: string | null;
   userId: string | null;
   employeeId: string | null;
 }
+
+/** One person can stand on several rows, one for each organization. */
+const personOf = (row: PersonRow) => row.userId ?? row.key;
 
 /** An account in each organization it belongs to, with its role there. */
 export function accountRows(user: PlatformUser): PersonRow[] {
@@ -48,17 +56,43 @@ export function accountRows(user: PlatformUser): PersonRow[] {
     userId: user.id,
     employeeId: null,
   };
-  const memberships = user.memberships ?? [];
-  if (memberships.length === 0) {
-    return [{ ...person, key: user.id, organization: null, role: null }];
-  }
-  return memberships.map(({ orgId, orgName, orgRole }) => ({
+  const memberships = (user.memberships ?? []).map(({ orgId, orgName, orgRole }) => ({
     ...person,
     key: `${user.id}-${orgId}`,
     organization: { id: orgId, name: orgName },
     role: formatOrganizationRoleLabel(orgRole),
+    group: null,
+    leftAt: null,
   }));
+  const past = (user.pastMemberships ?? []).map(({ orgId, orgName, orgRole, leftAt }) => ({
+    ...person,
+    key: `${user.id}-${orgId}-left`,
+    organization: { id: orgId, name: orgName },
+    role: formatOrganizationRoleLabel(orgRole),
+    group: user.terminatedAt ? ("terminated" as const) : ("left" as const),
+    leftAt,
+  }));
+  if (memberships.length + past.length > 0) return [...memberships, ...past];
+  return [
+    {
+      ...person,
+      key: user.id,
+      organization: user.invitedTo
+        ? { id: user.invitedTo.orgId, name: user.invitedTo.orgName }
+        : null,
+      role: null,
+      group: user.terminatedAt ? "terminated" : user.formerTeam ? "former-team" : "never-joined",
+      leftAt: null,
+    },
+  ];
 }
+
+const GROUP_LABELS: Record<PeopleGroup, string> = {
+  left: "Left an organization",
+  "never-joined": "Never joined",
+  "former-team": "Former DubGrid team",
+  terminated: "Terminated",
+};
 
 const VIEWS: TableView<PersonRow, PeopleView>[] = [
   { value: "all", label: "All" },
@@ -81,29 +115,80 @@ const TONES: Record<string, "success" | "danger" | "neutral"> = {
   Terminated: "danger",
 };
 
-const COLUMNS: TableColumn<PersonRow>[] = [
-  {
-    id: "name",
-    label: "Name",
-    cell: (row) => (
-      <span className="flex min-w-0 items-center gap-2.5">
-        <PersonAvatar
-          person={{ id: row.userId ?? row.employeeId ?? row.key, userId: row.userId }}
-          name={row.name}
-          size={28}
-        />
-        <CellText title={row.name} detail={row.email === row.name ? null : row.email} />
-      </span>
+const NAME: TableColumn<PersonRow> = {
+  id: "name",
+  label: "Name",
+  cell: (row) => (
+    <span className="flex min-w-0 items-center gap-2.5">
+      <PersonAvatar
+        person={{ id: row.userId ?? row.employeeId ?? row.key, userId: row.userId }}
+        name={row.name}
+        size={28}
+      />
+      <CellText title={row.name} detail={row.email === row.name ? null : row.email} />
+    </span>
+  ),
+  sortBy: (row) => row.name,
+};
+
+const organizationColumn = (choose: (orgId: string) => void): TableColumn<PersonRow> => ({
+  id: "organization",
+  label: "Organization",
+  cell: ({ organization }) =>
+    organization ? (
+      <Button
+        className="dg-table-row-link whitespace-normal! text-[var(--dg-color-brand-text)]! hover:underline"
+        onClick={() => choose(organization.id)}
+      >
+        {organization.name}
+      </Button>
+    ) : (
+      "None"
     ),
-    sortBy: (row) => row.name,
-  },
-  {
-    id: "role",
-    label: "Role",
-    cell: (row) => <span className="whitespace-nowrap">{row.role ?? "None"}</span>,
-    sortBy: (row) => row.role,
-    from: "lg",
-  },
+  sortBy: (row) => row.organization?.name ?? null,
+});
+
+const ROLE: TableColumn<PersonRow> = {
+  id: "role",
+  label: "Role",
+  cell: (row) => <span className="whitespace-nowrap">{row.role ?? "None"}</span>,
+  sortBy: (row) => row.role,
+  from: "lg",
+};
+
+const formatDay = (value: string) =>
+  new Date(value).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+
+/** Where someone was, or was invited to. Not a link: they aren't in its list. */
+const pastColumns = (group: PeopleGroup): TableColumn<PersonRow>[] =>
+  group === "former-team"
+    ? []
+    : [
+        {
+          id: "organization",
+          label: group === "never-joined" ? "Invited to" : "Was at",
+          cell: (row) => row.organization?.name ?? "None",
+          sortBy: (row) => row.organization?.name ?? null,
+        },
+        ...(group === "never-joined"
+          ? []
+          : [
+              ROLE,
+              {
+                id: "left",
+                label: "Left",
+                cell: (row: PersonRow) => (
+                  <span className="whitespace-nowrap">
+                    {row.leftAt ? formatDay(row.leftAt) : "None"}
+                  </span>
+                ),
+                sortBy: (row: PersonRow) => timeOf(row.leftAt),
+                startsDescending: true,
+              },
+            ]),
+      ];
+
+const REST: TableColumn<PersonRow>[] = [
   {
     id: "account",
     label: "Account",
@@ -121,14 +206,36 @@ const COLUMNS: TableColumn<PersonRow>[] = [
   },
 ];
 
+/** How many people each organization has among some rows, and how many there are in all. */
+export function countPeople(rows: readonly PersonRow[]): OrganizationCounts {
+  const everyone = new Set<string>();
+  const byOrganization = new Map<string, Set<string>>();
+  for (const row of rows) {
+    const person = personOf(row);
+    everyone.add(person);
+    if (!row.organization || row.group) continue;
+    const members = byOrganization.get(row.organization.id) ?? new Set();
+    byOrganization.set(row.organization.id, members.add(person));
+  }
+  return {
+    total: everyone.size,
+    byOrganization: Object.fromEntries(
+      [...byOrganization].map(([orgId, members]) => [orgId, members.size]),
+    ),
+  };
+}
+
 /** Everyone with an account, by organization; a search also finds staff who never got one. */
 export default function PortalPeople({
   view = "all",
   orgId,
+  group,
 }: {
   view?: PeopleView;
   /** The one organization shown, or every one of them. */
   orgId?: string;
+  /** The accounts outside every organization that are shown instead. */
+  group?: PeopleGroup;
 }) {
   const { can, go, switchTo } = usePortal();
   const [term, setTerm] = useState("");
@@ -157,13 +264,15 @@ export default function PortalPeople({
       email: null,
       organization: { id: person.orgId, name: person.orgName },
       role: null,
+      group: null,
+      leftAt: null,
       account: "No account",
       lastSignInAt: null,
       userId: null,
       employeeId: person.employeeId,
     })),
   ];
-  const rows = orgId ? everyone.filter((row) => row.organization?.id === orgId) : everyone;
+  const choose = (next: string | undefined) => switchTo({ page: "people", view, orgId: next });
   const options = (values: (string | null)[]) =>
     [...new Set(values.filter((value): value is string => value !== null))]
       .sort()
@@ -172,30 +281,28 @@ export default function PortalPeople({
     {
       id: "role",
       label: "Role",
-      options: options(rows.map((row) => row.role)),
+      options: options(everyone.map((row) => row.role)),
       read: (row) => (row.role ? [row.role] : []),
     },
     {
       id: "account",
       label: "Account",
-      options: ACCOUNT_STATES.filter((state) => rows.some((row) => row.account === state)).map(
+      options: ACCOUNT_STATES.filter((state) => everyone.some((row) => row.account === state)).map(
         (state) => ({ value: state, label: state }),
       ),
       read: (row) => [row.account],
     },
   ];
 
+  const columns = group
+    ? [NAME, ...pastColumns(group), ...REST]
+    : [NAME, ...(orgId ? [] : [organizationColumn(choose)]), ROLE, ...REST];
+
   return (
     <div className="flex flex-col gap-4">
       <PortalHeading
         title="People"
         subtitle={findsStaff ? "Search to find staff who don't have an account." : undefined}
-        actions={
-          <OrganizationPicker
-            orgId={orgId}
-            onChange={(next) => switchTo({ page: "people", view, orgId: next })}
-          />
-        }
       />
       {failure ? (
         <Banner tone="danger">
@@ -203,12 +310,38 @@ export default function PortalPeople({
         </Banner>
       ) : null}
       <PortalTable<PersonRow, PeopleView>
-        key={orgId ?? "all"}
         label="People"
         one="person"
         many="people"
-        columns={COLUMNS}
-        rows={rows}
+        columns={columns}
+        rows={everyone}
+        only={{
+          key: group ?? orgId ?? "all",
+          match: (row) =>
+            group ? row.group === group : !row.group && (!orgId || row.organization?.id === orgId),
+        }}
+        around={(table, found) => (
+          <ByOrganization
+            orgId={orgId}
+            onChange={choose}
+            counts={accounts.data ? countPeople(found.filter((row) => !row.group)) : null}
+            others={{
+              title: "Other accounts",
+              items: PEOPLE_GROUPS.filter((value) =>
+                everyone.some((row) => row.group === value),
+              ).map((value) => ({
+                value,
+                label: GROUP_LABELS[value],
+                count: countPeople(found.filter((row) => row.group === value)).total,
+              })),
+              value: group,
+              onChange: (next) => switchTo({ page: "people", view, group: next as PeopleGroup }),
+            }}
+            noun={["person", "people"]}
+          >
+            {table}
+          </ByOrganization>
+        )}
         rowKey={(row) => row.key}
         onOpen={(row) => () =>
           go({
@@ -216,7 +349,7 @@ export default function PortalPeople({
             target: row.userId
               ? { kind: "user", userId: row.userId }
               : { kind: "staff", employeeId: row.employeeId! },
-            orgId: row.organization?.id,
+            orgId: row.group ? undefined : row.organization?.id,
           })
         }
         loading={accounts.isLoading}
@@ -224,7 +357,7 @@ export default function PortalPeople({
         startSort={{ id: "name", direction: "asc" }}
         views={VIEWS}
         view={view}
-        onView={(next) => switchTo({ page: "people", view: next, orgId })}
+        onView={(next) => switchTo({ page: "people", view: next, orgId, group })}
         searchLabel={orgId ? "Name or email" : "Name, email or organization"}
         searchOf={(row) =>
           // The server already matched these by name, which may be spelled another way.
@@ -233,14 +366,7 @@ export default function PortalPeople({
         term={term}
         onTerm={setTerm}
         filters={filters}
-        groupOf={
-          orgId
-            ? undefined
-            : ({ organization }) =>
-                organization && { key: organization.id, label: organization.name }
-        }
-        withoutGroup="No organization"
-        countOf={(row) => row.userId ?? row.key}
+        countOf={personOf}
         empty="No people"
       />
     </div>

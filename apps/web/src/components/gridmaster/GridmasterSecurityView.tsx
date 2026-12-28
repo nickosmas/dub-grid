@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/Button";
 import CustomSelect from "@/components/CustomSelect";
@@ -9,7 +9,11 @@ import { Banner } from "@/components/ui/Banner";
 import { Pagination } from "@/components/ui/pagination";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { SearchClearButton, clearSearchOnEscape } from "@/components/ui/search-clear";
-import { fetchGridmasterSecurity, fetchGridmasterSessions } from "@/features/gridmaster/client";
+import {
+  fetchGridmasterSecurity,
+  fetchGridmasterSessions,
+  type OrganizationCountsQuery,
+} from "@/features/gridmaster/client";
 import { SESSION_STATUS_HINTS } from "@/features/gridmaster/gridmaster-hints";
 import { formatClientErrorMessage, formatOrganizationRoleLabel } from "@/lib/client-facing";
 import { queryKeys } from "@/lib/query-keys";
@@ -188,15 +192,23 @@ function Totals() {
 export default function GridmasterSecurityView({
   orgId,
   startStatus = "all",
+  around = (list) => list,
 }: {
   /** One organization's sessions, or everyone's. */
   orgId?: string;
   startStatus?: string;
+  /** Draws around the list, given what counts its rows. */
+  around?: (list: ReactNode, counted: OrganizationCountsQuery) => ReactNode;
 }) {
   const [search, setSearch] = useState("");
   const [platform, setPlatform] = useState<PlatformFilter>("all");
   const [status, setStatus] = useState(startStatus);
   const [page, setPage] = useState(0);
+  const [shownOrgId, setShownOrgId] = useState(orgId);
+  if (shownOrgId !== orgId) {
+    setShownOrgId(orgId);
+    setPage(0);
+  }
   const [opened, setOpened] = useState<{ session: GridmasterUserSession; team: boolean } | null>(
     null,
   );
@@ -220,7 +232,7 @@ export default function GridmasterSecurityView({
     (session) => matchesSearch(session, wanted) && (status === "all" || session.status === status),
   );
 
-  return (
+  return around(
     <div className="flex flex-col gap-[18px]">
       {orgId ? null : <Totals />}
       <div className="flex flex-wrap items-center gap-2">
@@ -298,6 +310,7 @@ export default function GridmasterSecurityView({
         </PortalSection>
       ) : null}
       {opened ? <SessionDialog {...opened} onClose={() => setOpened(null)} /> : null}
-    </div>
+    </div>,
+    { of: "sessions", platform: platform === "all" ? undefined : platform },
   );
 }

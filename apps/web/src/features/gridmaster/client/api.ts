@@ -4,6 +4,7 @@ import type { BillingPolicy, BillingPolicyOverrides } from "@dubgrid/domain";
 import type { PlatformSuccession, SuccessionAction } from "../succession";
 import type { PlatformTeamAction, PlatformTeamMember } from "@/features/gridmaster/team";
 import type {
+  OrganizationCounts,
   OrganizationName,
   PlatformOrganizationDetail,
   PlatformOrganizationSummary,
@@ -216,6 +217,29 @@ export function fetchPlatformOrganizations(): Promise<{
 
 export function fetchOrganizationNames(): Promise<{ organizations: OrganizationName[] }> {
   return requestGridmasterJson("/api/gridmaster/organizations/names");
+}
+
+/** A list's own filters, so each organization's count matches the rows it opens. */
+export type OrganizationCountsQuery =
+  | {
+      of: "activity";
+      startDate: string;
+      endDate: string;
+      actionPrefixes?: string[];
+      resourceType?: string;
+    }
+  | { of: "sessions"; platform?: "web" | "ios" | "android" | "unknown" }
+  | { of: "impersonation" }
+  | { of: "views" };
+
+export function fetchOrganizationCounts(
+  query: OrganizationCountsQuery,
+): Promise<OrganizationCounts> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value?.length) params.set(key, String(value));
+  }
+  return requestGridmasterJson(`/api/gridmaster/organizations/counts?${params}`);
 }
 
 export function fetchPlatformOrganization(orgId: string): Promise<PlatformOrganizationDetail> {

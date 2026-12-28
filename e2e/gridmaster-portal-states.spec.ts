@@ -51,6 +51,13 @@ test.describe("gridmaster portal states", () => {
 
     await openArea(page, "People");
     await expect(content.getByRole("table", { name: "People" })).toBeVisible(LOADED);
+    // Playwright's default window is 1280px wide, where the list has room.
+    const organizations = content.getByRole("navigation", { name: "Organizations" });
+    await organizations.getByRole("searchbox").fill("calm");
+    await organizations.getByRole("button", { name: /^Calm Haven/ }).click();
+    await expect(content.getByRole("heading", { level: 2, name: /^Calm Haven/ })).toBeVisible(
+      LOADED,
+    );
 
     await openArea(page, "Billing");
     await openTabs(page, [

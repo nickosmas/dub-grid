@@ -1,6 +1,15 @@
 import type { Organization } from "@/types";
 
-/** An organization as a list's organization picker names it. */
+/** The Gridmaster lists that say how many rows each organization has. */
+export type CountedList = "activity" | "sessions" | "impersonation" | "views";
+
+export interface OrganizationCounts {
+  /** Every row, those that belong to no organization included. */
+  total: number;
+  byOrganization: Record<string, number>;
+}
+
+/** An organization as a list of organizations names it. */
 export interface OrganizationName {
   id: string;
   name: string;

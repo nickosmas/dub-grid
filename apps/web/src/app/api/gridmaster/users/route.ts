@@ -12,10 +12,11 @@ import { getServiceClient } from "@/lib/supabase-service";
 import logger from "@/lib/logger";
 import { writeGridmasterAuditLog } from "@/app/api/gridmaster/_lib/audit";
 import { endUserSessions } from "@/lib/auth/revocation";
+import { loadAccountOrigins } from "@/features/gridmaster/server/account-origins";
 import { loadPersonTarget } from "@/features/gridmaster/server/person-target";
 import type { PlatformRole, OrganizationRole } from "@dubgrid/domain";
 import { fetchAllRowsResult } from "@/lib/db/shared";
-import type { PlatformUser, PlatformUserMembership } from "@/types";
+import type { PlatformUser, PlatformUserMembership, PlatformUserPastMembership } from "@/types";
 
 const activationSchema = z.object({
   userId: z.guid(),
@@ -27,23 +28,33 @@ interface MembershipRow {
   user_id: string;
   org_id: string;
   org_role: OrganizationRole;
+  archived_at: string | null;
   organizations: { name: string };
 }
 
 function groupMemberships(rows: MembershipRow[]) {
-  const byUser = new Map<string, PlatformUserMembership[]>();
+  const current = new Map<string, PlatformUserMembership[]>();
+  const past = new Map<string, PlatformUserPastMembership[]>();
   for (const row of rows) {
     const membership = {
       orgId: row.org_id,
       orgName: row.organizations.name,
       orgRole: row.org_role,
     };
-    byUser.set(row.user_id, [...(byUser.get(row.user_id) ?? []), membership]);
+    if (row.archived_at) {
+      const left = { ...membership, leftAt: row.archived_at };
+      past.set(row.user_id, [...(past.get(row.user_id) ?? []), left]);
+    } else {
+      current.set(row.user_id, [...(current.get(row.user_id) ?? []), membership]);
+    }
   }
-  for (const memberships of byUser.values()) {
+  for (const memberships of current.values()) {
     memberships.sort((a, b) => a.orgName.localeCompare(b.orgName));
   }
-  return byUser;
+  for (const memberships of past.values()) {
+    memberships.sort((a, b) => Date.parse(b.leftAt) - Date.parse(a.leftAt));
+  }
+  return { current, past };
 }
 
 function mapPlatformUser(row: Record<string, unknown>): PlatformUser {
@@ -100,9 +111,8 @@ export async function GET(req: NextRequest) {
             fetchAllRowsResult<MembershipRow>((from, to) =>
               serviceClient
                 .from("organization_memberships")
-                .select("user_id, org_id, org_role, organizations!inner(name)")
+                .select("user_id, org_id, org_role, archived_at, organizations!inner(name)")
                 .in("user_id", userIds)
-                .is("archived_at", null)
                 .eq("organizations.workspace_kind", "real")
                 .order("id")
                 .range(from, to)
@@ -148,7 +158,13 @@ export async function GET(req: NextRequest) {
       ) as Record<string, unknown>[],
       "user_id",
     );
-    const membershipsByUser = groupMemberships((membershipsResult.data ?? []) as MembershipRow[]);
+    const { current: membershipsByUser, past: pastByUser } = groupMemberships(
+      (membershipsResult.data ?? []) as MembershipRow[],
+    );
+    const origins = await loadAccountOrigins(
+      serviceClient,
+      users.filter(({ id }) => !membershipsByUser.has(id) && !pastByUser.has(id)),
+    );
     const profileByUser = new Map(
       ((profilesResult.data ?? []) as Record<string, unknown>[]).map((row) => [row.id, row]),
     );
@@ -172,6 +188,8 @@ export async function GET(req: NextRequest) {
         lastName: profileText(user.id, "last_name"),
         membershipCount: membershipsByUser.get(user.id)?.length ?? 0,
         memberships: membershipsByUser.get(user.id) ?? [],
+        pastMemberships: pastByUser.get(user.id) ?? [],
+        ...origins.get(user.id),
         activeSessionCount: seesSessions ? (activeSessionsByUser.get(user.id) ?? 0) : 0,
         mobileDeviceCount: seesSessions ? (mobileDevicesByUser.get(user.id) ?? 0) : 0,
         lastForceLogoutAt: seesSessions ? (lastForceLogoutByUser.get(user.id) ?? null) : null,

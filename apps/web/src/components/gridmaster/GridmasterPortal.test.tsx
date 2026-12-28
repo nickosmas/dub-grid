@@ -135,12 +135,14 @@ describe("the Gridmaster portal", () => {
 
   it("finds an organization from any page and opens it", async () => {
     renderAs("owner");
-    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "calm" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search" }), {
+      target: { value: "calm" },
+    });
     fireEvent.click(await screen.findByRole("button", { name: /Calm Haven/ }));
     await waitFor(() =>
       expect(screen.getByText(`PortalOrganization {"orgId":"${ORG_ID}"}`)).toBeInTheDocument(),
     );
-    expect(screen.getByRole("searchbox")).toHaveValue("");
+    expect(screen.getByRole("searchbox", { name: "Search" })).toHaveValue("");
   });
 
   it("refuses anyone who is not on the team", () => {

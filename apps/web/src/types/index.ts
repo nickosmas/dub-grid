@@ -1054,6 +1054,11 @@ export interface PlatformUserMembership {
   orgRole: OrganizationRole;
 }
 
+/** One organization an account used to belong to, and the access role it had there. */
+export interface PlatformUserPastMembership extends PlatformUserMembership {
+  leftAt: string;
+}
+
 /** A platform-wide user view for the gridmaster all-users table. */
 export interface PlatformUser {
   id: string;
@@ -1071,6 +1076,12 @@ export interface PlatformUser {
   membershipCount?: number;
   /** Every organization they can sign in to, by name. */
   memberships?: PlatformUserMembership[];
+  /** Every organization they used to belong to, the latest left first. */
+  pastMemberships?: PlatformUserPastMembership[];
+  /** Used to be on the DubGrid team. Known only for an account that never joined an organization. */
+  formerTeam?: boolean;
+  /** Who invited an account that never joined an organization. */
+  invitedTo?: { orgId: string; orgName: string } | null;
   activeSessionCount?: number;
   mobileDeviceCount?: number;
   lastForceLogoutAt?: string | null;
