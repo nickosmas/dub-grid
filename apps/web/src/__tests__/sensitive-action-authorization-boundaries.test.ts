@@ -272,6 +272,10 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
       /reinstate_user_account/,
     ],
   },
+  "apps/web/src/app/api/gridmaster/messages/route.ts": {
+    policy: "sensitive",
+    assertions: [/\brequirePlatformPermission\s*\(/, /\brequireSensitiveActionAuth\s*\(/],
+  },
   "apps/web/src/app/api/gridmaster/data-requests/[requestId]/copy/route.ts": {
     policy: "sensitive",
     assertions: [

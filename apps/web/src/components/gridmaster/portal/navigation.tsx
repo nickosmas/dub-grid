@@ -36,6 +36,7 @@ export type PortalPlace =
   | { page: "compliance"; orgId?: string }
   /** `noOrg` shows the emails about no organization, such as a sign-in code. */
   | { page: "emails"; view?: EmailResult; orgId?: string; noOrg?: boolean }
+  | { page: "messages" }
   | { page: "platform" }
   | { page: "team"; memberId?: string }
   | { page: "organization"; orgId: string; tab?: OrganizationTab }

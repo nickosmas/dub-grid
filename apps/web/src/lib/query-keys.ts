@@ -168,6 +168,7 @@ export const queryKeys = {
     tenantStats: () => ["gm", "tenantStats"] as const,
     org: (orgId: string) => ["gm", "org", orgId] as const,
     platformFlags: () => ["gm", "platform-flags"] as const,
+    messages: () => ["gm", "messages"] as const,
     emails: () => ["gm", "emails"] as const,
     emailList: (page: number, filters: string) => ["gm", "emails", page, filters] as const,
     undeliveredInvitations: () => ["gm", "emails", "undelivered-invitations"] as const,
@@ -197,4 +198,5 @@ export const queryKeys = {
   // Client-visible subset of platform kill switches (stripe/csv_import/csv_export) —
   // not org-scoped, see apps/web/src/hooks/useClientFeatureFlags.ts.
   featureFlags: () => ["featureFlags"] as const,
+  platformMessages: (orgId: string | null) => ["platformMessages", orgId] as const,
 } as const;
