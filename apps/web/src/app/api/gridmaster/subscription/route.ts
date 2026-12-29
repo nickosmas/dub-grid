@@ -262,7 +262,10 @@ export async function POST(req: NextRequest) {
       }
       await cancelSubscription(sub.stripe_subscription_id);
       await write(
-        admin.from("organizations").update({ subscription_status: "canceled" }).eq("id", orgId),
+        admin
+          .from("organizations")
+          .update({ subscription_status: "canceled", payment_grace_started_at: null })
+          .eq("id", orgId),
       );
       await invalidateOrganizationBillingCache(orgId);
       await writeGridmasterAuditLog({

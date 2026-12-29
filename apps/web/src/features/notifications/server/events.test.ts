@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   accessLockedBody,
+  paymentsReturnedBody,
   emailBlockedBody,
   dispatchNotificationEvent,
   trialExpiredBody,
@@ -1067,6 +1068,13 @@ describe("dispatchNotificationEvent", () => {
       "You can pay again. Add a payment method by January 3, 2027 to keep your organization open.",
       { reason: "trial", deadline },
     );
+  });
+
+  it("asks for a new subscription where the old one ended", () => {
+    expect(paymentsReturnedBody("subscription", "2027-01-03T12:00:00.000Z", "UTC")).toBe(
+      "You can pay again. Start a new subscription by January 3, 2027 to keep your organization open.",
+    );
+    expect(accessLockedBody("subscription")).toContain("Your subscription has ended");
   });
 
   it("tells Super Admins their organization is on hold, once per lock", async () => {

@@ -242,6 +242,32 @@ describe("describeBillingOverview", () => {
     expectNoDatesInWords(overview, at(9, 24), at(9, 31));
   });
 
+  it("asks an organization whose subscription ended in an outage to subscribe again", () => {
+    const overview = describeBillingOverview(
+      summary({
+        status: "canceled",
+        hasStripeCustomer: true,
+        hasStripeSubscription: false,
+        canceledAt: at(9, 24),
+        billingAccess: {
+          ...summary({}).billingAccess,
+          state: "payment_attention_required",
+          reason: "payment_status",
+          paymentGraceEndsAt: at(9, 31),
+        },
+      }),
+      now,
+    );
+    expect(overview.title).toBe("Your subscription has ended.");
+    expect(overview.visual).toMatchObject({ kind: "ring", value: 4, total: 7 });
+    expect(overview.timeline.map((step) => step.label)).toEqual([
+      "Subscription ended",
+      "Today",
+      "Organization locks",
+    ]);
+    expect(overview.action).toEqual({ kind: "checkout", label: "Start subscription" });
+  });
+
   it("says a locked organization keeps its data and how to reopen it", () => {
     const overview = describeBillingOverview(
       summary({

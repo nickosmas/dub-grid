@@ -107,7 +107,11 @@ export async function POST(req: NextRequest) {
   // members lose access once their cached/active token clears.
   const { error: archiveError } = await serviceClient
     .from("organizations")
-    .update({ archived_at: new Date().toISOString(), subscription_status: "canceled" })
+    .update({
+      archived_at: new Date().toISOString(),
+      subscription_status: "canceled",
+      payment_grace_started_at: null,
+    })
     .eq("id", effectiveOrgId);
 
   if (archiveError) {

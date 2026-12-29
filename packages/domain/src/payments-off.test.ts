@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { deadlineWhenPaymentsReturn, evaluateOrganizationBillingAccess } from "./billing";
+import {
+  deadlineWhenPaymentsReturn,
+  endedSubscriptionGraceStart,
+  evaluateOrganizationBillingAccess,
+} from "./billing";
 
 const now = new Date("2026-12-27T12:00:00Z");
 const evaluate = (input: Parameters<typeof evaluateOrganizationBillingAccess>[0]) =>
@@ -38,6 +42,61 @@ describe("while payments are switched off", () => {
     const off = { paymentsOffSince: "2026-12-01T00:00:00Z" };
     expect(evaluate({ subscriptionStatus: "canceled", ...off }).isLocked).toBe(true);
     expect(evaluate({ suspendedAt: "2026-12-05T00:00:00Z", ...off }).isLocked).toBe(true);
+  });
+});
+
+describe("a subscription that ends while payments are off", () => {
+  const offSince = "2026-12-20T00:00:00Z";
+  const start = (input: Partial<Parameters<typeof endedSubscriptionGraceStart>[0]> = {}) =>
+    endedSubscriptionGraceStart({
+      paymentsOffSince: offSince,
+      paymentGraceDays: 14,
+      now,
+      ...input,
+    });
+
+  it.each(["canceled", "unpaid", "incomplete_expired"])(
+    "keeps a %s organization open for a week, then locks it",
+    (subscriptionStatus) => {
+      const org = { subscriptionStatus, paymentGraceStartedAt: start() };
+      expect(evaluate(org)).toMatchObject({
+        state: "payment_attention_required",
+        isLocked: false,
+        paymentGraceEndsAt: "2027-01-03T12:00:00.000Z",
+      });
+      const later = new Date("2027-01-03T12:00:00Z");
+      expect(evaluate({ ...org, now: later })).toMatchObject({
+        state: "locked",
+        reason: "payment_status",
+      });
+      // An outage that lasts longer holds it with no date.
+      expect(evaluate({ ...org, now: later, paymentsOffSince: offSince })).toMatchObject({
+        isLocked: false,
+        paymentGraceEndsAt: null,
+      });
+    },
+  );
+
+  it("locks at once when payments work, or when it had ended before", () => {
+    expect(start({ paymentsOffSince: null })).toBeNull();
+    expect(start({ endedAt: "2026-12-19T00:00:00Z" })).toBeNull();
+  });
+
+  it("keeps a later payment deadline, but never revives one that had passed", () => {
+    expect(start({ paymentGraceStartedAt: "2026-12-26T00:00:00Z" })).toBe(
+      "2026-12-26T00:00:00.000Z",
+    );
+    expect(start({ paymentGraceStartedAt: "2026-12-10T00:00:00Z" })).toBe(
+      "2026-12-20T12:00:00.000Z",
+    );
+    expect(start({ paymentGraceStartedAt: "2026-12-01T00:00:00Z" })).toBeNull();
+  });
+
+  it("counts from the organization's own number of days", () => {
+    const paymentGraceStartedAt = start({ paymentGraceDays: 3 });
+    expect(
+      evaluate({ subscriptionStatus: "canceled", paymentGraceStartedAt, paymentGraceDays: 3 }),
+    ).toMatchObject({ isLocked: false, paymentGraceEndsAt: "2027-01-03T12:00:00.000Z" });
   });
 });
 

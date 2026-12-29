@@ -2,7 +2,19 @@ import { orgDb } from "@/lib/db/org-db";
 import { auditOrigin } from "@/lib/audit/origin";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
-import { isLiveSubscriptionStatus, needsPaymentAttention } from "@dubgrid/domain";
+import {
+  billingPolicyOverridesFromRow,
+  endedSubscriptionGraceStart,
+  isLiveSubscriptionStatus,
+  locksSubscription,
+  needsPaymentAttention,
+  resolveBillingPolicy,
+} from "@dubgrid/domain";
+import {
+  BILLING_POLICY_OVERRIDE_SELECT,
+  getPlatformBillingPolicy,
+  invalidatePlatformBillingPolicyCache,
+} from "@/lib/billing-policy";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
 import { isFeatureEnabled } from "@/lib/feature-flags";
@@ -320,6 +332,44 @@ export async function invalidateOrganizationBillingCache(orgId: string): Promise
   await cacheDel(CacheKey.organization(orgId));
 }
 
+/**
+ * What to store as the payment grace start with a subscription's new status:
+ * null clears it, and undefined leaves what is recorded.
+ */
+async function graceStartFor(
+  serviceClient: BillingSyncClient,
+  orgId: string,
+  sub: Stripe.Subscription,
+): Promise<string | null | undefined> {
+  if (needsPaymentAttention(sub.status)) return undefined;
+  if (!locksSubscription(sub.status)) return null;
+
+  const { data, error } = await serviceClient
+    .from("organizations")
+    .select(
+      `subscription_status, payment_grace_started_at, ${BILLING_POLICY_OVERRIDE_SELECT}` as "*",
+    )
+    .eq("id", orgId)
+    .maybeSingle();
+  if (error) throw error;
+  const org = data as Record<string, unknown> | null;
+  // Later events for a subscription that already ended never move its deadline.
+  if (locksSubscription(org?.subscription_status as string | null)) return undefined;
+
+  // The outage may have started since this process last read the policy.
+  await invalidatePlatformBillingPolicyCache();
+  const { values } = resolveBillingPolicy(
+    await getPlatformBillingPolicy(serviceClient),
+    billingPolicyOverridesFromRow(org),
+  );
+  return endedSubscriptionGraceStart({
+    endedAt: sub.ended_at ? new Date(sub.ended_at * 1000).toISOString() : null,
+    paymentGraceStartedAt: org?.payment_grace_started_at as string | null,
+    paymentsOffSince: values.paymentsOffSince,
+    paymentGraceDays: values.paymentGraceDays,
+  });
+}
+
 export async function upsertStripeSubscriptionToDb(
   serviceClient: BillingSyncClient,
   sub: Stripe.Subscription,
@@ -410,6 +460,7 @@ export async function upsertStripeSubscriptionToDb(
     ? await orgTrialEndsWithin(serviceClient, orgId, sub.trial_end)
     : sub.status === "trialing";
 
+  const graceStart = await graceStartFor(serviceClient, orgId, sub);
   const { error: orgError } = await serviceClient
     .from("organizations")
     .update({
@@ -417,7 +468,7 @@ export async function upsertStripeSubscriptionToDb(
       subscription_status: sub.status,
       subscription_seats: item?.quantity ?? null,
       ...(keepOrgTrialEnd ? {} : { trial_ends_at: trialEnd }),
-      ...(needsPaymentAttention(sub.status) ? {} : { payment_grace_started_at: null }),
+      ...(graceStart === undefined ? {} : { payment_grace_started_at: graceStart }),
     })
     .eq("id", orgId);
   if (orgError) throw orgError;
@@ -564,6 +615,7 @@ export async function syncSubscriptionToDb(orgId: string): Promise<void> {
         subscription_status: "canceled",
         subscription_seats: null,
         trial_ends_at: null,
+        payment_grace_started_at: null,
       })
       .eq("id", orgId);
     if (orgUpdateError) throw orgUpdateError;
