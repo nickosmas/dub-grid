@@ -2865,6 +2865,41 @@ describe("PersonDetailScreen", () => {
       ).toBeInTheDocument();
     });
 
+    it("shows a taken email under the field until the address changes", async () => {
+      renderForSchedule({ userId: "user-2", orgRole: "user", email: "old@dubgrid.test" });
+      const message = "That email is already used by another person.";
+      const refusal = new ApiResponseError(message, 409, {
+        code: "EMPLOYEE_CONTACT_CONFLICT",
+        error: message,
+        field: "email",
+        message,
+      });
+      useMutation.mockImplementation(() => ({
+        error: null,
+        isPending: false,
+        mutate: vi.fn(),
+        mutateAsync: vi.fn().mockRejectedValue(refusal),
+      }));
+
+      fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+      fireEvent.click(screen.getByRole("button", lockedEmail));
+      fireEvent.click(screen.getByRole("button", { name: "Move to a new email" }));
+      const field = screen.getByLabelText("New email");
+      fireEvent.change(field, { target: { value: "taken@dubgrid.test" } });
+      fireEvent.click(screen.getByRole("button", { name: "Move and invite" }));
+
+      const shown = await screen.findByText(message);
+      const steps = screen.getByText("What happens next");
+      expect(shown.compareDocumentPosition(steps)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(screen.getByRole("button", { name: "Move and invite" })).toBeDisabled();
+
+      fireEvent.change(screen.getByLabelText("New email"), {
+        target: { value: "free@dubgrid.test" },
+      });
+      expect(screen.queryByText(message)).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Move and invite" })).toBeEnabled();
+    });
+
     it("moves someone back to their old email after confirming and the identity check", async () => {
       stepUpRun.mockClear();
       const mutationCalls = renderForSchedule({ userId: null, email: "new@dubgrid.test" });
