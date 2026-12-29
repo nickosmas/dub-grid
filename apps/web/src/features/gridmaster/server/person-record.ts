@@ -1,8 +1,28 @@
 import { isGridmasterAccess, type PlatformAccess } from "@dubgrid/authz";
 import { orderFocusAreasByDepartment } from "@dubgrid/domain";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { DbEmployee, DbInvitation, DbOrganization } from "@/lib/db/types";
-import { rowToEmployee, rowToInvitation, rowToOrganizationTerminology } from "@/lib/db/mappers";
+import {
+  ABSENCE_TYPE_COLS,
+  FOCUS_AREA_COLS,
+  NAMED_ITEM_COLS,
+  ORG_ROLE_COLS,
+} from "@/lib/db/shared";
+import type {
+  DbAbsenceType,
+  DbEmployee,
+  DbFocusArea,
+  DbNamedItem,
+  DbInvitation,
+  DbOrganization,
+} from "@/lib/db/types";
+import {
+  rowToAbsenceType,
+  rowToEmployee,
+  rowToFocusArea,
+  rowToInvitation,
+  rowToNamedItem,
+  rowToOrganizationTerminology,
+} from "@/lib/db/mappers";
 import { isPlatformTeamAccount, readPlatformLead } from "@/lib/platform-team";
 import { readLoginLock } from "@/lib/rate-limit";
 import logger from "@/lib/logger";
@@ -159,27 +179,41 @@ async function groupByOrganization(
     ]),
   ];
   if (orgIds.length === 0) return [];
-  const [orgRows, departments, focusAreas, roles, certifications] = await Promise.all([
-    client
-      .from("organizations")
-      .select("id, name, slug, department_label, focus_area_label, role_label, certification_label")
-      .in("id", orgIds)
-      // Their own Test Sandbox is practice, not somewhere they work.
-      .eq("workspace_kind", "real"),
-    client.from("departments").select("id, org_id, name, type, sort_order").in("org_id", orgIds),
-    client
-      .from("focus_areas")
-      .select("id, org_id, name, department_id, sort_order")
-      .in("org_id", orgIds),
-    client.from("organization_roles").select("id, org_id, name").in("org_id", orgIds),
-    client.from("certifications").select("id, org_id, name").in("org_id", orgIds),
-  ]);
+  const [orgRows, departments, focusAreas, roles, certifications, absenceTypes] = await Promise.all(
+    [
+      client
+        .from("organizations")
+        .select(
+          "id, name, slug, timezone, department_label, focus_area_label, role_label, certification_label",
+        )
+        .in("id", orgIds)
+        // Their own Test Sandbox is practice, not somewhere they work.
+        .eq("workspace_kind", "real"),
+      client.from("departments").select("id, org_id, name, type, sort_order").in("org_id", orgIds),
+      client.from("focus_areas").select(FOCUS_AREA_COLS).in("org_id", orgIds),
+      client.from("organization_roles").select(ORG_ROLE_COLS).in("org_id", orgIds),
+      client.from("certifications").select(NAMED_ITEM_COLS).in("org_id", orgIds),
+      client
+        .from("absence_types")
+        .select(ABSENCE_TYPE_COLS)
+        .in("org_id", orgIds)
+        .is("archived_at", null)
+        .order("sort_order"),
+    ],
+  );
   const namesFor = (result: { data: unknown; error: unknown }, orgId: string) =>
     Object.fromEntries(
       (unwrap(result) as { id: number; org_id: string; name: string }[])
         .filter((row) => row.org_id === orgId)
         .map((row) => [row.id, row.name]),
     );
+  const liveIn = <T extends { org_id: string; sort_order: number; archived_at?: string | null }>(
+    result: { data: unknown; error: unknown },
+    orgId: string,
+  ) =>
+    (unwrap(result) as T[])
+      .filter((row) => row.org_id === orgId && !row.archived_at)
+      .sort((left, right) => left.sort_order - right.sort_order);
   const orderFor = (orgId: string) => {
     const orgDepartments = (
       unwrap(departments) as { id: number; org_id: string; type: string; sort_order: number }[]
@@ -218,6 +252,15 @@ async function groupByOrganization(
       }
       return {
         org,
+        timeZone: (row.timezone as string | null) ?? null,
+        absenceTypes: (unwrap(absenceTypes) as DbAbsenceType[])
+          .filter((type) => type.org_id === org.id)
+          .map(rowToAbsenceType),
+        choices: {
+          focusAreas: liveIn<DbFocusArea>(focusAreas, org.id).map(rowToFocusArea),
+          certifications: liveIn<DbNamedItem>(certifications, org.id).map(rowToNamedItem),
+          roles: liveIn<DbNamedItem>(roles, org.id).map(rowToNamedItem),
+        },
         terminology: rowToOrganizationTerminology(row as OrganizationLabelRow),
         names: {
           departments: namesFor(departments, org.id),
