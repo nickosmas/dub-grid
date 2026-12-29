@@ -142,7 +142,7 @@ export function OverrideStatusDialog({
           </label>
           <textarea
             id={reasonFieldId}
-            className="dg-input"
+            className="dg-input dg-input-multiline mt-0! resize-y"
             value={reason}
             maxLength={OVERRIDE_REASON_MAX_LENGTH}
             onChange={(event) => onReasonChange(event.target.value)}
@@ -367,7 +367,7 @@ function ReasonField({
       </label>
       <textarea
         id={id}
-        className="dg-input"
+        className="dg-input dg-input-multiline mt-0! resize-y"
         value={value}
         maxLength={OVERRIDE_REASON_MAX_LENGTH}
         onChange={(event) => onChange(event.target.value)}
