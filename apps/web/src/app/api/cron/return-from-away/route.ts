@@ -7,6 +7,7 @@ import logger from "@/lib/logger";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { serverEnv } from "@/lib/env.server";
 import { bearerMatchesSecret } from "@/lib/cron-auth";
+import { noteJobProblem, recordedJob } from "@/features/gridmaster/server/job-runs";
 import {
   endOffboardedAccess,
   reopenRestoredAccess,
@@ -101,7 +102,7 @@ interface AwayRow {
   organization: { timezone: string | null } | null;
 }
 
-export async function GET(req: NextRequest) {
+async function run(req: NextRequest) {
   const secret = serverEnv?.CRON_SECRET;
   if (!secret) {
     logger.error("CRON_SECRET not configured, refusing to run return-from-away");
@@ -126,30 +127,35 @@ export async function GET(req: NextRequest) {
   try {
     started = await startPlannedAways(db, now, latestToday);
   } catch (error) {
+    noteJobProblem("Couldn't start planned time away.");
     logger.error({ error }, "return-from-away: starting planned aways failed");
   }
   let offboarded = 0;
   try {
     offboarded = await offboardAfterLastDays(db, now, latestToday);
   } catch (error) {
+    noteJobProblem("Couldn't offboard people whose last day passed.");
     logger.error({ error }, "return-from-away: offboarding after last days failed");
   }
   let reinstated = 0;
   try {
     reinstated = await reinstateEndedSuspensions(db, now, latestToday);
   } catch (error) {
+    noteJobProblem("Couldn't end suspensions that are over.");
     logger.error({ error }, "return-from-away: reinstating ended suspensions failed");
   }
   let suspended = 0;
   try {
     suspended = await startPlannedSuspensions(db, now, latestToday);
   } catch (error) {
+    noteJobProblem("Couldn't start planned suspensions.");
     logger.error({ error }, "return-from-away: starting planned suspensions failed");
   }
   let restored = 0;
   try {
     restored = await restorePlannedReturns(db, now, latestToday);
   } catch (error) {
+    noteJobProblem("Couldn't restore people who were due back.");
     logger.error({ error }, "return-from-away: restoring planned returns failed");
   }
   let emailsRepaired = 0;
@@ -159,6 +165,7 @@ export async function GET(req: NextRequest) {
     emailsRepaired = repair.repaired;
     emailsBlocked = repair.blocked;
   } catch (error) {
+    noteJobProblem("Couldn't match staff emails to their accounts.");
     logger.error({ error }, "return-from-away: repairing linked emails failed");
   }
 
@@ -216,6 +223,7 @@ export async function GET(req: NextRequest) {
           .select("id")
           .maybeSingle();
         if (updateError) {
+          noteJobProblem("Someone due back from Away wasn't set to Active.");
           logger.error({ error: updateError, empId: row.id }, "return-from-away: update failed");
           return null;
         }
@@ -243,6 +251,7 @@ export async function GET(req: NextRequest) {
       })),
     );
     if (auditError) {
+      noteJobProblem("Returns from Away weren't written to the activity log.");
       logger.error({ error: auditError }, "return-from-away: audit log write failed");
     }
   }
@@ -320,6 +329,7 @@ async function startPlannedAways(
           .select("id")
           .maybeSingle();
         if (updateError) {
+          noteJobProblem("Someone's planned time away wasn't started.");
           logger.error({ error: updateError, empId: row.id }, "return-from-away: start failed");
           return null;
         }
@@ -351,6 +361,7 @@ async function startPlannedAways(
       })),
     );
     if (auditError) {
+      noteJobProblem("Planned time away wasn't written to the activity log.");
       logger.error({ error: auditError }, "return-from-away: start audit log write failed");
     }
   }
@@ -436,6 +447,7 @@ async function offboardAfterLastDays(
       .select("id")
       .maybeSingle();
     if (updateError) {
+      noteJobProblem("Someone whose last day passed wasn't offboarded.");
       logger.error({ error: updateError, empId: row.id }, "return-from-away: offboard failed");
       continue;
     }
@@ -469,6 +481,7 @@ async function offboardAfterLastDays(
       })),
     );
     if (auditError) {
+      noteJobProblem("Offboardings weren't written to the activity log.");
       logger.error({ error: auditError }, "return-from-away: offboard audit log write failed");
     }
   }
@@ -517,6 +530,7 @@ async function reinstateEndedSuspensions(
       .select("id")
       .maybeSingle();
     if (updateError) {
+      noteJobProblem("Someone's suspension wasn't ended.");
       logger.error({ error: updateError, empId: row.id }, "return-from-away: reinstate failed");
       continue;
     }
@@ -536,6 +550,7 @@ async function reinstateEndedSuspensions(
       })),
     );
     if (auditError) {
+      noteJobProblem("Ended suspensions weren't written to the activity log.");
       logger.error({ error: auditError }, "return-from-away: reinstate audit log write failed");
     }
   }
@@ -607,6 +622,7 @@ async function startPlannedSuspensions(
       .select("id")
       .maybeSingle();
     if (updateError) {
+      noteJobProblem("Someone's planned suspension wasn't started.");
       logger.error({ error: updateError, empId: row.id }, "return-from-away: suspend failed");
       continue;
     }
@@ -615,6 +631,7 @@ async function startPlannedSuspensions(
       await endUserSessionsInOrganization(row.user_id, row.org_id);
       await disableMobilePushTokensForOrg(db, { userId: row.user_id, orgId: row.org_id });
     } catch (sessionError) {
+      noteJobProblem("Someone suspended wasn't signed out everywhere.");
       logger.error(
         { error: sessionError, empId: row.id, orgId: row.org_id },
         "return-from-away: ending sessions or push after a planned suspension failed",
@@ -642,6 +659,7 @@ async function startPlannedSuspensions(
       })),
     );
     if (auditError) {
+      noteJobProblem("Planned suspensions weren't written to the activity log.");
       logger.error({ error: auditError }, "return-from-away: suspend audit log write failed");
     }
   }
@@ -695,6 +713,7 @@ async function restorePlannedReturns(
       .select("id")
       .maybeSingle();
     if (updateError) {
+      noteJobProblem("Someone due back wasn't restored.");
       logger.error({ error: updateError, empId: row.id }, "return-from-away: restore failed");
       continue;
     }
@@ -721,8 +740,11 @@ async function restorePlannedReturns(
       })),
     );
     if (auditError) {
+      noteJobProblem("Restored people weren't written to the activity log.");
       logger.error({ error: auditError }, "return-from-away: restore audit log write failed");
     }
   }
   return done.length;
 }
+
+export const GET = recordedJob("return-from-away", run);

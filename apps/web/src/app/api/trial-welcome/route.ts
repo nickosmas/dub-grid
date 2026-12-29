@@ -88,6 +88,7 @@ async function sendTrialWelcomeOnce(input: {
     await sendResendEmail({
       apiKey: input.apiKey,
       from: fromEmail,
+      orgId,
       to: input.to,
       subject: sanitizeHeaderValue(`Your DubGrid trial for ${org.name} has started`),
       html: await buildTrialStartedEmail(

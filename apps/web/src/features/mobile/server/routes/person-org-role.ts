@@ -187,6 +187,8 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
   try {
     await sendInvitationEmail({
       config: emailConfig,
+      orgId: auth.currentOrg.id,
+      invitationId: replacement.invitation.id,
       token: replacement.invitation.token,
       email: replacement.invitation.email,
       orgName: auth.currentOrg.name || "your organization",

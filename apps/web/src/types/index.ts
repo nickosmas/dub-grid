@@ -1,3 +1,4 @@
+import type { UnusedAccount } from "@/features/gridmaster/deleted-accounts";
 import type {
   ResolvedSchedulePresentation as ContractResolvedSchedulePresentation,
   ScheduleCellSegment as ContractScheduleCellSegment,
@@ -940,6 +941,7 @@ export type NotificationType =
   | "security_session_revoked"
   | "security_team_changed"
   | "platform_weekly_summary"
+  | "platform_job_problem"
   // platform / gridmaster (org lifecycle events, org_id = NULL)
   | "org_created"
   | "org_trial_started"
@@ -1082,6 +1084,8 @@ export interface PlatformUser {
   formerTeam?: boolean;
   /** Who invited an account that never joined an organization. */
   invitedTo?: { orgId: string; orgName: string } | null;
+  /** Set when nobody can use the account, so it may be deleted. */
+  unused?: UnusedAccount | null;
   activeSessionCount?: number;
   mobileDeviceCount?: number;
   lastForceLogoutAt?: string | null;
@@ -1228,7 +1232,6 @@ export interface GridmasterOverview {
     activeImpersonationCount: number;
     expiredUnendedImpersonationCount: number;
     highRiskAuditCount: number;
-    dataRetentionRiskCount: number;
     gdprEventCount: number;
   };
   activitySummary: GridmasterPlatformActivitySummary;
@@ -1309,19 +1312,9 @@ export interface GridmasterComplianceSummary {
   termsAcceptanceCount: number;
   cookieConsentCount: number;
   pendingProfileChangeRequestCount: number;
-  dataRetentionRisk: Array<{
-    orgId: string;
-    orgName: string;
-    dataRetentionDays: number;
-  }>;
   gdprEvents: GridmasterAuditEventSummary[];
   accountDeletionEvents: GridmasterAuditEventSummary[];
   impersonationEvidence: GridmasterImpersonationSummary[];
-  orgRetention: Array<{
-    orgId: string;
-    orgName: string;
-    dataRetentionDays: number;
-  }>;
 }
 
 export interface GridmasterAuditExportResult {

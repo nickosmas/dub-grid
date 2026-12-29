@@ -6,20 +6,33 @@ import { Button } from "@/components/Button";
 import { Banner } from "@/components/ui/Banner";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { StatusPill } from "@/components/ui/status-pill";
-import { fetchGridmasterUsers, searchGridmasterStaff } from "@/features/gridmaster/client";
+import {
+  fetchDeletedAccounts,
+  fetchGridmasterUsers,
+  searchGridmasterStaff,
+} from "@/features/gridmaster/client";
+import type { DeletedAccount, UnusedAccount } from "@/features/gridmaster/deleted-accounts";
 import { formatClientErrorMessage, formatOrganizationRoleLabel } from "@/lib/client-facing";
 import type { OrganizationCounts } from "@/features/gridmaster/organization-summary";
 import { queryKeys } from "@/lib/query-keys";
 import type { PlatformUser } from "@/types";
 import { daysAgo, timeOf } from "./labels";
 import { PEOPLE_GROUPS, usePortal, type PeopleGroup, type PeopleView } from "./navigation";
+import { DeleteAccounts } from "./DeleteAccounts";
 import { ByOrganization } from "./ByOrganization";
 import { PortalHeading } from "./PortalCard";
 import { MIN_FIND_LENGTH, accountName, useSettled } from "./PortalFind";
 import { CellText, PortalTable, type TableColumn } from "./PortalTable";
 import type { TableFilter, TableView } from "./table-rows";
 
-const ACCOUNT_STATES = ["Active", "Never signed in", "Deactivated", "Terminated", "No account"];
+const ACCOUNT_STATES = [
+  "Active",
+  "Never signed in",
+  "Deactivated",
+  "Terminated",
+  "No account",
+  "Deleted",
+];
 
 export interface PersonRow {
   key: string;
@@ -35,6 +48,9 @@ export interface PersonRow {
   lastSignInAt: string | null;
   userId: string | null;
   employeeId: string | null;
+  /** Set when nobody can use the account. */
+  unused?: UnusedAccount | null;
+  deleted?: DeletedAccount;
 }
 
 /** One person can stand on several rows, one for each organization. */
@@ -55,6 +71,7 @@ export function accountRows(user: PlatformUser): PersonRow[] {
     lastSignInAt: user.lastSignInAt,
     userId: user.id,
     employeeId: null,
+    unused: user.unused ?? null,
   };
   const memberships = (user.memberships ?? []).map(({ orgId, orgName, orgRole }) => ({
     ...person,
@@ -87,11 +104,33 @@ export function accountRows(user: PlatformUser): PersonRow[] {
   ];
 }
 
+/** What is kept of a deleted account, on one row however many organizations it had. */
+export function deletedRow(account: DeletedAccount): PersonRow {
+  return {
+    key: `${account.userId}-deleted`,
+    name:
+      [account.firstName, account.lastName].filter(Boolean).join(" ") ||
+      account.email ||
+      "Unnamed person",
+    email: account.email,
+    organization: null,
+    group: "deleted",
+    leftAt: null,
+    role: null,
+    account: "Deleted",
+    lastSignInAt: account.lastSignInAt,
+    userId: account.userId,
+    employeeId: null,
+    deleted: account,
+  };
+}
+
 const GROUP_LABELS: Record<PeopleGroup, string> = {
   left: "Left an organization",
   "never-joined": "Never joined",
   "former-team": "Former DubGrid team",
   terminated: "Terminated",
+  deleted: "Deleted",
 };
 
 const VIEWS: TableView<PersonRow, PeopleView>[] = [
@@ -188,6 +227,49 @@ const pastColumns = (group: PeopleGroup): TableColumn<PersonRow>[] =>
             ]),
       ];
 
+const DUE: TableColumn<PersonRow> = {
+  id: "due",
+  label: "Due for deletion",
+  cell: ({ unused }) => (
+    <span className="whitespace-nowrap">
+      {!unused?.dueOn
+        ? "Not due"
+        : Date.parse(unused.dueOn) <= Date.now()
+          ? "Now"
+          : formatDay(unused.dueOn)}
+    </span>
+  ),
+  sortBy: (row) => timeOf(row.unused?.dueOn ?? null),
+  from: "md",
+};
+
+const DELETED: TableColumn<PersonRow>[] = [
+  {
+    id: "organizations",
+    label: "Was at",
+    cell: ({ deleted }) =>
+      deleted?.organizations.map(({ orgName }) => orgName).join(", ") ||
+      (deleted?.teamRoles.length ? "DubGrid team" : "None"),
+    sortBy: (row) => row.deleted?.organizations[0]?.orgName ?? null,
+    from: "sm",
+  },
+  {
+    id: "deleted",
+    label: "Deleted",
+    cell: ({ deleted }) => (
+      <span className="whitespace-nowrap">{deleted ? formatDay(deleted.deletedAt) : "None"}</span>
+    ),
+    sortBy: (row) => timeOf(row.deleted?.deletedAt ?? null),
+    startsDescending: true,
+  },
+  {
+    id: "reason",
+    label: "Reason",
+    cell: ({ deleted }) => deleted?.reason ?? "None",
+    from: "lg",
+  },
+];
+
 const REST: TableColumn<PersonRow>[] = [
   {
     id: "account",
@@ -239,11 +321,19 @@ export default function PortalPeople({
 }) {
   const { can, go, switchTo } = usePortal();
   const [term, setTerm] = useState("");
+  const [picked, setPicked] = useState<{ group?: PeopleGroup; ids: Set<string> }>({
+    ids: new Set(),
+  });
   const query = useSettled(term.trim().toLowerCase());
   const findsStaff = can("people.record.read");
   const accounts = useQuery({
     queryKey: queryKeys.gridmaster.allUsers(),
     queryFn: fetchGridmasterUsers,
+    staleTime: 30_000,
+  });
+  const deleted = useQuery({
+    queryKey: queryKeys.gridmaster.deletedAccounts(),
+    queryFn: fetchDeletedAccounts,
     staleTime: 30_000,
   });
   const staff = useQuery({
@@ -252,12 +342,13 @@ export default function PortalPeople({
     enabled: findsStaff && query.length >= MIN_FIND_LENGTH,
     staleTime: 30_000,
   });
-  const failure = accounts.error ?? staff.error;
+  const failure = accounts.error ?? deleted.error ?? staff.error;
   const withoutAccount = term.trim().length >= MIN_FIND_LENGTH ? (staff.data ?? []) : [];
   const everyone: PersonRow[] = [
     ...(accounts.data?.users ?? [])
       .filter((user) => user.platformRole !== "gridmaster")
       .flatMap(accountRows),
+    ...(deleted.data?.accounts ?? []).map(deletedRow),
     ...withoutAccount.map((person) => ({
       key: person.employeeId,
       name: person.name || "No name yet",
@@ -294,9 +385,15 @@ export default function PortalPeople({
     },
   ];
 
-  const columns = group
-    ? [NAME, ...pastColumns(group), ...REST]
-    : [NAME, ...(orgId ? [] : [organizationColumn(choose)]), ROLE, ...REST];
+  const mayDelete = Boolean(group) && group !== "deleted" && can("people.delete");
+  // A choice made in one group doesn't follow into another.
+  const chosen = picked.group === group ? picked.ids : new Set<string>();
+  const columns =
+    group === "deleted"
+      ? [NAME, ...DELETED]
+      : group
+        ? [NAME, ...pastColumns(group), ...(group === "terminated" ? [] : [DUE]), ...REST]
+        : [NAME, ...(orgId ? [] : [organizationColumn(choose)]), ROLE, ...REST];
 
   return (
     <div className="flex flex-col gap-4">
@@ -339,6 +436,14 @@ export default function PortalPeople({
             }}
             noun={["person", "people"]}
           >
+            {mayDelete ? (
+              <DeleteAccounts
+                key={group}
+                chosen={[...chosen]}
+                terminated={group === "terminated"}
+                onDone={() => setPicked({ ids: new Set() })}
+              />
+            ) : null}
             {table}
           </ByOrganization>
         )}
@@ -361,12 +466,30 @@ export default function PortalPeople({
         searchLabel={orgId ? "Name or email" : "Name, email or organization"}
         searchOf={(row) =>
           // The server already matched these by name, which may be spelled another way.
-          row.employeeId ? [query, row.name] : [row.name, row.email, row.organization?.name]
+          row.employeeId
+            ? [query, row.name]
+            : [
+                row.name,
+                row.email,
+                row.organization?.name,
+                ...(row.deleted?.organizations ?? []).map(({ orgName }) => orgName),
+              ]
         }
         term={term}
         onTerm={setTerm}
         filters={filters}
         countOf={personOf}
+        choice={
+          mayDelete
+            ? {
+                chosen,
+                onChange: (ids) => setPicked({ group, ids }),
+                keyOf: personOf,
+                label: (row) => `Select ${row.name}`,
+                can: (row) => Boolean(row.unused),
+              }
+            : undefined
+        }
         empty="No people"
       />
     </div>

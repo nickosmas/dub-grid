@@ -186,28 +186,79 @@ describe("notifyPublishedShiftChanges", () => {
     expect(sent()).toHaveLength(30);
   });
 
-  it("sends nothing for a publish of schedule notes only", async () => {
+  const noteRow = (empId: string, date: string, kind: "new" | "deleted") => {
+    const state = {
+      type: "note",
+      indicatorTypeId: 3,
+      focusAreaId: 5,
+      shiftId: 1,
+      jobId: 7,
+      indicatorName: "Float",
+      indicatorColor: "#fff",
+    };
+    return {
+      emp_id: empId,
+      date,
+      kind,
+      from_state: kind === "deleted" ? state : null,
+      to_state: kind === "deleted" ? null : state,
+    };
+  };
+
+  it("tells each person about the notes on their shifts, and not the publisher", async () => {
     await run({
       ...baseTables,
       organizations: { staff_see_shift_changes: true },
       schedule_publish_changes: [
-        {
-          emp_id: "emp-staff",
-          date: "2026-10-22",
-          kind: "new",
-          from_state: null,
-          to_state: {
-            kind: "note",
-            indicatorTypeId: 3,
-            focusAreaId: null,
-            indicatorName: "Float",
-            indicatorColor: "#fff",
-          },
-        },
+        noteRow("emp-staff", "2026-10-22", "new"),
+        noteRow("emp-publisher", "2026-10-22", "new"),
+        noteRow("emp-unlinked", "2026-10-22", "new"),
       ],
     });
 
-    expect(sent()).toHaveLength(0);
+    expect(sendNotificationsToMany).toHaveBeenCalledTimes(1);
+    expect(sendNotificationsToMany.mock.calls[0]![1]).toBe("schedule_note_published");
+    expect(sent().map(({ userId, title, message }) => [userId, title, message])).toEqual([
+      ["user-staff", "Schedule note added for Thu, Oct 22", "Float added."],
+    ]);
+  });
+
+  it("puts a note in the alert about the person's shifts, never a second alert", async () => {
+    await run({
+      ...baseTables,
+      organizations: { staff_see_shift_changes: true },
+      schedule_publish_changes: [
+        changeRow("emp-staff", "2026-10-20", worked(1), worked(2)),
+        noteRow("emp-staff", "2026-10-22", "new"),
+      ],
+    });
+
+    expect(sendNotificationsToMany).toHaveBeenCalledTimes(1);
+    expect(sendNotificationsToMany.mock.calls[0]![1]).toBe("shift_change");
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0]!.metadata).toMatchObject({
+      dates: ["2026-10-20"],
+      note: "Float added on Thu, Oct 22",
+    });
+    expect(sent()[0]!.message).toMatch(/ Note: Float added on Thu, Oct 22\.$/);
+    expect(sent()[0]!.email?.details).toContainEqual({
+      label: "Thu, Oct 22 Note added",
+      value: "Float",
+    });
+  });
+
+  it("says nothing about a note that went with its removed shift", async () => {
+    await run({
+      ...baseTables,
+      organizations: { staff_see_shift_changes: true },
+      schedule_publish_changes: [
+        changeRow("emp-staff", "2026-10-22", worked(1), null),
+        noteRow("emp-staff", "2026-10-22", "deleted"),
+      ],
+    });
+
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0]!.metadata).not.toHaveProperty("note");
   });
 
   it("logs a failed send without throwing", async () => {

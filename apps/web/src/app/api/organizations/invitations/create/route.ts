@@ -366,6 +366,7 @@ export async function POST(req: NextRequest) {
       }
       await sendPendingInvitationEmail({
         orgId,
+        invitationId,
         token,
         email: inviteeEmail,
         expiresAt: data.expires_at as string,
@@ -470,6 +471,7 @@ export async function POST(req: NextRequest) {
             }
             await sendPendingInvitationEmail({
               orgId,
+              invitationId: refreshed.invitationId,
               token: refreshed.token,
               email: refreshed.email,
               expiresAt: refreshed.expiresAt,

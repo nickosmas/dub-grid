@@ -1,3 +1,4 @@
+import { fetchAccountNames } from "@/lib/db/deleted-accounts";
 import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import { API_ERRORS } from "@dubgrid/client-errors";
@@ -96,19 +97,7 @@ export async function GET(req: NextRequest) {
     const publisherNames = new Map<string, string>();
 
     if (publisherIds.length > 0) {
-      const { data: profiles, error: profilesError } = await auth.serviceClient
-        .from("profiles")
-        .select("id, first_name, last_name")
-        .in("id", publisherIds);
-      if (profilesError) {
-        throw profilesError;
-      }
-
-      for (const profile of (profiles ?? []) as {
-        id: string;
-        first_name: string | null;
-        last_name: string | null;
-      }[]) {
+      for (const profile of await fetchAccountNames(auth.serviceClient, publisherIds)) {
         const name = formatProfileName(profile);
         if (name) {
           publisherNames.set(profile.id, name);

@@ -38,7 +38,10 @@ import { PersonNotificationsCard } from "./PersonNotificationsCard";
 import { PersonSessionsCard } from "./PersonSessionsCard";
 import { usePersonSecurityActions } from "./usePersonSecurityActions";
 import { PersonStaffActions } from "./PersonStaffActions";
+import { EmailTable } from "../portal/EmailTable";
+import { PortalNotes } from "../portal/PortalNotes";
 import { PersonConsentCard } from "./PersonConsentCard";
+import { PersonDataRequests } from "./PersonDataRequests";
 import { PersonSection } from "./PersonField";
 import { InvitationHistory, StaffFacts } from "./PersonOrganizationFacts";
 import { PersonOrganizations } from "./PersonOrganizations";
@@ -51,6 +54,10 @@ import {
   getPersonName,
   getPrimaryOrgId,
 } from "./person-format";
+import type { PlatformTeamRole } from "@dubgrid/authz";
+import type { DeletedAccount } from "@/features/gridmaster/deleted-accounts";
+import type { GridmasterPersonRecord } from "@/features/gridmaster/person-record";
+import { TEAM_ROLE_LABELS } from "@/features/gridmaster/team";
 import { usePortal } from "../portal/navigation";
 import { useRemember } from "../portal/recent";
 import {
@@ -73,6 +80,73 @@ type AccountDialog =
   | "mfaReset"
   | "internal"
   | null;
+
+/** The account as it was, and how it came to be deleted. */
+function DeletedAccountFacts({
+  record,
+  deleted,
+}: {
+  record: GridmasterPersonRecord;
+  deleted: DeletedAccount;
+}) {
+  return (
+    <>
+      <FactRow label="Email">{deleted.email ?? "Erased"}</FactRow>
+      <FactRow label="Last signed in">
+        {deleted.lastSignInAt ? formatMoment(deleted.lastSignInAt) : "Never"}
+      </FactRow>
+      {deleted.createdAt ? (
+        <FactRow label="Account created">{formatDay(deleted.createdAt)}</FactRow>
+      ) : null}
+      {deleted.teamRoles.map((team) => (
+        <FactRow key={`${team.role}-${team.from}`} label="DubGrid team">
+          {TEAM_ROLE_LABELS[team.role as PlatformTeamRole] ?? team.role}
+          <span className="block text-[13px] text-[var(--dg-color-text-muted)]">
+            From {formatDay(team.from)}
+            {team.to ? ` to ${formatDay(team.to)}` : ""}
+          </span>
+        </FactRow>
+      ))}
+      {deleted.terminatedAt ? (
+        <FactRow label="Terminated" tone="danger">
+          {formatDay(deleted.terminatedAt)}
+          <span className="block text-[13px] text-[var(--dg-color-text-muted)]">
+            {deleted.terminatedReason ? `${deleted.terminatedReason}. ` : ""}This email can&apos;t
+            be invited.
+          </span>
+        </FactRow>
+      ) : null}
+      <FactRow label="Deleted" tone="warning">
+        {formatDay(deleted.deletedAt)}
+        {deleted.deletedBy
+          ? ` by ${formatActor(record, deleted.deletedBy) ?? "someone not recorded"}`
+          : ""}
+        <span className="block text-[13px] text-[var(--dg-color-text-muted)]">
+          {deleted.reason}
+        </span>
+      </FactRow>
+    </>
+  );
+}
+
+function PastOrganizations({ deleted }: { deleted: DeletedAccount }) {
+  return (
+    <PortalCard title="Past organizations">
+      {deleted.organizations.length === 0 ? (
+        <PortalEmptyRow>They never joined an organization.</PortalEmptyRow>
+      ) : null}
+      {deleted.organizations.map((organization) => (
+        <FactRow key={organization.orgId} label={organization.orgName}>
+          {formatOrganizationRoleLabel(organization.orgRole)}
+          <span className="block text-[13px] text-[var(--dg-color-text-muted)]">
+            {organization.joinedAt ? `Joined ${formatDay(organization.joinedAt)}` : "Joined"}
+            {organization.leftAt ? `, left ${formatDay(organization.leftAt)}` : ""}
+          </span>
+        </FactRow>
+      ))}
+    </PortalCard>
+  );
+}
 
 function personKey(target: GridmasterPersonTarget) {
   return target.kind === "user"
@@ -279,10 +353,12 @@ export default function GridmasterPersonView({
       : `On staff at ${org.name}`,
   );
   // The Overview lists every one, so the heading names a few.
-  const subtitle =
+  const placesLine =
     places.length > 3
       ? `${places[0]} and in ${places.length - 1} more organizations`
       : places.join(", ") || "In no organization";
+  const accountId = account?.userId ?? record.deleted?.userId;
+  const subtitle = record.deleted ? "Deleted account" : placesLine;
   const staffOrganizations = organizations.filter(({ employees }) => employees.length > 0);
   const scheduleOrganization = staffOrganizations[0];
   const twoFactor = record.security?.twoFactor;
@@ -390,6 +466,22 @@ export default function GridmasterPersonView({
                 {account.lastSignInAt ? formatMoment(account.lastSignInAt) : "Never"}
               </FactRow>
               <FactRow label="Account created">{formatDay(account.createdAt)}</FactRow>
+              {record.earlierAccounts.map(({ userId, deletedAt }) => (
+                <FactRow
+                  key={userId}
+                  label="Earlier account"
+                  actions={
+                    <Button
+                      className={small}
+                      onClick={() => go({ page: "person", target: { kind: "user", userId } })}
+                    >
+                      Open
+                    </Button>
+                  }
+                >
+                  Deleted {formatDay(deletedAt)}
+                </FactRow>
+              ))}
               {profile?.deactivatedAt ? (
                 <FactRow label="Deactivated" tone="warning">
                   {formatDay(profile.deactivatedAt)} by{" "}
@@ -418,6 +510,8 @@ export default function GridmasterPersonView({
                 </FactRow>
               ) : null}
             </>
+          ) : record.deleted ? (
+            <DeletedAccountFacts record={record} deleted={record.deleted} />
           ) : (
             <FactRow label="Account">
               None. They have a staff record but never got an account.
@@ -426,13 +520,17 @@ export default function GridmasterPersonView({
         </PortalCard>
 
         <div className="flex min-w-0 flex-col gap-[18px]">
-          <PersonOrganizations
-            record={record}
-            userId={account?.userId ?? null}
-            email={account && !terminated ? account.email : null}
-            name={name}
-            onChanged={refresh}
-          />
+          {record.deleted ? (
+            <PastOrganizations deleted={record.deleted} />
+          ) : (
+            <PersonOrganizations
+              record={record}
+              userId={account?.userId ?? null}
+              email={account && !terminated ? account.email : null}
+              name={name}
+              onChanged={refresh}
+            />
+          )}
 
           {invited.map((organization) => (
             <PersonSection
@@ -450,6 +548,15 @@ export default function GridmasterPersonView({
           ))}
 
           {account && can("compliance.read") ? <PersonConsentCard record={record} /> : null}
+          {accountId ? <PortalNotes about={{ userId: accountId }} /> : null}
+          {accountId && can("people.data.manage") ? (
+            <PersonDataRequests
+              userId={accountId}
+              name={name}
+              erased={Boolean(record.deleted?.erasedAt)}
+              onChanged={refresh}
+            />
+          ) : null}
         </div>
       </div>
 
@@ -512,8 +619,8 @@ export default function GridmasterPersonView({
         avatar={
           <PersonAvatar
             person={{
-              id: account?.userId ?? staff[0]?.employee.id ?? name,
-              userId: account?.userId,
+              id: accountId ?? staff[0]?.employee.id ?? name,
+              userId: accountId,
               avatarColor: staff[0]?.employee.avatarColor,
             }}
             name={name}
@@ -577,7 +684,8 @@ export default function GridmasterPersonView({
                   can("people.record.manage") ? (
                     <PersonStaffActions
                       employee={employee}
-                      organizationName={organization.org.name}
+                      organization={organization}
+                      canInvite={can("organizations.manage")}
                       otherOrganizationNames={belongsTo
                         .filter(({ org }) => org.id !== organization.org.id)
                         .map(({ org }) => org.name)}
@@ -621,7 +729,16 @@ export default function GridmasterPersonView({
             </PortalCard>
           )
         ) : null}
-        {current === "notifications" ? <PersonNotificationsCard record={record} /> : null}
+        {current === "notifications" ? (
+          <>
+            <PersonNotificationsCard record={record} />
+            {account && can("invitations.manage") ? (
+              <PersonSection title="Emails">
+                <EmailTable query={{ userId: account.userId }} only="person" />
+              </PersonSection>
+            ) : null}
+          </>
+        ) : null}
         {current === "devices" ? (
           <>
             <PersonSessionsCard
@@ -668,7 +785,7 @@ export default function GridmasterPersonView({
           message={
             <div className="flex flex-col gap-3">
               <textarea
-                className="dg-input resize-y"
+                className="dg-input dg-input-multiline mt-0! resize-y"
                 aria-label="Termination reason"
                 placeholder="Reason (required, recorded in the audit log)"
                 value={terminateReason}
@@ -848,7 +965,7 @@ export default function GridmasterPersonView({
                 The authenticator app is removed. Use this only after confirming who they are.
               </span>
               <textarea
-                className="dg-input resize-y"
+                className="dg-input dg-input-multiline mt-0! resize-y"
                 aria-label="Reset reason"
                 placeholder="Reason (required, recorded in the audit log)"
                 value={resetReason}
@@ -891,7 +1008,7 @@ export default function GridmasterPersonView({
           message={
             <div className="flex flex-col gap-3">
               <textarea
-                className="dg-input resize-y"
+                className="dg-input dg-input-multiline mt-0! resize-y"
                 aria-label="Reason for the change"
                 placeholder="Reason (required, recorded in the audit log)"
                 value={internalReason}

@@ -77,6 +77,7 @@ function makePatchRequest(body: unknown) {
 describe("GET /api/gridmaster/users", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    serviceRpc.mockResolvedValue({ data: [], error: null });
     requirePlatformPermission.mockResolvedValue({
       user: { id: "gridmaster-user", email: "gm@example.com" },
       session: { access_token: "token" },
@@ -207,6 +208,20 @@ describe("GET /api/gridmaster/users", () => {
     expect(serviceRpc).not.toHaveBeenCalled();
   });
 
+  it("says when an account nobody can use is due for deletion", async () => {
+    serviceRpc.mockResolvedValue({
+      data: [{ user_id: USER_ID, kind: "left", due_on: "2026-08-01T00:00:00.000Z" }],
+      error: null,
+    });
+    const response = await GET(new NextRequest("http://localhost/api/gridmaster/users"));
+
+    expect((await response.json()).users[0].unused).toEqual({
+      kind: "left",
+      dueOn: "2026-08-01T00:00:00.000Z",
+    });
+    expect(serviceRpc).toHaveBeenCalledWith("list_unused_accounts", { p_user_id: null });
+  });
+
   it("loads users with the authenticated request client", async () => {
     const response = await GET(new NextRequest("http://localhost/api/gridmaster/users"));
 
@@ -239,6 +254,7 @@ describe("GET /api/gridmaster/users", () => {
               leftAt: "2026-04-01T00:00:00.000Z",
             },
           ],
+          unused: null,
           activeSessionCount: 1,
           mobileDeviceCount: 1,
           lastForceLogoutAt: "2026-05-01T17:00:00.000Z",
@@ -249,7 +265,7 @@ describe("GET /api/gridmaster/users", () => {
     });
     expect(membershipFilters.mock.calls).toEqual([["organizations.workspace_kind", "real"]]);
     expect(requestRpc).toHaveBeenCalledWith("get_all_users_with_profiles");
-    expect(serviceRpc).not.toHaveBeenCalled();
+    expect(serviceRpc).not.toHaveBeenCalledWith("get_all_users_with_profiles");
   });
 
   it("filters gridmaster accounts out of the organization-user response", async () => {

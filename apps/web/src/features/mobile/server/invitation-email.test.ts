@@ -24,6 +24,8 @@ const input = {
   orgName: "Calm Haven",
   expiresAt: "2026-09-28T22:04:00.000Z",
   timeZone: "America/Los_Angeles",
+  orgId: "org-1",
+  invitationId: "invitation-1",
 };
 
 function sent() {

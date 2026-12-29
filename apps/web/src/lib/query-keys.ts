@@ -139,6 +139,7 @@ export const queryKeys = {
     // Under the organizations, so a new or renamed one refreshes it too.
     organizationNames: () => ["gm", "organizations", "names"] as const,
     allUsers: () => ["gm", "users"] as const,
+    deletedAccounts: () => ["gm", "users", "deleted"] as const,
     accounts: () => ["gm", "accounts"] as const,
     team: () => ["gm", "team"] as const,
     // Under the team, so a change to the team refreshes it too.
@@ -167,6 +168,16 @@ export const queryKeys = {
     tenantStats: () => ["gm", "tenantStats"] as const,
     org: (orgId: string) => ["gm", "org", orgId] as const,
     platformFlags: () => ["gm", "platform-flags"] as const,
+    emails: () => ["gm", "emails"] as const,
+    emailList: (page: number, filters: string) => ["gm", "emails", page, filters] as const,
+    undeliveredInvitations: () => ["gm", "emails", "undelivered-invitations"] as const,
+    notesAll: () => ["gm", "notes"] as const,
+    notes: (about: { orgId: string } | { userId: string } | "mine") =>
+      ["gm", "notes", about] as const,
+    dataRequestsAll: () => ["gm", "data-requests"] as const,
+    dataRequests: (userId: string | null) => ["gm", "data-requests", userId ?? "open"] as const,
+    platformJobs: () => ["gm", "platform-jobs"] as const,
+    platformJobRuns: (job: string) => ["gm", "platform-jobs", job] as const,
     orgUsers: (orgId: string) => ["gm", "org", orgId, "users"] as const,
     orgEmployees: (orgId: string) => ["gm", "org", orgId, "employees"] as const,
     orgInvitations: (orgId: string) => ["gm", "org", orgId, "invitations"] as const,

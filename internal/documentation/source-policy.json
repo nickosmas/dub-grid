@@ -131,6 +131,7 @@
     "PRODUCTION_PROJECT_REFS": { "declaration": "optional", "exposure": "server-config" },
     "RATE_LIMIT_IN_DEV": { "declaration": "optional", "exposure": "server-config" },
     "RESEND_API_KEY": { "declaration": "conditional", "exposure": "secret" },
+    "RESEND_WEBHOOK_SECRET": { "declaration": "conditional", "exposure": "secret" },
     "RESEND_FROM_EMAIL": { "declaration": "optional", "exposure": "server-config" },
     "SENTRY_AUTH_TOKEN": { "declaration": "conditional", "exposure": "secret" },
     "SENTRY_DSN": { "declaration": "optional", "exposure": "server-config" },

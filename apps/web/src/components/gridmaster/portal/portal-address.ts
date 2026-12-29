@@ -1,4 +1,5 @@
 import { platformRoleCan, type PlatformAccess, type PlatformPermission } from "@dubgrid/authz";
+import { EMAIL_RESULT_KEYS } from "@/features/gridmaster/emails";
 import { canOpenArea } from "@/features/gridmaster/portal-areas";
 import { PEOPLE_GROUPS, areaOf, type PortalPlace } from "./navigation";
 
@@ -12,6 +13,7 @@ const TABS = {
     "invitations",
     "schedule",
     "billing",
+    "settings",
     "configuration",
     "activity",
   ],
@@ -54,6 +56,10 @@ export function placeToSearch(place: PortalPlace): string {
       if (place.orgId) params.set("org", place.orgId);
       if (place.group) params.set("group", place.group);
       break;
+    case "emails":
+      if (place.orgId) params.set("org", place.orgId);
+      else if (place.noOrg) params.set("group", "none");
+      break;
     case "sessions":
     case "access":
     case "compliance":
@@ -92,6 +98,15 @@ export function placeFromSearch(search: string): PortalPlace | null {
       };
     case "sessions":
       return { page, view: one("view", VIEWS.sessions), orgId: id("org") };
+    case "emails": {
+      const orgId = id("org");
+      return {
+        page,
+        view: one("view", EMAIL_RESULT_KEYS),
+        orgId,
+        noOrg: (!orgId && params.get("group") === "none") || undefined,
+      };
+    }
     case "billing":
       return { page, tab: one("tab", TABS.billing) };
     case "activity":

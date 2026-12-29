@@ -59,6 +59,10 @@ const PortalBilling = dynamic(() => import("./portal/PortalBilling"), {
   ssr: false,
   loading: LazyProgressFallback,
 });
+const PortalEmails = dynamic(() => import("./portal/PortalEmails"), {
+  ssr: false,
+  loading: LazyProgressFallback,
+});
 const PortalSecurity = dynamic(() => import("./portal/PortalSecurity"), {
   ssr: false,
   loading: LazyProgressFallback,
@@ -151,6 +155,8 @@ function Page({
       );
     case "billing":
       return <PortalBilling tab={place.tab} />;
+    case "emails":
+      return <PortalEmails place={place} />;
     case "activity":
     case "sessions":
     case "access":
@@ -176,6 +182,7 @@ const WIDE_PAGES = new Set<PortalPlace["page"]>([
   "organizations",
   "people",
   "billing",
+  "emails",
   "activity",
   "sessions",
   "access",

@@ -1621,3 +1621,24 @@
   - [x] 71f. **Organizations beside the data** - every page with organizations'
         data keeps a searchable list of them at the left, with counts, instead
         of stacking one organization after another.
+- [ ] 73. **Gridmaster finds problems first** - the team learns that something is
+      wrong before a customer says so, and can fix it without a developer
+      (owner, 2026-12-28).
+  - [x] 73a. **Job history** - every run of every background job, and an alert
+        when one fails or never starts.
+  - [x] 73b. **Email delivery** - whether each email was delivered, bounced or
+        blocked, and Resend beside it.
+  - [x] 73c. **Account cleanup** - no account lingers that nobody can use. The
+        record is saved first, organizations keep their past employees and the
+        names on their history, and the automatic run only lists accounts until
+        the owner turns deletion on.
+  - [x] 73d. **Data requests** - a person's data copied or erased from their
+        page, with the date it is due.
+  - [x] 73e. **Notes and follow-ups** on an organization or a person, with who
+        has it and a date.
+  - [ ] 73f. **Messages to customers** - a notice in the app for chosen
+        organizations or all of them.
+  - [ ] 73g. **Problem finder** - records that don't add up, such as an
+        organization with no Super Admin or seats that don't match Stripe.
+  - [ ] 73h. **Setup progress** - the step each new organization is on, and for
+        how long.

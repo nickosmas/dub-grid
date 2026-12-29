@@ -11,6 +11,7 @@ import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
 import { serverEnv } from "@/lib/env.server";
 import { bearerMatchesSecret } from "@/lib/cron-auth";
+import { recordedJob } from "@/features/gridmaster/server/job-runs";
 import { expoHeaders } from "@/features/mobile/server/push";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +41,7 @@ async function fetchReceipts(ids: string[]): Promise<Record<string, ExpoPushOutc
  * receipt for each push ticket old enough to have one, stops sending to the
  * devices it says are gone, and drops tickets once read or past Expo's day.
  */
-export async function GET(req: NextRequest) {
+async function run(req: NextRequest) {
   const secret = serverEnv?.CRON_SECRET;
   if (!secret) {
     logger.error("CRON_SECRET not configured; refusing to run push-receipts");
@@ -83,3 +84,5 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: API_ERRORS.UNEXPECTED }, { status: 500 });
   }
 }
+
+export const GET = recordedJob("push-receipts", run);

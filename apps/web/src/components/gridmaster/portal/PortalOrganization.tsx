@@ -15,7 +15,9 @@ import { BillingTab } from "@/components/gridmaster/organization-detail/BillingT
 import { ConfigTab } from "@/components/gridmaster/organization-detail/ConfigTab";
 import { EmployeesTab } from "@/components/gridmaster/organization-detail/EmployeesTab";
 import { InvitationsTab } from "@/components/gridmaster/organization-detail/InvitationsTab";
+import { SettingsTab } from "@/components/gridmaster/organization-detail/SettingsTab";
 import { OverviewTab } from "@/components/gridmaster/organization-detail/OverviewTab";
+import { StaffListActions } from "@/components/gridmaster/organization-detail/StaffListActions";
 import { UsersTab } from "@/components/gridmaster/organization-detail/UsersTab";
 import { fetchEmployees } from "@/features/employees/client";
 import { fetchGridmasterInvitations, fetchGridmasterOrgHealth } from "@/features/gridmaster/client";
@@ -33,6 +35,7 @@ import { fetchOrganizationUsers } from "@/features/organization/client";
 import {
   fetchAbsenceTypes,
   fetchCertifications,
+  fetchCoverageRequirements,
   fetchDepartments,
   fetchFocusAreas,
   fetchIndicatorTypes,
@@ -54,6 +57,7 @@ import {
   PortalLoadingRows,
 } from "./PortalCard";
 import { useBillingSummary } from "./PortalBilling";
+import { PortalNotes } from "./PortalNotes";
 import { OrganizationState } from "./PortalOrganizations";
 import { useRemember } from "./recent";
 import {
@@ -97,6 +101,7 @@ async function fetchOrganizationConfiguration(orgId: string) {
     orgRoles,
     indicatorTypes,
     absenceTypes,
+    coverageRequirements,
   ] = await Promise.all([
     fetchFocusAreas(orgId, true),
     fetchDepartments(orgId, true),
@@ -106,8 +111,11 @@ async function fetchOrganizationConfiguration(orgId: string) {
     fetchOrganizationRoles(orgId, true),
     fetchIndicatorTypes(orgId, true),
     fetchAbsenceTypes(orgId, true),
+    fetchCoverageRequirements(orgId),
   ]);
   return {
+    departments,
+    coverageRequirements,
     focusAreas: orderFocusAreasByDepartment(focusAreas, departments),
     shiftCategories,
     jobs,
@@ -233,7 +241,7 @@ export default function PortalOrganization({
   const configuration = useQuery({
     queryKey: queryKeys.gridmaster.orgConfig(orgId),
     queryFn: () => fetchOrganizationConfiguration(orgId),
-    enabled: current === "configuration",
+    enabled: current === "configuration" || current === "settings",
     staleTime: 30_000,
   });
 
@@ -294,7 +302,9 @@ export default function PortalOrganization({
     );
   }
 
-  const tabQuery = { staff, accounts, invitations, configuration }[current as "staff"];
+  const tabQuery = { staff, accounts, invitations, configuration, settings: configuration }[
+    current as "staff"
+  ];
   const firstSuperAdmin = detail.data?.firstSuperAdmin;
 
   return (
@@ -369,8 +379,26 @@ export default function PortalOrganization({
             </PortalCard>
           )
         ) : null}
+        {current === "overview" || onlyBilling(access) ? <PortalNotes about={{ orgId }} /> : null}
         {current === "staff" && staff.data ? (
-          <EmployeesTab orgId={orgId} staff={staff.data} />
+          <div className="flex flex-col gap-3">
+            {organization ? (
+              <StaffListActions
+                organization={organization}
+                onAdded={() => {
+                  for (const queryKey of [
+                    queryKeys.gridmaster.orgEmployees(orgId),
+                    queryKeys.gridmaster.orgInvitations(orgId),
+                    queryKeys.gridmaster.orgHealth(orgId),
+                  ]) {
+                    void queryClient.invalidateQueries({ queryKey });
+                  }
+                  refreshAudit();
+                }}
+              />
+            ) : null}
+            <EmployeesTab orgId={orgId} staff={staff.data} />
+          </div>
         ) : null}
         {current === "accounts" && accounts.data ? (
           <UsersTab
@@ -391,6 +419,7 @@ export default function PortalOrganization({
           <InvitationsTab
             invitations={invitations.data}
             orgId={orgId}
+            organizationName={name ?? "this organization"}
             onRefresh={() => {
               void queryClient.invalidateQueries({
                 queryKey: queryKeys.gridmaster.orgInvitations(orgId),
@@ -412,6 +441,16 @@ export default function PortalOrganization({
           )
         ) : null}
         {current === "billing" ? <BillingTab orgId={orgId} /> : null}
+        {current === "settings" && configuration.data && organization ? (
+          <SettingsTab
+            key={orgId}
+            organization={organization}
+            absenceTypes={configuration.data.absenceTypes}
+            shiftCategories={configuration.data.shiftCategories}
+            jobs={configuration.data.jobs}
+            onOrgUpdated={handleUpdated}
+          />
+        ) : null}
         {current === "configuration" && configuration.data && organization ? (
           <ConfigTab {...configuration.data} organization={organization} />
         ) : null}

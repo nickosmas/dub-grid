@@ -230,6 +230,7 @@ describe("POST /api/organizations/invitations/create", () => {
       token: "tok-1",
       email: "new@test.com",
       expiresAt: "2026-01-01T00:00:00Z",
+      invitationId: "inv-1",
       kind: "new",
     });
     expect(rpc).toHaveBeenCalledWith(

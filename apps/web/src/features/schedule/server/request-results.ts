@@ -1,3 +1,4 @@
+import { fetchAccountNames } from "@/lib/db/deleted-accounts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DepartedShift, ShiftRequestResult } from "@dubgrid/contracts";
 import type { ShiftRequestApproval, ShiftRequestEventKind } from "@dubgrid/domain";
@@ -232,19 +233,16 @@ async function namesById(
           rows.select("id, first_name, last_name").in("id", employeeIds),
         )
       : Promise.resolve({ data: [], error: null }),
-    profileIds.length > 0
-      ? serviceClient.from("profiles").select("id, first_name, last_name").in("id", profileIds)
-      : Promise.resolve({ data: [], error: null }),
+    profileIds.length > 0 ? fetchAccountNames(serviceClient, profileIds) : Promise.resolve([]),
   ]);
   if (employees.error) throw employees.error;
-  if (profiles.error) throw profiles.error;
   const toMap = (data: unknown) =>
     new Map(
       ((data ?? []) as { id: string; first_name: string | null; last_name: string | null }[]).map(
         (row) => [row.id, fullName(row)] as const,
       ),
     );
-  return { employees: toMap(employees.data), profiles: toMap(profiles.data) };
+  return { employees: toMap(employees.data), profiles: toMap(profiles) };
 }
 
 /**

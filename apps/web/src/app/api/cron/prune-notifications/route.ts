@@ -6,6 +6,7 @@ import * as Sentry from "@/lib/sentry";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { serverEnv } from "@/lib/env.server";
 import { bearerMatchesSecret } from "@/lib/cron-auth";
+import { noteJobProblem, recordedJob } from "@/features/gridmaster/server/job-runs";
 import { runOwnerDigest } from "@/features/gridmaster/server/owner-digest";
 import { REPEAT_GUARD_NOTIFICATION_TYPES } from "@/features/notifications/server/events";
 
@@ -60,7 +61,7 @@ async function prune(db: Db, kind: Kind, now: number): Promise<number> {
  * alerts that stop a repeat are kept. The activity log is the lasting record.
  * It also sends the Owners' reminders and weekly summary, on the same schedule.
  */
-export async function GET(req: NextRequest) {
+async function run(req: NextRequest) {
   const secret = serverEnv?.CRON_SECRET;
   if (!secret) {
     logger.error("CRON_SECRET not configured; refusing to run prune-notifications");
@@ -75,6 +76,7 @@ export async function GET(req: NextRequest) {
     await runOwnerDigest(db, new Date());
   } catch (error) {
     Sentry.captureException(error, { extra: { context: "owner-digest" } });
+    noteJobProblem("Couldn't send the Owners' summary.");
     logger.error({ error }, "prune-notifications: Owner digest failed");
   }
 
@@ -86,10 +88,17 @@ export async function GET(req: NextRequest) {
   try {
     const alerts = await prune(db, "alerts", now);
     const emails = await prune(db, "emails", now);
-    return NextResponse.json({ ok: true, alerts, emails });
+    const { count, error } = await db
+      .from("email_deliveries")
+      .delete({ count: "exact" })
+      .lt("sent_at", new Date(now - EMAIL_RECORD_RETENTION_DAYS * DAY_MS).toISOString());
+    if (error) throw error;
+    return NextResponse.json({ ok: true, alerts, emails, deliveries: count ?? 0 });
   } catch (error) {
     Sentry.captureException(error, { extra: { context: "prune-notifications" } });
     logger.error({ error }, "prune-notifications: failed");
     return NextResponse.json({ error: API_ERRORS.UNEXPECTED }, { status: 500 });
   }
 }
+
+export const GET = recordedJob("prune-notifications", run);

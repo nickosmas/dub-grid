@@ -272,6 +272,30 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
       /reinstate_user_account/,
     ],
   },
+  "apps/web/src/app/api/gridmaster/data-requests/[requestId]/copy/route.ts": {
+    policy: "sensitive",
+    assertions: [
+      /\brequirePlatformPermission\s*\(/,
+      /\brequireSensitiveActionAuth\s*\(/,
+      /writeGridmasterAuditLog\([\s\S]*?\breturn dataCopyResponse\s*\(/,
+    ],
+  },
+  "apps/web/src/app/api/gridmaster/data-requests/[requestId]/erase/route.ts": {
+    policy: "sensitive",
+    assertions: [
+      /\brequirePlatformPermission\s*\(/,
+      /\brequireSensitiveActionAuth\s*\(/,
+      /\brefuseErasure\s*\([\s\S]*?\berasePerson\s*\(/,
+    ],
+  },
+  "apps/web/src/app/api/gridmaster/users/delete/route.ts": {
+    policy: "sensitive",
+    assertions: [
+      /\brequirePlatformPermission\s*\(/,
+      /\brequireSensitiveActionAuth\s*\(/,
+      /\breadUnusedAccounts\s*\([\s\S]*?\bdeleteUserAccountWithCleanup\s*\(/,
+    ],
+  },
   "apps/web/src/app/api/gridmaster/users/route.ts": {
     // Deactivation signs the person out everywhere, so it needs fresh proof
     // like the other account actions (F-80), and refuses a Gridmaster target.
@@ -348,7 +372,7 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
   "apps/web/src/app/api/organizations/app-only-user/route.ts": {
     policy: "conditional-sensitive",
     assertions: [
-      /if \(scopeChanged && \(await isGridmasterActor\(serviceClient, user\.id\)\)\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\.update\(membershipUpdate\)/,
+      /if \(scopeChanged && \(await readLivePlatformAccess\(serviceClient, user\.id\)\)\.length > 0\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\.update\(membershipUpdate\)/,
     ],
   },
   "apps/web/src/app/api/organizations/role-change/route.ts": {

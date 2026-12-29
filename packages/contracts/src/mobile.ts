@@ -1578,6 +1578,7 @@ export const mobileNotificationSchema = z.object({
     "security_session_revoked",
     "security_team_changed",
     "platform_weekly_summary",
+    "platform_job_problem",
     // platform / gridmaster (org lifecycle events, org_id = NULL; mobile has
     // no gridmaster role today, kept for schema parity with web)
     "org_created",

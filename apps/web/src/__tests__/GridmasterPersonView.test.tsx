@@ -114,6 +114,8 @@ function invitationRecord(overrides: Partial<Invitation>): Invitation {
 
 function linkedRecord(overrides: Partial<GridmasterPersonRecord> = {}): GridmasterPersonRecord {
   return {
+    deleted: null,
+    earlierAccounts: [],
     account: {
       userId: USER,
       email: "ada@example.com",
@@ -164,6 +166,9 @@ function linkedRecord(overrides: Partial<GridmasterPersonRecord> = {}): Gridmast
     organizations: [
       {
         org: { id: ORG, name: "Calm Haven", slug: "calmhaven" },
+        timeZone: "America/Los_Angeles",
+        absenceTypes: [],
+        choices: { focusAreas: [], certifications: [], roles: [] },
         terminology: {
           focusAreaLabel: "Wings",
           certificationLabel: "Skill Levels",

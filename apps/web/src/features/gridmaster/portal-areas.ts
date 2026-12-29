@@ -5,6 +5,7 @@ export type PortalArea =
   | "organizations"
   | "people"
   | "billing"
+  | "emails"
   | "activity"
   | "sessions"
   | "access"
@@ -36,6 +37,7 @@ const AREA_GROUPS: { label: string | null; rules: Rule<PortalArea>[] }[] = [
       { value: "organizations", label: "Organizations", needs: "organizations.lookup" },
       { value: "people", label: "People", needs: "people.lookup" },
       { value: "billing", label: "Billing", needs: "billing.read" },
+      { value: "emails", label: "Email", needs: "invitations.manage" },
     ],
   },
   {
@@ -93,6 +95,7 @@ export type OrganizationTab =
   | "invitations"
   | "schedule"
   | "billing"
+  | "settings"
   | "configuration"
   | "activity";
 
@@ -110,6 +113,7 @@ export function organizationTabs(access: PlatformAccess): PortalTab<Organization
     { value: "invitations", label: "Invitations", needs: "invitations.manage" },
     { value: "schedule", label: "Schedule", needs: "impersonation.view" },
     { value: "billing", label: "Billing", needs: "billing.read" },
+    { value: "settings", label: "Settings", needs: "organizations.manage" },
     { value: "configuration", label: "Configuration", needs: "organizations.manage" },
     { value: "activity", label: "Activity", needs: "activity.read" },
   ]);

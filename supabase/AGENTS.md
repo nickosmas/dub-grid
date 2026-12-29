@@ -162,6 +162,11 @@ The Next.js request proxy (`apps/web/src/proxy.ts`) reads these via `jwtVerify`
 ## Key Tables
 
 - `platform_leads` - DubGrid's Owners and Administrators, server only; `is_platform_lead(id)`
+- `platform_notes` - the DubGrid team's private notes on an organization or a person, some with who follows up and by when; server only, gone with the organization, or once the person's record is erased
+- `data_requests` - each request for a copy of someone's data or its deletion, due 30 days after they asked; server only, never deleted, and blanked when the data is erased
+- `deleted_accounts` - what is kept of an account after it is deleted, written by `keep_deleted_account` first; server only. Columns naming who did something keep the id with no foreign key, and names fall back to this table
+- `email_deliveries` - each email the app sent and the last thing Resend said about it; server only, written through `record_email_delivery`, kept 90 days
+- `platform_job_runs` - each run of a background job, and each one that was due and never started; server only, kept 90 days
 - `platform_team_invitations` - a waiting invitation to the DubGrid team, server only; a hash of its token, deleted once the password is set
 - `profiles` - `id`, `org_id`, `version`, `role_locked`, `mfa_enabled`, `last_sign_in_at`
 - `organizations` - org data, `suspended_at`, `archived_at`, `workspace_kind`, `feature_overrides` (JSONB), Stripe fields, trial fields

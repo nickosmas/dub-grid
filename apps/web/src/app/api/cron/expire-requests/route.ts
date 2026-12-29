@@ -6,6 +6,7 @@ import logger from "@/lib/logger";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { serverEnv } from "@/lib/env.server";
 import { bearerMatchesSecret } from "@/lib/cron-auth";
+import { noteJobProblem, recordedJob } from "@/features/gridmaster/server/job-runs";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -28,7 +29,7 @@ const BATCH_LIMIT = 500;
 // skipped; six hours covers several missed runs, and dedupe makes repeats free.
 const INVITATION_LOOKBACK_MS = 6 * 60 * 60 * 1000;
 
-export async function GET(req: NextRequest) {
+async function run(req: NextRequest) {
   const secret = serverEnv?.CRON_SECRET;
   if (!secret) {
     logger.error("CRON_SECRET not configured — refusing to run expire-requests");
@@ -57,6 +58,7 @@ export async function GET(req: NextRequest) {
     .in("status", ["open", "pending_approval"])
     .limit(BATCH_LIMIT);
   if (srSelectError) {
+    noteJobProblem("Couldn't read expired shift requests.");
     logger.error({ error: srSelectError }, "expire-requests: shift_requests select failed");
   }
 
@@ -81,6 +83,7 @@ export async function GET(req: NextRequest) {
       .in("status", ["open", "pending_approval"])
       .select("id, org_id, type");
     if (updateError) {
+      noteJobProblem("Couldn't mark some shift requests expired.");
       logger.warn(
         { error: updateError, orgId },
         "expire-requests: failed to mark shift_requests expired",
@@ -118,6 +121,7 @@ export async function GET(req: NextRequest) {
     .order("expires_at", { ascending: true })
     .limit(BATCH_LIMIT);
   if (invSelectError) {
+    noteJobProblem("Couldn't read expired invitations.");
     logger.error({ error: invSelectError }, "expire-requests: invitations select failed");
   }
 
@@ -157,8 +161,11 @@ async function archivedOrganizationIds(
     .in("id", ids)
     .not("archived_at", "is", null);
   if (error) {
+    noteJobProblem("Couldn't check which organizations are archived.");
     logger.warn({ error }, "expire-requests: archived organization read failed");
     return new Set();
   }
   return new Set((data ?? []).map((row) => row.id as string));
 }
+
+export const GET = recordedJob("expire-requests", run);

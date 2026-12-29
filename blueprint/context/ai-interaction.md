@@ -62,7 +62,7 @@ small steps, you approve each diff, the conventions in `coding-standards.md`.
    squash-merges as one conventional commit once every check is green.
 9. **Release** - after a merge into `dev`, open or update the release PR from
    `dev` to `main`, audit it, and merge it once every check is green, under
-   "DubGrid Git policy" in `AGENTS.md` (including its migration stop).
+   "DubGrid Git policy" in `AGENTS.md` (including its migration rule).
    `/release` (optional) prepares provider config and a smoke test and stops
    before any deploy, remote change, push or publish without a separate yes.
 

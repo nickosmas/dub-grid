@@ -1,9 +1,31 @@
 import { isGridmasterAccess, type PlatformAccess } from "@dubgrid/authz";
 import { orderFocusAreasByDepartment } from "@dubgrid/domain";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { DbEmployee, DbInvitation, DbOrganization } from "@/lib/db/types";
-import { rowToEmployee, rowToInvitation, rowToOrganizationTerminology } from "@/lib/db/mappers";
+import {
+  ABSENCE_TYPE_COLS,
+  FOCUS_AREA_COLS,
+  NAMED_ITEM_COLS,
+  ORG_ROLE_COLS,
+} from "@/lib/db/shared";
+import type {
+  DbAbsenceType,
+  DbEmployee,
+  DbFocusArea,
+  DbNamedItem,
+  DbInvitation,
+  DbOrganization,
+} from "@/lib/db/types";
+import {
+  rowToAbsenceType,
+  rowToEmployee,
+  rowToFocusArea,
+  rowToInvitation,
+  rowToNamedItem,
+  rowToOrganizationTerminology,
+} from "@/lib/db/mappers";
 import { isPlatformTeamAccount, readPlatformLead } from "@/lib/platform-team";
+import { readDeletedAccount, readEarlierAccounts } from "./deleted-accounts";
+import { fetchDeletedAccountNames } from "@/lib/db/deleted-accounts";
 import { readLoginLock } from "@/lib/rate-limit";
 import logger from "@/lib/logger";
 import type { Invitation, OrganizationRole } from "@/types";
@@ -140,9 +162,16 @@ export async function resolveActors(
     return {};
   }
   const rows = (data ?? []) as Array<{ id: string; email: string | null }>;
-  return Object.fromEntries(
+  const actors = Object.fromEntries(
     rows.filter((row) => row.email).map((row) => [row.id, row.email as string]),
   );
+  const gone = unique.filter((id) => !actors[id]);
+  if (gone.length === 0) return actors;
+  for (const { id, first_name, last_name } of await fetchDeletedAccountNames(client, gone)) {
+    const name = [first_name, last_name].filter(Boolean).join(" ");
+    if (name) actors[id] = name;
+  }
+  return actors;
 }
 
 async function groupByOrganization(
@@ -159,27 +188,44 @@ async function groupByOrganization(
     ]),
   ];
   if (orgIds.length === 0) return [];
-  const [orgRows, departments, focusAreas, roles, certifications] = await Promise.all([
-    client
-      .from("organizations")
-      .select("id, name, slug, department_label, focus_area_label, role_label, certification_label")
-      .in("id", orgIds)
-      // Their own Test Sandbox is practice, not somewhere they work.
-      .eq("workspace_kind", "real"),
-    client.from("departments").select("id, org_id, name, type, sort_order").in("org_id", orgIds),
-    client
-      .from("focus_areas")
-      .select("id, org_id, name, department_id, sort_order")
-      .in("org_id", orgIds),
-    client.from("organization_roles").select("id, org_id, name").in("org_id", orgIds),
-    client.from("certifications").select("id, org_id, name").in("org_id", orgIds),
-  ]);
+  const [orgRows, departments, focusAreas, roles, certifications, absenceTypes] = await Promise.all(
+    [
+      client
+        .from("organizations")
+        .select(
+          "id, name, slug, timezone, department_label, focus_area_label, role_label, certification_label",
+        )
+        .in("id", orgIds)
+        // Their own Test Sandbox is practice, not somewhere they work.
+        .eq("workspace_kind", "real"),
+      client
+        .from("departments")
+        .select("id, org_id, name, type, sort_order, archived_at")
+        .in("org_id", orgIds),
+      client.from("focus_areas").select(FOCUS_AREA_COLS).in("org_id", orgIds),
+      client.from("organization_roles").select(ORG_ROLE_COLS).in("org_id", orgIds),
+      client.from("certifications").select(NAMED_ITEM_COLS).in("org_id", orgIds),
+      client
+        .from("absence_types")
+        .select(ABSENCE_TYPE_COLS)
+        .in("org_id", orgIds)
+        .is("archived_at", null)
+        .order("sort_order"),
+    ],
+  );
   const namesFor = (result: { data: unknown; error: unknown }, orgId: string) =>
     Object.fromEntries(
       (unwrap(result) as { id: number; org_id: string; name: string }[])
         .filter((row) => row.org_id === orgId)
         .map((row) => [row.id, row.name]),
     );
+  const liveIn = <T extends { org_id: string; sort_order: number; archived_at?: string | null }>(
+    result: { data: unknown; error: unknown },
+    orgId: string,
+  ) =>
+    (unwrap(result) as T[])
+      .filter((row) => row.org_id === orgId && !row.archived_at)
+      .sort((left, right) => left.sort_order - right.sort_order);
   const orderFor = (orgId: string) => {
     const orgDepartments = (
       unwrap(departments) as { id: number; org_id: string; type: string; sort_order: number }[]
@@ -203,6 +249,20 @@ async function groupByOrganization(
       focusAreas: orderFocusAreasByDepartment(orgFocusAreas, orgDepartments).map((area) => area.id),
     };
   };
+  const teamsFor = (orgId: string) =>
+    (
+      unwrap(departments) as {
+        id: number;
+        org_id: string;
+        name: string;
+        type: string;
+        sort_order: number;
+        archived_at: string | null;
+      }[]
+    )
+      .filter((row) => row.org_id === orgId && row.type === "management" && !row.archived_at)
+      .sort((left, right) => left.sort_order - right.sort_order)
+      .map(({ id, name }) => ({ id, name }));
   return (unwrap(orgRows) as Row[])
     .map((row) => {
       const org = {
@@ -218,6 +278,15 @@ async function groupByOrganization(
       }
       return {
         org,
+        timeZone: (row.timezone as string | null) ?? null,
+        absenceTypes: (unwrap(absenceTypes) as DbAbsenceType[])
+          .filter((type) => type.org_id === org.id)
+          .map(rowToAbsenceType),
+        choices: {
+          focusAreas: liveIn<DbFocusArea>(focusAreas, org.id).map(rowToFocusArea),
+          certifications: liveIn<DbNamedItem>(certifications, org.id).map(rowToNamedItem),
+          roles: liveIn<DbNamedItem>(roles, org.id).map(rowToNamedItem),
+        },
         terminology: rowToOrganizationTerminology(row as OrganizationLabelRow),
         names: {
           departments: namesFor(departments, org.id),
@@ -225,6 +294,7 @@ async function groupByOrganization(
           roles: namesFor(roles, org.id),
           certifications: namesFor(certifications, org.id),
           order: orderFor(org.id),
+          administrativeTeams: teamsFor(org.id),
         },
         membership,
         employees: employees.filter((employee) => employee.orgId === org.id),
@@ -238,6 +308,7 @@ function actorIds(record: Omit<GridmasterPersonRecord, "actors">): (string | nul
   return [
     record.profile?.deactivatedBy ?? null,
     record.profile?.terminatedBy ?? null,
+    record.deleted?.deletedBy ?? null,
     record.liveImpersonation?.gridmasterId ?? null,
     ...record.organizations.flatMap((organization) => [
       organization.membership?.archivedBy ?? null,
@@ -367,7 +438,7 @@ export async function buildPersonRecordForUser(
     return null;
   throwUnlessNotFound(authResult.error);
   const authUser = authResult.data?.user ?? null;
-  if (!authUser && !profile) return null;
+  if (!authUser && !profile) return buildPersonRecordForDeleted(client, userId);
 
   const email = authUser?.email ?? null;
   const nowIso = new Date().toISOString();
@@ -415,6 +486,8 @@ export async function buildPersonRecordForUser(
   );
 
   const record: Omit<GridmasterPersonRecord, "actors"> = {
+    deleted: null,
+    earlierAccounts: email ? await readEarlierAccounts(client, email) : [],
     account: authUser
       ? {
           userId: authUser.id,
@@ -452,6 +525,43 @@ export async function buildPersonRecordForUser(
   return { ...record, actors: await resolveActors(client, actorIds(record)) };
 }
 
+/** What is still held about someone after their account was deleted. */
+async function buildPersonRecordForDeleted(
+  client: SupabaseClient,
+  userId: string,
+): Promise<GridmasterPersonRecord | null> {
+  const deleted = await readDeletedAccount(client, userId);
+  if (!deleted) return null;
+  const employeeIds = deleted.organizations.flatMap(({ employeeId }) => employeeId ?? []);
+  const employees =
+    employeeIds.length > 0
+      ? (
+          unwrap(
+            await client.from("employees").select(EMPLOYEE_COLUMNS).in("id", employeeIds),
+          ) as EmployeeRow[]
+        ).map(mapStaff)
+      : [];
+  const record: Omit<GridmasterPersonRecord, "actors"> = {
+    deleted,
+    earlierAccounts: [],
+    account: null,
+    profile: null,
+    termsAcceptances: [],
+    cookieConsents: [],
+    liveImpersonation: null,
+    loginLock: null,
+    security: null,
+    sessions: null,
+    organizations: await groupByOrganization(
+      client,
+      [],
+      employees,
+      await fetchInvitations(client, deleted.email, employeeIds),
+    ),
+  };
+  return { ...record, actors: await resolveActors(client, actorIds(record)) };
+}
+
 /**
  * The record for a staff row. A linked row resolves to its account's full
  * record; an unlinked one carries the row and the invitations sent for it.
@@ -475,6 +585,8 @@ export async function buildPersonRecordForStaff(
   const staff = mapStaff(row);
   const invitations = await fetchInvitations(client, staff.email.trim() || null, [staff.id]);
   const record: Omit<GridmasterPersonRecord, "actors"> = {
+    deleted: null,
+    earlierAccounts: [],
     account: null,
     profile: null,
     termsAcceptances: [],

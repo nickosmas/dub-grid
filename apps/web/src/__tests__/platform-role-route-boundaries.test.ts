@@ -39,9 +39,15 @@ const routes = routeFiles(root).map((file) => {
 /** Routes a role may open at all. Anything a role gains has to be added here. */
 const OPEN_TO: Record<PlatformStaffRole, string[]> = {
   support: [
+    "emails",
+    "emails/undelivered-invitations",
     "invitations",
+    "notes",
+    "notes/[noteId]",
+    "notes/follow-ups",
     "organization-view",
     "organizations",
+    "organizations/counts",
     "organizations/names",
     "password-reset",
     "staff",
@@ -50,6 +56,7 @@ const OPEN_TO: Record<PlatformStaffRole, string[]> = {
     "users/[userId]",
     "users/[userId]/notifications",
     "users/[userId]/security",
+    "users/deleted",
   ],
   security: [
     "audit-log",
@@ -58,6 +65,9 @@ const OPEN_TO: Record<PlatformStaffRole, string[]> = {
     "audit-log/full",
     "compliance",
     "impersonation",
+    "notes",
+    "notes/[noteId]",
+    "notes/follow-ups",
     "organization-view",
     "organizations/counts",
     "organizations/manage",
@@ -74,11 +84,18 @@ const OPEN_TO: Record<PlatformStaffRole, string[]> = {
     "users/[userId]/history/export",
     "users/[userId]/security",
     "users/[userId]/two-factor-reset",
+    "users/deleted",
   ],
   operations: [
+    "emails",
+    "emails/undelivered-invitations",
     "invitations",
+    "notes",
+    "notes/[noteId]",
+    "notes/follow-ups",
     "org-health",
     "organizations",
+    "organizations/counts",
     "organizations/manage",
     "organizations/names",
   ],
@@ -86,11 +103,14 @@ const OPEN_TO: Record<PlatformStaffRole, string[]> = {
     "billing",
     "billing-history",
     "billing-policy",
+    "notes",
+    "notes/[noteId]",
+    "notes/follow-ups",
     "organizations/names",
     "stripe-sync",
     "subscription",
   ],
-  engineering: ["platform-flags"],
+  engineering: ["jobs", "platform-flags"],
 };
 
 /** One read with the same answer for every role it opens to, so there is nothing to check again. */

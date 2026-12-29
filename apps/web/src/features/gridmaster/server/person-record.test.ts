@@ -311,10 +311,15 @@ function fixtures(): Record<string, Row[]> {
       { id: ORG_B, name: "Birch Court", slug: "birch", workspace_kind: "real" },
     ],
     departments: [
-      { id: 3, org_id: ORG_A, name: "Nursing" },
+      { id: 3, org_id: ORG_A, name: "Nursing", type: "management", archived_at: null },
       { id: 4, org_id: ORG_B, name: "Kitchen" },
     ],
-    focus_areas: [{ id: 5, org_id: ORG_A, name: "East Wing" }],
+    focus_areas: [
+      { id: 5, org_id: ORG_A, name: "East Wing", sort_order: 2 },
+      { id: 6, org_id: ORG_A, name: "Annex", sort_order: 1 },
+      { id: 7, org_id: ORG_A, name: "Old Wing", sort_order: 0, archived_at: "2026-01-01" },
+    ],
+    absence_types: [{ id: 9, org_id: ORG_A, name: "Vacation", label: "V", sort_order: 1 }],
     organization_roles: [{ id: 8, org_id: ORG_A, name: "Charge" }],
     certifications: [{ id: 2, org_id: ORG_B, name: "RN" }],
   };
@@ -364,6 +369,42 @@ function fakeClient(tables = fixtures(), authError: unknown = null, emailsError:
     },
   } as unknown as SupabaseClient;
 }
+
+describe("someone whose account was deleted", () => {
+  const GONE = "66666666-6666-4666-8666-666666666666";
+  const kept = {
+    user_id: GONE,
+    email: "gia@example.com",
+    first_name: "Gia",
+    last_name: "Gone",
+    organizations: [{ orgId: ORG_A, orgName: "Calm Haven", orgRole: "user", employeeId: STAFF_A }],
+    team_roles: [],
+    deleted_at: "2026-12-01T00:00:00.000Z",
+    deleted_by: ADMIN,
+    reason: "Left in March",
+  };
+
+  it("keeps their page, with the staff record and who deleted the account", async () => {
+    const tables = { ...fixtures(), deleted_accounts: [kept] };
+    const person = await buildPersonRecordForUser(fakeClient(tables), GONE, ["owner"]);
+
+    expect(person?.account).toBeNull();
+    expect(person?.deleted).toMatchObject({ firstName: "Gia", reason: "Left in March" });
+    expect(person?.organizations.map(({ org }) => org.id)).toEqual([ORG_A]);
+    expect(person?.organizations[0]?.employees.map(({ id }) => id)).toEqual([STAFF_A]);
+    expect(person?.actors[ADMIN]).toBe("admin@example.com");
+  });
+
+  it("is linked from the account they came back with", async () => {
+    const tables = {
+      ...fixtures(),
+      deleted_accounts: [{ ...kept, email: "ada@example.com" }],
+    };
+    const person = await buildPersonRecordForUser(fakeClient(tables), USER, ["owner"]);
+    expect(person?.deleted).toBeNull();
+    expect(person?.earlierAccounts).toEqual([{ userId: GONE, deletedAt: kept.deleted_at }]);
+  });
+});
 
 describe("buildPersonRecordForUser", () => {
   beforeEach(() => {
@@ -433,11 +474,17 @@ describe("buildPersonRecordForUser", () => {
     });
     expect(calm?.names).toEqual({
       departments: { 3: "Nursing" },
-      focusAreas: { 5: "East Wing" },
+      focusAreas: { 5: "East Wing", 6: "Annex", 7: "Old Wing" },
       roles: { 8: "Charge" },
       certifications: {},
-      order: { departments: [3], focusAreas: [5] },
+      order: { departments: [3], focusAreas: [7, 6, 5] },
+      administrativeTeams: [{ id: 3, name: "Nursing" }],
     });
+    // Only what's still in use can be given to someone, in the organization's order.
+    expect(calm?.choices.focusAreas.map((area) => area.name)).toEqual(["Annex", "East Wing"]);
+    expect(calm?.choices.roles.map((role) => role.name)).toEqual(["Charge"]);
+    expect(calm?.absenceTypes.map((type) => type.name)).toEqual(["Vacation"]);
+    expect(birch?.absenceTypes).toEqual([]);
     expect(birch?.names.departments).toEqual({ 4: "Kitchen" });
     expect(birch?.names.certifications).toEqual({ 2: "RN" });
   });

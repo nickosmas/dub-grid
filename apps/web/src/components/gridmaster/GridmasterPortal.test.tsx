@@ -75,9 +75,9 @@ describe("the Gridmaster portal", () => {
     );
 
   it.each([
-    ["support", ["Home", "Organizations", "People"]],
+    ["support", ["Home", "Organizations", "People", "Email"]],
     ["security", ["Home", "People", "Activity log", "Sessions", "Support access", "Compliance"]],
-    ["operations", ["Home", "Organizations"]],
+    ["operations", ["Home", "Organizations", "Email"]],
     ["billing", ["Home", "Billing"]],
     ["engineering", ["Home", "Features and jobs"]],
   ])("opens %s on Home, with only the pages their job needs", (role, pages) => {
@@ -93,6 +93,7 @@ describe("the Gridmaster portal", () => {
       "Organizations",
       "People",
       "Billing",
+      "Email",
       "Activity log",
       "Sessions",
       "Support access",

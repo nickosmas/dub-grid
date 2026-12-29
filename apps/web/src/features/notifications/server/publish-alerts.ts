@@ -1,3 +1,4 @@
+import { notePublishChangeStateSchema, type ScheduleCellState } from "@dubgrid/contracts";
 import { orgDb } from "@/lib/db/org-db";
 import { buildPermissionContext, scheduleViewerVisibility } from "@dubgrid/authz";
 import {
@@ -11,6 +12,12 @@ import type { AdminPermissions, OrganizationRole } from "@/types";
 import { isNoOpPublishChange, isNotePublishChangeRow } from "@/lib/db/publish-history";
 import logger from "@/lib/logger";
 import { sendNotificationsToMany, type BulkNotification } from "./sender";
+import {
+  buildNoteChangeAlert,
+  noteChangesToTell,
+  withNoteChanges,
+  type ChangedNote,
+} from "./note-change-alert";
 import { buildShiftChangeAlert, readCellState, type ChangedDayInput } from "./shift-change-alert";
 
 interface ChangeRow {
@@ -21,10 +28,19 @@ interface ChangeRow {
   to_state: unknown;
 }
 
+function readChangedNote(row: ChangeRow): (ChangedNote & { empId: string }) | null {
+  const kind = row.kind === "deleted" ? "deleted" : "new";
+  const state = notePublishChangeStateSchema.safeParse(
+    kind === "deleted" ? row.from_state : row.to_state,
+  );
+  return state.success ? { empId: row.emp_id, date: row.date, kind, state: state.data } : null;
+}
+
 /**
  * Sends each person whose shifts a publish changed one alert listing every
  * changed day (item 46e), with push and, under their schedule email
- * preference, an email. The publisher gets none. Whether a person sees what
+ * preference, an email. Notes added to or removed from their shifts join that
+ * alert, or are one of their own when nothing else changed. The publisher gets none. Whether a person sees what
  * each day was follows the organization's choice for staff (item 46f).
  * Never throws: the publish has already committed.
  */
@@ -44,7 +60,12 @@ export async function notifyPublishedShiftChanges(input: {
       )
       .eq("publish_history_id", publishHistoryId);
     if (changeError) throw changeError;
-    const cellRows = ((changeRows ?? []) as ChangeRow[]).filter(
+    const rows = (changeRows ?? []) as ChangeRow[];
+    const noteRows = rows.filter(isNotePublishChangeRow).flatMap((row) => {
+      const note = readChangedNote(row);
+      return note ? [note] : [];
+    });
+    const cellRows = rows.filter(
       (row) =>
         !isNotePublishChangeRow(row) &&
         !isNoOpPublishChange({
@@ -53,9 +74,11 @@ export async function notifyPublishedShiftChanges(input: {
           toState: readCellState(row.to_state) ?? null,
         }),
     );
-    if (cellRows.length === 0) return;
+    if (cellRows.length === 0 && noteRows.length === 0) return;
 
-    const empIds = [...new Set(cellRows.map((row) => row.emp_id))];
+    const empIds = [
+      ...new Set([...cellRows.map((row) => row.emp_id), ...noteRows.map((note) => note.empId)]),
+    ];
     const [{ data: employees, error: employeeError }, { data: org, error: orgError }] =
       await Promise.all([
         orgDb(serviceClient, orgId)
@@ -108,11 +131,14 @@ export async function notifyPublishedShiftChanges(input: {
     }
 
     const daysByUser = new Map<string, ChangedDayInput[]>();
+    const changedCellsByEmp = new Map<string, Map<string, ScheduleCellState | null>>();
     for (const row of cellRows) {
       const userId = userByEmp.get(row.emp_id);
       const from = readCellState(row.from_state);
       const to = readCellState(row.to_state);
       if (!userId || from === undefined || to === undefined) continue;
+      const changedCells = changedCellsByEmp.get(row.emp_id) ?? new Map();
+      changedCellsByEmp.set(row.emp_id, changedCells.set(row.date, to));
       const before = cellStateToChangeDay(from, resolvers);
       const after = cellStateToChangeDay(to, resolvers);
       const change = describeShiftChange(before, after, { date: row.date });
@@ -123,23 +149,48 @@ export async function notifyPublishedShiftChanges(input: {
       ]);
     }
 
-    const alerts: BulkNotification[] = [];
-    for (const [userId, days] of daysByUser) {
+    const notesByUser = new Map<string, { empId: string; notes: ChangedNote[] }>();
+    for (const [empId, userId] of userByEmp) {
+      const notes = noteChangesToTell(
+        noteRows.filter((note) => note.empId === empId),
+        changedCellsByEmp.get(empId) ?? new Map(),
+      );
+      if (notes.length === 0) continue;
+      notesByUser.set(userId, {
+        empId,
+        notes: [...(notesByUser.get(userId)?.notes ?? []), ...notes],
+      });
+    }
+
+    const shiftAlerts: BulkNotification[] = [];
+    const noteAlerts: BulkNotification[] = [];
+    for (const userId of userIds) {
       // A person no longer in the organization gets nothing.
       const showDetails = showDetailsFor.get(userId);
       if (showDetails === undefined) continue;
-      const alert = buildShiftChangeAlert({ days, showDetails, publishHistoryId });
-      if (!alert) continue;
-      alerts.push({
-        userId,
-        title: alert.title,
-        message: alert.message,
-        metadata: alert.metadata,
-        email: alert.email,
+      const changed = notesByUser.get(userId);
+      const shiftAlert = buildShiftChangeAlert({
+        days: daysByUser.get(userId) ?? [],
+        showDetails,
+        publishHistoryId,
       });
+      if (shiftAlert) {
+        shiftAlerts.push({
+          userId,
+          ...withNoteChanges(shiftAlert, changed?.notes ?? [], showDetails),
+        });
+        continue;
+      }
+      const noteAlert =
+        changed && buildNoteChangeAlert({ ...changed, showDetails, publishHistoryId });
+      if (noteAlert) noteAlerts.push({ userId, ...noteAlert });
     }
     // One batch for everyone, rather than a query chain per person (F-146).
-    await sendNotificationsToMany(orgId, "shift_change", alerts);
+    await Promise.all([
+      shiftAlerts.length > 0 && sendNotificationsToMany(orgId, "shift_change", shiftAlerts),
+      noteAlerts.length > 0 &&
+        sendNotificationsToMany(orgId, "schedule_note_published", noteAlerts),
+    ]);
   } catch (error) {
     logger.error({ error, orgId, publishHistoryId }, "Shift change alerts failed");
   }

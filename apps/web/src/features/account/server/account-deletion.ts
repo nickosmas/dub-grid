@@ -1,4 +1,5 @@
 import { isPlatformTeamAccount } from "@/lib/platform-team";
+import { keepAccountRecord } from "@/lib/db/deleted-accounts";
 import { orgDb } from "@/lib/db/org-db";
 import "server-only";
 
@@ -6,7 +7,36 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
 import { revokeAllUserSessions } from "@/lib/auth/revocation";
+import { forgetEmail } from "./forget-email";
 import { scheduleAccountDeletedNotice } from "./account-deleted-notice";
+
+/** Kept with the record of who they were, which every deletion saves. */
+const KEPT_REASONS: Record<DeleteUserAccountInput["reason"], string> = {
+  self_service: "Deleted their own account",
+  admin_approved_request: "Asked for their account to be deleted",
+  super_admin_deleted: "Deleted by their organization",
+  organization_purged: "Their organization was deleted",
+  gridmaster_deleted: "Not in use",
+};
+
+/** Deletions someone else decided, which keep the person's email with the record. */
+const KEEPS_EMAIL: ReadonlySet<DeleteUserAccountInput["reason"]> = new Set([
+  "super_admin_deleted",
+  "gridmaster_deleted",
+]);
+
+/** Whether an organization that still exists has this person in its history. */
+async function isInSomeHistory(db: SupabaseClient, userId: string): Promise<boolean> {
+  // eslint-disable-next-line design/no-raw-tenant-query -- a person's memberships in every organization
+  const { data, error } = await db
+    .from("organization_memberships")
+    .select("org_id, organizations!inner(workspace_kind)")
+    .eq("organizations.workspace_kind", "real")
+    .eq("user_id", userId)
+    .limit(1);
+  if (error) throw error;
+  return (data ?? []).length > 0;
+}
 
 export interface DeleteUserAccountInput {
   serviceClient: SupabaseClient;
@@ -14,7 +44,14 @@ export interface DeleteUserAccountInput {
   /** Null when no person made the change, as with the 90-day purge. */
   actorId: string | null;
   actorEmail: string | null;
-  reason: "self_service" | "admin_approved_request" | "super_admin_deleted" | "organization_purged";
+  reason:
+    | "self_service"
+    | "admin_approved_request"
+    | "super_admin_deleted"
+    | "organization_purged"
+    | "gridmaster_deleted";
+  /** Why, in the words of whoever deleted it. Kept with the record. */
+  explanation?: string;
   requestId?: string | null;
 }
 
@@ -46,6 +83,7 @@ export async function deleteUserAccountWithCleanup({
   actorId,
   actorEmail,
   reason,
+  explanation,
   requestId = null,
 }: DeleteUserAccountInput): Promise<DeleteUserAccountResult> {
   if (await isPlatformTeamAccount(serviceClient, userId)) {
@@ -79,6 +117,16 @@ export async function deleteUserAccountWithCleanup({
         "They're the only Super Admin of an organization. Make someone else a Super Admin first.",
       );
     }
+  }
+
+  // A deleted organization's history went with it, so only history elsewhere
+  // still needs the name.
+  if (reason !== "organization_purged" || (await isInSomeHistory(serviceClient, userId))) {
+    await keepAccountRecord(serviceClient, {
+      userId,
+      actorId,
+      reason: explanation ?? KEPT_REASONS[reason],
+    });
   }
 
   const { error: deleteError } = await serviceClient.auth.admin.deleteUser(userId);
@@ -133,6 +181,11 @@ export async function deleteUserAccountWithCleanup({
     Promise.resolve(serviceClient.from("terms_acceptances").delete().eq("user_id", userId)),
   );
 
+  if (!KEEPS_EMAIL.has(reason)) {
+    const { failed } = await forgetEmail(serviceClient, targetEmail, "account-deletion");
+    if (failed) cleanupFailures.push("records_under_email");
+  }
+
   try {
     await serviceClient.from("audit_log").insert({
       actor_id: actorId,
@@ -143,6 +196,7 @@ export async function deleteUserAccountWithCleanup({
       details: {
         targetEmail,
         reason,
+        ...(explanation ? { explanation } : {}),
         requestId,
         cleanupFailures,
       },

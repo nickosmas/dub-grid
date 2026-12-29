@@ -3,6 +3,8 @@ import { z } from "zod";
 import type { PlatformPermission } from "@dubgrid/authz";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import type { CountedList, OrganizationCounts } from "@/features/gridmaster/organization-summary";
+import { EMAIL_RESULT_KEYS } from "@/features/gridmaster/emails";
+import { narrowEmails } from "@/features/gridmaster/server/emails";
 import {
   loadTeamIds,
   onlyCustomerSessions,
@@ -22,6 +24,7 @@ const PERMISSION: Record<CountedList, PlatformPermission> = {
   sessions: "sessions.read",
   impersonation: "impersonation.history",
   views: "impersonation.history",
+  emails: "invitations.manage",
 };
 
 const querySchema = z.discriminatedUnion("of", [
@@ -38,6 +41,11 @@ const querySchema = z.discriminatedUnion("of", [
   }),
   z.object({ of: z.literal("impersonation") }),
   z.object({ of: z.literal("views") }),
+  z.object({
+    of: z.literal("emails"),
+    result: z.enum(EMAIL_RESULT_KEYS).optional(),
+    search: z.string().trim().min(1).max(254).optional(),
+  }),
 ]);
 
 type Counted = PromiseLike<{ count: number | null; error: unknown }>;
@@ -85,6 +93,13 @@ async function counterFor(
         const rows = client.from("organization_view_sessions").select("session_id", COUNT);
         return orgId ? rows.eq("org_id", orgId) : rows;
       };
+    case "emails":
+      return (orgId) =>
+        narrowEmails(client.from("email_deliveries").select("id", COUNT), {
+          orgId,
+          result: query.result,
+          search: query.search,
+        });
   }
 }
 
@@ -95,6 +110,7 @@ export async function GET(req: NextRequest) {
       "activity.read",
       "sessions.read",
       "impersonation.history",
+      "invitations.manage",
     ]);
     if ("response" in auth) return auth.response;
 

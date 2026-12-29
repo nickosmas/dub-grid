@@ -40,6 +40,8 @@ const PERMISSION_HOLDERS = {
   "people.access.manage": ["security"],
   "people.history.read": ["security"],
   "people.terminate": [],
+  "people.delete": [],
+  "people.data.manage": [],
   "people.hide": [],
   "impersonation.view": ["support"],
   "impersonation.change": [],
@@ -55,6 +57,8 @@ const PERMISSION_HOLDERS = {
   "health.read": ["engineering"],
   // The database names the same roles in is_own_sample_org (184).
   "sample.use": ["support", "operations", "engineering"],
+  // Only about what someone's other permissions let them open.
+  "notes.use": ["support", "security", "operations", "billing"],
 } as const satisfies Record<string, readonly PlatformStaffRole[]>;
 
 export type PlatformPermission = keyof typeof PERMISSION_HOLDERS;

@@ -14,7 +14,6 @@ const client = vi.hoisted(() => {
     "fetchAuditLogDayCounts",
     "fetchGridmasterBillingHistory",
     "fetchGridmasterBilling",
-    "fetchGridmasterCompliance",
     "fetchGridmasterDashboardData",
     "fetchGridmasterImpersonationHistory",
     "fetchGridmasterOrgHealth",
@@ -23,8 +22,10 @@ const client = vi.hoisted(() => {
     "fetchGridmasterUsers",
     "fetchOrganizationViewHistory",
     "fetchPlatformFeatureFlags",
+    "fetchPlatformJobs",
     "fetchPlatformOrganizations",
     "fetchPlatformTeam",
+    "fetchUndeliveredInvitations",
     "searchGridmasterStaff",
   ];
   return { asked, module: Object.fromEntries(names.map((name) => [name, never(name)])) };
@@ -54,20 +55,19 @@ describe("Home", () => {
 
   // Every one of these is a page the role already reaches, so none is refused.
   it.each([
-    ["support", []],
+    ["support", ["fetchUndeliveredInvitations"]],
     [
       "security",
       [
         "fetchAuditLogDayCounts",
-        "fetchGridmasterCompliance",
         "fetchGridmasterImpersonationHistory",
         "fetchGridmasterSecurity",
         "fetchOrganizationViewHistory",
       ],
     ],
-    ["operations", ["fetchGridmasterOrgHealth"]],
+    ["operations", ["fetchGridmasterOrgHealth", "fetchUndeliveredInvitations"]],
     ["billing", ["fetchGridmasterBilling", "fetchGridmasterBillingHistory"]],
-    ["engineering", ["fetchPlatformFeatureFlags"]],
+    ["engineering", ["fetchPlatformFeatureFlags", "fetchPlatformJobs"]],
   ] as const)("asks only for what %s may read", (role, expected) => {
     renderHome([role]);
     expect(screen.getByRole("heading", { level: 1, name: "Home" })).toBeInTheDocument();

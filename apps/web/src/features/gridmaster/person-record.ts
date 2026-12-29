@@ -1,7 +1,16 @@
+import type { DeletedAccount } from "./deleted-accounts";
 import type { ShiftChange } from "@dubgrid/schedule-core";
 import type { AdminPermissions } from "@dubgrid/domain";
 import type { OrganizationTerminology } from "@/lib/db/mappers";
-import type { DraftKind, Employee, Invitation, OrganizationRole } from "@/types";
+import type {
+  AbsenceType,
+  DraftKind,
+  Employee,
+  FocusArea,
+  Invitation,
+  NamedItem,
+  OrganizationRole,
+} from "@/types";
 
 export interface GridmasterPersonAccount {
   userId: string;
@@ -87,10 +96,18 @@ export interface GridmasterOrganizationNames {
   certifications: Record<number, string>;
   /** Department and focus area ids in the order Settings lists them. */
   order?: { departments: number[]; focusAreas: number[] };
+  /** The administrative teams someone can be on now, in the order Settings lists them. */
+  administrativeTeams?: { id: number; name: string }[];
 }
 
 export interface GridmasterPersonOrganization {
   org: { id: string; name: string; slug: string | null };
+  /** Its today decides whether a status change starts now or is planned. */
+  timeZone: string | null;
+  /** Live absence types, one of which can fill someone's days away. */
+  absenceTypes: AbsenceType[];
+  /** What a staff record can be given, live entries only. */
+  choices: { focusAreas: FocusArea[]; certifications: NamedItem[]; roles: NamedItem[] };
   terminology: OrganizationTerminology;
   names: GridmasterOrganizationNames;
   membership: GridmasterMembership | null;
@@ -163,6 +180,10 @@ export interface GridmasterPersonSessions {
  * `actors` resolves the ones it can to an email. 43c to 43e extend it.
  */
 export interface GridmasterPersonRecord {
+  /** Set, with no account, for someone whose account was deleted. */
+  deleted: DeletedAccount | null;
+  /** Accounts deleted earlier under the same email. */
+  earlierAccounts: { userId: string; deletedAt: string }[];
   account: GridmasterPersonAccount | null;
   profile: GridmasterPersonProfile | null;
   termsAcceptances: GridmasterTermsAcceptance[];

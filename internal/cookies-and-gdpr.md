@@ -468,17 +468,19 @@ Downloads all user data as a JSON file. Rate-limited to one export per hour (enf
 
 Calls the `gdpr_erase_user_data(p_user_id)` RPC which:
 
-1. Anonymizes profile to "Deleted User"
-2. Removes organization memberships
-3. Anonymizes linked employee records (clears PII, preserves structure)
-4. Strips email from audit log entries
-5. Deletes notifications and notification preferences
-6. Deletes user sessions
-7. Deletes terms acceptances
-8. Anonymizes role change log entries
-9. (The API endpoint) Deletes the auth user via `auth.admin.deleteUser`
+1. Saves who the person was in `deleted_accounts` (the endpoint calls `keepAccountRecord` first)
+2. Clears email, phone and contact notes from their staff records, and unlinks them
+3. Removes organization memberships
+4. Deletes notifications and notification preferences
+5. Deletes user sessions
+6. Deletes terms acceptances
+7. (The API endpoint) Deletes the auth user via `auth.admin.deleteUser`
 
-**Safety checks:** Gridmasters cannot self-erase. The RPC anonymizes rather than hard-deletes: employee records and audit trails are preserved without PII.
+It never changes history: names on staff records, schedules and requests, the
+audit log and the role change log stay as they were (owner, 2026-12-28,
+migration 198). The Terms and the Privacy Policy say so.
+
+**Safety checks:** Gridmasters cannot self-erase.
 
 ### Account Deletion
 

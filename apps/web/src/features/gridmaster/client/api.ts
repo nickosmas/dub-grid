@@ -1,5 +1,7 @@
 "use client";
 
+import type { FollowUp, NoteAbout, NoteInput, NotesPage } from "@/features/gridmaster/notes";
+import type { DataRequest, DataRequestKind } from "@/features/gridmaster/data-requests";
 import type { BillingPolicy, BillingPolicyOverrides } from "@dubgrid/domain";
 import type { PlatformSuccession, SuccessionAction } from "../succession";
 import type { PlatformTeamAction, PlatformTeamMember } from "@/features/gridmaster/team";
@@ -29,6 +31,9 @@ import type {
   PlatformFeatureFlag,
   PlatformUser,
 } from "@/types";
+import type { DeletedAccount } from "../deleted-accounts";
+import type { EmailResult, GridmasterEmailPage } from "../emails";
+import type { PlatformJobRun, PlatformJobStatus } from "../platform-jobs";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import type { ActivityListItem } from "@/lib/audit/grouping";
 import type { OrganizationViewRole } from "@/lib/organization-view-cookie";
@@ -172,6 +177,23 @@ export function fetchGridmasterUsers(): Promise<{ users: PlatformUser[] }> {
   return requestGridmasterJson("/api/gridmaster/users");
 }
 
+export function fetchDeletedAccounts(): Promise<{ accounts: DeletedAccount[] }> {
+  return requestGridmasterJson("/api/gridmaster/users/deleted");
+}
+
+/** Deletes accounts nobody can use. One that came into use since is left alone. */
+export function deleteUnusedAccounts(
+  userIds: string[],
+  reason: string,
+  accessToken: string,
+): Promise<{ deleted: string[]; inUse: string[]; failed: string[] }> {
+  return requestGridmasterJson("/api/gridmaster/users/delete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({ userIds, reason }),
+  });
+}
+
 export function fetchPlatformTeam(): Promise<{ members: PlatformTeamMember[] }> {
   return requestGridmasterJson("/api/gridmaster/team");
 }
@@ -230,7 +252,8 @@ export type OrganizationCountsQuery =
     }
   | { of: "sessions"; platform?: "web" | "ios" | "android" | "unknown" }
   | { of: "impersonation" }
-  | { of: "views" };
+  | { of: "views" }
+  | { of: "emails"; result?: EmailResult; search?: string };
 
 export function fetchOrganizationCounts(
   query: OrganizationCountsQuery,
@@ -572,6 +595,38 @@ export function fetchGridmasterSecurity(): Promise<GridmasterSecuritySummary> {
 
 export function fetchPlatformFeatureFlags(): Promise<{ flags: PlatformFeatureFlag[] }> {
   return requestGridmasterJson("/api/gridmaster/platform-flags");
+}
+
+/** The last run of every background job. */
+export interface GridmasterEmailsQuery {
+  orgId?: string;
+  noOrg?: boolean;
+  result?: EmailResult;
+  search?: string;
+  /** One person's, by the address their account signs in with. */
+  userId?: string;
+  page?: number;
+}
+
+export function fetchGridmasterEmails(query: GridmasterEmailsQuery): Promise<GridmasterEmailPage> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value) params.set(key, String(value));
+  }
+  return requestGridmasterJson(`/api/gridmaster/emails?${params}`);
+}
+
+export function fetchUndeliveredInvitations(): Promise<{ count: number }> {
+  return requestGridmasterJson("/api/gridmaster/emails/undelivered-invitations");
+}
+
+export function fetchPlatformJobs(): Promise<{ jobs: PlatformJobStatus[] }> {
+  return requestGridmasterJson("/api/gridmaster/jobs");
+}
+
+/** One job's runs, newest first. */
+export function fetchPlatformJobRuns(job: string): Promise<{ runs: PlatformJobRun[] }> {
+  return requestGridmasterJson(`/api/gridmaster/jobs?job=${encodeURIComponent(job)}`);
 }
 
 export function updatePlatformFeatureFlag(
@@ -1046,3 +1101,79 @@ export function createGridmasterOrganizationSetup(
     body: JSON.stringify({ action: "createOrganizationSetup", input }),
   });
 }
+
+const signed = (accessToken: string) => ({ Authorization: `Bearer ${accessToken}` });
+const signedJson = (accessToken: string) => ({
+  "Content-Type": "application/json",
+  ...signed(accessToken),
+});
+
+/** One person's data requests, or every open one. */
+export function fetchDataRequests(userId?: string): Promise<{ requests: DataRequest[] }> {
+  return requestGridmasterJson(`/api/gridmaster/data-requests${userId ? `?userId=${userId}` : ""}`);
+}
+
+export function recordDataRequest(
+  request: { kind: DataRequestKind; userId: string; requestedOn: string },
+  accessToken: string,
+): Promise<{ request: DataRequest }> {
+  return requestGridmasterJson("/api/gridmaster/data-requests", {
+    method: "POST",
+    headers: signedJson(accessToken),
+    body: JSON.stringify(request),
+  });
+}
+
+export function closeDataRequest(
+  id: string,
+  close: { status: "done" } | { status: "refused"; note: string },
+  accessToken: string,
+): Promise<{ success: true }> {
+  return requestGridmasterJson(`/api/gridmaster/data-requests/${id}`, {
+    method: "PATCH",
+    headers: signedJson(accessToken),
+    body: JSON.stringify(close),
+  });
+}
+
+/** Everything held about someone, as the file to send them. */
+export function downloadDataCopy(
+  id: string,
+  accessToken: string,
+): Promise<{ exported_at: string } & Record<string, unknown>> {
+  return requestGridmasterJson(`/api/gridmaster/data-requests/${id}/copy`, {
+    method: "POST",
+    headers: signed(accessToken),
+  });
+}
+
+export function erasePersonData(id: string, accessToken: string): Promise<{ success: true }> {
+  return requestGridmasterJson(`/api/gridmaster/data-requests/${id}/erase`, {
+    method: "POST",
+    headers: signed(accessToken),
+  });
+}
+
+export function fetchNotes(about: NoteAbout): Promise<NotesPage> {
+  return requestGridmasterJson(`/api/gridmaster/notes?${new URLSearchParams({ ...about })}`);
+}
+
+/** The viewer's own open follow-ups, the soonest first. */
+export function fetchFollowUps(): Promise<{ followUps: FollowUp[] }> {
+  return requestGridmasterJson("/api/gridmaster/notes/follow-ups");
+}
+
+function sendNote(path: string, method: string, body?: object): Promise<{ success: true }> {
+  return requestGridmasterJson(`/api/gridmaster/notes${path}`, {
+    method,
+    ...(body
+      ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+      : {}),
+  });
+}
+
+export const addNote = (about: NoteAbout, note: NoteInput) =>
+  sendNote("", "POST", { ...about, ...note });
+export const changeNote = (id: string, note: NoteInput) => sendNote(`/${id}`, "PUT", note);
+export const finishFollowUp = (id: string) => sendNote(`/${id}`, "PATCH");
+export const deleteNote = (id: string) => sendNote(`/${id}`, "DELETE");

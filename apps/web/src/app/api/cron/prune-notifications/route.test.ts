@@ -4,6 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const isFeatureEnabled = vi.fn(async (_key: string) => true);
 const calls: Array<{ channel?: string; filters: unknown[][] }> = [];
 const deleted: string[][] = [];
+const deliveriesBefore = vi.fn(async (_column: string, _cutoff: string) => ({
+  count: 4,
+  error: null,
+}));
 let batches: Record<string, Array<{ data: unknown; error: unknown }>>;
 
 function selectQuery() {
@@ -25,6 +29,7 @@ function selectQuery() {
 vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => ({
     from: (table: string) => {
+      if (table === "email_deliveries") return { delete: () => ({ lt: deliveriesBefore }) };
       if (table !== "notifications") throw new Error(`Unexpected table: ${table}`);
       return {
         select: (...args: unknown[]) =>
@@ -104,7 +109,7 @@ describe("GET /api/cron/prune-notifications", () => {
     batches.in_app = [{ data: ids(2, "alert"), error: null }];
     const response = await GET(request());
 
-    expect(await response.json()).toEqual({ ok: true, alerts: 2, emails: 0 });
+    expect(await response.json()).toEqual({ ok: true, alerts: 2, emails: 0, deliveries: 4 });
     const alerts = calls.find((call) => call.channel === "in_app")!;
     expect(alerts.filters).toContainEqual(["lt", "created_at", "2026-06-04T10:00:00.000Z"]);
     expect(alerts.filters).toContainEqual([
@@ -121,9 +126,10 @@ describe("GET /api/cron/prune-notifications", () => {
     batches.email = [{ data: ids(1, "email"), error: null }];
     const response = await GET(request());
 
-    expect(await response.json()).toEqual({ ok: true, alerts: 0, emails: 1 });
+    expect(await response.json()).toEqual({ ok: true, alerts: 0, emails: 1, deliveries: 4 });
     const emails = calls.find((call) => call.channel === "email")!;
     expect(emails.filters).toContainEqual(["lt", "created_at", "2026-09-02T10:00:00.000Z"]);
+    expect(deliveriesBefore).toHaveBeenLastCalledWith("sent_at", "2026-09-02T10:00:00.000Z");
     expect(emails.filters.some(([method]) => method === "or")).toBe(false);
   });
 

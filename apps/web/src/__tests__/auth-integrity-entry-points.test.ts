@@ -48,7 +48,13 @@ const BROWSER_MUTATION_ROUTES = [
   "apps/web/src/app/api/gridmaster/accounts/route.ts",
   "apps/web/src/app/api/gridmaster/audit-log/export/route.ts",
   "apps/web/src/app/api/gridmaster/billing-policy/route.ts",
+  "apps/web/src/app/api/gridmaster/data-requests/[requestId]/copy/route.ts",
+  "apps/web/src/app/api/gridmaster/data-requests/[requestId]/erase/route.ts",
+  "apps/web/src/app/api/gridmaster/data-requests/[requestId]/route.ts",
+  "apps/web/src/app/api/gridmaster/data-requests/route.ts",
   "apps/web/src/app/api/gridmaster/impersonation/route.ts",
+  "apps/web/src/app/api/gridmaster/notes/[noteId]/route.ts",
+  "apps/web/src/app/api/gridmaster/notes/route.ts",
   "apps/web/src/app/api/gridmaster/organization-view/route.ts",
   "apps/web/src/app/api/gridmaster/organizations/manage/route.ts",
   "apps/web/src/app/api/gridmaster/password-reset/route.ts",
@@ -67,6 +73,7 @@ const BROWSER_MUTATION_ROUTES = [
   "apps/web/src/app/api/gridmaster/users/[userId]/security/route.ts",
   "apps/web/src/app/api/gridmaster/users/[userId]/terminate/route.ts",
   "apps/web/src/app/api/gridmaster/users/[userId]/two-factor-reset/route.ts",
+  "apps/web/src/app/api/gridmaster/users/delete/route.ts",
   "apps/web/src/app/api/gridmaster/users/route.ts",
   "apps/web/src/app/api/import/employees/route.ts",
   "apps/web/src/app/api/invitations/accept-while-locked-out/route.ts",
@@ -154,6 +161,8 @@ const PUBLIC_BROWSER_MUTATIONS: Record<string, string> = {
 };
 
 const SIGNED_MUTATION_EXEMPTIONS: Record<string, string> = {
+  "apps/web/src/app/api/resend/webhook/route.ts":
+    "Resend authenticates the raw request body with its signature header.",
   "apps/web/src/app/api/stripe/webhook/route.ts":
     "Stripe authenticates the raw request body with its signature header.",
 };
@@ -317,7 +326,9 @@ describe("authentication integrity entry-point inventory", () => {
     }
 
     for (const routePath of Object.keys(SIGNED_MUTATION_EXEMPTIONS)) {
-      expect(source(routePath), routePath).toMatch(/stripe\.webhooks\.constructEvent\s*\(/);
+      expect(source(routePath), routePath).toMatch(
+        /stripe\.webhooks\.constructEvent\s*\(|!isSignedByResend\s*\(/,
+      );
     }
 
     const cronRoutes = collectFiles(path.join(apiRoot, "cron"), (name) => name === "route.ts")

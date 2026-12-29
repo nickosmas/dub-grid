@@ -3,6 +3,7 @@
 import { createContext, useContext } from "react";
 import type { PlatformPermission, PlatformAccess } from "@dubgrid/authz";
 import type { GridmasterPersonTarget } from "@/features/gridmaster/client";
+import type { EmailResult } from "@/features/gridmaster/emails";
 import type {
   BillingTab,
   OrganizationTab,
@@ -12,7 +13,13 @@ import type {
 
 export type OrganizationsView = "all" | "active" | "at-risk" | "setup" | "suspended" | "archived";
 /** Accounts that aren't in an organization, by how that came about. */
-export const PEOPLE_GROUPS = ["left", "never-joined", "former-team", "terminated"] as const;
+export const PEOPLE_GROUPS = [
+  "left",
+  "never-joined",
+  "former-team",
+  "terminated",
+  "deleted",
+] as const;
 export type PeopleGroup = (typeof PEOPLE_GROUPS)[number];
 export type PeopleView = "all" | "admins" | "never" | "blocked";
 export type SessionsView = "all" | "active" | "stale";
@@ -27,6 +34,8 @@ export type PortalPlace =
   | { page: "sessions"; view?: SessionsView; orgId?: string }
   | { page: "access"; orgId?: string }
   | { page: "compliance"; orgId?: string }
+  /** `noOrg` shows the emails about no organization, such as a sign-in code. */
+  | { page: "emails"; view?: EmailResult; orgId?: string; noOrg?: boolean }
   | { page: "platform" }
   | { page: "team"; memberId?: string }
   | { page: "organization"; orgId: string; tab?: OrganizationTab }

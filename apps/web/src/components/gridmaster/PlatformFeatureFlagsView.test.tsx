@@ -5,6 +5,8 @@ import { PLATFORM_SWITCHES } from "@/features/gridmaster/platform-switches";
 
 const client = vi.hoisted(() => ({
   fetchPlatformFeatureFlags: vi.fn(),
+  fetchPlatformJobs: vi.fn(),
+  fetchPlatformJobRuns: vi.fn(),
   updatePlatformFeatureFlag: vi.fn(),
 }));
 vi.mock("@/features/gridmaster/client", () => client);
@@ -22,6 +24,17 @@ vi.mock("./portal/navigation", () => ({ usePortal: () => ({ can: () => true }) }
 
 import PlatformFeatureFlagsView from "./PlatformFeatureFlagsView";
 
+const run = (job: string, outcome: string, extra: object = {}) => ({
+  id: 1,
+  job,
+  startedAt: "2026-12-28T10:05:00Z",
+  finishedAt: "2026-12-28T10:05:02Z",
+  outcome,
+  counts: {},
+  problem: null,
+  ...extra,
+});
+
 const row = (key: string, enabled: boolean) => ({
   key,
   enabled,
@@ -34,6 +47,16 @@ describe("PlatformFeatureFlagsView", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     client.fetchPlatformFeatureFlags.mockResolvedValue({ flags: [row("mobile_api", true)] });
+    client.fetchPlatformJobs.mockResolvedValue({
+      jobs: [
+        { key: "return-from-away", latest: run("return-from-away", "missed") },
+        { key: "push-receipts", latest: run("push-receipts", "worked") },
+        { key: "trial-expiry", latest: null },
+      ],
+    });
+    client.fetchPlatformJobRuns.mockResolvedValue({
+      runs: [run("push-receipts", "worked", { counts: { read: 12, disabled: 0 } })],
+    });
     client.updatePlatformFeatureFlag.mockResolvedValue(row("mobile_api", false));
     render(
       <QueryClientProvider client={new QueryClient()}>
@@ -62,5 +85,16 @@ describe("PlatformFeatureFlagsView", () => {
         "fresh-token",
       ),
     );
+  });
+
+  it("says how each job's last run went, and opens its runs", async () => {
+    const jobs = within(await screen.findByRole("table", { name: "Jobs" }));
+    const line = (name: RegExp) => jobs.getByRole("button", { name }).closest("tr")!;
+    await waitFor(() => expect(line(/Planned Status Changes/)).toHaveTextContent("Didn't run"));
+    expect(line(/Trial Expiry Reminders/)).toHaveTextContent("None recorded yet");
+
+    fireEvent.click(jobs.getByRole("button", { name: /Phone Alert Delivery Check/ }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(await dialog.findByText("Read: 12")).toBeInTheDocument();
   });
 });

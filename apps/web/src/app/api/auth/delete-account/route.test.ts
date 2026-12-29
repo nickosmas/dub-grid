@@ -62,6 +62,7 @@ type ServiceOpts = {
   authDeleteError?: { message: string } | null;
   auditError?: { message: string } | null;
   deletionStarted?: boolean;
+  keepError?: { message: string };
 };
 
 function buildServiceClient(opts: ServiceOpts) {
@@ -74,7 +75,9 @@ function buildServiceClient(opts: ServiceOpts) {
     error: opts.authDeleteError ?? null,
   }));
 
+  const rpc = vi.fn(async (_name: string) => ({ error: opts.keepError ?? null }));
   const client = {
+    rpc,
     auth: { admin: { deleteUser: authDeleteUser } },
     from: (table: string) => {
       if (table === "profiles") {
@@ -158,7 +161,7 @@ function buildServiceClient(opts: ServiceOpts) {
     },
   };
 
-  return { client, auditInsert, authDeleteUser };
+  return { client, auditInsert, authDeleteUser, rpc };
 }
 
 function makeRequest(body: unknown): NextRequest {
@@ -249,6 +252,16 @@ describe("DELETE /api/auth/delete-account", () => {
     const { DELETE } = await importRoute();
     const res = await DELETE(makeRequest({ confirmation: "delete my account" }));
     expect(res.status).toBe(400);
+    expect(authDeleteUser).not.toHaveBeenCalled();
+  });
+
+  it("deletes nothing when their name can't be kept for the history they are in", async () => {
+    const { client, authDeleteUser, rpc } = buildServiceClient({ keepError: { message: "down" } });
+    getServiceClient.mockReturnValue(client);
+    const { DELETE } = await importRoute();
+    const res = await DELETE(makeRequest({ confirmation: "DELETE MY ACCOUNT" }));
+    expect(res.status).toBe(500);
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("keep_deleted_account", expect.anything());
     expect(authDeleteUser).not.toHaveBeenCalled();
   });
 

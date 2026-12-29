@@ -30,8 +30,8 @@ organization staff, managers, and platform operators.
 
 ## Features
 
-Items appear in build-plan order. Every item has shipped except 40, which
-is in progress.
+Items appear in build-plan order. Every item has shipped except 40 and
+73, which are in progress.
 
 - **1** - Multi-tenant organizations with subdomain isolation and organization-specific settings.
 - **2** - Four-tier RBAC with per-person Admin permissions.
@@ -104,6 +104,7 @@ is in progress.
 - **69** - Gridmaster roles: the Owner runs everything, an Administrator everything customers need, and Support, Security, Operations, Billing and Engineering each get one portal page for their job.
 - **70** - What only the DubGrid team may know has tables of its own that only the server reads: the private half of the activity log, and who the Owners and Administrators are.
 - **71** - Gridmaster is a console: a side menu, a dashboard for each role and sortable tables, with every page at its own address and sign-in pages of its own.
+- **73** (in progress) - Gridmaster finds problems first: job history, email delivery, account cleanup, data requests, notes, messages to customers, a problem finder and setup progress.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -444,6 +445,10 @@ one it names.
   publish's days, departments), a line stops at three, and a shift change
   that opens to Before and After shows no line; the email keeps every item
   (2026-12-05).
+- Publishing a schedule note added to or removed from someone's shift alerts
+  them, with a push, naming the note and its day; it joins the alert about
+  their shifts when those changed too, never a second one. Saving a note
+  before publishing alerts nobody (owner, 2026-12-28).
 - The bell counts what's new and clears when opened. Nothing counts pending
   work: Dashboard on web carries no count (owner, 2026-12-14, replacing
   63c's count beside Dashboard), and tab bar items never carry a count
@@ -1218,6 +1223,42 @@ one it names.
   Owner seven days after asking if no Owner refuses. The last resort is
   `internal/operations/owner-recovery.md`. Email about anything less urgent
   waits for Monday's summary.
+- A background job that fails, stops partway or never starts tells the Owners and
+  Engineering once, and Features and jobs keeps 90 days of runs. A step that
+  fails inside a job calls `noteJobProblem`, so a run never reads as worked when
+  part of it didn't (item 73a).
+- Every email the app sends is recorded with what became of it: sent, delayed,
+  delivered, failed, bounced, blocked or marked as spam. Support and Operations see it under
+  Email, by organization, and an open invitation can be sent again from there.
+  A sender passes `orgId`, and `invitationId` for an invitation, to
+  `sendResendEmail` (item 73b).
+- An account nobody can use is due for deletion: 30 days after it was made if the
+  person never joined, 90 days after they left their last organization or the
+  team. Nothing is deleted automatically until the owner has checked the list and
+  turned it on; until then an Owner or Administrator deletes by hand, with a
+  reason. A record is saved first, so organizations keep their past staff and the
+  names on their history, and Gridmaster keeps the person under Deleted. The
+  email is free again, except a terminated account's (owner, 2026-12-28, item
+  73c).
+- Historical records are never altered (owner, 2026-12-28). Schedules, requests,
+  past staff records and activity logs keep the names in them after an account,
+  or all of someone's data, is deleted, and the app may show those names. Every
+  deletion saves who the person was first (`keepAccountRecord`), and nothing
+  deletes history by age. What a data deletion removes is the account, what only
+  it used, and the person's email, phone and contact notes. The Terms and the
+  Privacy Policy say so. An organization's history goes only when the
+  organization itself is deleted.
+- Someone who asks for a copy of their data, or for its deletion, is recorded on
+  their Gridmaster page the day they ask, due 30 days later. Owners and
+  Administrators make the copy or delete the data there. Someone still in an
+  organization is offboarded by it first, and a request turned down needs a
+  reason (item 73d).
+- The team keeps private notes on an organization or a person, seen by whoever
+  can open that page and never by the organization. A note can be a follow-up,
+  with who has it and a date, which waits on that person's Home; an Owner gets
+  the ones left by someone who can no longer do them. The log says a note was
+  written, never what it says, and a person's notes are part of a copy of their
+  data and go when it is erased (item 73e).
 - Gridmaster's logs show everything recorded, more than an organization's own
   log ever does: the address and browser, the role of who acted, and every field
   before and after (owner, 2026-12-26).
@@ -1437,7 +1478,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `194`.
+  checksum-locked through `199`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

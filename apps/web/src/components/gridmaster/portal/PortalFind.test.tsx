@@ -17,6 +17,7 @@ vi.mock("@/features/gridmaster/client", () => ({
     ],
   }),
   fetchGridmasterUsers: () => fetchGridmasterUsers(),
+  fetchDeletedAccounts: async () => ({ accounts: [] }),
   searchGridmasterStaff: (term: string) => searchGridmasterStaff(term),
 }));
 

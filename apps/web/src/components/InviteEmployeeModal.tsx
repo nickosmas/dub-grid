@@ -43,6 +43,10 @@ interface InviteEmployeeModalProps {
   showOffScheduleNote?: boolean;
   /** Available departments (for management staff mode). Accepts NamedItem[] or Department[]. */
   departments?: (NamedItem | Department)[];
+  /** Gridmaster's roles decide this there; elsewhere the viewer's own access does. */
+  canGrantElevatedRoles?: boolean;
+  /** Named in Gridmaster, where the organization isn't the viewer's own. */
+  organizationName?: string;
   /** Retained for callers that reopen the modal from a pending-invitation
    *  banner. The target address still comes only from Profile details. */
   pendingInvitation?: Invitation;
@@ -55,16 +59,16 @@ export default function InviteEmployeeModal({
   onClose,
   onInvited,
   departments = [],
+  canGrantElevatedRoles,
+  organizationName,
 }: InviteEmployeeModalProps) {
   const isManagementInvite = !employee;
   const isInSandbox = useIsInSandbox();
   const { email: canSendEmail } = useClientFeatureFlags();
   const { isSuperAdmin, isGridmaster } = usePermissions();
   const stepUp = useStepUpAction();
-  const roleOptions = useMemo(
-    () => inviteRoleOptions(isSuperAdmin || isGridmaster),
-    [isSuperAdmin, isGridmaster],
-  );
+  const grantsElevated = canGrantElevatedRoles ?? (isSuperAdmin || isGridmaster);
+  const roleOptions = useMemo(() => inviteRoleOptions(grantsElevated), [grantsElevated]);
   const [email, setEmail] = useState(employee?.email || "");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -73,7 +77,7 @@ export default function InviteEmployeeModal({
   const [role, setRole] = useState<AssignableOrganizationRole>("user");
   const [adminPermissions, setAdminPermissions] = useState<AdminPermissions | null>(null);
   // Only a Super Admin sets an Admin's permissions; anyone else's invite gets the standard set.
-  const setsPermissions = (isSuperAdmin || isGridmaster) && role === "admin";
+  const setsPermissions = grantsElevated && role === "admin";
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -286,7 +290,7 @@ export default function InviteEmployeeModal({
       <Modal
         title={
           isManagementInvite
-            ? "Invite to an administrative team"
+            ? `Invite to an administrative team${organizationName ? ` at ${organizationName}` : ""}`
             : `Invite ${getEmployeeDisplayName(employee)}`
         }
         person={
@@ -419,9 +423,10 @@ export default function InviteEmployeeModal({
               {!fieldErrors.email && !emailLookupLoading && emailLookup?.existsInThisOrg && (
                 <Banner tone="danger" role="alert" className="mt-2">
                   <span>
-                    <strong>{emailLookup.displayName ?? trimmedEmail}</strong> is already on your
-                    team. Find them in the People list to update their record instead of inviting
-                    again.
+                    <strong>{emailLookup.displayName ?? trimmedEmail}</strong> is already
+                    {organizationName ? ` at ${organizationName}` : " on your team"}. Find them in
+                    the {organizationName ? "Staff" : "People"} list to update their record instead
+                    of inviting again.
                   </span>
                 </Banner>
               )}

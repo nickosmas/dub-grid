@@ -27,7 +27,14 @@ export interface ShiftChangeAlert {
    */
   message: string;
   /** `changes` rides along only when staff may see what changed, so Alerts can show Before and After. */
-  metadata: { date: string; dates: string[]; publishHistoryId: string; changes?: ChangedDay[] };
+  metadata: {
+    date: string;
+    dates: string[];
+    publishHistoryId: string;
+    changes?: ChangedDay[];
+    /** What the same publish did to the notes on their shifts. */
+    note?: string;
+  };
   email: {
     intro: string;
     details: NotificationEmailDetail[];
@@ -57,7 +64,7 @@ export function readCellState(state: unknown): ScheduleCellState | null | undefi
 const MAX_LISTED_DAYS = 3;
 
 /** Names at most three days; an alert is a line, and the email keeps every one. */
-function listDays(labels: string[]): string {
+export function listDays(labels: string[]): string {
   if (labels.length <= 1) return labels.join("");
   if (labels.length > MAX_LISTED_DAYS) {
     const more = labels.length - MAX_LISTED_DAYS;

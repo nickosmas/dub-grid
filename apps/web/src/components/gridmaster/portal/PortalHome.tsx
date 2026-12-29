@@ -8,10 +8,11 @@ import { Banner } from "@/components/ui/Banner";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
-  fetchGridmasterCompliance,
+  fetchDataRequests,
   fetchGridmasterOverview,
   fetchGridmasterSecurity,
   fetchPlatformTeam,
+  fetchUndeliveredInvitations,
 } from "@/features/gridmaster/client";
 import { teamMemberName, type PlatformTeamMember } from "@/features/gridmaster/team";
 import { describeAuditEvent } from "@/lib/activity-log-utils";
@@ -22,6 +23,7 @@ import { formatMoment } from "../person/person-format";
 import { billingProblems } from "./billing-problems";
 import { OpenSupportSessions, RevenueChart, SeatsChart, ActivityChart } from "./home-charts";
 import { monthFigures, useBillingHistory } from "./home-figures";
+import { FollowUps } from "./FollowUps";
 import { holdersOf, homeTasks, type HomeTask } from "./home-tasks";
 import { plural, sentence } from "./labels";
 import { usePortal } from "./navigation";
@@ -33,9 +35,27 @@ import { FindBox, FindResults, MIN_FIND_LENGTH } from "./PortalFind";
 import { useOrganizationsHealth } from "./PortalOrganizations";
 import { CellText, PlainTable, TableSkeleton } from "./PortalTable";
 import { readRecent } from "./recent";
+import { useJobProblems } from "./PlatformJobs";
 import { ServiceHealth, usePlatformJobs } from "./ServiceHealth";
 import { SuccessionBanner } from "./Succession";
 import { useOrganizationNamer, useOwnerDashboard } from "./usePortalData";
+
+function useUndeliveredInvitations(enabled = true): number | undefined {
+  return useQuery({
+    queryKey: queryKeys.gridmaster.undeliveredInvitations(),
+    queryFn: fetchUndeliveredInvitations,
+    enabled,
+    staleTime: 30_000,
+  }).data?.count;
+}
+
+function useOpenDataRequests() {
+  return useQuery({
+    queryKey: queryKeys.gridmaster.dataRequests(null),
+    queryFn: () => fetchDataRequests().then(({ requests }) => requests),
+    staleTime: 30_000,
+  }).data;
+}
 
 /** The activity of an organization that is gone still counts, but there is nothing to open. */
 const isDeleted = (name: string) => name.startsWith("Deleted organization");
@@ -109,7 +129,7 @@ function Attention({
                     label: "Responsible",
                     from: "md" as const,
                     cell: (task: HomeTask) => {
-                      const holder = holdersOf(task.role, team)[0];
+                      const holder = task.role ? holdersOf(task.role, team)[0] : undefined;
                       return holder ? (
                         <span className="flex items-center gap-2">
                           <PersonAvatar
@@ -207,13 +227,18 @@ function OwnerHome() {
     queryFn: () => fetchPlatformTeam().then((result) => result.members),
     staleTime: 30_000,
   });
+  const jobRuns = useJobProblems();
+  const undeliveredInvitations = useUndeliveredInvitations();
+  const dataRequests = useOpenDataRequests();
   const team = teamQuery.data ?? [];
   const data = overview.data;
   const tasks = homeTasks({
     organizations: data?.orgRisk.riskiestOrganizations,
-    overRetention: data?.complianceAlerts.dataRetentionRiskCount,
     billing: billingProblems(billing.data),
     down: downServices(health.data),
+    jobs: jobRuns.data,
+    undeliveredInvitations,
+    dataRequests,
   });
   const organizations = dashboard.data?.organizations;
   const active = organizations?.filter((org) => !org.archivedAt && !org.suspendedAt).length;
@@ -225,6 +250,7 @@ function OwnerHome() {
     <div className="flex flex-col gap-6">
       <PortalHeading title="Home" />
       <SuccessionBanner members={team} />
+      <FollowUps />
       <Failure error={overview.error ?? billing.error ?? dashboard.error ?? history.error} />
       <KeyFigures
         items={[
@@ -351,11 +377,6 @@ function OwnerHome() {
                       onOpen: () => go({ page: "activity", highRisk: true }),
                     },
                     {
-                      label: "Keeping data past the limit",
-                      value: data.complianceAlerts.dataRetentionRiskCount,
-                      onOpen: () => go({ page: "compliance" }),
-                    },
-                    {
                       label: "Data requests",
                       value: data.complianceAlerts.gdprEventCount,
                       onOpen: () => go({ page: "compliance" }),
@@ -435,13 +456,18 @@ function downServices(health: ReturnType<typeof usePlatformHealth>["data"]): str
 }
 
 function SupportHome() {
-  const { go, currentUserId } = usePortal();
+  const { go, can, currentUserId } = usePortal();
+  // Operations lists the same task further down for someone with both roles.
+  const undeliveredInvitations = useUndeliveredInvitations(!can("organizations.read"));
   const [term, setTerm] = useState("");
   const [recent] = useState(() => readRecent(currentUserId));
   const searching = term.trim().length >= MIN_FIND_LENGTH;
   return (
     <div className="flex max-w-[720px] flex-col gap-4">
       <FindBox value={term} onChange={setTerm} label="Organization, person or email" autoFocus />
+      {undeliveredInvitations ? (
+        <Attention tasks={homeTasks({ undeliveredInvitations })} loading={false} />
+      ) : null}
       {searching ? (
         <FindResults term={term} />
       ) : recent.length > 0 ? (
@@ -508,16 +534,11 @@ function SecurityHome() {
     queryFn: fetchGridmasterSecurity,
     staleTime: 30_000,
   });
-  const compliance = useQuery({
-    queryKey: queryKeys.gridmaster.compliance(),
-    queryFn: fetchGridmasterCompliance,
-    staleTime: 30_000,
-  });
   const data = security.data;
   const missing = security.error ? null : undefined;
   return (
     <>
-      <Failure error={security.error ?? compliance.error} />
+      <Failure error={security.error} />
       <KeyFigures
         items={[
           {
@@ -541,10 +562,6 @@ function SecurityHome() {
           },
         ]}
       />
-      <Attention
-        tasks={homeTasks({ overRetention: compliance.data?.dataRetentionRisk.length })}
-        loading={compliance.isLoading}
-      />
       <Columns>
         <ActivityChart />
         <OpenSupportSessions />
@@ -557,6 +574,7 @@ function SecurityHome() {
 function OperationsHome() {
   const { go } = usePortal();
   const health = useOrganizationsHealth(true);
+  const undeliveredInvitations = useUndeliveredInvitations();
   const data = health.data;
   const figure = (
     label: string,
@@ -582,7 +600,10 @@ function OperationsHome() {
           figure("Archived", (org) => org.status === "archived", "archived"),
         ]}
       />
-      <Attention tasks={homeTasks({ organizations: data })} loading={health.isLoading} />
+      <Attention
+        tasks={homeTasks({ organizations: data, undeliveredInvitations })}
+        loading={health.isLoading}
+      />
       {data ? <LowestHealth organizations={data} /> : null}
     </>
   );
@@ -640,13 +661,14 @@ function EngineeringHome() {
   const { go } = usePortal();
   const health = usePlatformHealth();
   const jobs = usePlatformJobs(true);
+  const jobRuns = useJobProblems();
   return (
     <>
-      <Failure error={health.error ?? jobs.error} />
+      <Failure error={health.error ?? jobs.error ?? jobRuns.error} />
       <KeyFigures
         items={[
           {
-            label: "Jobs running",
+            label: "Jobs turned on",
             value: jobs.data
               ? `${jobs.data.jobsOn} of ${jobs.data.jobs}`
               : jobs.error
@@ -663,8 +685,8 @@ function EngineeringHome() {
         ]}
       />
       <Attention
-        tasks={homeTasks({ down: downServices(health.data) })}
-        loading={health.isLoading}
+        tasks={homeTasks({ down: downServices(health.data), jobs: jobRuns.data })}
+        loading={health.isLoading || jobRuns.isLoading}
       />
       <ServiceHealth />
     </>
@@ -678,6 +700,7 @@ function TeamHome() {
   return (
     <div className="flex flex-col gap-6">
       <PortalHeading title="Home" />
+      <FollowUps />
       {support ? <SupportHome /> : null}
       {can("activity.read") ? <SecurityHome /> : null}
       {can("organizations.read") ? <OperationsHome /> : null}

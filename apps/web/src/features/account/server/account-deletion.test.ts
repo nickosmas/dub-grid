@@ -23,16 +23,19 @@ const USER_ID = "22222222-2222-4222-8222-222222222222";
 
 // Every table read or write resolves empty, which is a member of no
 // organization: nothing blocks the deletion.
-function makeClient(deleteError: unknown = null) {
+function makeClient(deleteError: unknown = null, memberships: unknown[] = []) {
   const chain: Record<string, unknown> = {};
-  for (const method of ["select", "eq", "is", "delete", "update", "insert"]) {
+  for (const method of ["select", "eq", "is", "delete", "update", "insert", "limit"]) {
     chain[method] = vi.fn(() => chain);
   }
   chain.maybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
-  chain.then = (resolve: (value: unknown) => unknown) => resolve({ data: [], error: null });
+  chain.then = (resolve: (value: unknown) => unknown) =>
+    resolve({ data: memberships, error: null });
   const deleteUser = vi.fn().mockResolvedValue({ error: deleteError });
+  const rpc = vi.fn(async (_name: string, _args: object) => ({ error: null as unknown }));
   const client = {
     from: vi.fn(() => chain),
+    rpc,
     auth: {
       admin: {
         getUserById: vi.fn().mockResolvedValue({ data: { user: { email: "u@test.com" } } }),
@@ -40,16 +43,19 @@ function makeClient(deleteError: unknown = null) {
       },
     },
   } as unknown as SupabaseClient;
-  return { client, deleteUser };
+  return { client, deleteUser, rpc };
 }
 
-function run(client: SupabaseClient) {
+function run(
+  client: SupabaseClient,
+  reason: Parameters<typeof deleteUserAccountWithCleanup>[0]["reason"] = "admin_approved_request",
+) {
   return deleteUserAccountWithCleanup({
     serviceClient: client,
     userId: USER_ID,
     actorId: "approver",
     actorEmail: "approver@test.com",
-    reason: "admin_approved_request",
+    reason,
   });
 }
 
@@ -94,5 +100,41 @@ describe("deleteUserAccountWithCleanup", () => {
     await expect(run(client)).rejects.toThrow("auth down");
     expect(revokeAllUserSessions).not.toHaveBeenCalled();
     expect(scheduleAccountDeletedNotice).not.toHaveBeenCalled();
+  });
+
+  it("saves who they were before deleting, and deletes nothing if that fails", async () => {
+    const { client, deleteUser, rpc } = makeClient();
+    await run(client, "super_admin_deleted");
+    expect(rpc).toHaveBeenCalledExactlyOnceWith(
+      "keep_deleted_account",
+      expect.objectContaining({ p_user_id: USER_ID, p_actor_id: "approver" }),
+    );
+    expect(rpc.mock.invocationCallOrder[0]).toBeLessThan(deleteUser.mock.invocationCallOrder[0]);
+
+    const failing = makeClient();
+    failing.rpc.mockResolvedValueOnce({ error: new Error("not saved") });
+    await expect(run(failing.client, "super_admin_deleted")).rejects.toThrow("not saved");
+    expect(failing.deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("keeps the name of someone who asked to be deleted, for the history they are in", async () => {
+    for (const reason of ["admin_approved_request", "self_service"] as const) {
+      const { client, rpc } = makeClient();
+      await run(client, reason);
+      expect(rpc).toHaveBeenCalledExactlyOnceWith("keep_deleted_account", expect.anything());
+    }
+  });
+
+  it("keeps someone from a deleted organization only when another one still has them", async () => {
+    const nowhere = makeClient();
+    await run(nowhere.client, "organization_purged");
+    expect(nowhere.rpc).not.toHaveBeenCalled();
+
+    const elsewhere = makeClient(null, [{ org_id: "org-2", org_role: "user" }]);
+    await run(elsewhere.client, "organization_purged");
+    expect(elsewhere.rpc).toHaveBeenCalledExactlyOnceWith(
+      "keep_deleted_account",
+      expect.anything(),
+    );
   });
 });

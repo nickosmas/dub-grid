@@ -69,6 +69,7 @@ export const NOTIFICATION_CATEGORIES: Record<string, string> = {
   security_session_revoked: "security",
   security_team_changed: "security",
   platform_weekly_summary: "security",
+  platform_job_problem: "security",
   // system
   impersonation_start: "system",
   impersonation_end: "system",
@@ -565,6 +566,7 @@ async function sendAlertEmail(
       subject: context?.subjectPrefix ? `${context.subjectPrefix}: ${title}` : title,
       html,
       idempotencyKey: randomUUID(),
+      orgId,
     });
 
     // Recorded for the throttle, read and archived so it never surfaces in

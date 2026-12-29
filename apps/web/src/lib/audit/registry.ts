@@ -162,6 +162,15 @@ function whose(d: AuditDetails, ctx: AuditContext, fallback: string, pageForm = 
   return `${who(d, ctx, fallback)}'s `;
 }
 
+/** Who or what a private note is about. */
+function noteSubject(d: AuditDetails, ctx: AuditContext): string {
+  return d.text("organizationName") ?? who(d, ctx, "someone", "them");
+}
+
+function dataRequested(d: AuditDetails): string {
+  return d.text("kind") === "erase" ? "deletion of their data" : "a copy of their data";
+}
+
 /** The person a view followed, or the access role it was shown as. */
 function visitedAs(d: AuditDetails, ctx: AuditContext): string {
   if (d.has("targetUserId")) return who(d, ctx, "a member");
@@ -2379,12 +2388,38 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     category: "data",
     severity: "delete",
     headline: (d, ctx) => `Deleted ${whose(d, ctx, "a team member", "the ")}account`,
-    details: (d) => factRows([["Why", ACCOUNT_DELETION_REASONS[d.text("reason") ?? ""] ?? null]]),
+    details: (d) =>
+      factRows([
+        ["Why", ACCOUNT_DELETION_REASONS[d.text("reason") ?? ""] ?? null],
+        ["Explanation", d.text("explanation")],
+      ]),
   },
   "gdpr.erased": {
     category: "data",
     severity: "delete",
     headline: (d, ctx) => `Erased ${whose(d, ctx, "a team member")}personal data`,
+    details: () => [],
+  },
+  "gdpr.request_opened": {
+    audience: "platform",
+    category: "data",
+    severity: "update",
+    headline: (d, ctx) => `Recorded ${whose(d, ctx, "someone")}request for ${dataRequested(d)}`,
+    details: (d) => factRows([["Due", d.date("dueOn")]]),
+  },
+  "gdpr.request_closed": {
+    audience: "platform",
+    category: "data",
+    severity: "update",
+    headline: (d, ctx) =>
+      `${d.text("status") === "refused" ? "Turned down" : "Finished"} ${whose(d, ctx, "someone")}request for ${dataRequested(d)}`,
+    details: (d) => factRows([["Explanation", d.text("explanation")]]),
+  },
+  "gdpr.copy_downloaded": {
+    audience: "platform",
+    category: "data",
+    severity: "warning",
+    headline: (d, ctx) => `Downloaded a copy of ${whose(d, ctx, "someone", "their ")}data`,
     details: () => [],
   },
   "account.deletion_started": {
@@ -2598,6 +2633,34 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     category: "platform",
     severity: "warning",
     headline: () => "Became an Owner as the successor",
+    details: () => [],
+  },
+  "platform_note.added": {
+    audience: "platform",
+    category: "platform",
+    severity: "create",
+    headline: (d, ctx) => `Added a private note on ${noteSubject(d, ctx)}`,
+    details: () => [],
+  },
+  "platform_note.changed": {
+    audience: "platform",
+    category: "platform",
+    severity: "update",
+    headline: (d, ctx) => `Changed a private note on ${noteSubject(d, ctx)}`,
+    details: () => [],
+  },
+  "platform_note.finished": {
+    audience: "platform",
+    category: "platform",
+    severity: "update",
+    headline: (d, ctx) => `Finished a follow-up on ${noteSubject(d, ctx)}`,
+    details: () => [],
+  },
+  "platform_note.deleted": {
+    audience: "platform",
+    category: "platform",
+    severity: "warning",
+    headline: (d, ctx) => `Deleted a private note on ${noteSubject(d, ctx)}`,
     details: () => [],
   },
   "platform_feature_flags.created": {

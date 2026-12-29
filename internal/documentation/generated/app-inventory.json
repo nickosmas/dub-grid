@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:69206ffd70cd366298c4b0ff36411fa363ad7d4ee1e8a85e92416f1c5cda2f76",
+  "sourceDigest": "sha256:154fc06c3d58e770e0b9004ebbbb0740df812b7ea1410dd0c1bcc3d46a91ec11",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1074,6 +1074,15 @@
       }
     },
     {
+      "id": "http:DELETE:/api/gridmaster/notes/[noteId]",
+      "method": "DELETE",
+      "path": "/api/gridmaster/notes/[noteId]",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/notes/[noteId]/route.ts"
+      }
+    },
+    {
       "id": "http:DELETE:/api/mobile/v1/management-users/[personId]",
       "method": "DELETE",
       "path": "/api/mobile/v1/management-users/[personId]",
@@ -1503,6 +1512,33 @@
       }
     },
     {
+      "id": "http:GET:/api/gridmaster/data-requests",
+      "method": "GET",
+      "path": "/api/gridmaster/data-requests",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/data-requests/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/gridmaster/emails",
+      "method": "GET",
+      "path": "/api/gridmaster/emails",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/emails/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/gridmaster/emails/undelivered-invitations",
+      "method": "GET",
+      "path": "/api/gridmaster/emails/undelivered-invitations",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/emails/undelivered-invitations/route.ts"
+      }
+    },
+    {
       "id": "http:GET:/api/gridmaster/impersonation",
       "method": "GET",
       "path": "/api/gridmaster/impersonation",
@@ -1518,6 +1554,33 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/invitations/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/gridmaster/jobs",
+      "method": "GET",
+      "path": "/api/gridmaster/jobs",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/jobs/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/gridmaster/notes",
+      "method": "GET",
+      "path": "/api/gridmaster/notes",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/notes/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/gridmaster/notes/follow-ups",
+      "method": "GET",
+      "path": "/api/gridmaster/notes/follow-ups",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/notes/follow-ups/route.ts"
       }
     },
     {
@@ -1698,6 +1761,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/users/[userId]/notifications/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/gridmaster/users/deleted",
+      "method": "GET",
+      "path": "/api/gridmaster/users/deleted",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/users/deleted/route.ts"
       }
     },
     {
@@ -2361,6 +2433,24 @@
       }
     },
     {
+      "id": "http:PATCH:/api/gridmaster/data-requests/[requestId]",
+      "method": "PATCH",
+      "path": "/api/gridmaster/data-requests/[requestId]",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/data-requests/[requestId]/route.ts"
+      }
+    },
+    {
+      "id": "http:PATCH:/api/gridmaster/notes/[noteId]",
+      "method": "PATCH",
+      "path": "/api/gridmaster/notes/[noteId]",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/notes/[noteId]/route.ts"
+      }
+    },
+    {
       "id": "http:PATCH:/api/gridmaster/users",
       "method": "PATCH",
       "path": "/api/gridmaster/users",
@@ -2826,12 +2916,48 @@
       }
     },
     {
+      "id": "http:POST:/api/gridmaster/data-requests",
+      "method": "POST",
+      "path": "/api/gridmaster/data-requests",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/data-requests/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/data-requests/[requestId]/copy",
+      "method": "POST",
+      "path": "/api/gridmaster/data-requests/[requestId]/copy",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/data-requests/[requestId]/copy/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/data-requests/[requestId]/erase",
+      "method": "POST",
+      "path": "/api/gridmaster/data-requests/[requestId]/erase",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/data-requests/[requestId]/erase/route.ts"
+      }
+    },
+    {
       "id": "http:POST:/api/gridmaster/impersonation",
       "method": "POST",
       "path": "/api/gridmaster/impersonation",
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/impersonation/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/notes",
+      "method": "POST",
+      "path": "/api/gridmaster/notes",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/notes/route.ts"
       }
     },
     {
@@ -2985,6 +3111,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/users/[userId]/two-factor-reset/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/users/delete",
+      "method": "POST",
+      "path": "/api/gridmaster/users/delete",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/users/delete/route.ts"
       }
     },
     {
@@ -3402,6 +3537,15 @@
       }
     },
     {
+      "id": "http:POST:/api/resend/webhook",
+      "method": "POST",
+      "path": "/api/resend/webhook",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/resend/webhook/route.ts"
+      }
+    },
+    {
       "id": "http:POST:/api/schedule/actor-names",
       "method": "POST",
       "path": "/api/schedule/actor-names",
@@ -3579,6 +3723,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/account/notification-preferences/route.ts"
+      }
+    },
+    {
+      "id": "http:PUT:/api/gridmaster/notes/[noteId]",
+      "method": "PUT",
+      "path": "/api/gridmaster/notes/[noteId]",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/notes/[noteId]/route.ts"
       }
     },
     {
@@ -6203,6 +6356,56 @@
       "source": {
         "path": "supabase/migrations/194_billing_alerts_say_what_happened.sql"
       }
+    },
+    {
+      "id": "migration:195_platform_job_runs.sql",
+      "version": "195",
+      "name": "platform_job_runs",
+      "file": "195_platform_job_runs.sql",
+      "sha256": "3e216200ce1ca6638cb6a1f01cef3177498bef741b2bde1653760030e563b72d",
+      "source": {
+        "path": "supabase/migrations/195_platform_job_runs.sql"
+      }
+    },
+    {
+      "id": "migration:196_email_deliveries.sql",
+      "version": "196",
+      "name": "email_deliveries",
+      "file": "196_email_deliveries.sql",
+      "sha256": "de3a50ea91456b49f3c1a496503768e620aadc02ce7209333bd7980f4f6e09cc",
+      "source": {
+        "path": "supabase/migrations/196_email_deliveries.sql"
+      }
+    },
+    {
+      "id": "migration:197_deleted_accounts.sql",
+      "version": "197",
+      "name": "deleted_accounts",
+      "file": "197_deleted_accounts.sql",
+      "sha256": "78f9090a1151c9222d4c361d8b57f62c5aa24f553ae5515ab6c889cb1ae742d5",
+      "source": {
+        "path": "supabase/migrations/197_deleted_accounts.sql"
+      }
+    },
+    {
+      "id": "migration:198_data_requests.sql",
+      "version": "198",
+      "name": "data_requests",
+      "file": "198_data_requests.sql",
+      "sha256": "14680cf5db3f25b6238deb41c59ef7d4fb3e9555bad4add0bb3b20ad3e415ea4",
+      "source": {
+        "path": "supabase/migrations/198_data_requests.sql"
+      }
+    },
+    {
+      "id": "migration:199_platform_notes.sql",
+      "version": "199",
+      "name": "platform_notes",
+      "file": "199_platform_notes.sql",
+      "sha256": "0b3c7cebfc170e656e556f27eba3f31b2e728a757df48c4b45e187ac1658dedc",
+      "source": {
+        "path": "supabase/migrations/199_platform_notes.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6303,6 +6506,18 @@
       }
     },
     {
+      "id": "rls:public.data_requests",
+      "schema": "public",
+      "table": "data_requests",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/198_data_requests.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/198_data_requests.sql"
+      }
+    },
+    {
       "id": "rls:public.day_staffing_needs",
       "schema": "public",
       "table": "day_staffing_needs",
@@ -6315,6 +6530,18 @@
       }
     },
     {
+      "id": "rls:public.deleted_accounts",
+      "schema": "public",
+      "table": "deleted_accounts",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/197_deleted_accounts.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/197_deleted_accounts.sql"
+      }
+    },
+    {
       "id": "rls:public.departments",
       "schema": "public",
       "table": "departments",
@@ -6324,6 +6551,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/003_rls_policies.sql"
+      }
+    },
+    {
+      "id": "rls:public.email_deliveries",
+      "schema": "public",
+      "table": "email_deliveries",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/196_email_deliveries.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/196_email_deliveries.sql"
       }
     },
     {
@@ -6567,6 +6806,18 @@
       }
     },
     {
+      "id": "rls:public.platform_job_runs",
+      "schema": "public",
+      "table": "platform_job_runs",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/195_platform_job_runs.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/195_platform_job_runs.sql"
+      }
+    },
+    {
       "id": "rls:public.platform_leads",
       "schema": "public",
       "table": "platform_leads",
@@ -6576,6 +6827,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/190_platform_leads.sql"
+      }
+    },
+    {
+      "id": "rls:public.platform_notes",
+      "schema": "public",
+      "table": "platform_notes",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/199_platform_notes.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/199_platform_notes.sql"
       }
     },
     {
@@ -8293,6 +8556,24 @@
       "usages": [],
       "exampleFiles": [
         ".env.example",
+        "apps/web/.env.example"
+      ]
+    },
+    {
+      "id": "env:RESEND_WEBHOOK_SECRET",
+      "name": "RESEND_WEBHOOK_SECRET",
+      "scopes": [
+        "web-server"
+      ],
+      "declaration": "conditional",
+      "exposure": "secret",
+      "declarations": [
+        {
+          "path": "apps/web/src/lib/env.server.ts"
+        }
+      ],
+      "usages": [],
+      "exampleFiles": [
         "apps/web/.env.example"
       ]
     },

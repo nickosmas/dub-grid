@@ -1,7 +1,7 @@
 import type { Organization } from "@/types";
 
 /** The Gridmaster lists that say how many rows each organization has. */
-export type CountedList = "activity" | "sessions" | "impersonation" | "views";
+export type CountedList = "activity" | "sessions" | "impersonation" | "views" | "emails";
 
 export interface OrganizationCounts {
   /** Every row, those that belong to no organization included. */
