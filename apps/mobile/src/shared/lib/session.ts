@@ -177,7 +177,12 @@ export async function clearInvitedFirstName(): Promise<void> {
 }
 
 export async function saveStoredPushDevice(device: StoredPushDevice | null): Promise<void> {
-  await saveJsonValue(PUSH_DEVICE_KEY, device);
+  if (!device) {
+    await removeStoredValue(PUSH_DEVICE_KEY);
+    return;
+  }
+  // The token names this phone, so a new phone set up from a backup mustn't get it.
+  await setStoredValue(PUSH_DEVICE_KEY, JSON.stringify(device), { deviceOnly: true });
 }
 
 export async function loadStoredPushDevice(): Promise<StoredPushDevice | null> {

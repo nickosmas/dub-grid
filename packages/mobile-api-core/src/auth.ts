@@ -199,6 +199,12 @@ async function signInMobileUser(
     );
   }
 
+  // Every sign-in reaches Auth from our own servers, so its limits are shared
+  // and say nothing about this password (F-325).
+  if (authError?.status === 429) {
+    throw new MobileApiRequestError(503, "DubGrid is busy right now. Wait a minute and try again.");
+  }
+
   // An outage (5xx, or no status when Auth can't be reached) says nothing about
   // the password, so it is never called wrong.
   if (authError && (!authError.status || authError.status >= 500)) {

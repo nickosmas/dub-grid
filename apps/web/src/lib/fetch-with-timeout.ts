@@ -23,13 +23,30 @@ export class RequestTimeoutError extends Error {
 /** Default budget: long enough for a slow-but-working connection to finish. */
 export const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
 
+/** `AbortSignal.any`, which Safari before 17.4 and other older browsers lack. */
+function anySignal(signals: AbortSignal[]): AbortSignal {
+  if (typeof AbortSignal.any === "function") return AbortSignal.any(signals);
+  const controller = new AbortController();
+  for (const signal of signals) {
+    if (signal.aborted) {
+      controller.abort(signal.reason);
+      break;
+    }
+    signal.addEventListener("abort", () => controller.abort(signal.reason), {
+      once: true,
+      signal: controller.signal,
+    });
+  }
+  return controller.signal;
+}
+
 export async function fetchWithTimeout(
   input: RequestInfo | URL,
   init: RequestInit = {},
   timeoutMs: number = DEFAULT_REQUEST_TIMEOUT_MS,
 ): Promise<Response> {
   const timeoutSignal = AbortSignal.timeout(timeoutMs);
-  const signal = init.signal ? AbortSignal.any([init.signal, timeoutSignal]) : timeoutSignal;
+  const signal = init.signal ? anySignal([init.signal, timeoutSignal]) : timeoutSignal;
   try {
     return await fetch(input, { ...init, signal });
   } catch (err) {

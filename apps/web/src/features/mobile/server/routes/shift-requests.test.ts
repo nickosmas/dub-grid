@@ -55,6 +55,7 @@ function activeStaffClient(ids: string[], internalIds: string[] = []) {
         eq: () => query,
         is: () => query,
         in: () => query,
+        gt: () => query,
         or: (filter: string) => {
           const dropped = filter.match(/not\.in\.\((.*)\)$/)?.[1]?.split(",") ?? [];
           rows = rows.filter((row) => !dropped.includes(row.id));

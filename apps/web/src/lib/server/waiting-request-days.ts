@@ -18,7 +18,8 @@ export async function fetchWaitingRequestDays(
     .query("shift_requests", (rows) =>
       rows.select("requester_emp_id, requester_shift_date, target_emp_id, target_shift_date"),
     )
-    .in("status", ["open", "pending_approval"]);
+    .in("status", ["open", "pending_approval"])
+    .gt("expires_at", new Date().toISOString());
   if (error) throw error;
   const days = new Set<string>();
   for (const row of data ?? []) {

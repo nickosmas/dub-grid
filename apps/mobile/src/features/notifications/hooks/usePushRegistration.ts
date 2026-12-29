@@ -23,14 +23,7 @@ import {
   type PushPermissionState,
 } from "../lib/push-permission";
 
-async function getStoredOrFreshPushDevice(
-  notifications: typeof Notifications,
-): Promise<StoredPushDevice> {
-  const storedDevice = await loadStoredPushDevice();
-  if (storedDevice) {
-    return storedDevice;
-  }
-
+async function requestPushDevice(notifications: typeof Notifications): Promise<StoredPushDevice> {
   // A standalone build resolves nothing on its own, so the missing setting is
   // named here rather than surfacing as the library's generic failure.
   const projectId = resolveExpoProjectId();
@@ -39,13 +32,7 @@ async function getStoredOrFreshPushDevice(
   }
   const response = await notifications.getExpoPushTokenAsync({ projectId });
   const platform = Platform.OS === "android" ? "android" : "ios";
-  const device = {
-    expoPushToken: response.data,
-    platform,
-  } satisfies StoredPushDevice;
-
-  await saveStoredPushDevice(device);
-  return device;
+  return { expoPushToken: response.data, platform };
 }
 
 /** How long a landed registration is trusted before a foreground renews it. */
@@ -174,24 +161,34 @@ export function usePushRegistration(
         return false;
       }
 
-      const device = await getStoredOrFreshPushDevice(notifications);
-      const registrationKey = buildPushRegistrationKey(
-        getUserIdFromAccessToken(accessToken),
-        currentOrgId,
-        device.expoPushToken,
-      );
-      const stored = options?.requestPermission
+      const registrationKeyFor = (device: StoredPushDevice) =>
+        buildPushRegistrationKey(
+          getUserIdFromAccessToken(accessToken),
+          currentOrgId,
+          device.expoPushToken,
+        );
+      const storedDevice = options?.requestPermission
         ? null
-        : await loadStoredPushRegistration().catch(() => null);
-      if (isPushRegistrationCurrent(stored, registrationKey, Date.now())) {
+        : await loadStoredPushDevice().catch(() => null);
+      const storedRegistration = storedDevice
+        ? await loadStoredPushRegistration().catch(() => null)
+        : null;
+      if (
+        storedDevice &&
+        isPushRegistrationCurrent(storedRegistration, registrationKeyFor(storedDevice), Date.now())
+      ) {
         return true;
       }
 
-      await registerPushToken(accessToken, device);
+      // Asked again rather than read back: a phone set up from another one's
+      // backup can hold that phone's token (F-332).
+      const device = await requestPushDevice(notifications);
       await saveStoredPushDevice(device);
-      await saveStoredPushRegistration({ key: registrationKey, registeredAt: Date.now() }).catch(
-        () => undefined,
-      );
+      await registerPushToken(accessToken, device);
+      await saveStoredPushRegistration({
+        key: registrationKeyFor(device),
+        registeredAt: Date.now(),
+      }).catch(() => undefined);
       return true;
     } catch (registrationError) {
       setError(registrationError);

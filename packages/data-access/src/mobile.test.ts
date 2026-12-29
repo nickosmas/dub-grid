@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   fetchMobileAbsenceTypeRows,
+  fetchMobileAcceptedInvitationRows,
+  fetchMobileEmployeeRowsByIds,
   fetchMobileFocusAreaRowsInDepartmentOrder,
   fetchMobileManagementRosterRows,
   fetchMobileOpenShiftContextRows,
@@ -370,6 +372,45 @@ describe("withLapsedRequestsExpired", () => {
       ["waiting", "open"],
       ["done", "approved"],
     ]);
+  });
+});
+
+describe("reads that outgrow one query", () => {
+  it("asks for staff by id in chunks", async () => {
+    const sizes: number[] = [];
+    const chain = {
+      select: () => chain,
+      eq: () => chain,
+      in: async (_column: string, ids: string[]) => {
+        sizes.push(ids.length);
+        return { data: ids.map((id) => ({ id })), error: null };
+      },
+    };
+    const client = { from: () => chain } as unknown as SupabaseClient;
+    const ids = Array.from({ length: 400 }, (_, i) => `emp-${i}`);
+
+    await expect(fetchMobileEmployeeRowsByIds(client, "org-1", ids)).resolves.toHaveLength(400);
+    expect(sizes).toEqual([150, 150, 100]);
+  });
+
+  it("pages accepted invitations", async () => {
+    const all = Array.from({ length: 1300 }, (_, i) => ({ email: `${i}@x.org` }));
+    const chain: Record<string, unknown> = {
+      range: async (from: number, to: number) => ({
+        data: all.slice(from, to + 1).slice(0, 1000),
+        error: null,
+      }),
+    };
+    for (const method of ["select", "eq", "not", "gte", "lte", "order"])
+      chain[method] = () => chain;
+    const client = { from: () => chain } as unknown as SupabaseClient;
+
+    await expect(
+      fetchMobileAcceptedInvitationRows(client, "org-1", {
+        startDate: "2026-12-01",
+        endDate: "2026-12-31",
+      }),
+    ).resolves.toHaveLength(1300);
   });
 });
 

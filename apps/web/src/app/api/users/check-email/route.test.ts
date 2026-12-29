@@ -177,6 +177,16 @@ describe("POST /api/users/check-email", () => {
     expect(findAuthUserByEmail).not.toHaveBeenCalled();
   });
 
+  it("says it couldn't check, rather than no account, when the lookup fails", async () => {
+    findAuthUserByEmail.mockRejectedValue(new Error("auth is down"));
+    const { POST } = await importRoute();
+    const res = await POST(makeRequest({ email: "taken@test.com", orgId: ORG_ID }));
+
+    expect(res.status).toBe(500);
+    await expect(res.json()).resolves.toEqual({ error: "Couldn't check that email. Try again." });
+    expect(findAuthUserByEmail).toHaveBeenCalledWith("taken@test.com", { throwOnFailure: true });
+  });
+
   it("rejects an invalid body", async () => {
     const { POST } = await importRoute();
     const res = await POST(makeRequest({ email: "not-an-email", orgId: ORG_ID }));

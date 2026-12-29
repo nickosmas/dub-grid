@@ -1,5 +1,6 @@
 import { redirectBodyOrgIds } from "@/app/api/shared/redirect-org-ids";
 import { auditOrigin } from "@/lib/audit/origin";
+import { writeAuditLog } from "@/lib/audit/write";
 import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -20,6 +21,7 @@ import { API_ERRORS } from "@dubgrid/client-errors";
 import { fetchHiddenPeople, requireOrgPermissions } from "@/app/api/shared/permissions";
 import { withoutHiddenStaff } from "@dubgrid/data-access";
 import type { AuditAction, AuditResourceType } from "@/lib/audit";
+import { refuseRunawayUse } from "@/lib/busy-route-limit";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { apiErrorResponse } from "@/lib/error-handling";
 import { formatClientErrorMessage } from "@/lib/client-facing";
@@ -472,21 +474,16 @@ async function writeAudit(args: {
   details?: Record<string, unknown>;
   orgId?: string | null;
 }) {
-  try {
-    const serviceClient = getServiceClient();
-    await serviceClient.from("audit_log").insert({
-      ...(await auditOrigin()),
-      org_id: args.orgId ?? null,
-      actor_id: args.actor.id,
-      actor_email: args.actor.email ?? null,
-      action: args.action,
-      resource_type: args.resourceType,
-      resource_id: args.resourceId,
-      details: args.details ?? {},
-    });
-  } catch {
-    // Best effort only. We do not fail config updates on audit write issues.
-  }
+  await writeAuditLog(getServiceClient(), {
+    ...(await auditOrigin()),
+    org_id: args.orgId ?? null,
+    actor_id: args.actor.id,
+    actor_email: args.actor.email ?? null,
+    action: args.action,
+    resource_type: args.resourceType,
+    resource_id: args.resourceId,
+    details: args.details ?? {},
+  });
 }
 
 /** One audit row per item, written in one insert. Best effort, like writeAudit. */
@@ -501,25 +498,20 @@ async function writeAudits(
   }>,
 ) {
   if (entries.length === 0) return;
-  try {
-    const origin = await auditOrigin();
-    await getServiceClient()
-      .from("audit_log")
-      .insert(
-        entries.map((entry) => ({
-          ...origin,
-          org_id: orgId,
-          actor_id: actor.id,
-          actor_email: actor.email ?? null,
-          action: entry.action,
-          resource_type: entry.resourceType,
-          resource_id: entry.resourceId,
-          details: entry.details ?? {},
-        })),
-      );
-  } catch {
-    // Best effort only. We do not fail config updates on audit write issues.
-  }
+  const origin = await auditOrigin();
+  await writeAuditLog(
+    getServiceClient(),
+    entries.map((entry) => ({
+      ...origin,
+      org_id: orgId,
+      actor_id: actor.id,
+      actor_email: actor.email ?? null,
+      action: entry.action,
+      resource_type: entry.resourceType,
+      resource_id: entry.resourceId,
+      details: entry.details ?? {},
+    })),
+  );
 }
 
 const BATCH_WAVE_SIZE = 10;
@@ -1168,12 +1160,13 @@ async function fetchAssignmentDefinitionsForOrg(orgId: string, includeArchived =
 
 async function loadActiveRecurringStateDependencies(orgId: string) {
   const serviceClient = getServiceClient();
-  const { data, error } = await orgDb(serviceClient, orgId)
-    .query("recurring_shifts", (rows) => rows.select("id, state"))
-    .is("archived_at", null);
-
-  if (error) throw error;
-  return (data ?? []) as Array<{ id: string; state: ScheduleCellState }>;
+  return fetchAllRows<RecurringStateRow>((from, to) =>
+    orgDb(serviceClient, orgId)
+      .query("recurring_shifts", (rows) => rows.select("id, state"))
+      .is("archived_at", null)
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
 }
 
 // One server-side count instead of every cell with its snapshots and
@@ -1203,11 +1196,12 @@ type RecurringStateRow = { id: string; state: ScheduleCellState };
 
 async function loadAllRecurringStates(orgId: string): Promise<RecurringStateRow[]> {
   const serviceClient = getServiceClient();
-  const { data, error } = await orgDb(serviceClient, orgId).query("recurring_shifts", (rows) =>
-    rows.select("id, state"),
+  return fetchAllRows<RecurringStateRow>((from, to) =>
+    orgDb(serviceClient, orgId)
+      .query("recurring_shifts", (rows) => rows.select("id, state"))
+      .order("id", { ascending: true })
+      .range(from, to),
   );
-  if (error) throw error;
-  return (data ?? []) as RecurringStateRow[];
 }
 
 // Segments and snapshots carry org_id, so "is this referenced anywhere,
@@ -1261,6 +1255,11 @@ async function isSavedDayOffAbsence(orgId: string, absenceTypeId: number): Promi
   return config?.dayOffAbsenceTypeId === absenceTypeId;
 }
 
+/** A count that failed says nothing, and reading it as unused deletes what is in use (F-349). */
+function throwIfAnyFailed(...results: ReadonlyArray<{ error: unknown }>) {
+  for (const { error } of results) if (error) throw error;
+}
+
 async function focusAreaHasAnyReferencesForOrg(
   focusAreaId: number,
   orgId: string,
@@ -1287,6 +1286,7 @@ async function focusAreaHasAnyReferencesForOrg(
         .query("jobs", (rows) => rows.select("id", { count: "exact", head: true }))
         .contains("focus_area_ids", [focusAreaId]),
     ]);
+  throwIfAnyFailed(shiftCatRes, scheduleCellRes, scheduleNoteRes, coverageRes, employeeRes, jobRes);
   return (
     (shiftCatRes.count ?? 0) > 0 ||
     (scheduleCellRes.count ?? 0) > 0 ||
@@ -1324,6 +1324,7 @@ async function departmentRefCheckForOrg(
       .eq("department_id", deptId),
   ]);
 
+  throwIfAnyFailed(employeeRes, jobRes, membershipRes, faRes);
   const nonStructural =
     (employeeRes.count ?? 0) > 0 || (jobRes.count ?? 0) > 0 || (membershipRes.count ?? 0) > 0;
 
@@ -1353,6 +1354,7 @@ async function roleHasAnyReferencesForOrg(roleId: number, orgId: string): Promis
       .query("jobs", (rows) => rows.select("id", { count: "exact", head: true }))
       .contains("eligible_role_ids", [roleId]),
   ]);
+  throwIfAnyFailed(employeeRes, jobRes);
   return (employeeRes.count ?? 0) > 0 || (jobRes.count ?? 0) > 0;
 }
 
@@ -1369,6 +1371,7 @@ async function certificationHasAnyReferencesForOrg(
       .query("jobs", (rows) => rows.select("id", { count: "exact", head: true }))
       .contains("required_certification_ids", [certId]),
   ]);
+  throwIfAnyFailed(employeeRes, jobRes);
   return (employeeRes.count ?? 0) > 0 || (jobRes.count ?? 0) > 0;
 }
 
@@ -1377,6 +1380,7 @@ async function jobHasAnyReferencesForOrg(jobId: number, orgId: string): Promise<
   const coverageRes = await orgDb(serviceClient, orgId)
     .query("coverage_requirements", (rows) => rows.select("id", { count: "exact", head: true }))
     .eq("job_id", jobId);
+  throwIfAnyFailed(coverageRes);
   if ((coverageRes.count ?? 0) > 0) return true;
 
   const [cellHasJob, preferred, recurring] = await Promise.all([
@@ -1396,6 +1400,7 @@ async function shiftCategoryHasAnyReferencesForOrg(
   const coverageRes = await orgDb(serviceClient, orgId)
     .query("coverage_requirements", (rows) => rows.select("id", { count: "exact", head: true }))
     .eq("preferred_shift_id", categoryId);
+  throwIfAnyFailed(coverageRes);
   if ((coverageRes.count ?? 0) > 0) return true;
 
   const [cellHasShift, preferred, recurring] = await Promise.all([
@@ -1415,6 +1420,7 @@ async function absenceTypeHasAnyReferencesForOrg(
   const shiftReqRes = await orgDb(serviceClient, orgId)
     .query("shift_requests", (rows) => rows.select("id", { count: "exact", head: true }))
     .eq("absence_type_id", absenceTypeId);
+  throwIfAnyFailed(shiftReqRes);
   if ((shiftReqRes.count ?? 0) > 0) return true;
 
   const [cellHasAbsence, dayOff, recurring] = await Promise.all([
@@ -1434,6 +1440,7 @@ async function indicatorTypeHasAnyReferencesForOrg(
   const noteRes = await orgDb(serviceClient, orgId)
     .query("schedule_notes", (rows) => rows.select("id", { count: "exact", head: true }))
     .eq("indicator_type_id", indicatorTypeId);
+  throwIfAnyFailed(noteRes);
   return (noteRes.count ?? 0) > 0;
 }
 
@@ -1723,6 +1730,8 @@ export async function GET(req: NextRequest) {
   if ("response" in authorized) {
     return authorized.response;
   }
+  const refusal = await refuseRunawayUse("settings-config", authorized.actor.id);
+  if (refusal) return refusal;
 
   // Effective (sandbox-redirected) org, not the raw query param. A caller in
   // sandbox mode must read their sandbox's config, never the real org's.
@@ -1905,6 +1914,8 @@ export async function POST(req: NextRequest) {
   if ("response" in authorized) {
     return authorized.response;
   }
+  const refusal = await refuseRunawayUse("settings-config", authorized.actor.id);
+  if (refusal) return refusal;
 
   // Without this, writes leak to the real organization from a Test Sandbox.
   redirectBodyOrgIds(data, authorized.orgId);

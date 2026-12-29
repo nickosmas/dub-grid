@@ -3,6 +3,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { withoutPrivateDetails } from "@/lib/audit/support-access";
+import { buildCsv } from "@/lib/csv";
 import { fetchAllRows } from "@/lib/db/shared";
 import {
   fetchPublishedShiftRows,
@@ -11,14 +12,14 @@ import {
   type PublishedShiftRow,
 } from "@/lib/published-shifts";
 import { buildZip } from "@/lib/zip";
-import { buildCsv, exportStaff } from "./csv-exports";
+import { exportStaff } from "./csv-exports";
 
 type Row = Record<string, unknown>;
 
 const REQUEST_TYPES: Record<string, string> = {
   pickup: "Pickup",
   swap: "Swap",
-  call_off: "Call-off",
+  calloff: "Call-off",
 };
 
 function text(value: unknown): string {
@@ -53,10 +54,11 @@ async function scheduleCsv(
   orgId: string,
   names: Map<string, string>,
 ): Promise<string> {
-  const [shifts, { data: absenceTypes }] = await Promise.all([
+  const [shifts, { data: absenceTypes, error }] = await Promise.all([
     fetchPublishedShiftRows(client, { orgId }),
     orgDb(client, orgId).query("absence_types", (rows) => rows.select("id, label")),
   ]);
+  if (error) throw error;
   const absenceTypeById = new Map(
     ((absenceTypes ?? []) as Row[]).map((row) => [row.id as number, text(row.label)]),
   );
@@ -68,7 +70,7 @@ async function scheduleCsv(
   return buildCsv(["Date", "Person", "Schedule"], rows);
 }
 
-async function requestsCsv(
+export async function requestsCsv(
   client: SupabaseClient,
   orgId: string,
   names: Map<string, string>,

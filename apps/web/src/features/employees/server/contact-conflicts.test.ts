@@ -38,6 +38,16 @@ describe("checkEmployeeEmailConflict", () => {
     expect(chain.ilike).toHaveBeenCalledWith("email", "\\*@example.com");
   });
 
+  it("fails rather than calling an email free when the account lookup fails", async () => {
+    const { client, chain } = clientReturningMatch();
+    chain.maybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
+    findAuthUserByEmail.mockRejectedValueOnce(new Error("auth is down"));
+
+    await expect(
+      checkEmployeeEmailConflict(client, { orgId: "org-1", email: "mina@example.com" }),
+    ).rejects.toThrow();
+  });
+
   it("reports another active person's matching email as a conflict", async () => {
     const { client } = clientReturningMatch();
 

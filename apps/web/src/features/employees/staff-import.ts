@@ -12,6 +12,7 @@ import {
   pluralLabelNoun,
   singularLabelNoun,
 } from "@dubgrid/domain";
+import { buildCsv, unguardCsvField } from "@/lib/csv";
 import {
   classifyRowAgainstExisting,
   type DuplicateMatch,
@@ -177,6 +178,16 @@ export function parseCsvRecords(text: string): string[][] {
   return records;
 }
 
+/** A CSV file's text. Excel on Windows saves plain CSV as Windows-1252, never valid UTF-8 once a name has an accent. */
+export function decodeCsvFile(bytes: ArrayBuffer): string {
+  const view = new Uint8Array(bytes);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(view);
+  } catch {
+    return new TextDecoder("windows-1252").decode(view);
+  }
+}
+
 export function isCsvFileName(name: string): boolean {
   return /\.csv$/i.test(name.trim());
 }
@@ -216,7 +227,7 @@ export function parseStaffCsv(text: string, labels: StaffImportLabels): ParseSta
     if (!record.some((cell) => cell.trim())) return;
     const cell = (field: Field) => {
       const column = columns.get(field);
-      return column === undefined ? "" : unguardCell((record[column] ?? "").trim());
+      return column === undefined ? "" : unguardCsvField((record[column] ?? "").trim());
     };
     rows.push({
       rowNumber: index + 1,
@@ -248,34 +259,6 @@ export function parseStaffCsv(text: string, labels: StaffImportLabels): ParseSta
 function joinNames(names: string[]): string {
   if (names.length <= 1) return names.join("");
   return `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
-}
-
-/**
- * A spreadsheet runs a cell that starts with one of these as a formula, so a
- * file we write prefixes it with an apostrophe and reading one back drops it.
- */
-const FORMULA_START = /^[=+\-@\t\r]/;
-
-/** One CSV cell: formula-safe, and quoted when it holds a comma, quote or line break. */
-export function staffCsvField(value: string | number | null | undefined): string {
-  if (value == null) return "";
-  const text = String(value);
-  const safe = FORMULA_START.test(text) ? `'${text}` : text;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-function unguardCell(value: string): string {
-  return /^'[=+\-@]/.test(value) ? value.slice(1) : value;
-}
-
-/**
- * CSV text a spreadsheet opens cleanly: a byte-order mark so accented names
- * survive Excel, and CRLF line endings.
- */
-export function toStaffCsv(
-  rows: readonly (readonly (string | number | null | undefined)[])[],
-): string {
-  return `﻿${rows.map((row) => row.map(staffCsvField).join(",")).join("\r\n")}\r\n`;
 }
 
 /**
@@ -328,7 +311,7 @@ export function buildStaffImportTemplate(
     ],
     ["Sam", "Rivera", "", "", lastArea, "", "", "Part-time", "", ""],
   ];
-  return toStaffCsv([headers, ...rows]);
+  return buildCsv(headers, rows);
 }
 
 function splitNames(value: string): string[] {

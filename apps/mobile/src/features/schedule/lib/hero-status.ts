@@ -1,4 +1,4 @@
-import { isNextShift, type NextShiftStart } from "@dubgrid/schedule-core";
+import { addDaysToIsoDate, isNextShift, type NextShiftStart } from "@dubgrid/schedule-core";
 
 /**
  * A shift card's state: live today, ahead, done, or an absence. An absence
@@ -32,10 +32,15 @@ export function getHeroStatus({
   const ahead =
     nextShift === undefined || isNextShift(nextShift, date, start) ? "upcoming" : "scheduled";
   if (date > todayDate) return ahead;
-  if (date < todayDate) return "scheduled";
+  // A shift that ends at or before its start crosses midnight: live until its end tomorrow.
+  const overnight = start !== null && end !== null && end <= start;
+  if (date < todayDate) {
+    return overnight && addDaysToIsoDate(date, 1) === todayDate && now < end
+      ? "active"
+      : "scheduled";
+  }
   if (start && now < start) return ahead;
-  // A shift that ends at or before its start crosses midnight: live until tomorrow.
-  if (start && end && (end <= start || now < end)) return "active";
+  if (start && end && (overnight || now < end)) return "active";
   return "scheduled";
 }
 

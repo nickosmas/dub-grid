@@ -76,6 +76,26 @@ describe("buildShiftRecords", () => {
     });
   });
 
+  it("reads each shift's own times on a double (F-367)", () => {
+    const [record] = buildShiftRecords(
+      "emp",
+      {
+        "emp_2026-10-02": cell({
+          assignmentIds: [1, 2],
+          publishedAssignmentDefinitionIds: [1, 2],
+          customStartTime: "08:00|",
+          customEndTime: "14:00|22:00",
+        }),
+      },
+      RANGE,
+      lookups,
+    );
+    expect(record?.shifts.map((shift) => shift.time)).toEqual([
+      "8:00 AM - 2:00 PM",
+      "3:00 PM - 10:00 PM",
+    ]);
+  });
+
   it("names a draft's change and what it replaces", () => {
     const [changed] = buildShiftRecords(
       "emp",
@@ -148,7 +168,7 @@ describe("shiftRecordsToCsv", () => {
   it("writes a header and one escaped row per record", () => {
     const records = buildShiftRecords("emp", { "emp_2026-10-02": cell({}) }, RANGE, lookups);
     expect(shiftRecordsToCsv(records).split("\r\n")).toEqual([
-      "Date,Shift,Job,Time,Schedule area,Hours,State,Was,Absence",
+      "\uFEFFDate,Shift,Job,Time,Schedule area,Hours,State,Was,Absence",
       "2026-10-02,Day Shift,Day Shift Supervisor,7:00 AM - 3:00 PM,Skilled Nursing,8,Published,,",
     ]);
   });

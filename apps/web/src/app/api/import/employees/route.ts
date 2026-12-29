@@ -7,6 +7,7 @@ import { withoutHiddenStaff } from "@dubgrid/data-access";
 import { resolveOrganizationLabel } from "@dubgrid/domain";
 import { requireAuthenticatedSession } from "@/lib/api-auth";
 import { fetchHiddenPeople, requireOrgPermissions } from "@/app/api/shared/permissions";
+import { fetchAllRowsResult } from "@/lib/db/shared";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
 import { validateCsrfOrigin } from "@/lib/csrf";
@@ -15,6 +16,7 @@ import * as Sentry from "@/lib/sentry";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { insertEmployees, MAX_EMPLOYEE_BATCH } from "@/features/employees/server/insert-employees";
 import type { NewEmployeeInput } from "@/features/employees/server/insert-employees";
+import { dispatchNotificationEventAfterResponse } from "@/features/notifications/server/after-response";
 import { fetchOrgToday } from "@/features/employees/server/org-today";
 import {
   checkStaffImportRows,
@@ -68,6 +70,14 @@ function getRequestIp(req: NextRequest): string | null {
   return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
 }
 
+interface ExistingStaffRow {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string | null;
+  phone: string | null;
+}
+
 async function loadImportContext(
   serviceClient: SupabaseClient,
   orgId: string,
@@ -89,12 +99,16 @@ async function loadImportContext(
       .query("organization_roles", (rows) => rows.select("id, name"))
       .is("archived_at", null),
     // Everyone in any status holds their name, email and phone, so all are checked.
-    withoutHiddenStaff(
-      orgDb(serviceClient, orgId).query("employees", (rows) =>
-        rows.select("id, first_name, last_name, email, phone"),
-      ),
-      hiddenUserIds,
-    ).limit(10000),
+    fetchAllRowsResult<ExistingStaffRow>((from, to) =>
+      withoutHiddenStaff(
+        orgDb(serviceClient, orgId).query("employees", (rows) =>
+          rows.select("id, first_name, last_name, email, phone"),
+        ),
+        hiddenUserIds,
+      )
+        .order("id")
+        .range(from, to),
+    ),
     fetchOrgToday(serviceClient, orgId),
   ]);
   const failed = [org, focusAreas, certifications, roles, employees].find((result) => result.error);
@@ -119,15 +133,7 @@ async function loadImportContext(
     }[],
     roles: (roles.data ?? []) as { id: number; name: string }[],
   };
-  const existing = (
-    (employees.data ?? []) as {
-      id: string;
-      first_name: string;
-      last_name: string;
-      email: string | null;
-      phone: string | null;
-    }[]
-  ).map((row) => ({
+  const existing = (employees.data ?? []).map((row) => ({
     id: row.id,
     firstName: row.first_name,
     lastName: row.last_name,
@@ -238,6 +244,7 @@ export async function POST(req: NextRequest) {
         userAgent: req.headers.get("user-agent"),
         auditDetails: { source: "import" },
         reportEveryFailure: true,
+        callerAlerts: true,
       });
 
       if ("response" in outcome) {
@@ -264,6 +271,14 @@ export async function POST(req: NextRequest) {
         }
         const employee = outcome.employees[next++];
         added.push({ rowNumber: row.rowNumber, id: employee.id, email: employee.email });
+      });
+    }
+
+    if (added.length > 0) {
+      dispatchNotificationEventAfterResponse(orgAuth.actor.id, {
+        action: "employees_created",
+        orgId,
+        empIds: added.map((person) => person.id),
       });
     }
 

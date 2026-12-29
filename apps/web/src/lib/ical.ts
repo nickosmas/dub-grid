@@ -2,6 +2,8 @@
  * ICS (iCalendar) generation — no library needed, simple text format.
  */
 
+import { getZonedInstant } from "@dubgrid/schedule-core";
+
 interface ICalDateValue {
   date: string;
   time?: string;
@@ -39,11 +41,12 @@ function getDateLines(event: ICalEvent): [string, string] {
     ];
   }
 
-  const timeZone = event.timeZone?.replace(/[^A-Za-z0-9_+\-/]/g, "") || "UTC";
-  return [
-    `DTSTART;TZID=${timeZone}:${formatDateValue(event.dtstart)}`,
-    `DTEND;TZID=${timeZone}:${formatDateValue(event.dtend)}`,
-  ];
+  // Exact moments rather than a zone's name: a name needs its rules spelled out
+  // in the file, and an app that can't place it shows the wrong hours (F-370).
+  const { timeZone } = event;
+  const moment = ({ date, time }: ICalDateValue) =>
+    formatTimestamp(getZonedInstant(date, time!, timeZone));
+  return [`DTSTART:${moment(event.dtstart)}`, `DTEND:${moment(event.dtend)}`];
 }
 
 function escapeText(s: string): string {

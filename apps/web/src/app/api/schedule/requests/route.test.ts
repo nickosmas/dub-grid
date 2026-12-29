@@ -85,7 +85,7 @@ describe("POST /api/schedule/requests", () => {
 
   function chainableQuery(result: { data: unknown; error: unknown }) {
     const query: Record<string, ReturnType<typeof vi.fn>> = {};
-    for (const method of ["select", "eq", "gte", "lte", "is", "or", "in", "order", "range"]) {
+    for (const method of ["select", "eq", "gt", "gte", "lte", "is", "or", "in", "order", "range"]) {
       query[method] = vi.fn(() => query);
     }
     query.maybeSingle = vi.fn(async () => result);
@@ -189,6 +189,8 @@ describe("POST /api/schedule/requests", () => {
     });
     expect(waiting.in).toHaveBeenCalledWith("status", ["open", "pending_approval"]);
     expect(waiting.eq).toHaveBeenCalledWith("org_id", ORG_ID);
+    // One past its end holds no day, even before the cleanup marks it (F-313).
+    expect(waiting.gt).toHaveBeenCalledWith("expires_at", expect.any(String));
   });
 
   it("keeps a staff caller's history to their own requests, whoever they ask about", async () => {

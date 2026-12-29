@@ -48,6 +48,7 @@ const ORG_ID = "11111111-1111-1111-1111-111111111111";
 /** Builds a chainable service-client stub backed by controllable handlers. */
 function buildServiceClient(opts: {
   org: { id: string; name: string; slug?: string; archived_at: string | null } | null;
+  subscriptionError?: { message: string };
   orgUpdateError?: unknown;
   subscription?: { stripe_subscription_id: string | null } | null;
 }) {
@@ -73,7 +74,10 @@ function buildServiceClient(opts: {
         return {
           select: vi.fn(() => ({
             eq: vi.fn(() => ({
-              maybeSingle: vi.fn(async () => ({ data: opts.subscription ?? null, error: null })),
+              maybeSingle: vi.fn(async () => ({
+                data: opts.subscription ?? null,
+                error: opts.subscriptionError ?? null,
+              })),
             })),
           })),
           update: subUpdate,
@@ -230,5 +234,18 @@ describe("POST /api/organizations/delete", () => {
     expect(auditInsert).toHaveBeenCalledWith(
       expect.objectContaining({ details: expect.objectContaining({ billingCancelFailed: true }) }),
     );
+  });
+
+  it("says so when it couldn't read whether there is a subscription (F-339)", async () => {
+    const { client } = buildServiceClient({
+      org: { id: ORG_ID, name: "Acme", archived_at: null },
+      subscriptionError: { message: "timed out" },
+    });
+    authorize(client);
+
+    const { POST } = await importRoute();
+    const res = await POST(makeRequest({ orgId: ORG_ID, confirmation: "DELETE Acme" }));
+
+    expect(await res.json()).toEqual({ success: true, billingCancelFailed: true });
   });
 });

@@ -1,11 +1,11 @@
 import { isPlatformTeamAccount } from "@/lib/platform-team";
 import { keepAccountRecord } from "@/lib/db/deleted-accounts";
-import { orgDb } from "@/lib/db/org-db";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
+import { readAccountOrganizations } from "@/features/employees/server/only-super-admin";
 import { revokeAllUserSessions } from "@/lib/auth/revocation";
 import { forgetEmail } from "./forget-email";
 import { scheduleAccountDeletedNotice } from "./account-deleted-notice";
@@ -93,30 +93,10 @@ export async function deleteUserAccountWithCleanup({
   const { data: authUser } = await serviceClient.auth.admin.getUserById(userId);
   const targetEmail = authUser?.user?.email ?? null;
 
-  // eslint-disable-next-line design/no-raw-tenant-query -- an account's memberships in every organization
-  const { data: memberships } = await serviceClient
-    .from("organization_memberships")
-    .select("org_id, org_role, organizations!inner(workspace_kind)")
-    .eq("organizations.workspace_kind", "real")
-    .eq("user_id", userId)
-    .is("archived_at", null);
-
-  for (const membership of memberships ?? []) {
-    if ((membership as Record<string, unknown>).org_role !== "super_admin") {
-      continue;
-    }
-
-    const orgId = (membership as Record<string, unknown>).org_id as string;
-    const { count } = await orgDb(serviceClient, orgId)
-      .query("organization_memberships", (rows) => rows.select("*", { count: "exact", head: true }))
-      .eq("org_role", "super_admin")
-      .is("archived_at", null);
-
-    if ((count ?? 0) <= 1) {
-      throw new Error(
-        "They're the only Super Admin of an organization. Make someone else a Super Admin first.",
-      );
-    }
+  if ((await readAccountOrganizations(serviceClient, userId)).isOnlySuperAdmin) {
+    throw new Error(
+      "They're the only Super Admin of an organization who can sign in. Make someone else a Super Admin first.",
+    );
   }
 
   // A deleted organization's history went with it, so only history elsewhere

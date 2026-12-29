@@ -19,8 +19,9 @@ import OrganizationBootstrapRecovery from "@/components/onboarding/OrganizationB
 // Shown only on the billing-locked screen. A static import here also put it in
 // every Settings load, defeating SettingsPage's own lazy load (F-140).
 const BillingSettings = dynamic(() => import("@/components/settings/BillingSettings"));
+const DangerZone = dynamic(() => import("@/components/settings/DangerZone"));
 
-function BillingRecoverySettings({ orgId }: { orgId: string }) {
+function BillingRecoverySettings({ orgId, orgName }: { orgId: string; orgName: string }) {
   return (
     <div
       style={{
@@ -41,6 +42,10 @@ function BillingRecoverySettings({ orgId }: { orgId: string }) {
         }}
       >
         <BillingSettings organization={{ id: orgId }} />
+        {/* Leaving with your data is the way out of a locked organization (F-353). */}
+        <div className="mt-6">
+          <DangerZone organization={{ id: orgId, name: orgName }} />
+        </div>
       </main>
     </div>
   );
@@ -141,7 +146,12 @@ function SettingsPageContent() {
   }
 
   if (billingRecoveryOrgId) {
-    return <BillingRecoverySettings orgId={billingRecoveryOrgId} />;
+    return (
+      <BillingRecoverySettings
+        orgId={billingRecoveryOrgId}
+        orgName={billingRecoveryQuery.data?.orgName ?? ""}
+      />
+    );
   }
 
   if (loadError && !org) {

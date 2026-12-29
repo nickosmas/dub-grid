@@ -1,5 +1,6 @@
 import { isTestSandbox } from "./test-sandbox-account";
 import { auditOrigin } from "@/lib/audit/origin";
+import { writeAuditLog } from "@/lib/audit/write";
 import { orgDb } from "@/lib/db/org-db";
 import "server-only";
 
@@ -534,7 +535,7 @@ export async function updateSelfLinkedEmployeePhone(input: {
   const updatedEmployee = rowToEmployee(data as DbEmployee);
   await Promise.all([
     cacheDel(CacheKey.orgDirectory(input.orgId), CacheKey.tenantStats()),
-    serviceClient.from("audit_log").insert({
+    writeAuditLog(serviceClient, {
       ...(await auditOrigin()),
       org_id: input.orgId,
       actor_id: input.userId,

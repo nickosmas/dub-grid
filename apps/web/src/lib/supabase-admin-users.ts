@@ -30,14 +30,21 @@ type GoTrueUser = {
  *
  * Returns null when the address has no account, and also when the lookup itself
  * fails — callers treat "not found" as "assume an account may exist" rather than
- * as permission to create one, so a failed lookup is never an opening.
+ * as permission to create one, so a failed lookup is never an opening. A caller
+ * that would tell someone "no account" passes `throwOnFailure` instead.
  *
  * Server-only: uses the secret key.
  */
-export async function findAuthUserByEmail(email: string): Promise<AdminAuthUser | null> {
+export async function findAuthUserByEmail(
+  email: string,
+  { throwOnFailure = false }: { throwOnFailure?: boolean } = {},
+): Promise<AdminAuthUser | null> {
   const url = getSupabaseUrl();
   const key = getSupabaseSecretKey();
-  if (!url || !key) return null;
+  if (!url || !key) {
+    if (throwOnFailure) throw new Error("Supabase admin access is not configured");
+    return null;
+  }
 
   const normalized = email.trim().toLowerCase();
   const endpoint =
@@ -49,8 +56,7 @@ export async function findAuthUserByEmail(email: string): Promise<AdminAuthUser 
       cache: "no-store",
     });
     if (!response.ok) {
-      logger.error({ status: response.status }, "admin user lookup by email failed");
-      return null;
+      throw new Error(`Admin user lookup answered ${response.status}`);
     }
 
     const body = (await response.json()) as { users?: GoTrueUser[] };
@@ -65,7 +71,8 @@ export async function findAuthUserByEmail(email: string): Promise<AdminAuthUser 
       emailConfirmed: Boolean(match.email_confirmed_at ?? match.confirmed_at),
     };
   } catch (error) {
-    logger.error({ error }, "admin user lookup by email threw");
+    logger.error({ error }, "admin user lookup by email failed");
+    if (throwOnFailure) throw error;
     return null;
   }
 }

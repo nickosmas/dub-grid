@@ -69,6 +69,14 @@ describe("GET /api/organizations/export", () => {
     expect(buildOrganizationArchive).not.toHaveBeenCalled();
   });
 
+  it("works while billing has the organization locked (F-353)", async () => {
+    await GET(request());
+
+    expect(requireOrgPermissions.mock.calls[0]![3]).toMatchObject({
+      allowLockedOrganization: true,
+    });
+  });
+
   it("sends the ZIP without hidden people and records the export", async () => {
     const response = await GET(request());
 

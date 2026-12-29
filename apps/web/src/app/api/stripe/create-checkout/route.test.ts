@@ -19,6 +19,7 @@ const getUserById = vi.fn();
 const createCheckoutSession = vi.fn();
 const createStripeCustomer = vi.fn();
 const findLiveStripeSubscription = vi.fn();
+const expireOpenCheckoutSessions = vi.fn();
 const subscriptionMaybeSingle = vi.fn();
 const checkRateLimit = vi.fn();
 
@@ -34,6 +35,7 @@ vi.mock("@/lib/stripe", () => ({
   createCheckoutSession: (...args: unknown[]) => createCheckoutSession(...args),
   createStripeCustomer: (...args: unknown[]) => createStripeCustomer(...args),
   findLiveStripeSubscription: (...args: unknown[]) => findLiveStripeSubscription(...args),
+  expireOpenCheckoutSessions: (...args: unknown[]) => expireOpenCheckoutSessions(...args),
   requireStripeEnabled: async () => null,
 }));
 
@@ -66,6 +68,11 @@ function makeRequest(body: unknown) {
     },
     body: JSON.stringify(body),
   });
+}
+
+/** Answers `mock` as one page of an ordered, paged read. */
+function paged(mock: () => unknown) {
+  return () => ({ order: () => ({ range: () => mock() }) });
 }
 
 describe("POST /api/stripe/create-checkout", () => {
@@ -114,7 +121,7 @@ describe("POST /api/stripe/create-checkout", () => {
             eq: vi.fn(() => ({
               is,
             })),
-            is: vi.fn(() =>
+            is: paged(() =>
               Promise.resolve({
                 data: [{ user_id: "linked-user" }, { user_id: "management-only-user" }],
                 error: null,
@@ -125,7 +132,7 @@ describe("POST /api/stripe/create-checkout", () => {
       }
     });
     employeeSelect.mockReturnValue({
-      eq: seatCountEq,
+      eq: paged(seatCountEq),
     });
     organizationUpdateEq.mockResolvedValue({ error: null });
     organizationUpdate.mockReturnValue({ eq: organizationUpdateEq });
@@ -180,6 +187,24 @@ describe("POST /api/stripe/create-checkout", () => {
     checkRateLimit.mockResolvedValue({ limited: false });
   });
 
+  it("closes a checkout left open elsewhere before looking for a subscription (F-317)", async () => {
+    const order: string[] = [];
+    expireOpenCheckoutSessions.mockImplementationOnce(async () => void order.push("expire"));
+    findLiveStripeSubscription.mockImplementationOnce(async () => {
+      order.push("look");
+      return "sub_live";
+    });
+
+    const response = await POST(
+      makeRequest({ orgId: ORG_ID, returnUrl: "http://localhost:3000/settings" }),
+    );
+
+    expect(response.status).toBe(409);
+    expect(order).toEqual(["expire", "look"]);
+    expect(expireOpenCheckoutSessions).toHaveBeenCalledWith("cus_123");
+    expect(createCheckoutSession).not.toHaveBeenCalled();
+  });
+
   it("uses super-admin or gridmaster org permissions before checkout", async () => {
     await POST(
       makeRequest({
@@ -192,7 +217,7 @@ describe("POST /api/stripe/create-checkout", () => {
       expect.any(NextRequest),
       ORG_ID,
       expect.any(Function),
-      { allowLockedOrganization: true },
+      { allowLockedOrganization: true, allowDuringSetup: true },
     );
     const isAllowed = requireOrgPermissions.mock.calls[0][2];
     expect(isAllowed({ isGridmaster: false, isSuperAdmin: true })).toBe(true);

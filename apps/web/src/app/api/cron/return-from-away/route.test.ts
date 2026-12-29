@@ -23,6 +23,15 @@ vi.mock("@/features/employees/server/offboard-access", () => ({
   reopenRestoredAccess: (...args: unknown[]) => reopenRestoredAccess(...args),
 }));
 
+const checkOnlySuperAdmin = vi.fn(
+  async (_db: unknown, orgId: string, userId: string) =>
+    orgRoles.get(`${userId}:${orgId}`) === "super_admin" && superAdminCount() <= 1,
+);
+vi.mock("@/features/employees/server/only-super-admin", () => ({
+  isOnlySuperAdmin: (db: unknown, orgId: string, userId: string) =>
+    checkOnlySuperAdmin(db, orgId, userId),
+}));
+
 vi.mock("@/features/employees/server/linked-email-repair", () => ({
   repairLinkedEmails: (...args: unknown[]) => repairLinkedEmails(...args),
 }));
@@ -52,25 +61,6 @@ vi.mock("@/lib/supabase-service", () => ({
               }),
             }),
           }),
-        };
-      }
-      if (table === "organization_memberships") {
-        return {
-          select: (_columns: string, options?: { count?: string }) => {
-            const eqs: Record<string, unknown> = {};
-            const query = {
-              eq: (column: string, value: unknown) => {
-                eqs[column] = value;
-                return query;
-              },
-              is: () => (options?.count ? Promise.resolve({ count: superAdminCount() }) : query),
-              maybeSingle: async () => {
-                const role = orgRoles.get(`${eqs.user_id}:${eqs.org_id}`);
-                return { data: role ? { org_role: role } : null };
-              },
-            };
-            return query;
-          },
         };
       }
       if (table !== "employees") throw new Error(`Unexpected table: ${table}`);
@@ -524,6 +514,24 @@ describe("GET /api/cron/return-from-away", () => {
     expect((await res.json()).offboarded).toBe(0);
     expect(updateEmployee).not.toHaveBeenCalled();
     expect(endOffboardedAccess).not.toHaveBeenCalled();
+  });
+
+  it("leaves someone alone when the check fails, and still offboards the rest", async () => {
+    checkOnlySuperAdmin.mockRejectedValueOnce(new Error("read failed"));
+    rows(
+      [],
+      [],
+      [
+        leaving("emp-unsure", "org-la", "2026-10-26", "America/Los_Angeles"),
+        leaving("emp-la", "org-la", "2026-10-26", "America/Los_Angeles"),
+      ],
+    );
+
+    const res = await GET(makeReq());
+
+    expect((await res.json()).offboarded).toBe(1);
+    expect(updateEmployee).toHaveBeenCalledTimes(1);
+    expect(updateEmployee.mock.calls[0]?.[1]).toContainEqual(["id", "emp-la"]);
   });
 
   it("skips the follow-up for someone a manager changed meanwhile", async () => {

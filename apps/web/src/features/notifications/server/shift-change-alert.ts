@@ -17,6 +17,8 @@ export interface ChangedDay {
 /** A changed day as the alert is built from it; `fields` names what moved on a one-shift day. */
 export interface ChangedDayInput extends ChangedDay {
   fields?: ShiftChangeFields | null;
+  /** No earlier publish covered the day, so it is news, never a change (F-340). */
+  isNew?: boolean;
 }
 
 export interface ShiftChangeAlert {
@@ -29,6 +31,8 @@ export interface ShiftChangeAlert {
   /** `changes` rides along only when staff may see what changed, so Alerts can show Before and After. */
   metadata: {
     date: string;
+    /** Where a published schedule starts, for its destination. */
+    startDate?: string;
     dates: string[];
     publishHistoryId: string;
     changes?: ChangedDay[];
@@ -97,6 +101,54 @@ function emailDetails(day: ChangedDay): NotificationEmailDetail[] {
   return details;
 }
 
+/** A person's days in date order, those staff had seen before apart from those they hadn't. */
+function splitDays(input: ChangedDayInput[]) {
+  const days = input
+    .filter((day) => day.change.kind !== "none")
+    .sort((left, right) => left.date.localeCompare(right.date));
+  return { changed: days.filter((day) => !day.isNew), first: days.filter((day) => day.isNew) };
+}
+
+function dayRange(days: ChangedDay[]): string {
+  const start = dayLabel(days[0]!.date);
+  const end = dayLabel(days[days.length - 1]!.date);
+  return start === end ? start : `${start} to ${end}`;
+}
+
+/** A first-published day has no Before, so its label is the day alone. */
+function publishedDetails(day: ChangedDay): NotificationEmailDetail[] {
+  return emailDetails(day).map((detail) => ({
+    ...detail,
+    label: detail.label.replace(`${dayLabel(day.date)} New`, dayLabel(day.date)),
+  }));
+}
+
+/** The alert for a publish that only showed a person days they had never been shown. */
+export function buildSchedulePublishedAlert(input: {
+  days: ChangedDayInput[];
+  publishHistoryId: string;
+}): ShiftChangeAlert | null {
+  const { changed, first } = splitDays(input.days);
+  if (changed.length > 0 || first.length === 0) return null;
+  const metadata: ShiftChangeAlert["metadata"] = {
+    date: first[0]!.date,
+    startDate: first[0]!.date,
+    dates: first.map((day) => day.date),
+    publishHistoryId: input.publishHistoryId,
+  };
+  return {
+    title: "Your schedule is published",
+    message: `Your shifts for ${dayRange(first)} are ready to view.`,
+    metadata,
+    email: {
+      intro: `Your schedule for ${dayRange(first)} is published.`,
+      details: first.flatMap(publishedDetails),
+      closing: "Open the schedule in DubGrid to see your whole week.",
+      action: resolveAlertDestination({ type: "schedule_published", metadata }) ?? undefined,
+    },
+  };
+}
+
 /**
  * The alert one person gets for one publish (item 46e): every changed day in
  * date order. Without details (item 46f) it names the days only. It never
@@ -107,9 +159,7 @@ export function buildShiftChangeAlert(input: {
   showDetails: boolean;
   publishHistoryId: string;
 }): ShiftChangeAlert | null {
-  const days = input.days
-    .filter((day) => day.change.kind !== "none")
-    .sort((left, right) => left.date.localeCompare(right.date));
+  const { changed: days, first } = splitDays(input.days);
   if (days.length === 0) return null;
 
   const labels = days.map((day) => dayLabel(day.date));
@@ -121,13 +171,16 @@ export function buildShiftChangeAlert(input: {
     days.length === 1
       ? "Open the schedule to see what changed."
       : `On ${listDays(labels)}. Open the schedule to see what changed.`;
+  const alsoPublished =
+    first.length > 0 ? ` Your schedule for ${dayRange(first)} is published too.` : "";
   // One day says only what moved; several only name the days, since the alert
   // opens to each day's Before and After and the email spells them all out.
-  const message = !input.showDetails
+  const changed = !input.showDetails
     ? summary
     : days.length === 1
       ? formatShiftChangeSummary(days[0]!.change, days[0]!.fields)
       : `On ${listDays(labels)}.`;
+  const message = alsoPublished ? `${changed.replace(/\.$/, "")}.${alsoPublished}` : changed;
 
   const metadata: ShiftChangeAlert["metadata"] = {
     date: days[0]!.date,
@@ -143,11 +196,16 @@ export function buildShiftChangeAlert(input: {
     metadata,
     email: input.showDetails
       ? {
-          intro: "The latest published schedule changed these days for you.",
-          details: days.flatMap(emailDetails),
+          intro: `The latest published schedule changed these days for you.${alsoPublished}`,
+          details: [...days.flatMap(emailDetails), ...first.flatMap(publishedDetails)],
           closing: "Open the schedule in DubGrid to see your whole week.",
           action,
         }
-      : { intro: summary, details: [], closing: "", action },
+      : {
+          intro: `${summary}${alsoPublished}`,
+          details: first.flatMap(publishedDetails),
+          closing: "",
+          action,
+        },
   };
 }

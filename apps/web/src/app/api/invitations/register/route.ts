@@ -1,11 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { isPasswordAcceptable } from "@dubgrid/domain";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { getServiceClient } from "@/lib/supabase-service";
 import { findAuthUserByEmail } from "@/lib/supabase-admin-users";
-import { apiLimiter, emailTargetLimiter, checkRateLimit, hashEmail } from "@/lib/rate-limit";
+import {
+  checkRateLimit,
+  emailTargetLimiter,
+  hashEmail,
+  inviteRegisterIpLimiter,
+  inviteRegisterTokenLimiter,
+} from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
@@ -47,7 +54,7 @@ export async function POST(req: NextRequest) {
 
   // ── Rate limit by IP ────────────────────────────────────────────────
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anonymous";
-  const perIp = await checkRateLimit(apiLimiter, `invite-register:${ip}`);
+  const perIp = await checkRateLimit(inviteRegisterIpLimiter, `invite-register:${ip}`);
   if (perIp.misconfigured) {
     return NextResponse.json({ error: API_ERRORS.SERVICE_UNAVAILABLE }, { status: 503 });
   }
@@ -73,6 +80,22 @@ export async function POST(req: NextRequest) {
   }
   const { token, password } = parsed.data;
   const email = parsed.data.email.toLowerCase();
+
+  // Hashed because the token is a credential, which Redis should never hold.
+  const tokenKey = createHash("sha256").update(token.toLowerCase()).digest("hex");
+  const perToken = await checkRateLimit(
+    inviteRegisterTokenLimiter,
+    `invite-register-token:${tokenKey}`,
+  );
+  if (perToken.misconfigured) {
+    return NextResponse.json({ error: API_ERRORS.SERVICE_UNAVAILABLE }, { status: 503 });
+  }
+  if (perToken.limited) {
+    return NextResponse.json(
+      { error: "Too many attempts for that invitation. Wait a few minutes and try again." },
+      { status: 429, headers: { "Retry-After": String(retryAfterSeconds(perToken.reset)) } },
+    );
+  }
 
   // ── Per-target-email limit ──────────────────────────────────────────
   // The IP limit above doesn't stop a distributed run at one address.

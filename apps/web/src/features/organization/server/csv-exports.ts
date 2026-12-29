@@ -10,29 +10,9 @@ import {
   upcomingFirstDay,
 } from "@dubgrid/domain";
 import { getIsoDateInTimeZone } from "@dubgrid/schedule-core";
-import {
-  EMPLOYMENT_CSV_LABELS,
-  staffCsvHeaders,
-  toStaffCsv,
-} from "@/features/employees/staff-import";
-
-function escapeCsvField(value: string | number | null | undefined): string {
-  if (value == null) return "";
-  const str = String(value);
-  if (str.includes(",") || str.includes('"') || str.includes("\n")) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-}
-
-export function buildCsv(
-  headers: string[],
-  rows: (string | number | null | undefined)[][],
-): string {
-  const headerLine = headers.map(escapeCsvField).join(",");
-  const dataLines = rows.map((row) => row.map(escapeCsvField).join(","));
-  return [headerLine, ...dataLines].join("\n");
-}
+import { EMPLOYMENT_CSV_LABELS, staffCsvHeaders } from "@/features/employees/staff-import";
+import { buildCsv } from "@/lib/csv";
+import { fetchAllRows } from "@/lib/db/shared";
 
 /** The staff list as the import reads it; archived people too when asked. */
 export async function exportStaff(
@@ -41,28 +21,23 @@ export async function exportStaff(
   hiddenUserIds: readonly string[],
   { includeArchived = false }: { includeArchived?: boolean } = {},
 ) {
-  const staff = orgDb(supabase, orgId).query("employees", (rows) =>
-    rows.select(
-      "id, first_name, last_name, email, phone, status, away_until, suspended_at, suspended_until, employment_type, first_day, seniority, focus_area_ids, certification_id, role_ids, contact_notes",
-    ),
-  );
-  const { data: employees, error } = await withoutHiddenStaff(
-    includeArchived ? staff : staff.is("archived_at", null),
-    hiddenUserIds,
-  )
-    .order("seniority", { ascending: true })
-    .limit(10000);
-
-  if (error) throw error;
+  const employees = await fetchAllRows<Record<string, unknown>>((from, to) => {
+    const staff = orgDb(supabase, orgId).query("employees", (rows) =>
+      rows.select(
+        "id, first_name, last_name, email, phone, status, away_until, suspended_at, suspended_until, employment_type, first_day, seniority, focus_area_ids, certification_id, role_ids, contact_notes",
+      ),
+    );
+    return withoutHiddenStaff(
+      includeArchived ? staff : staff.is("archived_at", null),
+      hiddenUserIds,
+    )
+      .order("seniority", { ascending: true })
+      .order("id")
+      .range(from, to);
+  });
 
   // Fetch focus areas and certifications for name resolution
-  const [
-    { data: focusAreas },
-    { data: departments },
-    { data: certs },
-    { data: roles },
-    { data: org },
-  ] = await Promise.all([
+  const lookups = await Promise.all([
     orgDb(supabase, orgId)
       .query("focus_areas", (rows) => rows.select("id, name, department_id, sort_order"))
       .is("archived_at", null),
@@ -82,6 +57,15 @@ export async function exportStaff(
       .eq("id", orgId)
       .maybeSingle(),
   ]);
+  const failed = lookups.find((result) => result.error);
+  if (failed?.error) throw failed.error;
+  const [
+    { data: focusAreas },
+    { data: departments },
+    { data: certs },
+    { data: roles },
+    { data: org },
+  ] = lookups;
 
   const orderedFocusAreas = orderFocusAreasByDepartment(
     (
@@ -131,7 +115,7 @@ export async function exportStaff(
 
   // The import's columns first, so this file imports again; status and seniority after.
   const headers = [...staffCsvHeaders(labels), "Status", "Seniority"];
-  const rows = ((employees ?? []) as Record<string, unknown>[]).map((emp) => [
+  const rows = employees.map((emp) => [
     emp.first_name as string,
     emp.last_name as string,
     emp.email as string,
@@ -151,5 +135,5 @@ export async function exportStaff(
     emp.seniority as number,
   ]);
 
-  return toStaffCsv([headers, ...rows]);
+  return buildCsv(headers, rows);
 }

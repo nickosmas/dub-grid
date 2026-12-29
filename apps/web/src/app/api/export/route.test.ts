@@ -94,6 +94,9 @@ function createServiceClientMock(
         limit() {
           return query;
         },
+        range() {
+          return query;
+        },
         maybeSingle() {
           return Promise.resolve({ data: rows[0] ?? null, error: null });
         },

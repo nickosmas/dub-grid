@@ -182,10 +182,9 @@ function archivedOrganizationResponse() {
  *   the very next request after the last setup step sees the change, with no
  *   invalidation to wire up at ~25 config write sites and no way for one of
  *   them to be missed later.
- * - complete -> incomplete (an admin archives the last focus area) is bounded
- *   by the TTL instead. That direction is a UX gate rather than a security
- *   boundary, and re-locking a working org a few minutes late is the harmless
- *   half of the trade.
+ * - complete -> incomplete only happens before a Super Admin has finished
+ *   onboarding, or when no active staff are left, and the TTL bounds it. It is
+ *   a UX gate rather than a security boundary.
  */
 /**
  * In-process memo in front of the Redis lookup, holding only `true`.
@@ -238,6 +237,28 @@ async function isOrganizationSetupComplete(
   serviceClient: ReturnType<typeof getServiceClient>,
   orgId: string,
 ): Promise<boolean> {
+  const [setupFinishedResult, activeEmployeesResult] = await Promise.all([
+    // A Super Admin who has since left still finished it, so archived rows count.
+    serviceClient
+      .from("organization_memberships")
+      .select("user_id", { count: "exact", head: true })
+      .eq("org_id", orgId)
+      .eq("org_role", "super_admin")
+      .not("onboarding_completed_at", "is", null),
+    serviceClient
+      .from("employees")
+      .select("id", { count: "exact", head: true })
+      .eq("org_id", orgId)
+      .eq("status", "active")
+      .is("archived_at", null),
+  ]);
+  const gateError = setupFinishedResult.error ?? activeEmployeesResult.error;
+  if (gateError) throw gateError;
+  if ((activeEmployeesResult.count ?? 0) === 0) return false;
+  // Setup is finished once. Archiving a shift, area, role or certification
+  // later must never lock a working organization out (F-302).
+  if ((setupFinishedResult.count ?? 0) > 0) return true;
+
   const [
     focusAreasResult,
     shiftCategoriesResult,
@@ -245,7 +266,6 @@ async function isOrganizationSetupComplete(
     certificationsResult,
     orgRolesResult,
     departmentsResult,
-    employeesResult,
   ] = await Promise.all([
     serviceClient.from("focus_areas").select("id, department_id, archived_at").eq("org_id", orgId),
     serviceClient
@@ -261,12 +281,6 @@ async function isOrganizationSetupComplete(
     serviceClient.from("certifications").select("id, archived_at").eq("org_id", orgId),
     serviceClient.from("organization_roles").select("id, archived_at").eq("org_id", orgId),
     serviceClient.from("departments").select("id, type, archived_at").eq("org_id", orgId),
-    serviceClient
-      .from("employees")
-      .select("id", { count: "exact", head: true })
-      .eq("org_id", orgId)
-      .eq("status", "active")
-      .is("archived_at", null),
   ]);
 
   const results = [
@@ -276,7 +290,6 @@ async function isOrganizationSetupComplete(
     certificationsResult,
     orgRolesResult,
     departmentsResult,
-    employeesResult,
   ];
   const error = results.find((result) => result.error)?.error;
   if (error) {
@@ -343,9 +356,8 @@ async function isOrganizationSetupComplete(
         activeFocusAreaIds.has(id),
       );
       const shiftIds = job.applicable_shift_ids ?? [];
-      const shiftsAreInScope =
-        shiftIds.length > 0 &&
-        shiftIds.every((id) => activeShifts.some((shift) => shift.id === id));
+      // Archiving a shift leaves its id on the job, so one active shift is enough.
+      const shiftsAreInScope = shiftIds.some((id) => activeShifts.some((shift) => shift.id === id));
 
       return (hasDepartmentPlacement || hasFocusAreaPlacement) && shiftsAreInScope;
     });
@@ -362,8 +374,7 @@ async function isOrganizationSetupComplete(
     shiftsPlaced &&
     jobsPlaced &&
     certifications.some((certification) => !certification.archived_at) &&
-    orgRoles.some((orgRole) => !orgRole.archived_at) &&
-    (employeesResult.count ?? 0) > 0
+    orgRoles.some((orgRole) => !orgRole.archived_at)
   );
 }
 

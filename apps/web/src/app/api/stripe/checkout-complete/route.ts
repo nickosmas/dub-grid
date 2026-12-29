@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
       req,
       parsed.data.orgId,
       (permissions) => permissions.isGridmaster || permissions.isSuperAdmin,
-      { allowLockedOrganization: true },
+      { allowLockedOrganization: true, allowDuringSetup: true },
     );
     if ("response" in auth) return auth.response;
 

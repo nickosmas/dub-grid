@@ -6,6 +6,7 @@ import {
   mobileManagementUserUpdateBodySchema,
 } from "@dubgrid/contracts";
 import {
+  changeMobileMembershipOrgRole,
   insertMobileAuditLogEntry,
   replaceMobilePendingInvitationAccessRow,
   revokeMobileEmployeeInvitationRow,
@@ -27,6 +28,7 @@ import {
   sendInvitationEmail,
 } from "@/features/mobile/server/invitation-email";
 import logger from "@/lib/logger";
+import { refuseInvitationOverLimit } from "@/features/organization/server/invitation-limits";
 
 export const dynamic = "force-dynamic";
 
@@ -99,16 +101,31 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ personI
   } | null = null;
 
   if (managementUser.source === "member" && managementUser.userId) {
+    let expectedUpdatedAt: string | null = parsed.data.expectedUpdatedAt;
     // A role change needs fresh proof (F-249); a department edit doesn't.
     if (managementUser.orgRole !== parsed.data.orgRole) {
       const assurance = await requireMobileSensitiveActionAuth(req);
       if ("response" in assurance) return assurance.response;
+      // `guard_org_role_change` refuses a direct write to the role, so it goes
+      // through the RPC, which moves the version the update below checks (F-326).
+      const outcome = await changeMobileMembershipOrgRole(auth.userClient, {
+        orgId: auth.currentOrg.id,
+        targetUserId: managementUser.userId,
+        actorUserId: auth.user.id,
+        orgRole: parsed.data.orgRole,
+        expectedUpdatedAt: parsed.data.expectedUpdatedAt,
+      });
+      if (outcome.status === "conflict") return managementConflictResponse();
+      if (outcome.status === "blocked") {
+        return NextResponse.json({ error: outcome.message }, { status: 400 });
+      }
+      const latest = await findManagementUser(auth.serviceClient, auth.currentOrg.id, personId);
+      expectedUpdatedAt = latest?.updatedAt ?? null;
     }
     const updated = await updateMobileMembershipAccessRow(auth.serviceClient, {
       orgId: auth.currentOrg.id,
       userId: managementUser.userId,
-      expectedUpdatedAt: parsed.data.expectedUpdatedAt,
-      orgRole: parsed.data.orgRole,
+      expectedUpdatedAt,
       departmentIds,
       deptAdminIds: keptDeptAdminIds,
     });
@@ -117,6 +134,9 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ personI
     if (managementUser.orgRole !== parsed.data.orgRole) {
       const emailConfig = await getInvitationEmailConfig();
       if (!emailConfig) return createInvitationEmailUnavailableResponse();
+
+      const overLimit = await refuseInvitationOverLimit(auth.user.id, managementUser.email);
+      if (overLimit) return overLimit;
 
       const replacement = await replaceMobilePendingInvitationAccessRow(auth.serviceClient, {
         orgId: auth.currentOrg.id,

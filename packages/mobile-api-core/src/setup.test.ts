@@ -4,7 +4,7 @@ import { isMobileOrgSetupComplete, resetMobileOrgSetupCompleteMemo } from "./set
 
 const ORG_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 
-function buildServiceClient(state: { complete: boolean }) {
+function buildServiceClient(state: { complete: boolean; finishedOnce?: boolean; staff?: number }) {
   const from = vi.fn((table: string) => {
     const complete = state.complete;
     const rows: Record<string, { data: unknown[]; count?: number }> = {
@@ -18,13 +18,15 @@ function buildServiceClient(state: { complete: boolean }) {
       certifications: { data: complete ? [{ id: 4, archived_at: null }] : [] },
       organization_roles: { data: complete ? [{ id: 5, archived_at: null }] : [] },
       departments: { data: complete ? [{ id: 10, type: "scheduled", archived_at: null }] : [] },
-      employees: { data: [], count: complete ? 1 : 0 },
+      employees: { data: [], count: state.staff ?? 1 },
+      organization_memberships: { data: [], count: state.finishedOnce ? 1 : 0 },
     };
     const result = { error: null, ...rows[table] };
     const chain = {
       select: () => chain,
       eq: () => chain,
       is: () => chain,
+      not: () => chain,
       then: (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) =>
         Promise.resolve(result).then(resolve, reject),
     };
@@ -49,7 +51,7 @@ describe("isMobileOrgSetupComplete memo", () => {
 
     expect(await isMobileOrgSetupComplete(client, ORG_ID)).toBe(true);
     const readsForOneCheck = from.mock.calls.length;
-    expect(readsForOneCheck).toBe(7);
+    expect(readsForOneCheck).toBe(8);
 
     state.complete = false;
     vi.advanceTimersByTime(59_000);
@@ -69,7 +71,7 @@ describe("isMobileOrgSetupComplete memo", () => {
     expect(await isMobileOrgSetupComplete(client, ORG_ID)).toBe(false);
     state.complete = true;
     expect(await isMobileOrgSetupComplete(client, ORG_ID)).toBe(true);
-    expect(from).toHaveBeenCalledTimes(14);
+    expect(from).toHaveBeenCalledTimes(16);
   });
 
   it("shares one read between checks that arrive together", async () => {
@@ -81,7 +83,21 @@ describe("isMobileOrgSetupComplete memo", () => {
     ]);
 
     expect(answers).toEqual([false, false]);
-    expect(from).toHaveBeenCalledTimes(7);
+    expect(from).toHaveBeenCalledTimes(8);
+  });
+
+  // Archiving a shift, area, role or certification must not lock everyone out (F-302).
+  it("stays open once a Super Admin has finished onboarding", async () => {
+    const { client, from } = buildServiceClient({ complete: false, finishedOnce: true });
+
+    expect(await isMobileOrgSetupComplete(client, ORG_ID)).toBe(true);
+    expect(from).toHaveBeenCalledTimes(2);
+  });
+
+  it("still waits for the first active person", async () => {
+    const { client } = buildServiceClient({ complete: true, finishedOnce: true, staff: 0 });
+
+    expect(await isMobileOrgSetupComplete(client, ORG_ID)).toBe(false);
   });
 
   it("remembers each organization on its own", async () => {
@@ -89,6 +105,6 @@ describe("isMobileOrgSetupComplete memo", () => {
 
     await isMobileOrgSetupComplete(client, ORG_ID);
     await isMobileOrgSetupComplete(client, "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
-    expect(from).toHaveBeenCalledTimes(14);
+    expect(from).toHaveBeenCalledTimes(16);
   });
 });

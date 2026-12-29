@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auditOrigin } from "@/lib/audit/origin";
+import { writeAuditLog } from "@/lib/audit/write";
 import { getServiceClient } from "@/lib/supabase-service";
 import { buildDataCopy, dataCopyResponse } from "@/features/account/server/data-copy";
 import { forbidIfSandboxCookie, requireSensitiveActionAuth } from "@/lib/api-auth";
@@ -28,13 +29,14 @@ export async function GET(req: NextRequest) {
 
     // Rate limit: one export per hour
     const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const { count: recentExports } = await serviceClient
+    const { count: recentExports, error: recentError } = await serviceClient
       .from("audit_log")
       .select("*", { count: "exact", head: true })
       .eq("actor_id", userId)
       .eq("action", GDPR_EXPORT_AUDIT_ACTION)
       .gte("created_at", oneHourAgo);
 
+    if (recentError) throw recentError;
     if ((recentExports ?? 0) > 0) {
       return NextResponse.json(
         { error: "You can export once an hour. Try again a bit later." },
@@ -45,7 +47,7 @@ export async function GET(req: NextRequest) {
     const copy = await buildDataCopy(serviceClient, { userId, email: user.email ?? null });
 
     // Log the export to audit trail
-    await serviceClient.from("audit_log").insert({
+    await writeAuditLog(serviceClient, {
       ...(await auditOrigin()),
       actor_id: userId,
       actor_email: user.email,

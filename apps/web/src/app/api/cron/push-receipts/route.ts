@@ -7,6 +7,7 @@ import {
   fetchDueMobilePushTickets,
 } from "@dubgrid/data-access";
 import { getServiceClient } from "@/lib/supabase-service";
+import { fetchWithTimeout } from "@/lib/fetch-with-timeout";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
 import { serverEnv } from "@/lib/env.server";
@@ -26,7 +27,7 @@ const BATCH_SIZE = 1000;
 const MAX_BATCHES = 10;
 
 async function fetchReceipts(ids: string[]): Promise<Record<string, ExpoPushOutcome>> {
-  const response = await fetch("https://exp.host/--/api/v2/push/getReceipts", {
+  const response = await fetchWithTimeout("https://exp.host/--/api/v2/push/getReceipts", {
     method: "POST",
     headers: expoHeaders(),
     body: JSON.stringify({ ids }),

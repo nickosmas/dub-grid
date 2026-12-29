@@ -43,6 +43,7 @@ import {
   saveRecurringShifts,
   type RecurringShiftChange,
 } from "@/features/schedule/client";
+import { MAX_RECURRING_CHANGES_PER_SAVE } from "@/features/schedule/recurring-save";
 import * as Sentry from "@/lib/sentry";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { getCertAbbr, getCertName, getEmployeeDisplayName } from "@/lib/utils";
@@ -1053,27 +1054,7 @@ export function RecurringScheduleSection({
     const todayKey = getTodayKey();
     const snapshot = dirtySchedules;
     const savedKeys = new Set<string>();
-
-    try {
-      // One request for the whole grid. This used to be a nested loop issuing an
-      // HTTP call per (employee, day) cell, sequentially — an 10x7 grid meant 70
-      // round trips, each re-authorising server-side.
-      const changes: RecurringShiftChange[] = [];
-      for (const [employeeId, employeeDirty] of Object.entries(snapshot)) {
-        for (const [dayKey, newValue] of Object.entries(employeeDirty)) {
-          changes.push({ employeeId, dayOfWeek: Number(dayKey), input: newValue ?? null });
-          savedKeys.add(`${employeeId}:${dayKey}`);
-        }
-      }
-
-      if (changes.length > 0) {
-        await saveRecurringShifts(orgId, changes, todayKey);
-      }
-
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.recurringShifts.all(orgId),
-      });
-
+    const dropSavedEdits = () =>
       setDirtySchedules((current) => {
         const next: RecurringScheduleDraft = {};
         for (const [employeeId, employeeDirty] of Object.entries(current)) {
@@ -1088,6 +1069,27 @@ export function RecurringScheduleSection({
         }
         return next;
       });
+    const refetchSaved = () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.recurringShifts.all(orgId) });
+
+    try {
+      // As few requests as the per-save limit allows: one per cell meant 70
+      // round trips for a 10x7 grid, each re-authorising server-side.
+      const changes: RecurringShiftChange[] = [];
+      for (const [employeeId, employeeDirty] of Object.entries(snapshot)) {
+        for (const [dayKey, newValue] of Object.entries(employeeDirty)) {
+          changes.push({ employeeId, dayOfWeek: Number(dayKey), input: newValue ?? null });
+        }
+      }
+
+      for (let from = 0; from < changes.length; from += MAX_RECURRING_CHANGES_PER_SAVE) {
+        const chunk = changes.slice(from, from + MAX_RECURRING_CHANGES_PER_SAVE);
+        await saveRecurringShifts(orgId, chunk, todayKey);
+        for (const change of chunk) savedKeys.add(`${change.employeeId}:${change.dayOfWeek}`);
+      }
+
+      await refetchSaved();
+      dropSavedEdits();
       setSavedDraftTimestamp(null);
       setEditedSinceDraft(false);
       if (currentUserId) {
@@ -1095,8 +1097,17 @@ export function RecurringScheduleSection({
       }
       toast.success("Recurring schedules saved");
     } catch (err: unknown) {
+      const message = formatClientErrorMessage(err, "Couldn't save recurring schedules.");
+      if (savedKeys.size > 0) {
+        await refetchSaved();
+        dropSavedEdits();
+      }
       setError(
-        changeFailedMessage(formatClientErrorMessage(err, "Couldn't save recurring schedules.")),
+        changeFailedMessage(
+          savedKeys.size > 0
+            ? `${message} Some changes were saved. The ones still marked weren't.`
+            : message,
+        ),
       );
     } finally {
       setSaving(false);

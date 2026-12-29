@@ -467,6 +467,10 @@ import {
 import { UNATTRIBUTED_EDITOR_ID, computeEditorDraftBreakdowns } from "@/lib/publish-attribution";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import OrganizationBootstrapRecovery from "@/components/onboarding/OrganizationBootstrapRecovery";
+import {
+  saveFailedMessage,
+  ScheduleSaveTimeoutError,
+} from "@/features/schedule/client/save-timeout";
 import { useOrganizationConfigGuard } from "@/hooks/useOrganizationConfigGuard";
 import { useSettledComputation } from "@/hooks/useSettledComputation";
 import { createConcurrencyLimit } from "@/lib/concurrency-limit";
@@ -595,7 +599,17 @@ type PreparedShiftWrite =
       input: ScheduleCellInput;
       value: ShiftMap[string];
       expectedVersion: number | undefined;
+      /** Nothing was in the cell, so finding something there is a conflict. */
+      expectEmpty: boolean;
     };
+
+/** Days a repeat left out because the person is away or has left by then (F-319). */
+function describeSkippedRepeatDays(days: number): string | undefined {
+  if (days === 0) return undefined;
+  return days === 1
+    ? "1 day was skipped. They can't be scheduled then."
+    : `${days} days were skipped. They can't be scheduled then.`;
+}
 
 function getFirstCustomTimeSegment(time: string | null | undefined): string | null {
   if (!time) return null;
@@ -994,8 +1008,12 @@ function SchedulerContent({
           setCorrections(new Map(rows.map((row) => [`${row.empId}_${row.date}`, row])));
         }
       })
-      // The mark is a hint; a failed read leaves the grid as it is.
-      .catch(() => undefined);
+      .catch(() => {
+        if (cancelled) return;
+        toast.error("Couldn't load which days were corrected. Refresh to see them.", {
+          id: "corrections-load",
+        });
+      });
     return () => {
       cancelled = true;
     };
@@ -1009,6 +1027,13 @@ function SchedulerContent({
     queryFn: () => fetchDayStaffingNeeds(org!.id, shiftFetchStart, shiftFetchEnd),
     enabled: Boolean(org?.id) && !permsLoading,
   });
+  const staffingNeedsFailed = staffingNeedsQuery.isError && !staffingNeedsQuery.data;
+  useEffect(() => {
+    if (!staffingNeedsFailed) return;
+    toast.error("Couldn't load the added open shifts. Refresh to see them.", {
+      id: "staffing-needs-load",
+    });
+  }, [staffingNeedsFailed]);
   const staffingNeeds = staffingNeedsQuery.data ?? NO_STAFFING_NEEDS;
   const datedNeeds = useMemo(
     () => (canEditShifts ? draftDatedNeeds(staffingNeeds) : publishedDatedNeeds(staffingNeeds)),
@@ -3323,7 +3348,16 @@ function SchedulerContent({
     if (!org || scheduleLoading || scheduleLoadFailed || !draftCheckComplete) return;
     if (isSyncingFetchWindowRef.current) return;
 
-    const needed = publishWindowDateRange;
+    // A week either side: whether someone is free on the period's first or last
+    // day depends on the days beyond it (F-369).
+    const needed = {
+      startDateKey: formatDateKey(
+        addDays(new Date(`${publishWindowDateRange.startDateKey}T00:00:00`), -7),
+      ),
+      endDateKey: formatDateKey(
+        addDays(new Date(`${publishWindowDateRange.endDateKey}T00:00:00`), 7),
+      ),
+    };
     const isContained =
       needed.startDateKey >= loadedShiftWindow.start && needed.endDateKey <= loadedShiftWindow.end;
     if (isContained) return;
@@ -4949,6 +4983,7 @@ function SchedulerContent({
         toast.success(count === 1 ? "Open shift added" : `${count} open shifts added`);
       } catch (error) {
         toast.error(formatClientErrorMessage(error, "The open shifts weren't added. Try again."));
+        void refreshStaffingNeeds();
       }
     },
     [addOpenShiftsTo, openShiftBases, org?.id, refreshStaffingNeeds],
@@ -4966,6 +5001,7 @@ function SchedulerContent({
       toast.success("Open shift removed");
     } catch (error) {
       toast.error(formatClientErrorMessage(error, "The open shift wasn't removed. Try again."));
+      void refreshStaffingNeeds();
     } finally {
       setRemovingOpenShift(false);
     }
@@ -5908,7 +5944,7 @@ function SchedulerContent({
           if (err instanceof OptimisticLockError) {
             await handleShiftWriteConflict();
           } else {
-            toast.error(options.failureMessage);
+            toast.error(saveFailedMessage(err, options.failureMessage));
             broadcastDraftReconcile();
             void refetchScheduleDataRef.current();
             Sentry.captureException(err);
@@ -5930,7 +5966,7 @@ function SchedulerContent({
                 await handleShiftWriteConflict();
               } else {
                 refused = true;
-                toast.error(options.failureMessage);
+                toast.error(saveFailedMessage(err, options.failureMessage));
                 broadcastDraftReconcile();
                 Sentry.captureException(err);
               }
@@ -6048,6 +6084,7 @@ function SchedulerContent({
         input: normalizedEntry,
         value: upsertValue,
         expectedVersion: existingVersion,
+        expectEmpty: existing === undefined,
       };
     },
     [
@@ -6098,7 +6135,7 @@ function SchedulerContent({
           failureMessage: "Couldn't delete that shift. Try again.",
         }).then(({ failed }) => failed === 0);
       }
-      const { value: upsertValue, input: normalizedEntry, expectedVersion } = prepared;
+      const { value: upsertValue, input: normalizedEntry, expectedVersion, expectEmpty } = prepared;
       setShifts((prev) => ({ ...prev, [key]: upsertValue }));
       if (options.replacesShift) {
         const remainingNotes = removeScheduleNotesForCell(notesRef.current, empId, dateKey);
@@ -6117,6 +6154,7 @@ function SchedulerContent({
             expectedVersion,
             undefined,
             options.replacesShift,
+            expectEmpty,
           );
           saved = true;
         } catch (err) {
@@ -6124,7 +6162,9 @@ function SchedulerContent({
             await handleShiftWriteConflict();
           } else {
             refused = true;
-            toast.error(changeFailedMessage("Couldn't save that shift. Try again."));
+            toast.error(
+              saveFailedMessage(err, changeFailedMessage("Couldn't save that shift. Try again.")),
+            );
             broadcastDraftReconcile();
             Sentry.captureException(err);
           }
@@ -6219,6 +6259,8 @@ function SchedulerContent({
       };
       options.onProgress?.(0, total);
 
+      // Its cells may have landed, so the grid takes the server's.
+      let timedOut = false;
       const upsertChunks = chunk(upserts, SCHEDULE_UPSERT_BATCH_SIZE).map((cells) =>
         enqueueShiftWriteAcross(
           cells.map((cell) => cell.key),
@@ -6232,6 +6274,7 @@ function SchedulerContent({
                     date: cell.dateKey,
                     input: cell.input,
                     expectedVersion: cell.expectedVersion,
+                    expectEmpty: cell.expectEmpty,
                   })),
                   echo,
                 );
@@ -6248,6 +6291,7 @@ function SchedulerContent({
                   }),
                 );
               } catch (err) {
+                if (err instanceof ScheduleSaveTimeoutError) timedOut = true;
                 Sentry.captureException(err);
                 report(cells.map((cell) => ({ key: cell.key, status: "failed" as const })));
               }
@@ -6275,6 +6319,7 @@ function SchedulerContent({
                 report(cells.map((cell) => ({ key: cell.key, status: "saved" as const })));
               } catch (err) {
                 deleteFailed = true;
+                if (err instanceof ScheduleSaveTimeoutError) timedOut = true;
                 const conflict = err instanceof OptimisticLockError;
                 if (!conflict) Sentry.captureException(err);
                 report(
@@ -6295,13 +6340,15 @@ function SchedulerContent({
           return next;
         });
         const tally = tallyCellWrites(outcomes);
-        const message = cellWriteBatchMessage(tally);
+        const message = timedOut
+          ? new ScheduleSaveTimeoutError().message
+          : cellWriteBatchMessage(tally);
         if (message) toast.error(message);
         if (tally.failed > 0 || tally.conflicts > 0) {
           // Peers took the optimistic broadcast; tell them to go back to the server.
           broadcastDraftReconcile();
         }
-        if (tally.conflicts > 0 || deleteFailed) await refetchAfterShiftWriteConflict();
+        if (tally.conflicts > 0 || deleteFailed || timedOut) await refetchAfterShiftWriteConflict();
         return tally;
       });
     },
@@ -6697,6 +6744,8 @@ function SchedulerContent({
               orgId,
               expectedVersion,
               echo,
+              undefined,
+              !workingShift,
             );
           }
         } else if (remainingTimeChanged && session.draftShift && workingShift) {
@@ -6839,7 +6888,12 @@ function SchedulerContent({
           toast.error("This shift changed in another tab or by another editor.");
           await refetchScheduleDataRef.current();
         } else {
-          toast.error(changeFailedMessage("Couldn't save your shift changes. Try again."));
+          toast.error(
+            saveFailedMessage(
+              err,
+              changeFailedMessage("Couldn't save your shift changes. Try again."),
+            ),
+          );
           // The panel's edits are already on this grid, and some of the batch
           // may have committed before the failure, so go back to the server
           // and tell peers to do the same rather than leaving either side on
@@ -6922,6 +6976,9 @@ function SchedulerContent({
             buildEntryPayload(pendingEntry),
             org.id,
             persistedEntry?.version,
+            undefined,
+            undefined,
+            !persistedEntry,
           );
         }
 
@@ -6932,7 +6989,7 @@ function SchedulerContent({
               ? `Creating ${previewTotal} scheduled occurrence${previewTotal === 1 ? "" : "s"}...`
               : "Creating the repeating schedule pattern...",
         });
-        await createShiftSeries(
+        const { daysAway } = await createShiftSeries(
           editPanel.empId,
           org.id,
           seriesInput,
@@ -6979,13 +7036,16 @@ function SchedulerContent({
         if (Object.keys(shiftUpdates).length > 0) {
           broadcastDraftChanged({ shifts: shiftUpdates });
         }
-        toast.success("Repeating shift created");
+        toast.success("Repeating shift created", {
+          description: describeSkippedRepeatDays(daysAway),
+        });
         finishScheduleOperation("repeat_series");
       } catch (err) {
         clearScheduleOperation("repeat_series");
         toast.error(
           formatClientErrorMessage(err, "Couldn't create that repeating shift. Try again."),
         );
+        if (err instanceof ScheduleSaveTimeoutError) void refetchScheduleDataRef.current();
         Sentry.captureException(err);
       } finally {
         setIsCreatingRepeatSeries(false);
@@ -7029,20 +7089,23 @@ function SchedulerContent({
         progress: 20,
       });
       try {
-        await rescheduleShiftSeries(seriesId, org.id, pattern);
+        const { daysAway } = await rescheduleShiftSeries(seriesId, org.id, pattern);
         updateScheduleOperation("repeat_series", {
           progress: 90,
           detail: "Refreshing the schedule...",
         });
         broadcastDraftReconcile();
         await refetchScheduleDataRef.current();
-        toast.success(`Repeating ${noun} updated`);
+        toast.success(`Repeating ${noun} updated`, {
+          description: describeSkippedRepeatDays(daysAway),
+        });
         finishScheduleOperation("repeat_series");
       } catch (err) {
         clearScheduleOperation("repeat_series");
         toast.error(
           formatClientErrorMessage(err, `Couldn't update that repeating ${noun}. Try again.`),
         );
+        if (err instanceof ScheduleSaveTimeoutError) void refetchScheduleDataRef.current();
         Sentry.captureException(err);
       } finally {
         setIsCreatingRepeatSeries(false);
@@ -7203,6 +7266,7 @@ function SchedulerContent({
         toast.success("Day corrected.");
       } catch (error) {
         toast.error(formatClientErrorMessage(error, "The day wasn't corrected. Try again."));
+        if (error instanceof ScheduleSaveTimeoutError) void refetchScheduleDataRef.current();
       } finally {
         setIsSavingCorrection(false);
       }
@@ -7470,10 +7534,13 @@ function SchedulerContent({
             toast.error("Entry was modified by another editor or another tab. Refreshing.");
           } else {
             toast.error(
-              changeFailedMessage(
-                mode === "copy"
-                  ? "Couldn't copy that. Try again."
-                  : "Couldn't move that. Try again.",
+              saveFailedMessage(
+                err,
+                changeFailedMessage(
+                  mode === "copy"
+                    ? "Couldn't copy that. Try again."
+                    : "Couldn't move that. Try again.",
+                ),
               ),
             );
             Sentry.captureException(err);
@@ -7794,7 +7861,13 @@ function SchedulerContent({
       }
     } catch (err) {
       clearScheduleOperation("autofill");
-      toast.error(changeFailedMessage("Couldn't apply the recurring schedule. Try again."));
+      toast.error(
+        saveFailedMessage(
+          err,
+          changeFailedMessage("Couldn't apply the recurring schedule. Try again."),
+        ),
+      );
+      if (err instanceof ScheduleSaveTimeoutError) void refetchScheduleDataRef.current();
       Sentry.captureException(err);
     } finally {
       setIsApplyingRecurring(false);
@@ -8039,7 +8112,13 @@ function SchedulerContent({
       }
     } catch (err: unknown) {
       Sentry.captureException(err);
-      toast.error(changeFailedMessage("Couldn't publish the schedule. Try again."));
+      toast.error(
+        saveFailedMessage(err, changeFailedMessage("Couldn't publish the schedule. Try again.")),
+      );
+      if (err instanceof ScheduleSaveTimeoutError) {
+        void refetchScheduleDataRef.current();
+        void refetchPublishedRanges();
+      }
     } finally {
       setIsPublishing(false);
     }
@@ -8116,7 +8195,10 @@ function SchedulerContent({
           toast.error("Discarded, but the view couldn't refresh. Reload to see the latest.");
         }
       } catch (err: unknown) {
-        toast.error(changeFailedMessage("Couldn't discard your changes. Try again."));
+        toast.error(
+          saveFailedMessage(err, changeFailedMessage("Couldn't discard your changes. Try again.")),
+        );
+        if (err instanceof ScheduleSaveTimeoutError) void refetchScheduleDataRef.current();
         Sentry.captureException(err);
       } finally {
         setCancelingMode(null);

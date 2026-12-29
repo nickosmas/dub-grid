@@ -105,6 +105,7 @@ import { clearAppOutage, isAppOutageError, reportAppOutage } from "./app-outage"
 import { isAppUpdateRequiredError, reportAppUpdateRequired } from "./app-update";
 import { getStoredValue, setStoredValue } from "./local-storage";
 import { startForegroundDeadline } from "./foreground-deadline";
+import { parseResponse } from "./parse-response";
 
 type SupabaseSessionLike = {
   access_token: string;
@@ -265,6 +266,7 @@ async function mobileRequest<T>(
   const measurementRequestKind = getAuthEntryRequestKind(path);
   const measurementStartedAt = globalThis.performance?.now() ?? Date.now();
   let serverTiming: string | null = null;
+  let serverDate: string | null = null;
   const baseUrl = assertApiBaseUrl();
   const timeoutController = new AbortController();
   const callerSignal = init.signal;
@@ -296,13 +298,14 @@ async function mobileRequest<T>(
       onAuthFailure: async () => {
         if (!requestToken) return;
         const { handleRejectedMobileToken } = await import("./auth-reset");
-        await handleRejectedMobileToken(requestToken);
+        await handleRejectedMobileToken(requestToken, serverDate);
       },
       onTransportErrorMessage: createMobileTransportErrorMessage,
       onNonJsonErrorMessage: createNonJsonApiErrorMessage,
       onResponse: (response: Response) => {
         reportServerReached();
         serverTiming = response.headers?.get?.("server-timing") ?? null;
+        serverDate = response.headers?.get?.("date") ?? null;
       },
     });
     // Signing in works during an outage, so only a signed-in answer ends it.
@@ -531,7 +534,7 @@ export function getBootstrap(
     "/api/mobile/v1/bootstrap",
     accessToken,
     { method: "GET", signal },
-    (value) => mobileBootstrapResponseSchema.parse(value),
+    (value) => parseResponse(mobileBootstrapResponseSchema, value),
   );
 }
 
@@ -540,7 +543,7 @@ export function acceptCurrentTerms(accessToken: string): Promise<MobileTermsAcce
     "/api/mobile/v1/profile/terms",
     accessToken,
     { method: "POST", body: JSON.stringify({}) },
-    (value) => mobileTermsAcceptanceResponseSchema.parse(value),
+    (value) => parseResponse(mobileTermsAcceptanceResponseSchema, value),
   );
 }
 
@@ -552,7 +555,7 @@ export function getOrgStatus(
     "/api/mobile/v1/org-status",
     accessToken,
     { method: "GET", signal },
-    (value) => mobileOrgStatusResponseSchema.parse(value),
+    (value) => parseResponse(mobileOrgStatusResponseSchema, value),
   );
 }
 
@@ -564,7 +567,7 @@ export function getProfile(
     "/api/mobile/v1/profile",
     accessToken,
     { method: "GET", signal },
-    (value) => mobileProfileResponseSchema.parse(value),
+    (value) => parseResponse(mobileProfileResponseSchema, value),
   );
 }
 
@@ -576,7 +579,7 @@ export function updateProfilePhone(accessToken: string, body: MobileProfilePhone
       method: "PATCH",
       body: JSON.stringify(body),
     },
-    (value) => mobileProfilePhoneUpdateResponseSchema.parse(value),
+    (value) => parseResponse(mobileProfilePhoneUpdateResponseSchema, value),
   );
 }
 
@@ -588,7 +591,7 @@ export function updateProfileAccount(accessToken: string, body: MobileProfileAcc
       method: "PATCH",
       body: JSON.stringify(body),
     },
-    (value) => mobileProfileAccountUpdateResponseSchema.parse(value),
+    (value) => parseResponse(mobileProfileAccountUpdateResponseSchema, value),
   );
 }
 
@@ -603,7 +606,7 @@ export function updateProfileMfaStatus(
       method: "PATCH",
       body: JSON.stringify(body),
     },
-    (value) => mobileProfileMfaStatusUpdateResponseSchema.parse(value),
+    (value) => parseResponse(mobileProfileMfaStatusUpdateResponseSchema, value),
   );
 }
 
@@ -612,7 +615,7 @@ export function requireMobileCredentialAssurance(accessToken: string) {
     "/api/mobile/v1/profile/credential-assurance",
     accessToken,
     { method: "POST" },
-    (value) => mfaMutationResponseSchema.parse(value),
+    (value) => parseResponse(mfaMutationResponseSchema, value),
   );
 }
 
@@ -638,7 +641,7 @@ export function signOutMobileSessions(
         "Content-Type": "application/json",
       }),
     },
-    (value) => mfaMutationResponseSchema.parse(value),
+    (value) => parseResponse(mfaMutationResponseSchema, value),
     null,
   );
 }
@@ -648,7 +651,7 @@ export function getProfileChangeRequests(accessToken: string, signal?: AbortSign
     "/api/mobile/v1/profile/change-requests",
     accessToken,
     { method: "GET", signal },
-    (value) => mobileProfileChangeRequestsResponseSchema.parse(value),
+    (value) => parseResponse(mobileProfileChangeRequestsResponseSchema, value),
   );
 }
 
@@ -657,7 +660,7 @@ export function getAdminProfileChangeRequests(accessToken: string, signal?: Abor
     "/api/mobile/v1/profile/change-requests?scope=admin",
     accessToken,
     { method: "GET", signal },
-    (value) => mobileProfileChangeRequestsResponseSchema.parse(value),
+    (value) => parseResponse(mobileProfileChangeRequestsResponseSchema, value),
   );
 }
 
@@ -672,7 +675,7 @@ export function createProfileChangeRequest(
       method: "POST",
       body: JSON.stringify(body),
     },
-    (value) => mobileProfileChangeRequestCreateResponseSchema.parse(value),
+    (value) => parseResponse(mobileProfileChangeRequestCreateResponseSchema, value),
   );
 }
 
@@ -688,7 +691,7 @@ export function updateProfileChangeRequest(
       method: "PATCH",
       body: JSON.stringify(body),
     },
-    (value) => mobileProfileChangeRequestActionResponseSchema.parse(value),
+    (value) => parseResponse(mobileProfileChangeRequestActionResponseSchema, value),
   );
 }
 
@@ -697,7 +700,7 @@ export function getProfileNotificationPreferences(accessToken: string, signal?: 
     "/api/mobile/v1/profile/notification-preferences",
     accessToken,
     { method: "GET", signal },
-    (value) => mobileNotificationPreferencesResponseSchema.parse(value),
+    (value) => parseResponse(mobileNotificationPreferencesResponseSchema, value),
   );
 }
 
@@ -712,7 +715,7 @@ export function saveProfileNotificationPreferences(
       method: "PUT",
       body: JSON.stringify({ prefs }),
     },
-    (value) => mobileNotificationPreferencesResponseSchema.parse(value),
+    (value) => parseResponse(mobileNotificationPreferencesResponseSchema, value),
   );
 }
 
@@ -721,7 +724,7 @@ export function getProfileSessions(accessToken: string, signal?: AbortSignal) {
     "/api/mobile/v1/profile/sessions",
     accessToken,
     { method: "GET", signal },
-    (value) => mobileProfileSessionsResponseSchema.parse(value),
+    (value) => parseResponse(mobileProfileSessionsResponseSchema, value),
   );
 }
 
@@ -733,7 +736,7 @@ export function revokeProfileSession(accessToken: string, refreshTokenHash: stri
       method: "DELETE",
       body: JSON.stringify({ refreshTokenHash }),
     },
-    (value) => mobileProfileSessionRevokeResponseSchema.parse(value),
+    (value) => parseResponse(mobileProfileSessionRevokeResponseSchema, value),
   );
 }
 
@@ -744,25 +747,25 @@ export function getCalendarSubscription(accessToken: string, signal?: AbortSigna
     CALENDAR_SUBSCRIPTION_PATH,
     accessToken,
     { method: "GET", signal },
-    (value) => mobileCalendarSubscriptionStatusSchema.parse(value),
+    (value) => parseResponse(mobileCalendarSubscriptionStatusSchema, value),
   );
 }
 
 export function createCalendarSubscription(accessToken: string) {
   return mobileApiRequest(CALENDAR_SUBSCRIPTION_PATH, accessToken, { method: "POST" }, (value) =>
-    mobileCalendarSubscriptionIssuedSchema.parse(value),
+    parseResponse(mobileCalendarSubscriptionIssuedSchema, value),
   );
 }
 
 export function rotateCalendarSubscription(accessToken: string) {
   return mobileApiRequest(CALENDAR_SUBSCRIPTION_PATH, accessToken, { method: "PUT" }, (value) =>
-    mobileCalendarSubscriptionIssuedSchema.parse(value),
+    parseResponse(mobileCalendarSubscriptionIssuedSchema, value),
   );
 }
 
 export function revokeCalendarSubscription(accessToken: string) {
   return mobileApiRequest(CALENDAR_SUBSCRIPTION_PATH, accessToken, { method: "DELETE" }, (value) =>
-    mobileCalendarSubscriptionStatusSchema.parse(value),
+    parseResponse(mobileCalendarSubscriptionStatusSchema, value),
   );
 }
 
@@ -770,7 +773,7 @@ export function lookupOrganization(orgSlug: string) {
   return mobilePublicApiRequest(
     `/api/mobile/v1/auth/organization?slug=${encodeURIComponent(orgSlug.trim().toLowerCase())}`,
     { method: "GET" },
-    (value) => mobileOrganizationLookupResponseSchema.parse(value),
+    (value) => parseResponse(mobileOrganizationLookupResponseSchema, value),
   );
 }
 
@@ -779,7 +782,7 @@ export function lookupInvitation(token: string) {
   return mobilePublicApiRequest(
     `/api/invitations/lookup?token=${encodeURIComponent(token)}`,
     { method: "GET" },
-    (value) => invitationLookupResponseSchema.parse(value),
+    (value) => parseResponse(invitationLookupResponseSchema, value),
   );
 }
 
@@ -794,7 +797,7 @@ export function loginToOrganization(input: {
       method: "POST",
       body: JSON.stringify(input),
     },
-    (value) => mobileAuthLoginResponseSchema.parse(value),
+    (value) => parseResponse(mobileAuthLoginResponseSchema, value),
   );
 }
 
@@ -891,7 +894,7 @@ export async function recordMobileSignInCompleted(accessToken: string): Promise<
     await mobileRequest(
       "/api/mobile/v1/auth/sign-in-complete",
       { ...init, headers: createHeaders(init, { Authorization: `Bearer ${accessToken}` }) },
-      (value) => mfaMutationResponseSchema.parse(value),
+      (value) => parseResponse(mfaMutationResponseSchema, value),
       null,
     );
   } catch {
@@ -974,7 +977,7 @@ export function getMySchedule(
     withQuery("/api/mobile/v1/me/schedule", query),
     accessToken,
     { method: "GET", signal },
-    (value) => mobileMeScheduleResponseSchema.parse(value),
+    (value) => parseResponse(mobileMeScheduleResponseSchema, value),
   );
 }
 
@@ -984,7 +987,7 @@ export function getScheduleChanges(accessToken: string, signal?: AbortSignal) {
     "/api/mobile/v1/me/schedule-changes",
     accessToken,
     { method: "GET", signal },
-    (value) => scheduleChangesResponseSchema.parse(value),
+    (value) => parseResponse(scheduleChangesResponseSchema, value),
   );
 }
 
@@ -1015,7 +1018,7 @@ export function getOrgSchedule(
     withQuery("/api/mobile/v1/org/schedule", query),
     accessToken,
     { method: "GET", signal },
-    (value) => mobileOrgScheduleResponseSchema.parse(value),
+    (value) => parseResponse(mobileOrgScheduleResponseSchema, value),
   );
 }
 
@@ -1028,7 +1031,7 @@ export function getDashboard(
     withQuery("/api/mobile/v1/dashboard", query),
     accessToken,
     { method: "GET", signal },
-    (value) => mobileDashboardResponseSchema.parse(value),
+    (value) => parseResponse(mobileDashboardResponseSchema, value),
   );
 }
 
@@ -1041,7 +1044,7 @@ export function getShiftRequests(
     withQuery("/api/mobile/v1/shift-requests", query),
     accessToken,
     { method: "GET", signal },
-    (value) => mobileShiftRequestsResponseSchema.parse(value),
+    (value) => parseResponse(mobileShiftRequestsResponseSchema, value),
   );
 }
 
@@ -1070,7 +1073,7 @@ export function getShiftRequestHistory(
     }),
     accessToken,
     { method: "GET", signal },
-    (value) => mobileShiftRequestHistoryResponseSchema.parse(value),
+    (value) => parseResponse(mobileShiftRequestHistoryResponseSchema, value),
   );
 }
 
@@ -1086,7 +1089,7 @@ export function getShiftSwapOptions(
     withQuery("/api/mobile/v1/shift-requests/swap-options", query),
     accessToken,
     { method: "GET", signal },
-    (value) => mobileShiftSwapOptionsResponseSchema.parse(value),
+    (value) => parseResponse(mobileShiftSwapOptionsResponseSchema, value),
   );
 }
 
@@ -1098,7 +1101,7 @@ export function createShiftRequest(accessToken: string, body: MobileCreateShiftR
       method: "POST",
       body: JSON.stringify(body),
     },
-    (value) => mobileCreateShiftRequestResponseSchema.parse(value),
+    (value) => parseResponse(mobileCreateShiftRequestResponseSchema, value),
   );
 }
 
@@ -1114,7 +1117,7 @@ export function updateShiftRequest(
       method: "PATCH",
       body: JSON.stringify(body),
     },
-    (value) => mobileUpdateShiftRequestResponseSchema.parse(value),
+    (value) => parseResponse(mobileUpdateShiftRequestResponseSchema, value),
   );
 }
 
@@ -1155,7 +1158,7 @@ export function getNotifications(
     appendQueryParams("/api/mobile/v1/notifications", query),
     accessToken,
     { method: "GET", signal },
-    (value) => mobileNotificationsResponseSchema.parse(value),
+    (value) => parseResponse(mobileNotificationsResponseSchema, value),
   );
 }
 
@@ -1164,7 +1167,7 @@ export function markNotificationRead(accessToken: string, notificationId: string
     `/api/mobile/v1/notifications/${notificationId}`,
     accessToken,
     { method: "PATCH" },
-    (value) => mobileNotificationReadResponseSchema.parse(value),
+    (value) => parseResponse(mobileNotificationReadResponseSchema, value),
   );
 }
 
@@ -1173,7 +1176,7 @@ export function markAllNotificationsRead(accessToken: string) {
     "/api/mobile/v1/notifications/read-all",
     accessToken,
     { method: "POST" },
-    (value) => mobileNotificationReadResponseSchema.parse(value),
+    (value) => parseResponse(mobileNotificationReadResponseSchema, value),
   );
 }
 
@@ -1182,7 +1185,7 @@ export function getNotificationFacets(accessToken: string, signal?: AbortSignal)
     "/api/mobile/v1/notifications/facets",
     accessToken,
     { method: "GET", signal },
-    (value) => mobileNotificationFacetsSchema.parse(value),
+    (value) => parseResponse(mobileNotificationFacetsSchema, value),
   );
 }
 
@@ -1200,7 +1203,7 @@ export function bulkUpdateNotifications(
       method: "POST",
       body: JSON.stringify(body),
     },
-    (value) => mobileNotificationBulkResponseSchema.parse(value),
+    (value) => parseResponse(mobileNotificationBulkResponseSchema, value),
   );
 }
 
@@ -1209,7 +1212,7 @@ export function getPeople(accessToken: string, signal?: AbortSignal) {
     "/api/mobile/v1/people",
     accessToken,
     { method: "GET", signal },
-    (value) => mobilePeopleResponseSchema.parse(value),
+    (value) => parseResponse(mobilePeopleResponseSchema, value),
   );
 }
 
@@ -1221,7 +1224,7 @@ export function createMobilePerson(accessToken: string, body: MobilePersonCreate
       method: "POST",
       body: JSON.stringify(body),
     },
-    (value) => mobilePersonCreateResponseSchema.parse(value),
+    (value) => parseResponse(mobilePersonCreateResponseSchema, value),
   );
 }
 
@@ -1284,7 +1287,7 @@ export function getMobilePerson(accessToken: string, personId: string, signal?: 
     `/api/mobile/v1/people/${personId}`,
     accessToken,
     { method: "GET", signal },
-    (value) => mobilePersonResponseSchema.parse(value),
+    (value) => parseResponse(mobilePersonResponseSchema, value),
   );
 }
 
@@ -1300,7 +1303,7 @@ export function updateMobilePersonStatus(
       method: "PATCH",
       body: JSON.stringify(body),
     },
-    (value) => mobilePersonStatusUpdateResponseSchema.parse(value),
+    (value) => parseResponse(mobilePersonStatusUpdateResponseSchema, value),
   );
 }
 
@@ -1316,7 +1319,7 @@ export function updateMobilePerson(
       method: "PATCH",
       body: JSON.stringify(body),
     },
-    (value) => mobilePersonUpdateResponseSchema.parse(value),
+    (value) => parseResponse(mobilePersonUpdateResponseSchema, value),
   );
 }
 
@@ -1332,7 +1335,7 @@ export function createMobilePersonInvitation(
       method: "POST",
       body: JSON.stringify(body),
     },
-    (value) => mobilePersonInvitationResponseSchema.parse(value),
+    (value) => parseResponse(mobilePersonInvitationResponseSchema, value),
   );
 }
 
@@ -1348,7 +1351,7 @@ export function resendMobilePersonInvitation(
       method: "PATCH",
       body: JSON.stringify(body),
     },
-    (value) => mobilePersonInvitationResponseSchema.parse(value),
+    (value) => parseResponse(mobilePersonInvitationResponseSchema, value),
   );
 }
 
@@ -1364,7 +1367,7 @@ export function revokeMobilePersonInvitation(
       method: "DELETE",
       body: JSON.stringify(body),
     },
-    (value) => mobilePersonInvitationResponseSchema.parse(value),
+    (value) => parseResponse(mobilePersonInvitationResponseSchema, value),
   );
 }
 
@@ -1385,7 +1388,7 @@ export function changeMobilePersonOrgRole(
       method: "PATCH",
       body: JSON.stringify(body),
     },
-    (value) => mobilePersonOrgRoleResponseSchema.parse(value),
+    (value) => parseResponse(mobilePersonOrgRoleResponseSchema, value),
   );
 }
 
@@ -1402,7 +1405,7 @@ export function moveMobilePersonToNewEmail(
       method: "POST",
       body: JSON.stringify(body),
     },
-    (value) => mobilePersonMoveEmailResponseSchema.parse(value),
+    (value) => parseResponse(mobilePersonMoveEmailResponseSchema, value),
   );
 }
 
@@ -1416,7 +1419,7 @@ export function getMobilePersonMoveBack(
     `/api/mobile/v1/people/${personId}/move-back`,
     accessToken,
     { signal },
-    (value) => mobilePersonMoveBackStateSchema.parse(value),
+    (value) => parseResponse(mobilePersonMoveBackStateSchema, value),
   );
 }
 
@@ -1433,7 +1436,7 @@ export function moveMobilePersonBackToOldEmail(
       method: "POST",
       body: JSON.stringify(body),
     },
-    (value) => mobilePersonMoveBackResponseSchema.parse(value),
+    (value) => parseResponse(mobilePersonMoveBackResponseSchema, value),
   );
 }
 
@@ -1449,7 +1452,7 @@ export function updateMobilePersonPermissions(
       method: "PATCH",
       body: JSON.stringify(body),
     },
-    (value) => mobilePersonPermissionsResponseSchema.parse(value),
+    (value) => parseResponse(mobilePersonPermissionsResponseSchema, value),
   );
 }
 
@@ -1465,7 +1468,7 @@ export function updateMobilePersonManagementAccess(
       method: "PUT",
       body: JSON.stringify(body),
     },
-    (value) => mobileManagementAccessResponseSchema.parse(value),
+    (value) => parseResponse(mobileManagementAccessResponseSchema, value),
   );
 }
 
@@ -1481,13 +1484,13 @@ export function removeMobilePersonManagementAccess(
       method: "DELETE",
       body: JSON.stringify(body),
     },
-    (value) => mobileManagementAccessResponseSchema.parse(value),
+    (value) => parseResponse(mobileManagementAccessResponseSchema, value),
   );
 }
 
 export function getManagementUsers(accessToken: string, signal?: AbortSignal) {
   return mobileApiRequest("/api/mobile/v1/management-users", accessToken, { signal }, (value) =>
-    mobileManagementUsersResponseSchema.parse(value),
+    parseResponse(mobileManagementUsersResponseSchema, value),
   );
 }
 
@@ -1502,7 +1505,7 @@ export function inviteMobileManagementUser(
       method: "POST",
       body: JSON.stringify(body),
     },
-    (value) => mobileManagementUserResponseSchema.parse(value),
+    (value) => parseResponse(mobileManagementUserResponseSchema, value),
   );
 }
 
@@ -1518,7 +1521,7 @@ export function updateMobileManagementUser(
       method: "PUT",
       body: JSON.stringify(body),
     },
-    (value) => mobileManagementUserResponseSchema.parse(value),
+    (value) => parseResponse(mobileManagementUserResponseSchema, value),
   );
 }
 
@@ -1534,7 +1537,7 @@ export function removeMobileManagementUser(
       method: "DELETE",
       body: JSON.stringify(body),
     },
-    (value) => mobileManagementUserResponseSchema.parse(value),
+    (value) => parseResponse(mobileManagementUserResponseSchema, value),
   );
 }
 
@@ -1550,7 +1553,7 @@ export function updateMobileManagementUserInvitation(
       method: "POST",
       body: JSON.stringify(body),
     },
-    (value) => mobileManagementUserResponseSchema.parse(value),
+    (value) => parseResponse(mobileManagementUserResponseSchema, value),
   );
 }
 
@@ -1576,7 +1579,7 @@ export function disablePushToken(
         "Content-Type": "application/json",
       }),
     },
-    (value) => mobilePushTokenResponseSchema.parse(value),
+    (value) => parseResponse(mobilePushTokenResponseSchema, value),
     null,
   );
 }
@@ -1596,6 +1599,6 @@ export function registerPushToken(
       method: "POST",
       body: JSON.stringify(body),
     },
-    (value) => mobilePushTokenResponseSchema.parse(value),
+    (value) => parseResponse(mobilePushTokenResponseSchema, value),
   );
 }

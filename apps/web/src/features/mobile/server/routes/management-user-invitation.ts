@@ -21,6 +21,7 @@ import {
   sendInvitationEmail,
 } from "@/features/mobile/server/invitation-email";
 import logger from "@/lib/logger";
+import { refuseInvitationOverLimit } from "@/features/organization/server/invitation-limits";
 
 export const dynamic = "force-dynamic";
 
@@ -81,6 +82,8 @@ export async function POST(req: NextRequest, context: { params: Promise<{ person
   if (!emailConfig) {
     return createInvitationEmailUnavailableResponse();
   }
+  const overLimit = await refuseInvitationOverLimit(auth.user.id, managementUser.email);
+  if (overLimit) return overLimit;
 
   // Refreshed first so the emailed link is the token that is actually stored,
   // and restored if the send fails: a new token nobody received used to

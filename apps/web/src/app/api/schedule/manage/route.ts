@@ -38,6 +38,7 @@ import {
   type EmployeeStatus,
 } from "@dubgrid/domain";
 import { requireAuthenticatedUser } from "@/lib/api-auth";
+import { refuseRunawayUse } from "@/lib/busy-route-limit";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { apiErrorResponse } from "@/lib/error-handling";
 import {
@@ -47,7 +48,7 @@ import {
 import { rowToShiftRequest } from "@/lib/db/mappers";
 import { mapNormalizedScheduleCellRowToScheduleEntry } from "@/lib/schedule-cells";
 import { formatDateKey, iterateDateRange } from "@/lib/utils";
-import { RECURRING_SHIFT_COLS, fetchAllRows } from "@/lib/db/shared";
+import { RECURRING_SHIFT_COLS, fetchAllRows, type PagedQueryResult } from "@/lib/db/shared";
 import { fetchOrgToday } from "@/features/employees/server/org-today";
 import { DEFAULT_SHIFT_JOB_SYSTEM_KEY } from "@/lib/system-jobs";
 import { ARCHIVED_JOB_MESSAGE, ARCHIVED_JOB_REFUSAL } from "@/lib/archived-jobs";
@@ -167,6 +168,8 @@ const upsertShiftCellSchema = z.object({
   date: z.string().date(),
   input: scheduleCellStateSchema,
   expectedVersion: z.number().int().nonnegative().optional(),
+  /** The day was empty when it was filled, so someone else's shift there is a conflict (F-318). */
+  expectEmpty: z.boolean().optional(),
   /**
    * Set when the write replaces the cell's shift wholesale rather than
    * editing it, which a paste does. An ordinary edit keeps its indicators;
@@ -1299,6 +1302,20 @@ type ScheduleWriteAuth = Pick<
   "userClient" | "serviceClient" | "actor"
 >;
 
+/** The repeat is saved by now, so a count that fails is left out rather than reported as an error. */
+async function countSeriesDaysAway(
+  serviceClient: ScheduleServiceClient,
+  orgId: string,
+  seriesId: string,
+): Promise<number> {
+  const { data, error } = await serviceClient.rpc("shift_series_days_away", {
+    p_org_id: orgId,
+    p_series_id: seriesId,
+  });
+  if (error) logger.error({ error, orgId, seriesId }, "Failed to count a repeat's skipped days");
+  return typeof data === "number" ? data : 0;
+}
+
 /**
  * Saves one cell's draft: the before-read for the activity log, the versioned
  * write, an optional note clear and one audit row. Shared by `upsertShift` and
@@ -1318,7 +1335,8 @@ async function upsertShiftCell(
     employeeId: cell.employeeId,
     date: cell.date,
     state: cell.input,
-    expectedVersion: cell.expectedVersion,
+    // The database reads -1 as "expected an empty day"; a new cell is version 0.
+    expectedVersion: cell.expectedVersion ?? (cell.expectEmpty ? -1 : undefined),
   });
   if (cell.clearNotes) {
     await clearScheduleNotesForCells(auth.serviceClient, orgId, auth.actor.id, [
@@ -1352,6 +1370,18 @@ function batchCellFailure(
   return { status: "error", error: "Couldn't save this shift." };
 }
 
+type RecurringTemplateRow = DbRecurringShift & {
+  employee: {
+    status: EmployeeStatus;
+    archived_at: string | null;
+    away_until: string | null;
+    planned_status: "away" | "removed" | "suspended" | "active" | null;
+    planned_from: string | null;
+    planned_until: string | null;
+    first_day: string | null;
+  } | null;
+};
+
 export async function POST(req: NextRequest) {
   const csrfError = validateCsrfOrigin(req);
   if (csrfError) return csrfError;
@@ -1381,6 +1411,8 @@ export async function POST(req: NextRequest) {
     const auth = await requireAuthenticatedUser(req);
     if (!("response" in auth)) {
       actor = auth.user;
+      const refusal = await refuseRunawayUse("schedule-manage", auth.user.id);
+      if (refusal) return refusal;
       redirectBodyOrgIds(data, await resolveEffectiveOrgId(req, auth.user.id, data.orgId));
     }
   }
@@ -1962,14 +1994,17 @@ export async function POST(req: NextRequest) {
         assertDateRange(data.sourceStartDate, data.sourceEndDate);
         assertDateRange(data.targetStartDate, data.targetEndDate);
 
-        const { data: rows, error } = await auth.userClient.rpc("import_previous_schedule", {
-          p_org_id: data.orgId,
-          p_source_start: data.sourceStartDate,
-          p_source_end: data.sourceEndDate,
-          p_target_start: data.targetStartDate,
-          p_target_end: data.targetEndDate,
-          p_dry_run: data.dryRun,
-        });
+        const { data: rows, error } = await auth.userClient.rpc(
+          "import_previous_schedule_outcomes",
+          {
+            p_org_id: data.orgId,
+            p_source_start: data.sourceStartDate,
+            p_source_end: data.sourceEndDate,
+            p_target_start: data.targetStartDate,
+            p_target_end: data.targetEndDate,
+            p_dry_run: data.dryRun,
+          },
+        );
         if (error) {
           throw error;
         }
@@ -2397,7 +2432,10 @@ export async function POST(req: NextRequest) {
           },
         });
 
-        return NextResponse.json({ series });
+        return NextResponse.json({
+          series,
+          daysAway: await countSeriesDaysAway(auth.serviceClient, data.orgId, id),
+        });
       }
 
       case "getShiftSeries": {
@@ -2529,7 +2567,10 @@ export async function POST(req: NextRequest) {
             shiftsRemoved: removedCells.length,
           },
         });
-        return NextResponse.json({ removedCount: removedCells.length });
+        return NextResponse.json({
+          removedCount: removedCells.length,
+          daysAway: await countSeriesDaysAway(auth.serviceClient, data.orgId, data.seriesId),
+        });
       }
 
       case "updateSeriesAllShifts": {
@@ -2703,16 +2744,24 @@ export async function POST(req: NextRequest) {
             .order("id", { ascending: true })
             .range(from, to);
 
-        const [recurringResult, cells, todayKey, jobsTakingNoNewWork] = await Promise.all([
-          orgDb(auth.serviceClient, data.orgId)
-            .query("recurring_shifts", (rows) =>
-              rows.select(
-                `${RECURRING_SHIFT_COLS}, employee:employees(status, archived_at, away_until, planned_status, planned_from, planned_until, first_day)`,
-              ),
-            )
-            .is("archived_at", null)
-            .lte("effective_from", data.endDate)
-            .or(`effective_until.is.null,effective_until.gte.${data.startDate}`),
+        const [recurringRows, cells, todayKey, jobsTakingNoNewWork] = await Promise.all([
+          // Unpaged, people past the row cap would be skipped without a word (F-308).
+          // emp_id is a many-to-one foreign key, so the embed is one row, not the
+          // array the generated types infer.
+          fetchAllRows<RecurringTemplateRow>(
+            (from, to) =>
+              orgDb(auth.serviceClient, data.orgId)
+                .query("recurring_shifts", (rows) =>
+                  rows.select(
+                    `${RECURRING_SHIFT_COLS}, employee:employees(status, archived_at, away_until, planned_status, planned_from, planned_until, first_day)`,
+                  ),
+                )
+                .is("archived_at", null)
+                .lte("effective_from", data.endDate)
+                .or(`effective_until.is.null,effective_until.gte.${data.startDate}`)
+                .order("id", { ascending: true })
+                .range(from, to) as unknown as PromiseLike<PagedQueryResult<RecurringTemplateRow>>,
+          ),
           // A single unpaged query here would silently truncate at PostgREST's
           // max_rows cap, causing already-scheduled cells to be treated as
           // empty and overwritten by the recurring fill below.
@@ -2720,29 +2769,10 @@ export async function POST(req: NextRequest) {
           fetchOrgToday(auth.serviceClient, data.orgId),
           fetchJobsTakingNoNewWork(auth.serviceClient, data.orgId),
         ]);
-        const { data: recurringRows, error: recurringError } = recurringResult;
-        if (recurringError) {
-          throw recurringError;
-        }
         // The database refuses to schedule someone who has left, or someone
         // Away before their return date, so one such template would otherwise
-        // fail the whole apply part way. emp_id is a many-to-one foreign key,
-        // so the embed is one row, not the array the generated types infer.
-        const activeTemplates = (
-          (recurringRows ?? []) as unknown as Array<
-            DbRecurringShift & {
-              employee: {
-                status: EmployeeStatus;
-                archived_at: string | null;
-                away_until: string | null;
-                planned_status: "away" | "removed" | "suspended" | "active" | null;
-                planned_from: string | null;
-                planned_until: string | null;
-                first_day: string | null;
-              } | null;
-            }
-          >
-        ).filter(
+        // fail the whole apply part way.
+        const activeTemplates = recurringRows.filter(
           (row) =>
             row.employee &&
             isSchedulableOn(

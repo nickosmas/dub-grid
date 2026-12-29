@@ -1,3 +1,4 @@
+import { DEFAULT_PAGE_SIZE, fetchAllRows } from "@/lib/db/shared";
 import { fetchInternalUserIds } from "@dubgrid/data-access";
 import { buildPermissionContext } from "@dubgrid/authz";
 import type { CoverageRuleConfig } from "@dubgrid/domain";
@@ -91,7 +92,7 @@ interface CloneOptions {
  * and insert into `sandboxOrgId`. Returns a map of source row
  * id → new row id so downstream tables can resolve their own FK refs.
  */
-async function cloneOrgTable(
+export async function cloneOrgTable(
   svc: SupabaseClient,
   table: string,
   sourceOrgId: string,
@@ -99,9 +100,10 @@ async function cloneOrgTable(
   remappings: Remapping[] = [],
   options: CloneOptions = {},
 ): Promise<Map<number, number>> {
-  const { data: rows, error } = await svc.from(table).select("*").eq("org_id", sourceOrgId);
-  if (error) throw error;
-  if (!rows || rows.length === 0) return new Map();
+  const rows = await fetchAllRows<Record<string, unknown>>((from, to) =>
+    svc.from(table).select("*").eq("org_id", sourceOrgId).order("id").range(from, to),
+  );
+  if (rows.length === 0) return new Map();
 
   // Deterministic order so the new rows come back in the same order we
   // sent them — PostgREST returns inserts in input order, which lets us
@@ -138,14 +140,17 @@ async function cloneOrgTable(
     return options.shapeRow?.(out, row) ?? out;
   });
 
-  const { data: inserted, error: insErr } = await svc.from(table).insert(newRows).select("id");
-  if (insErr) throw insErr;
-
+  // In pages too: the ids an insert returns stop at the same row cap as a read.
   const map = new Map<number, number>();
-  if (inserted) {
-    for (let i = 0; i < liveRows.length; i += 1) {
-      map.set(Number(liveRows[i].id), Number(inserted[i].id));
-    }
+  for (let from = 0; from < newRows.length; from += DEFAULT_PAGE_SIZE) {
+    const { data: inserted, error: insErr } = await svc
+      .from(table)
+      .insert(newRows.slice(from, from + DEFAULT_PAGE_SIZE))
+      .select("id");
+    if (insErr) throw insErr;
+    (inserted ?? []).forEach((row, index) => {
+      map.set(Number(liveRows[from + index].id), Number(row.id));
+    });
   }
   return map;
 }

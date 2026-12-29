@@ -222,9 +222,10 @@ export function invalidateOrgRealtimeQueries(
   orgId: string,
   tables: readonly OrgRealtimeTable[],
   publishedChanged = false,
+  { cancelRefetch = false }: { cancelRefetch?: boolean } = {},
 ): void {
   for (const queryKey of getOrgRealtimeFlushKeys(orgId, tables, publishedChanged)) {
-    void queryClient.invalidateQueries({ queryKey }, { cancelRefetch: false });
+    void queryClient.invalidateQueries({ queryKey }, { cancelRefetch });
   }
 }
 
@@ -315,19 +316,17 @@ function acquireOrgSubscription(
         invalidateOrgRealtimeQueries(queryClient, orgId, tables, published);
       },
       onReconnectAfterError: () => {
-        if (drafts) {
-          void queryClient.invalidateQueries({ queryKey: queryKeys.shifts.all(orgId) });
-          return;
-        }
-        void queryClient.invalidateQueries({
-          queryKey: queryKeys.org.bootstrap(),
-        });
-        // Requests can change hands while the socket is down; useShiftRequests
-        // relies on this channel now instead of one of its own, and used to
-        // refetch on its own reconnect.
-        void queryClient.invalidateQueries({
-          queryKey: queryKeys.shiftRequests.all(orgId),
-        });
+        // Anything could have changed while the socket was down, so refresh all
+        // this channel keeps current, published shifts included (F-324).
+        if (!drafts) void queryClient.invalidateQueries({ queryKey: queryKeys.org.bootstrap() });
+        invalidateOrgRealtimeQueries(
+          queryClient,
+          orgId,
+          drafts ? DRAFT_TABLES : ORG_FILTER_TABLES,
+          true,
+          // A read that began before the drop may hold what changed during it.
+          { cancelRefetch: true },
+        );
       },
       onError: (error, consecutiveErrorCount) => {
         reportRealtimeError(error, consecutiveErrorCount, "org");

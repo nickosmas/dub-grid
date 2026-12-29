@@ -68,6 +68,9 @@ export async function GET() {
       timestamp: new Date().toISOString(),
       version: process.env.npm_package_version || "unknown",
       checks,
+      // Every scheduled job refuses to run without its secret. Reported here
+      // rather than as unhealthy: the app itself still works.
+      scheduledJobs: serverEnv?.CRON_SECRET ? "configured" : "not configured",
     },
     { status: allHealthy ? 200 : 503 },
   );
