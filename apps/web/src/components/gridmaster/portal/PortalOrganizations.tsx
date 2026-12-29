@@ -122,7 +122,7 @@ const HEALTH: TableColumn<OrganizationRow>[] = [
 const SETUP: TableColumn<OrganizationRow>[] = [
   {
     id: "step",
-    label: "Waiting on",
+    label: "Status",
     cell: ({ health }) =>
       health?.setup.progress ? SETUP_STEP_LABELS[health.setup.progress.step] : "",
     sortBy: ({ health }) =>
