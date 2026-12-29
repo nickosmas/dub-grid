@@ -60,12 +60,14 @@ function createThenableQuery(result: unknown, maybeSingleResult: unknown = resul
     select: ReturnType<typeof vi.fn>;
     eq: ReturnType<typeof vi.fn>;
     is: ReturnType<typeof vi.fn>;
+    not: ReturnType<typeof vi.fn>;
     maybeSingle: ReturnType<typeof vi.fn>;
     then: Promise<unknown>["then"];
   } = {
     select: vi.fn(() => query),
     eq: vi.fn(() => query),
     is: vi.fn(() => Promise.resolve(result)),
+    not: vi.fn(() => Promise.resolve(result)),
     maybeSingle: vi.fn(() => Promise.resolve(maybeSingleResult)),
     then: Promise.resolve(result).then.bind(Promise.resolve(result)),
   };
@@ -129,6 +131,8 @@ function createServiceClient(input?: {
       setupComplete ? [{ id: 10, type: "scheduled", archived_at: null }] : [],
     ),
     employees: createSetupResult([], setupComplete ? 1 : 0),
+    // No Super Admin has finished setup, so the rows above decide.
+    organization_memberships: createSetupResult([], 0),
   };
 
   return {
