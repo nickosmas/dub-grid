@@ -1629,7 +1629,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:** Fixed 2026-12-28 in migration 203 with a live test: a request past its end no longer blocks another, and lists offer its day again. Re-reviewed 2026-12-28.
 **Second pass 2026-12-28:** reproduced, lowered to P3: a request now ends when its shift starts, so it matters mainly for a swap whose later shift stays blocked, and only until the next cleanup. The asker can cancel it.
 
-### F-314 [P2] fixed - The hourly job runs every 4 to 11 hours, and the missed-job alarm allows 4
+### F-314 [P2] closed - The hourly job runs every 4 to 11 hours, and the missed-job alarm allows 4
 
 **File:** `.github/workflows/cron-expire-requests.yml; apps/web/src/features/gridmaster/platform-jobs.ts:54; apps/web/src/app/api/cron/expire-requests/route.ts:30`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
@@ -1827,13 +1827,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:** Fixed 2026-12-28 with tests: with an expired token and no connection the app opens on the saved schedule, up to 24 hours old. Not run on a phone. Re-reviewed 2026-12-28.
 **Second pass 2026-12-28:** confirmed in code, lowered to P3: no product rule promises offline reading. Within the hour the same cold start does open from stored data.
 
-### F-336 [P2] open - The mobile app reports no crashes
+### F-336 [P2] fixed - The mobile app reports no crashes
 
 **File:** `apps/mobile/app/_layout.tsx`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** No reporting library or error report exists in the app. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Add crash reporting.
-**Resolution:**
+**Resolution:** Fixed 2026-12-29: release builds report errors and crashes to Sentry by user and organization ID only, and follow the Error Reporting switch.
 **Second pass 2026-12-28:** confirmed; a recorded deferral (`apps/mobile/AGENTS.md:161`), so a release-readiness item rather than a defect.
 
 ### F-337 [P3] closed - Smaller readiness gaps from the December 28 review
@@ -2109,7 +2109,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Try the feed in Outlook, then add the block or send UTC times.
 **Resolution:** Fixed 2026-12-28: the feed sends exact UTC moments, so no app has to know the zone's name. Outlook itself wasn't tried. Re-reviewed 2026-12-28.
 
-### F-371 [P3] fixed - Anyone who knows an email can block its web sign-in for a while
+### F-371 [P3] closed - Anyone who knows an email can block its web sign-in for a while
 
 **File:** `apps/web/src/app/api/auth/login/route.ts:488; apps/web/src/lib/auth/recovery-request.ts:61`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)

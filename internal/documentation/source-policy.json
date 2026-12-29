@@ -99,6 +99,7 @@
     "EXPO_ACCESS_TOKEN": { "declaration": "optional", "exposure": "secret" },
     "EXPO_PUBLIC_API_BASE_URL": { "declaration": "required", "exposure": "public" },
     "EXPO_PUBLIC_AUTH_ENTRY_MEASUREMENT": { "declaration": "optional", "exposure": "public" },
+    "EXPO_PUBLIC_SENTRY_DSN": { "declaration": "optional", "exposure": "public" },
     "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": { "declaration": "required", "exposure": "public" },
     "EXPO_PUBLIC_SUPABASE_URL": { "declaration": "required", "exposure": "public" },
     "FORCE_LOCAL_DB": { "declaration": "conditional", "exposure": "server-config" },

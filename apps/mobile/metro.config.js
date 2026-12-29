@@ -1,10 +1,11 @@
 const path = require("path");
-const { getDefaultConfig } = require("expo/metro-config");
+// Expo's own config, plus the id that matches a crash to its source map.
+const { getSentryExpoConfig } = require("@sentry/react-native/metro");
 
 const projectRoot = __dirname;
 const workspaceRoot = path.resolve(projectRoot, "../..");
 
-const config = getDefaultConfig(projectRoot);
+const config = getSentryExpoConfig(projectRoot);
 
 function resolveModulePath(moduleName) {
   return path.dirname(
@@ -32,6 +33,11 @@ config.resolver.extraNodeModules = {
   react: resolveModulePath("react"),
   "react-dom": resolveModulePath("react-dom"),
   "react-native": resolveModulePath("react-native"),
+  // Sentry finds unhandled rejections by tracking the promises React Native
+  // makes, so it has to load React Native's own copy.
+  promise: path.dirname(
+    require.resolve("promise/package.json", { paths: [resolveModulePath("react-native")] }),
+  ),
 };
 
 module.exports = config;

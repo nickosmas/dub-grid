@@ -209,7 +209,9 @@ Sentry has two distinct features with separate consent treatment:
   - If analytics consent already exists at page load, `replayIntegration()` is included in `init()` up front.
   - Otherwise, the SDK starts in error-only mode, and a `subscribeToConsentChanges` listener attaches `replayIntegration()` the moment the user opts in, with no page reload required.
 
-`sendDefaultPii: false` is set in all three Sentry configs. No emails, IPs, or user identifiers are sent to Sentry.
+`sendDefaultPii: false` is set in all three Sentry configs. A signed-in person is identified by user ID and organization ID only; no emails or IPs are sent.
+
+The phone app reports errors and crashes the same way in release builds (`apps/mobile/src/shared/lib/crash-reports.ts`), without session replay, usage sessions or performance traces.
 
 Browser extension errors are filtered by a `beforeSend` hook in the client config.
 
