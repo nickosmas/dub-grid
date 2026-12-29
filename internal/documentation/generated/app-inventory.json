@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:7a612bef38ff1e76ebfc5bcdbd057cd6459880f32b1f5d83fd4c402ed5885b16",
+  "sourceDigest": "sha256:df82cdbc01e69e2399c395bd583356d669221ff20bf30aa32520b4dd59203d75",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1074,6 +1074,15 @@
       }
     },
     {
+      "id": "http:DELETE:/api/gridmaster/legal-holds/[holdId]",
+      "method": "DELETE",
+      "path": "/api/gridmaster/legal-holds/[holdId]",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/legal-holds/[holdId]/route.ts"
+      }
+    },
+    {
       "id": "http:DELETE:/api/gridmaster/messages/[messageId]",
       "method": "DELETE",
       "path": "/api/gridmaster/messages/[messageId]",
@@ -1377,6 +1386,15 @@
       }
     },
     {
+      "id": "http:GET:/api/cron/remove-old-details",
+      "method": "GET",
+      "path": "/api/cron/remove-old-details",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/cron/remove-old-details/route.ts"
+      }
+    },
+    {
       "id": "http:GET:/api/cron/return-from-away",
       "method": "GET",
       "path": "/api/cron/return-from-away",
@@ -1581,6 +1599,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/jobs/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/gridmaster/legal-holds",
+      "method": "GET",
+      "path": "/api/gridmaster/legal-holds",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/legal-holds/route.ts"
       }
     },
     {
@@ -2994,6 +3021,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/impersonation/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/legal-holds",
+      "method": "POST",
+      "path": "/api/gridmaster/legal-holds",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/legal-holds/route.ts"
       }
     },
     {
@@ -6500,6 +6536,16 @@
       "source": {
         "path": "supabase/migrations/203_expired_requests_and_tighter_reads.sql"
       }
+    },
+    {
+      "id": "migration:204_record_retention_and_legal_holds.sql",
+      "version": "204",
+      "name": "record_retention_and_legal_holds",
+      "file": "204_record_retention_and_legal_holds.sql",
+      "sha256": "96389462741403cb13ff91f31094a38c9fdd43cc1391e7ce06fe0b07bd71bbf1",
+      "source": {
+        "path": "supabase/migrations/204_record_retention_and_legal_holds.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6777,6 +6823,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/003_rls_policies.sql"
+      }
+    },
+    {
+      "id": "rls:public.legal_holds",
+      "schema": "public",
+      "table": "legal_holds",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/204_record_retention_and_legal_holds.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/204_record_retention_and_legal_holds.sql"
       }
     },
     {
@@ -9243,6 +9301,19 @@
       "target": {
         "kind": "http",
         "path": "/api/cron/purge-archived-organizations"
+      },
+      "category": "product",
+      "source": {
+        "path": "apps/web/vercel.json"
+      }
+    },
+    {
+      "id": "schedule:vercel:/api/cron/remove-old-details",
+      "provider": "vercel",
+      "schedule": "30 10 * * *",
+      "target": {
+        "kind": "http",
+        "path": "/api/cron/remove-old-details"
       },
       "category": "product",
       "source": {

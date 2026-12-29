@@ -4,6 +4,13 @@ const isPlatformTeamAccount = vi.fn();
 const forgetEmail = vi.fn();
 const notice = vi.fn();
 const rejectTokens = vi.fn();
+const holds = vi.hoisted(() => ({ people: [] as string[], organizations: [] as string[] }));
+vi.mock("@/lib/db/legal-holds", () => ({
+  ACCOUNT_KEPT_MESSAGE: "kept",
+  isAccountHeld: async (_db: unknown, id: string) => holds.people.includes(id),
+  readHeldAccounts: async () => new Set(holds.people),
+  readHeldOrganizations: async () => holds.organizations,
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/platform-team", () => ({
   isPlatformTeamAccount: (...args: unknown[]) => isPlatformTeamAccount(...args),
@@ -93,6 +100,13 @@ describe("refusing an erasure", () => {
   it("never erases the DubGrid team", async () => {
     isPlatformTeamAccount.mockResolvedValue(true);
     expect(await refuseErasure(fakeDb({}).db, request)).toMatch(/DubGrid team/);
+  });
+
+  it("erases nothing on a legal hold", async () => {
+    holds.people = [request.userId];
+    const refusal = await refuseErasure(fakeDb({}).db, request);
+    holds.people = [];
+    expect(refusal).toBe("Their records are on a legal hold. End it first.");
   });
 
   it("waits for the copy they also asked for", async () => {

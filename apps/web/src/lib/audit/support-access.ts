@@ -40,7 +40,7 @@ const SIGN_OUT_ACTIONS = new Set([
  * never the role of whoever did it: an Owner does every team's work, and a label
  * of their own would point them out (owner, 2026-12-27).
  */
-function dubGridTeamLabel(writtenAction: string): string {
+export function dubGridTeamLabel(writtenAction: string): string {
   if (SIGN_OUT_ACTIONS.has(writtenAction)) return "DubGrid Security";
   switch (getAuditCategory(writtenAction)) {
     case "billing":
@@ -94,7 +94,9 @@ export async function forOrganizationReaders<TId>(
   viewerId: string,
 ): Promise<EnrichedAuditEntry<TId>[]> {
   const actorIds = new Set(
-    entries.flatMap(({ actorId }) => (actorId && actorId !== viewerId ? [actorId] : [])),
+    entries.flatMap(({ actorId }) =>
+      actorId && actorId !== viewerId && actorId !== DUBGRID_ACTOR_ID ? [actorId] : [],
+    ),
   );
   const team = await fetchTeamAccountIds(serviceClient, [...actorIds]);
   return entries.map((entry) => forOrganizationReader(entry, team));

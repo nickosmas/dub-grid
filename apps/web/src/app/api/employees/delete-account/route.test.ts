@@ -43,6 +43,13 @@ function table(name: string) {
   return chain;
 }
 
+const holds = vi.hoisted(() => ({ people: [] as string[], organizations: [] as string[] }));
+vi.mock("@/lib/db/legal-holds", () => ({
+  ACCOUNT_KEPT_MESSAGE: "kept",
+  isAccountHeld: async (_db: unknown, id: string) => holds.people.includes(id),
+  readHeldAccounts: async () => new Set(holds.people),
+  readHeldOrganizations: async () => holds.organizations,
+}));
 vi.mock("@/lib/csrf", () => ({ validateCsrfOrigin: () => null }));
 vi.mock("@/lib/api-auth", () => ({
   forbidIfSandboxCookie: (...args: unknown[]) => forbidIfSandboxCookie(...args),
@@ -88,6 +95,8 @@ async function post(body?: Record<string, unknown>) {
 
 describe("/api/employees/delete-account", () => {
   beforeEach(() => {
+    holds.people = [];
+    holds.organizations = [];
     vi.clearAllMocks();
     auditRows.length = 0;
     requestUpdates.length = 0;
@@ -205,5 +214,13 @@ describe("/api/employees/delete-account", () => {
 
     isOrgSuperAdminOrGridmaster.mockResolvedValue(false);
     expect((await GET(new NextRequest(url))).status).toBe(403);
+  });
+
+  it("deletes nothing while their records are on a legal hold", async () => {
+    holds.people = [PERSON_ID];
+    const response = await post();
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: "kept" });
+    expect(deleteUserAccountWithCleanup).not.toHaveBeenCalled();
   });
 });

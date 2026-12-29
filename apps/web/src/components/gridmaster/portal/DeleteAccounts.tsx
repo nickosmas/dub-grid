@@ -37,10 +37,15 @@ export function DeleteAccounts({
   async function handleDelete() {
     const done = await action.run(
       (accessToken) => deleteUnusedAccounts(chosen, reason.trim(), accessToken),
-      ({ deleted, inUse, failed }) => {
+      ({ deleted, inUse, onHold, failed }) => {
         if (inUse.length > 0) {
           toast.warning(
             `${plural(inUse.length, "account")} can be used again, so we kept ${inUse.length === 1 ? "it" : "them"}.`,
+          );
+        }
+        if (onHold.length > 0) {
+          toast.warning(
+            `${plural(onHold.length, "account")} on a legal hold, so we kept ${onHold.length === 1 ? "it" : "them"}.`,
           );
         }
         if (failed.length > 0) {

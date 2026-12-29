@@ -56,6 +56,13 @@ export const PLATFORM_JOBS = [
     every: "day",
     switchKey: "cron_prune_notifications",
   },
+  {
+    key: "remove-old-details",
+    label: "Old Personal Detail Removal",
+    every: "day",
+    switchKey: "cron_remove_old_details",
+    since: "2026-12-31T00:00:00Z",
+  },
   { key: "push-receipts", label: "Phone Alert Delivery Check", every: "hour", switchKey: null },
 ] as const satisfies readonly PlatformJob[];
 

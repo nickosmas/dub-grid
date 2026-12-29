@@ -9,6 +9,7 @@ import { auditOrigin } from "@/lib/audit/origin";
 import { formatOrganizationRoleLabel } from "@/lib/client-facing";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { orgDb } from "@/lib/db/org-db";
+import { UNNAMED_TEAM_MEMBER } from "@/features/gridmaster/team";
 import logger from "@/lib/logger";
 import { endOrganizationView } from "@/lib/organization-view";
 import {
@@ -224,14 +225,16 @@ export async function GET(req: NextRequest) {
         return {
           sessionId: row.session_id,
           gridmasterId: row.viewer_id,
-          gridmasterEmail: emails[row.viewer_id] ?? "Unknown account",
+          gridmasterEmail: row.viewer_id
+            ? (emails[row.viewer_id] ?? "Unknown account")
+            : UNNAMED_TEAM_MEMBER,
           targetUserId: row.target_user_id,
           targetEmail: row.target_user_id
             ? (emails[row.target_user_id] ?? "Unknown account")
             : formatOrganizationRoleLabel(row.org_role),
           targetOrgId: row.org_id,
           targetOrgName: organization?.name ?? null,
-          justification: row.reason,
+          justification: row.reason ?? "",
           ipAddress: row.ip_address,
           userAgent: row.user_agent,
           createdAt: row.created_at,

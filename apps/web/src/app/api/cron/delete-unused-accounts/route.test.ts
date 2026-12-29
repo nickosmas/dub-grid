@@ -17,6 +17,13 @@ const rpc = vi.fn(async (_name: string, { p_user_id }: { p_user_id: string | nul
   error: null,
 }));
 
+const holds = vi.hoisted(() => ({ people: [] as string[], organizations: [] as string[] }));
+vi.mock("@/lib/db/legal-holds", () => ({
+  ACCOUNT_KEPT_MESSAGE: "kept",
+  isAccountHeld: async (_db: unknown, id: string) => holds.people.includes(id),
+  readHeldAccounts: async () => new Set(holds.people),
+  readHeldOrganizations: async () => holds.organizations,
+}));
 vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => ({
     rpc: (name: string, args: { p_user_id: string | null }) => rpc(name, args),
@@ -52,6 +59,8 @@ const deleted = () => deleteUserAccountWithCleanup.mock.calls.map(([input]) => i
 
 describe("GET /api/cron/delete-unused-accounts", () => {
   beforeEach(() => {
+    holds.people = [];
+    holds.organizations = [];
     vi.clearAllMocks();
     vi.useFakeTimers({ now: NOW });
     process.env.CRON_SECRET = "test-cron-secret";
@@ -136,5 +145,12 @@ describe("GET /api/cron/delete-unused-accounts", () => {
     deleteUserAccountWithCleanup.mockRejectedValueOnce(new Error("auth down"));
     expect(await (await call()).json()).toMatchObject({ ok: false, accountsDeleted: 1 });
     expect(noteJobProblem).toHaveBeenCalledWith("Couldn't delete 1 account.");
+  });
+
+  it("keeps an account on a legal hold", async () => {
+    holds.people = ["held"];
+    unused = [account("held", YESTERDAY), account("due", YESTERDAY)];
+    expect(await (await call()).json()).toMatchObject({ ok: true, accountsDeleted: 1 });
+    expect(deleted()).toEqual(["due"]);
   });
 });

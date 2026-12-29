@@ -877,7 +877,8 @@ export interface ImpersonationSession {
 
 export interface ImpersonationHistoryEntry {
   sessionId: string;
-  gridmasterId: string;
+  /** Null once who it was is removed, seven years on. */
+  gridmasterId: string | null;
   gridmasterEmail: string;
   targetUserId: string;
   targetEmail: string;

@@ -1,5 +1,6 @@
 import { isPlatformTeamAccount } from "@/lib/platform-team";
 import { keepAccountRecord } from "@/lib/db/deleted-accounts";
+import { ACCOUNT_KEPT_MESSAGE, isAccountHeld } from "@/lib/db/legal-holds";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -92,6 +93,8 @@ export async function deleteUserAccountWithCleanup({
   if (await isPlatformTeamAccount(serviceClient, userId)) {
     throw new Error("Gridmaster accounts cannot be deleted through this flow.");
   }
+
+  if (await isAccountHeld(serviceClient, userId)) throw new Error(ACCOUNT_KEPT_MESSAGE);
 
   const { data: authUser } = await serviceClient.auth.admin.getUserById(userId);
   const targetEmail = authUser?.user?.email ?? null;

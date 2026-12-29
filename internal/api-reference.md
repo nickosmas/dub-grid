@@ -47,9 +47,10 @@ The mobile API (`/api/mobile/v1/*`) uses a Bearer token in the `Authorization` h
 | GET    | `/api/cron/return-from-away`             | Start planned Away and suspension periods, end those due, and offboard people past their last day, in each organization's timezone            | Daily, `apps/web/vercel.json`                    |
 | GET    | `/api/cron/purge-archived-organizations` | Delete organizations archived 90 days ago, their activity log and the accounts left with no organization (`purge_archived_organization`, 142) | Daily, `apps/web/vercel.json`                    |
 | GET    | `/api/cron/delete-unused-accounts`       | Delete accounts nobody can use once they are due, up to 20 a day, keeping a record of each (item 73i). Off until turned on                    | Daily, `apps/web/vercel.json`                    |
+| GET    | `/api/cron/remove-old-details`           | Remove IP addresses, browsers and DubGrid team details from old records once due, except on a legal hold (`remove_due_personal_details`, 204) | Daily, `apps/web/vercel.json`                    |
 | GET    | `/api/cron/prune-notifications`          | Delete read and archived alerts after 180 days and email records after 90, keeping unread alerts and the types that stop a repeat (F-143)     | Daily, `apps/web/vercel.json`                    |
 
-Each cron is also behind a `platform_feature_flags` kill switch (`cron_expire_requests`, `cron_trial_expiry`, `cron_sandbox_cleanup`, `cron_return_from_away`, `cron_purge_archived_orgs`, `cron_prune_notifications`). `cron_prune_notifications` is not seeded and reads as on; turning it off in the Gridmaster portal creates its row. `cron_unused_accounts` is the reverse: it reads as off until an Owner or Administrator turns it on, and when the switches can't be read.
+Each cron is also behind a `platform_feature_flags` kill switch (`cron_expire_requests`, `cron_trial_expiry`, `cron_sandbox_cleanup`, `cron_return_from_away`, `cron_purge_archived_orgs`, `cron_prune_notifications`, `cron_remove_old_details`). The last two are not seeded and read as on; turning one off in the Gridmaster portal creates its row. `cron_unused_accounts` is the reverse: it reads as off until an Owner or Administrator turns it on, and when the switches can't be read.
 
 ---
 

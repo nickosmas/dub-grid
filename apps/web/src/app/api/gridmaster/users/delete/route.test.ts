@@ -7,6 +7,13 @@ const rpc = vi.fn();
 const deleteUserAccountWithCleanup = vi.fn();
 const refuseActionBurst = vi.fn();
 
+const holds = vi.hoisted(() => ({ people: [] as string[], organizations: [] as string[] }));
+vi.mock("@/lib/db/legal-holds", () => ({
+  ACCOUNT_KEPT_MESSAGE: "kept",
+  isAccountHeld: async (_db: unknown, id: string) => holds.people.includes(id),
+  readHeldAccounts: async () => new Set(holds.people),
+  readHeldOrganizations: async () => holds.organizations,
+}));
 vi.mock("@/lib/api-auth", () => ({
   requirePlatformPermission: (...args: unknown[]) => requirePlatformPermission(...args),
   requireSensitiveActionAuth: (...args: unknown[]) => requireSensitiveActionAuth(...args),
@@ -37,6 +44,8 @@ const call = (body: unknown) =>
 
 describe("POST /api/gridmaster/users/delete", () => {
   beforeEach(() => {
+    holds.people = [];
+    holds.organizations = [];
     vi.clearAllMocks();
     requirePlatformPermission.mockResolvedValue({ user: OWNER, access: ["owner"] });
     requireSensitiveActionAuth.mockResolvedValue({ user: OWNER });
@@ -51,7 +60,12 @@ describe("POST /api/gridmaster/users/delete", () => {
   it("deletes an unused account and leaves one that came into use", async () => {
     const response = await call({ userIds: [UNUSED, IN_USE], reason: "Left in March" });
 
-    expect(await response.json()).toEqual({ deleted: [UNUSED], inUse: [IN_USE], failed: [] });
+    expect(await response.json()).toEqual({
+      deleted: [UNUSED],
+      inUse: [IN_USE],
+      onHold: [],
+      failed: [],
+    });
     expect(deleteUserAccountWithCleanup).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         userId: UNUSED,
@@ -67,6 +81,7 @@ describe("POST /api/gridmaster/users/delete", () => {
     expect(await (await call({ userIds: [UNUSED], reason: "Old" })).json()).toEqual({
       deleted: [],
       inUse: [],
+      onHold: [],
       failed: [UNUSED],
     });
   });
@@ -87,6 +102,13 @@ describe("POST /api/gridmaster/users/delete", () => {
     ["too many accounts", { userIds: Array.from({ length: 21 }, () => UNUSED), reason: "Old" }],
   ])("refuses %s", async (_case, body) => {
     expect((await call(body)).status).toBe(400);
+    expect(deleteUserAccountWithCleanup).not.toHaveBeenCalled();
+  });
+
+  it("keeps an account on a legal hold and says so", async () => {
+    holds.people = [UNUSED];
+    const response = await call({ userIds: [UNUSED], reason: "Old" });
+    expect(await response.json()).toMatchObject({ deleted: [], onHold: [UNUSED], failed: [] });
     expect(deleteUserAccountWithCleanup).not.toHaveBeenCalled();
   });
 });
