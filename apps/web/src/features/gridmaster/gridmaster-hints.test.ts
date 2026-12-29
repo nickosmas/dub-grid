@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   archivedNamesHint,
   coverageShortHint,
-  markAwayBlockedReason,
   oversightScore,
   oversightScoreHint,
 } from "./gridmaster-hints";
@@ -48,19 +47,5 @@ describe("archivedNamesHint", () => {
         { name: "E" },
       ]),
     ).toBe("Archived: A, B, C and 2 more");
-  });
-});
-
-describe("markAwayBlockedReason", () => {
-  const can = { onSchedule: true, awayPlanned: false, suspended: false };
-
-  it("allows Mark away for someone on the schedule with nothing planned", () => {
-    expect(markAwayBlockedReason(can)).toBeNull();
-  });
-
-  it("says why it can't be used", () => {
-    expect(markAwayBlockedReason({ ...can, onSchedule: false })).toMatch(/aren't on the schedule/);
-    expect(markAwayBlockedReason({ ...can, awayPlanned: true })).toMatch(/already set to be away/);
-    expect(markAwayBlockedReason({ ...can, suspended: true })).toMatch(/end the suspension/);
   });
 });

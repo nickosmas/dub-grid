@@ -48,6 +48,9 @@ function organization(
 ): GridmasterPersonOrganization {
   return {
     org: { id: ORG, name: "Calm Haven", slug: "calmhaven" },
+    timeZone: "America/Los_Angeles",
+    absenceTypes: [],
+    choices: { focusAreas: [], certifications: [], roles: [] },
     terminology: {
       focusAreaLabel: "Focus Areas",
       certificationLabel: "Certifications",

@@ -1,7 +1,15 @@
 import type { ShiftChange } from "@dubgrid/schedule-core";
 import type { AdminPermissions } from "@dubgrid/domain";
 import type { OrganizationTerminology } from "@/lib/db/mappers";
-import type { DraftKind, Employee, Invitation, OrganizationRole } from "@/types";
+import type {
+  AbsenceType,
+  DraftKind,
+  Employee,
+  FocusArea,
+  Invitation,
+  NamedItem,
+  OrganizationRole,
+} from "@/types";
 
 export interface GridmasterPersonAccount {
   userId: string;
@@ -91,6 +99,12 @@ export interface GridmasterOrganizationNames {
 
 export interface GridmasterPersonOrganization {
   org: { id: string; name: string; slug: string | null };
+  /** Its today decides whether a status change starts now or is planned. */
+  timeZone: string | null;
+  /** Live absence types, one of which can fill someone's days away. */
+  absenceTypes: AbsenceType[];
+  /** What a staff record can be given, live entries only. */
+  choices: { focusAreas: FocusArea[]; certifications: NamedItem[]; roles: NamedItem[] };
   terminology: OrganizationTerminology;
   names: GridmasterOrganizationNames;
   membership: GridmasterMembership | null;
