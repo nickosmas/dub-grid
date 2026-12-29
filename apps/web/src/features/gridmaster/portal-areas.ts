@@ -6,6 +6,7 @@ export type PortalArea =
   | "people"
   | "billing"
   | "emails"
+  | "messages"
   | "activity"
   | "sessions"
   | "access"
@@ -38,6 +39,7 @@ const AREA_GROUPS: { label: string | null; rules: Rule<PortalArea>[] }[] = [
       { value: "people", label: "People", needs: "people.lookup" },
       { value: "billing", label: "Billing", needs: "billing.read" },
       { value: "emails", label: "Email", needs: "invitations.manage" },
+      { value: "messages", label: "Messages", needs: "messages.send" },
     ],
   },
   {

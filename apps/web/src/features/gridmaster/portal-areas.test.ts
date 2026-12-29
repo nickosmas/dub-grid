@@ -17,7 +17,7 @@ describe("what each role's portal holds", () => {
     expect(portalAreaGroups(["administrator"])).toEqual(portalAreaGroups(["owner"]));
     expect(portalAreaGroups(["owner"]).map((group) => [group.label, values(group.areas)])).toEqual([
       [null, ["home"]],
-      ["Customers", ["organizations", "people", "billing", "emails"]],
+      ["Customers", ["organizations", "people", "billing", "emails", "messages"]],
       ["Security", ["activity", "sessions", "access", "compliance"]],
       ["DubGrid", ["platform", "team"]],
     ]);

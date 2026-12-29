@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:1ba4ab17b91e37fadf510ab6a22764762147dcb72e907e1b470f6a146c64363b",
+  "sourceDigest": "sha256:d87f4e3fbd58f2b8a295ef7dc50406fbe57e04b7ce805c766fc03b451a65a2a8",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1074,6 +1074,15 @@
       }
     },
     {
+      "id": "http:DELETE:/api/gridmaster/messages/[messageId]",
+      "method": "DELETE",
+      "path": "/api/gridmaster/messages/[messageId]",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/messages/[messageId]/route.ts"
+      }
+    },
+    {
       "id": "http:DELETE:/api/gridmaster/notes/[noteId]",
       "method": "DELETE",
       "path": "/api/gridmaster/notes/[noteId]",
@@ -1563,6 +1572,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/jobs/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/gridmaster/messages",
+      "method": "GET",
+      "path": "/api/gridmaster/messages",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/messages/route.ts"
       }
     },
     {
@@ -2160,6 +2178,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/people/change-requests/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/platform-messages",
+      "method": "GET",
+      "path": "/api/platform-messages",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/platform-messages/route.ts"
       }
     },
     {
@@ -2949,6 +2976,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/impersonation/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/messages",
+      "method": "POST",
+      "path": "/api/gridmaster/messages",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/messages/route.ts"
       }
     },
     {
@@ -6406,6 +6442,16 @@
       "source": {
         "path": "supabase/migrations/199_platform_notes.sql"
       }
+    },
+    {
+      "id": "migration:200_platform_messages.sql",
+      "version": "200",
+      "name": "platform_messages",
+      "file": "200_platform_messages.sql",
+      "sha256": "9fdb42a45b6c187ec479199e0b3b50a293feb7eeaf362e070b93858604eb936b",
+      "source": {
+        "path": "supabase/migrations/200_platform_messages.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6827,6 +6873,30 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/190_platform_leads.sql"
+      }
+    },
+    {
+      "id": "rls:public.platform_message_organizations",
+      "schema": "public",
+      "table": "platform_message_organizations",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/200_platform_messages.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/200_platform_messages.sql"
+      }
+    },
+    {
+      "id": "rls:public.platform_messages",
+      "schema": "public",
+      "table": "platform_messages",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/200_platform_messages.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/200_platform_messages.sql"
       }
     },
     {

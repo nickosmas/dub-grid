@@ -53,6 +53,7 @@ const PERMISSION_HOLDERS = {
   "activity.read": ["security"],
   "sessions.read": ["security"],
   "compliance.read": ["security"],
+  "messages.send": [],
   "features.manage": ["engineering"],
   "health.read": ["engineering"],
   // The database names the same roles in is_own_sample_org (184).
