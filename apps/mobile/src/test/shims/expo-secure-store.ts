@@ -5,6 +5,9 @@ export const WHEN_PASSCODE_SET_THIS_DEVICE_ONLY = 3;
 export async function getItemAsync(): Promise<string | null> {
   return null;
 }
+export function getItem(): string | null {
+  return null;
+}
 export async function setItemAsync(): Promise<void> {}
 export async function deleteItemAsync(): Promise<void> {}
 export function canUseBiometricAuthentication(): boolean {

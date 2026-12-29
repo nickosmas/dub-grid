@@ -9,10 +9,12 @@ Tools that change the schedule only create drafts. Review them, then [publish](/
 
 ## Reusing a period
 
-Both tools fill the period on screen, from today on. Days before today stay as they are.
+Both tools fill only the empty days on screen, from today on. Nothing already scheduled is replaced.
 
 - **Import Previous Schedule** copies the period before this one. Each day takes the same day of that period. You review the import before confirming it.
-- **Fill from Recurring Schedules** fills only empty days from people's recurring schedules. See [Recurring shifts](/features/recurring-shifts).
+- **Fill from Recurring Schedules** fills from people's recurring schedules. See [Recurring shifts](/features/recurring-shifts).
+
+Both skip anyone who's away that day. Import also skips anyone who isn't qualified for the shift.
 
 When every day on screen is before today, both tools and **Bulk Delete** are turned off.
 
@@ -30,7 +32,7 @@ To remove a single shift, open its day instead. See [Remove a shift](/features/s
 
 ## Printing and exporting
 
-Your organization may not have printing or exports turned on. For other exports and your calendar subscription, see [Integrations and exports](/reference/integrations-and-exports).
+If DubGrid has turned printing or exports off for now, the button is disabled and says why. For other exports and your calendar subscription, see [Integrations and exports](/reference/integrations-and-exports).
 
 ### Print the schedule
 
@@ -61,4 +63,4 @@ Select **Publish History** to review earlier publications that include dates in 
 
 Staff can read the published schedule, print it, and make the shift requests their access allows.
 
-Importing, filling from recurring schedules, bulk deletion, CSV export, draft author names and Publish History are for people who can edit shifts. If you don't see a tool, ask your Super Admin about your access.
+Importing, filling from recurring schedules, bulk deletion, CSV export, draft author names and Publish History are for people who can edit shifts. Filling from recurring schedules also needs its own permission. If you don't see a tool, ask your Super Admin about your access.

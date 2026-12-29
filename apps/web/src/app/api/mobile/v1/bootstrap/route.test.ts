@@ -13,6 +13,11 @@ const fetchMobileUnreadNotificationCount = vi.fn();
 const fetchMobileTermsAcceptedVersion = vi.fn();
 const mapOrganizationToMobileConfig = vi.fn();
 const resolveMfaReenrollRequired = vi.fn();
+const isFeatureEnabled = vi.fn(async (_key: string) => true);
+
+vi.mock("@/lib/feature-flags", () => ({
+  isFeatureEnabled: (key: string) => isFeatureEnabled(key),
+}));
 
 vi.mock("@/features/account/server", () => ({
   resolveMfaReenrollRequired: (userId: string) => resolveMfaReenrollRequired(userId),
@@ -188,6 +193,7 @@ describe("GET /api/mobile/v1/bootstrap", () => {
       unreadNotificationCount: 4,
       acceptedCurrentTerms: true,
       mfaReenrollRequired: true,
+      errorReportingEnabled: true,
       memberships: [
         {
           id: "577a93d3-8f6a-4b45-a93d-b9731122ce11",
@@ -247,5 +253,11 @@ describe("GET /api/mobile/v1/bootstrap", () => {
     const fallback = await GET(new Request("http://localhost/api/mobile/v1/bootstrap") as never);
     expect(fallback.status).toBe(200);
     expect((await fallback.json()).mfaReenrollRequired).toBe(false);
+
+    // The Error Reporting switch reaches the phone.
+    isFeatureEnabled.mockResolvedValueOnce(false);
+    const off = await GET(new Request("http://localhost/api/mobile/v1/bootstrap") as never);
+    expect(isFeatureEnabled).toHaveBeenLastCalledWith("sentry");
+    expect((await off.json()).errorReportingEnabled).toBe(false);
   });
 });

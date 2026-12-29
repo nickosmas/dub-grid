@@ -65,6 +65,10 @@ export default defineConfig(async () => {
           replacement: path.resolve(__dirname, "./src/test/react-native-svg-stub.tsx"),
         },
         {
+          find: /^@sentry\/react-native$/,
+          replacement: path.resolve(__dirname, "./src/test/shims/sentry-react-native.ts"),
+        },
+        {
           find: /^react-native-reanimated$/,
           replacement: path.resolve(__dirname, "./src/test/reanimated-stub.tsx"),
         },

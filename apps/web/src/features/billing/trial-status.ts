@@ -1,4 +1,4 @@
-import type { BillingAccessResult } from "@dubgrid/domain";
+import { isLiveSubscriptionStatus, type BillingAccessResult } from "@dubgrid/domain";
 import { formatBillingStatusLabel } from "@/lib/client-facing";
 
 /**
@@ -152,6 +152,16 @@ export function describeHeaderBillingNotice(
         };
   }
   if (state === "payment_attention_required") {
+    if (input.status && !isLiveSubscriptionStatus(input.status)) {
+      const { paymentGraceEndsAt } = input.billingAccess;
+      const by = paymentGraceEndsAt ? ` by ${formatBillingDate(paymentGraceEndsAt)}` : "";
+      return {
+        label: "Subscription ended",
+        compactLabel: "Ended",
+        ariaLabel: `Subscription ended. Start a new subscription${by} to keep your organization open.`,
+        tone: "danger",
+      };
+    }
     return {
       label: "Update payment",
       compactLabel: "Billing",

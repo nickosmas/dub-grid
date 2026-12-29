@@ -5,7 +5,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/Button";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { Banner } from "@/components/ui/Banner";
-import { endLegalHold, fetchLegalHolds, startLegalHold } from "@/features/gridmaster/client";
+import {
+  downloadHoldRecords,
+  endLegalHold,
+  fetchLegalHolds,
+  startLegalHold,
+} from "@/features/gridmaster/client";
 import {
   HOLD_REASON_LIMIT,
   type HoldSubject,
@@ -14,6 +19,7 @@ import {
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { queryKeys } from "@/lib/query-keys";
 import { formatDay } from "../person/person-format";
+import { todayIso } from "./labels";
 import { FactRow, PortalCard, PortalEmptyRow } from "./PortalCard";
 import { useTeamAction } from "./useTeamAction";
 
@@ -21,6 +27,15 @@ const REASON_ID = "legal-hold-reason";
 const small = "dg-btn dg-btn-secondary dg-btn-sm";
 
 const by = (name: string | null) => (name ? ` by ${name}` : "");
+
+function saveRecords(records: Blob) {
+  const url = URL.createObjectURL(records);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `dubgrid-legal-hold-${todayIso()}.zip`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
 /** Keeps a person's or organization's records while a legal case or investigation is open. */
 export function LegalHoldCard({ about, name }: { about: HoldSubject; name: string }) {
@@ -135,9 +150,24 @@ export function LegalHoldCard({ about, name }: { about: HoldSubject; name: strin
             tone={hold.endedAt ? "neutral" : "warning"}
             actions={
               hold.endedAt ? null : (
-                <Button className={small} disabled={action.busy} onClick={() => setDialog(hold)}>
-                  End legal hold
-                </Button>
+                <>
+                  <Button
+                    className={small}
+                    disabled={action.busy}
+                    onClick={() =>
+                      run(
+                        async (token) => saveRecords(await downloadHoldRecords(hold.id, token)),
+                        "Records downloaded",
+                        "Couldn't prepare those records. Try again.",
+                      )
+                    }
+                  >
+                    Download records
+                  </Button>
+                  <Button className={small} disabled={action.busy} onClick={() => setDialog(hold)}>
+                    End legal hold
+                  </Button>
+                </>
               )
             }
           >

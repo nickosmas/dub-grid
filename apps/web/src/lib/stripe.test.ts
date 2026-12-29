@@ -384,6 +384,7 @@ describe("syncSubscriptionToDb", () => {
       subscription_status: "canceled",
       subscription_seats: null,
       trial_ends_at: null,
+      payment_grace_started_at: null,
     });
     expect(organizationEq).toHaveBeenCalledWith("id", ORG_ID);
     await expectBillingCacheCleared();

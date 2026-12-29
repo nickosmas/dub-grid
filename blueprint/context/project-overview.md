@@ -1181,7 +1181,9 @@ one it names.
 - While payments are off, nobody is locked out for a deadline that passed in the
   meantime. A lock from before stands. When payments return, a deadline that
   passed or falls within 7 days moves to 7 days ahead, and its Super Admins are
-  told the date (2026-12-27).
+  told the date (2026-12-27). A subscription Stripe ends or marks unpaid
+  meanwhile gets the same 7 days; one a Gridmaster cancels locks at once
+  (2026-12-28).
 - Every switch says what happens when it is off, and turning one off shows the
   exact words people will read (`feature-outage.ts`, `platform-switches.ts`).
 
@@ -1272,7 +1274,9 @@ apps/web` draws the files.
   are never told: deleting says only to contact support. Alerts and email records
   deleted while a hold covers them are copied to `legal_hold_records`, which only
   the server reads, until the hold ends (migration 205). The originals still go on
-  time, so nothing left in a list gives the hold away.
+  time, so nothing left in a list gives the hold away. A team note that is edited or
+  deleted keeps its earlier text there too, telling nobody (migration 206), and
+  whoever may handle a hold can download everything it keeps as one ZIP.
 - Someone who asks for a copy of their data, or for its deletion, is recorded on
   their Gridmaster page the day they ask, due 30 days later. Owners and
   Administrators make the copy or delete the data there. Someone still in an
@@ -1517,7 +1521,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `205`.
+  checksum-locked through `206`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

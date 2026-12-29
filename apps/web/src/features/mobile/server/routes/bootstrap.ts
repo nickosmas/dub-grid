@@ -16,6 +16,7 @@ import {
   type MobileAuthContext,
 } from "@/features/mobile/server";
 import { resolveMfaReenrollRequired } from "@/features/account/server";
+import { isFeatureEnabled } from "@/lib/feature-flags";
 import logger from "@/lib/logger";
 import { createMobileOptionsHandler, withMobileCors } from "./cors";
 import { withTiming, type Timer } from "@/lib/server-timing";
@@ -27,28 +28,31 @@ export const OPTIONS = createMobileOptionsHandler(CORS_METHODS);
 
 /** What `GET /bootstrap` answers for a signed-in context; sign-in sends it too. */
 export async function buildMobileBootstrap(auth: MobileAuthContext) {
-  const payload = await loadMobileBootstrapPayload(auth, {
-    fetchLinkedEmployeeForUser,
-    fetchMobileUnreadNotificationCount,
-    fetchMobileAbsenceTypes,
-    fetchMobileFocusAreas,
-    fetchMobileRoles,
-    fetchMobileCertifications,
-    fetchMobileDepartments,
-    fetchMobileIndicatorTypes,
-    fetchTermsAcceptedVersion: fetchMobileTermsAcceptedVersion,
-    // A failed check must not take the app down; web lets them through too.
-    fetchMfaReenrollRequired: async (userId: string) => {
-      try {
-        return await resolveMfaReenrollRequired(userId);
-      } catch (error) {
-        logger.warn({ error }, "mobile bootstrap two-factor re-enrollment check failed");
-        return false;
-      }
-    },
-    mapOrganizationToMobileConfig,
-  });
-  return mobileBootstrapResponseSchema.parse(payload);
+  const [payload, errorReportingEnabled] = await Promise.all([
+    loadMobileBootstrapPayload(auth, {
+      fetchLinkedEmployeeForUser,
+      fetchMobileUnreadNotificationCount,
+      fetchMobileAbsenceTypes,
+      fetchMobileFocusAreas,
+      fetchMobileRoles,
+      fetchMobileCertifications,
+      fetchMobileDepartments,
+      fetchMobileIndicatorTypes,
+      fetchTermsAcceptedVersion: fetchMobileTermsAcceptedVersion,
+      // A failed check must not take the app down; web lets them through too.
+      fetchMfaReenrollRequired: async (userId: string) => {
+        try {
+          return await resolveMfaReenrollRequired(userId);
+        } catch (error) {
+          logger.warn({ error }, "mobile bootstrap two-factor re-enrollment check failed");
+          return false;
+        }
+      },
+      mapOrganizationToMobileConfig,
+    }),
+    isFeatureEnabled("sentry"),
+  ]);
+  return mobileBootstrapResponseSchema.parse({ ...payload, errorReportingEnabled });
 }
 
 async function handleGET(req: NextRequest, timer: Timer) {

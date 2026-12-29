@@ -66,7 +66,7 @@ You can invite anyone later from their person page. See [Invitations](/staff/inv
 
 ### Importing a list
 
-**Import** adds people from a `.csv` file of up to 500 rows. It needs a desktop-sized screen and may not be available in every organization.
+**Import** adds people from a `.csv` file of up to 500 rows. It needs a desktop-sized screen. If DubGrid has turned it off for now, the button says why.
 
 1. Select **Download template** for a file with every column and two example rows. A file from **People > Export** works too.
 2. Fill in one row for each person.
@@ -78,11 +78,11 @@ What the file needs:
 
 - **Required**: first name, last name, and at least one schedule area.
 - **Optional**: email, phone, certification, roles, employment, first day, and notes. Employment is full-time when blank.
-- **Names**: schedule areas, certifications, and roles must match your settings. Separate several with a semicolon.
+- **Names**: schedule areas, certifications, and roles must match your settings. Separate several schedule areas or roles with a semicolon. A person has one certification.
 
 A row is left out when:
 
-- it matches someone already on staff, or an earlier row, by name, email, or phone;
+- it matches someone on record, offboarded people included, or an earlier row, by name, email, or phone;
 - its schedule area, certification, or role isn't in your settings;
 - its first day isn't between today and a year ahead.
 
@@ -95,6 +95,7 @@ When it's done, you see every row that wasn't added, with the reason. Fix your f
 If someone has shifts from today on in a schedule area you're removing, you're asked what to do with those shifts when you save. This works the same on the web and in the app.
 
 - **Clear shifts** saves the change and takes those shifts off in the draft. They leave the schedule when you publish. Open requests for them are closed.
+- **A day with another shift or an absence too** is cleared completely when you choose **Clear shifts**.
 - **Keep shifts** saves the change and leaves the shifts on the schedule.
 - Closing the question saves nothing, so you can keep editing.
 
@@ -238,7 +239,7 @@ When someone offboarded is coming back later, choose **Restore**, give a **Start
 
 ### Several people at once
 
-On the web, select people in the People list. The bar above the list offers each change that applies, with how many people it reaches, such as **Mark away (3)**.
+On the web, select up to 100 people in the People list. The bar above the list offers each change that applies, with how many people it reaches, such as **Mark away (3)**.
 
 - The confirmation lists anyone it leaves alone under **Skipped**, with the reason.
 - **Mark away** can take one return date for everyone. **Mark away**, **Suspend**, and **Offboard** can take one reason.
@@ -263,7 +264,7 @@ A **First day** is the first day a new person can be scheduled, from today up to
 | -------------------------------------------------------------- | -------------------------------- |
 | See the directory                                              | Everyone                         |
 | See contact details, account, and access                       | Permission to view staff details |
-| Export staff data, where your organization has it              | Permission to view staff details |
+| Export staff data                                              | Permission to view staff details |
 | Add, import, edit, or change the status of staff               | Permission to manage staff       |
 | Change someone's access, or add people to administrative teams | Super Admin                      |
 

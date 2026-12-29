@@ -11,7 +11,7 @@ import {
   resolvePublishedScheduleEntry,
   type PublishedShiftRow,
 } from "@/lib/published-shifts";
-import { buildZip } from "@/lib/zip";
+import { buildZip, type ZipEntry } from "@/lib/zip";
 import { exportStaff } from "./csv-exports";
 
 type Row = Record<string, unknown>;
@@ -155,6 +155,21 @@ export function archiveFilename(slug: string | null | undefined, now = new Date(
 
 export const ARCHIVE_FILES = ["staff.csv", "schedule.csv", "requests.csv", "activity-log.csv"];
 
+/** The staff list, every published day and every shift request. */
+export async function organizationArchiveFiles(
+  client: SupabaseClient,
+  orgId: string,
+  hiddenUserIds: readonly string[],
+): Promise<ZipEntry[]> {
+  const names = await staffNames(client, orgId);
+  const contents = await Promise.all([
+    exportStaff(client, orgId, hiddenUserIds, { includeArchived: true }),
+    scheduleCsv(client, orgId, names),
+    requestsCsv(client, orgId, names),
+  ]);
+  return contents.map((content, index) => ({ name: ARCHIVE_FILES[index]!, content }));
+}
+
 /**
  * Everything a customer keeps when their organization is deleted (F-203): the
  * staff list as the import reads it, every published day, every shift request
@@ -165,17 +180,9 @@ export async function buildOrganizationArchive(
   orgId: string,
   hiddenUserIds: readonly string[],
 ): Promise<Uint8Array<ArrayBuffer>> {
-  const names = await staffNames(client, orgId);
-  const [staff, schedule, requests, activity] = await Promise.all([
-    exportStaff(client, orgId, hiddenUserIds, { includeArchived: true }),
-    scheduleCsv(client, orgId, names),
-    requestsCsv(client, orgId, names),
+  const [files, activity] = await Promise.all([
+    organizationArchiveFiles(client, orgId, hiddenUserIds),
     activityCsv(client, orgId),
   ]);
-  return buildZip(
-    [staff, schedule, requests, activity].map((content, index) => ({
-      name: ARCHIVE_FILES[index]!,
-      content,
-    })),
-  );
+  return buildZip([...files, { name: ARCHIVE_FILES[3]!, content: activity }]);
 }

@@ -4,6 +4,7 @@ import {
   billingPolicyOverridesFromRow,
   deadlineWhenPaymentsReturn,
   isLiveSubscriptionStatus,
+  locksSubscription,
   needsPaymentAttention,
   resolveBillingPolicy,
 } from "@dubgrid/domain";
@@ -34,7 +35,7 @@ interface OrgRow extends Record<string, unknown> {
 
 export interface MovedDeadline {
   orgId: string;
-  reason: "trial" | "payment";
+  reason: "trial" | "payment" | "subscription";
   /** When the organization now locks unless it pays. */
   deadline: string;
   previousDeadline: string;
@@ -47,16 +48,17 @@ export interface MovedDeadline {
 
 /** The date a lock counts from, and how many days after it the lock falls. */
 function lockClock(org: OrgRow, trialGraceDays: number, paymentGraceDays: number) {
-  if (needsPaymentAttention(org.subscription_status)) {
+  const status = org.subscription_status;
+  if (needsPaymentAttention(status) || locksSubscription(status)) {
     if (!org.payment_grace_started_at) return null;
     return {
-      reason: "payment" as const,
+      reason: isLiveSubscriptionStatus(status) ? ("payment" as const) : ("subscription" as const),
       column: "payment_grace_started_at",
       start: org.payment_grace_started_at,
       graceDays: paymentGraceDays,
     };
   }
-  const onTrial = !org.subscription_status || org.subscription_status === "trialing";
+  const onTrial = !status || status === "trialing";
   if (!onTrial || !org.trial_ends_at) return null;
   return {
     reason: "trial" as const,

@@ -60,6 +60,13 @@ vi.mock("@/lib/sentry", () => ({
   captureException: vi.fn(),
 }));
 
+const getPlatformBillingPolicy = vi.fn();
+vi.mock("@/lib/billing-policy", () => ({
+  BILLING_POLICY_OVERRIDE_SELECT: "payment_grace_days_override",
+  getPlatformBillingPolicy: () => getPlatformBillingPolicy(),
+  invalidatePlatformBillingPolicyCache: async () => {},
+}));
+
 import { captureException } from "@/lib/sentry";
 import { POST } from "./route";
 
@@ -79,6 +86,7 @@ describe("POST /api/stripe/webhook", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     afterTasks.length = 0;
+    getPlatformBillingPolicy.mockResolvedValue({ paymentGraceDays: 14, paymentsOffSince: null });
     invoicesRetrieve.mockResolvedValue({ status: "open" });
     process.env.STRIPE_WEBHOOK_SECRET = "whsec_mock";
     subscriptionUpsert.mockResolvedValue({ error: null });
@@ -278,6 +286,42 @@ describe("POST /api/stripe/webhook", () => {
     expect(organizationUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ subscription_status: "active", payment_grace_started_at: null }),
     );
+  });
+
+  describe("when Stripe ends a subscription", () => {
+    async function endedUpdate(org: Record<string, unknown>, paymentsOffSince: string | null) {
+      vi.useFakeTimers({ now: new Date("2026-12-27T12:00:00Z"), toFake: ["Date"] });
+      getPlatformBillingPolicy.mockResolvedValue({ paymentGraceDays: 14, paymentsOffSince });
+      organizationMaybeSingle.mockResolvedValue({ data: org, error: null });
+      constructEvent.mockReturnValue(
+        subscriptionEvent("customer.subscription.deleted", "canceled"),
+      );
+      expect((await POST(makeRequest())).status).toBe(200);
+      expect(organizationUpdate).toHaveBeenCalledTimes(1);
+      return organizationUpdate.mock.calls[0]![0] as Record<string, unknown>;
+    }
+    const active = { subscription_status: "active", payment_grace_started_at: null };
+
+    it("locks the organization at once while payments work", async () => {
+      await expect(endedUpdate(active, null)).resolves.toMatchObject({
+        subscription_status: "canceled",
+        payment_grace_started_at: null,
+      });
+    });
+
+    it("leaves it a week to subscribe again while payments are off", async () => {
+      await expect(endedUpdate(active, "2026-12-26T00:00:00Z")).resolves.toMatchObject({
+        subscription_status: "canceled",
+        payment_grace_started_at: "2026-12-20T12:00:00.000Z",
+      });
+    });
+
+    it("leaves the deadline alone on later events, and one a Gridmaster canceled locked", async () => {
+      const ended = { subscription_status: "canceled", payment_grace_started_at: null };
+      await expect(endedUpdate(ended, "2026-12-26T00:00:00Z")).resolves.not.toHaveProperty(
+        "payment_grace_started_at",
+      );
+    });
   });
 
   it("syncs the subscription when Stripe says a trial is about to end", async () => {

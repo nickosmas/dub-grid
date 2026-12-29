@@ -1,5 +1,6 @@
 import {
   BILLING_POLICY_LIMITS,
+  LOCKING_SUBSCRIPTION_STATUSES,
   PAYMENT_ATTENTION_STATUSES,
   billingPolicyOverridesFromRow,
   deadlineHeldByPaymentsOff,
@@ -190,9 +191,9 @@ async function run(req: NextRequest) {
   );
   const { data: overdue, error: overdueError } = await db
     .from("organizations")
-    .select(`id, payment_grace_started_at, ${BILLING_POLICY_OVERRIDE_SELECT}`)
+    .select(`id, subscription_status, payment_grace_started_at, ${BILLING_POLICY_OVERRIDE_SELECT}`)
     .gte("payment_grace_started_at", oldestStart.toISOString())
-    .in("subscription_status", [...PAYMENT_ATTENTION_STATUSES])
+    .in("subscription_status", [...PAYMENT_ATTENTION_STATUSES, ...LOCKING_SUBSCRIPTION_STATUSES])
     .is("archived_at", null)
     .is("suspended_at", null)
     .is("billing_paused_at", null);
@@ -209,7 +210,9 @@ async function run(req: NextRequest) {
     await dispatchNotificationEvent("trial-expiry-cron", {
       action: "billing_access_locked",
       orgId: org.id as string,
-      reason: "payment",
+      reason: isLiveSubscriptionStatus(org.subscription_status as string | null)
+        ? "payment"
+        : "subscription",
       lockedAt: new Date(lockedAt).toISOString(),
     });
     lockedDispatched += 1;
