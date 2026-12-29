@@ -175,7 +175,11 @@ async function requestGridmasterJson<T>(
   return body as T;
 }
 
-export function fetchGridmasterUsers(): Promise<{ users: PlatformUser[] }> {
+export function fetchGridmasterUsers(): Promise<{
+  users: PlatformUser[];
+  /** Whether accounts nobody can use are deleted once they are due. */
+  deletesUnused: boolean;
+}> {
   return requestGridmasterJson("/api/gridmaster/users");
 }
 

@@ -40,3 +40,6 @@ export interface DeletedAccount {
 
 /** The most accounts one request deletes. */
 export const DELETE_ACCOUNTS_LIMIT = 20;
+
+/** The most accounts the daily job deletes, so a mistake is noticed while it is small. */
+export const ACCOUNTS_DELETED_A_DAY = 20;
