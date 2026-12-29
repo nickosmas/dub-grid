@@ -99,7 +99,7 @@ export function marksTourSteps({
         "changes",
         { mark: "[data-publish-badge]", within: CELL },
         "See what was published",
-        "After you publish, click Highlight Changes in the banner. New shifts have a green ring, and other changes have a label.",
+        "After you publish, click Highlight changes in the banner. New shifts have a green ring, and other changes have a label.",
       ),
     isGrid &&
       canEditShifts &&

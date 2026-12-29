@@ -77,8 +77,8 @@ const STEPS: LessonStep[] = [
     target: "highlight-changes",
     side: "bottom",
     title: "See what you published",
-    body: "After you publish, you can check what went out. Highlight Changes marks each shift that changed.",
-    act: "Click Highlight Changes.",
+    body: "After you publish, you can check what went out. Highlight changes marks each shift that changed.",
+    act: "Click Highlight changes.",
     done: { appears: "hide-changes" },
   },
   {
@@ -87,7 +87,7 @@ const STEPS: LessonStep[] = [
     target: "publish-history",
     side: "bottom",
     title: "View past publishes",
-    body: "Every publish is saved. View History shows who published, when, and what changed for each person.",
+    body: "Every publish is saved. Publish history shows who published, when, and what changed for each person.",
   },
 ];
 
@@ -97,7 +97,7 @@ export const publishChangesLesson = (): Lesson => ({
     title: "That’s how publishing works",
     lines: [
       "Staff see your changes once you publish them.",
-      "Use Highlight Changes and View History to see what was published.",
+      "Use Highlight changes and Publish history to see what was published.",
     ],
   },
 });
