@@ -13,6 +13,15 @@ import * as Sentry from "@/lib/sentry";
  */
 const GDPR_EXPORT_AUDIT_ACTION = "data.portability_exported";
 
+// Named, never "*": managers' notes about the person, the reasons they gave and
+// who acted are left out, as they are on every page the person sees (F-338).
+const PROFILE_COLUMNS =
+  "id, org_id, first_name, last_name, mfa_enabled, terms_accepted_at, terms_version, created_at, updated_at, last_sign_in_at, scheduled_deletion_at, deactivation_warned_at, deactivated_at";
+const MEMBERSHIP_COLUMNS =
+  "id, user_id, org_id, org_role, admin_permissions, joined_at, schedule_last_viewed_at, archived_at, department_ids, dept_admin_ids, phone, onboarding_completed_at, tooltip_tours_completed, updated_at";
+const EMPLOYEE_COLUMNS =
+  "id, org_id, employee_number, first_name, last_name, seniority, phone, email, certification_id, role_ids, focus_area_ids, employment_type, status, status_changed_at, archived_at, created_at, updated_at, user_id, department_ids, dept_admin_ids, away_until, away_absence_type_id, suspended_at, suspended_until, first_day, avatar_color";
+
 export async function GET(req: NextRequest) {
   const sandboxBlock = forbidIfSandboxCookie(req);
   if (sandboxBlock) return sandboxBlock;
@@ -51,9 +60,12 @@ export async function GET(req: NextRequest) {
       termsResult,
       notificationPrefsResult,
     ] = await Promise.all([
-      serviceClient.from("profiles").select("*").eq("id", userId).single(),
-      serviceClient.from("organization_memberships").select("*").eq("user_id", userId),
-      serviceClient.from("employees").select("*").eq("user_id", userId),
+      serviceClient.from("profiles").select(PROFILE_COLUMNS).eq("id", userId).single(),
+      serviceClient
+        .from("organization_memberships")
+        .select(MEMBERSHIP_COLUMNS)
+        .eq("user_id", userId),
+      serviceClient.from("employees").select(EMPLOYEE_COLUMNS).eq("user_id", userId),
       serviceClient
         .from("audit_log_full")
         .select("*")
