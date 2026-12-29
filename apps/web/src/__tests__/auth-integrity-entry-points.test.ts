@@ -55,6 +55,7 @@ const BROWSER_MUTATION_ROUTES = [
   "apps/web/src/app/api/gridmaster/impersonation/route.ts",
   "apps/web/src/app/api/gridmaster/messages/[messageId]/route.ts",
   "apps/web/src/app/api/gridmaster/messages/route.ts",
+  "apps/web/src/app/api/gridmaster/legal-holds/[holdId]/records/route.ts",
   "apps/web/src/app/api/gridmaster/legal-holds/[holdId]/route.ts",
   "apps/web/src/app/api/gridmaster/legal-holds/route.ts",
   "apps/web/src/app/api/gridmaster/notes/[noteId]/route.ts",
