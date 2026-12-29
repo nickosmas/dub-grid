@@ -21,6 +21,7 @@ const APPROVED: Record<PlatformStaffRole, PlatformPermission[]> = {
     "people.recover",
     "impersonation.view",
     "sample.use",
+    "notes.use",
   ],
   security: [
     "people.lookup",
@@ -31,6 +32,7 @@ const APPROVED: Record<PlatformStaffRole, PlatformPermission[]> = {
     "activity.read",
     "sessions.read",
     "compliance.read",
+    "notes.use",
   ],
   operations: [
     "organizations.lookup",
@@ -38,8 +40,9 @@ const APPROVED: Record<PlatformStaffRole, PlatformPermission[]> = {
     "organizations.manage",
     "invitations.manage",
     "sample.use",
+    "notes.use",
   ],
-  billing: ["billing.read", "billing.manage"],
+  billing: ["billing.read", "billing.manage", "notes.use"],
   engineering: ["features.manage", "health.read", "sample.use"],
 };
 

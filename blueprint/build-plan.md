@@ -1634,7 +1634,7 @@
         the owner turns deletion on.
   - [x] 73d. **Data requests** - a person's data copied or erased from their
         page, with the date it is due.
-  - [ ] 73e. **Notes and follow-ups** on an organization or a person, with who
+  - [x] 73e. **Notes and follow-ups** on an organization or a person, with who
         has it and a date.
   - [ ] 73f. **Messages to customers** - a notice in the app for chosen
         organizations or all of them.

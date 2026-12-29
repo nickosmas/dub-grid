@@ -162,6 +162,11 @@ function whose(d: AuditDetails, ctx: AuditContext, fallback: string, pageForm = 
   return `${who(d, ctx, fallback)}'s `;
 }
 
+/** Who or what a private note is about. */
+function noteSubject(d: AuditDetails, ctx: AuditContext): string {
+  return d.text("organizationName") ?? who(d, ctx, "someone", "them");
+}
+
 function dataRequested(d: AuditDetails): string {
   return d.text("kind") === "erase" ? "deletion of their data" : "a copy of their data";
 }
@@ -2628,6 +2633,34 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     category: "platform",
     severity: "warning",
     headline: () => "Became an Owner as the successor",
+    details: () => [],
+  },
+  "platform_note.added": {
+    audience: "platform",
+    category: "platform",
+    severity: "create",
+    headline: (d, ctx) => `Added a private note on ${noteSubject(d, ctx)}`,
+    details: () => [],
+  },
+  "platform_note.changed": {
+    audience: "platform",
+    category: "platform",
+    severity: "update",
+    headline: (d, ctx) => `Changed a private note on ${noteSubject(d, ctx)}`,
+    details: () => [],
+  },
+  "platform_note.finished": {
+    audience: "platform",
+    category: "platform",
+    severity: "update",
+    headline: (d, ctx) => `Finished a follow-up on ${noteSubject(d, ctx)}`,
+    details: () => [],
+  },
+  "platform_note.deleted": {
+    audience: "platform",
+    category: "platform",
+    severity: "warning",
+    headline: (d, ctx) => `Deleted a private note on ${noteSubject(d, ctx)}`,
     details: () => [],
   },
   "platform_feature_flags.created": {

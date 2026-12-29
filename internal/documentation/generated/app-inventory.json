@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:37651fcb1e98e166ee93c53d2d20e867db24c4d55c40b4b474ace5f99e2c8b25",
+  "sourceDigest": "sha256:154fc06c3d58e770e0b9004ebbbb0740df812b7ea1410dd0c1bcc3d46a91ec11",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1074,6 +1074,15 @@
       }
     },
     {
+      "id": "http:DELETE:/api/gridmaster/notes/[noteId]",
+      "method": "DELETE",
+      "path": "/api/gridmaster/notes/[noteId]",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/notes/[noteId]/route.ts"
+      }
+    },
+    {
       "id": "http:DELETE:/api/mobile/v1/management-users/[personId]",
       "method": "DELETE",
       "path": "/api/mobile/v1/management-users/[personId]",
@@ -1554,6 +1563,24 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/jobs/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/gridmaster/notes",
+      "method": "GET",
+      "path": "/api/gridmaster/notes",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/notes/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/gridmaster/notes/follow-ups",
+      "method": "GET",
+      "path": "/api/gridmaster/notes/follow-ups",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/notes/follow-ups/route.ts"
       }
     },
     {
@@ -2415,6 +2442,15 @@
       }
     },
     {
+      "id": "http:PATCH:/api/gridmaster/notes/[noteId]",
+      "method": "PATCH",
+      "path": "/api/gridmaster/notes/[noteId]",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/notes/[noteId]/route.ts"
+      }
+    },
+    {
       "id": "http:PATCH:/api/gridmaster/users",
       "method": "PATCH",
       "path": "/api/gridmaster/users",
@@ -2913,6 +2949,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/impersonation/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/notes",
+      "method": "POST",
+      "path": "/api/gridmaster/notes",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/notes/route.ts"
       }
     },
     {
@@ -3678,6 +3723,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/account/notification-preferences/route.ts"
+      }
+    },
+    {
+      "id": "http:PUT:/api/gridmaster/notes/[noteId]",
+      "method": "PUT",
+      "path": "/api/gridmaster/notes/[noteId]",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/notes/[noteId]/route.ts"
       }
     },
     {
@@ -6342,6 +6396,16 @@
       "source": {
         "path": "supabase/migrations/198_data_requests.sql"
       }
+    },
+    {
+      "id": "migration:199_platform_notes.sql",
+      "version": "199",
+      "name": "platform_notes",
+      "file": "199_platform_notes.sql",
+      "sha256": "0b3c7cebfc170e656e556f27eba3f31b2e728a757df48c4b45e187ac1658dedc",
+      "source": {
+        "path": "supabase/migrations/199_platform_notes.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6763,6 +6827,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/190_platform_leads.sql"
+      }
+    },
+    {
+      "id": "rls:public.platform_notes",
+      "schema": "public",
+      "table": "platform_notes",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/199_platform_notes.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/199_platform_notes.sql"
       }
     },
     {
