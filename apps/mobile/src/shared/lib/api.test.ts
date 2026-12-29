@@ -53,7 +53,7 @@ describe("mobileApiRequest", () => {
     expect(handleRejectedMobileToken).not.toHaveBeenCalled();
 
     await expect(registerPushToken("token-123", device)).rejects.toBeDefined();
-    expect(handleRejectedMobileToken).toHaveBeenCalledWith("token-123");
+    expect(handleRejectedMobileToken).toHaveBeenCalledWith("token-123", null);
   });
 
   describe("an expired bearer", () => {

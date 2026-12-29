@@ -856,7 +856,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:ab49d679a7cc1d994d3d22f3f9649f5533cd944eaf0ce7402bf4ed8b556af047"
+      "evidenceFingerprint": "sha256:e6fc4874fd21f2c38a183ddedc92fce084bada06e7e89a599b553539e8a25c3d"
     },
     {
       "id": "person-detail",
@@ -937,7 +937,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:a4ddb1e68c0f069e25643ea9c6e9e12783b81ce05b6a294ec8e1af259b18647d"
+      "evidenceFingerprint": "sha256:0b6cdc61e2127f9be93a32edb47e7af215ab211416e0ecfeb37690b668ce6384"
     },
     {
       "id": "invitations",
@@ -1056,7 +1056,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:da498db3e256e6b41c06277747188c14890fe77b352c7de22fac0befdf6448da"
+      "evidenceFingerprint": "sha256:0685aa2071b3fe0e7fa66e6c17b92c10012fb0f4ac277378bb0e285c4e9092eb"
     },
     {
       "id": "coverage",
@@ -1159,7 +1159,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:ff0b54aa747f6232af2be4eec8b20621e9b1cffefa54360b873262851a6fdf42"
+      "evidenceFingerprint": "sha256:76152dbd916f3b299683c872ed62485e57b4f16aafa451aae59fd582c703de8e"
     },
     {
       "id": "roles",
@@ -1635,7 +1635,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b78616e1a925400fe9ca1c97c8bea640580193f839beabf1b630e843f937d0e0"
+      "evidenceFingerprint": "sha256:a9246ed17adf22f60cb3c574d8fa7b4152dae6b60ce1966ba0395a5d6923f0cc"
     },
     {
       "id": "security-sessions",
@@ -1948,7 +1948,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:ab3366199700cc13367d94ba5c5b9ca8154f7603eb41e012ee34a9172b31fa47"
+      "evidenceFingerprint": "sha256:20691744167017c04b34d8287ddb8284ae3b19a91273e08e4ba598c99fc80670"
     },
     {
       "id": "departments-focus-areas",
@@ -2275,7 +2275,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:4dc1842d48dd778bc16903d902f4b39f7752cd5adfbad149a772b500de77ee7d"
+      "evidenceFingerprint": "sha256:394fb6c3165651c7a0be9c3b9d1d660f81b4fc1c8af4f0a9bce2d983121ae795"
     }
   ],
   "surfaceExclusions": [

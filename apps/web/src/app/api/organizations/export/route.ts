@@ -47,7 +47,8 @@ export async function GET(req: NextRequest) {
     req,
     parsed.data.orgId,
     (permissions) => permissions.isSuperAdmin,
-    { actor: user },
+    // Leaving with your data is the way out of a locked organization (F-353).
+    { actor: user, allowLockedOrganization: true },
   );
   if ("response" in orgAuth) return orgAuth.response;
 

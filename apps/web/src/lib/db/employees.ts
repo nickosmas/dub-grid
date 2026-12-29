@@ -317,7 +317,8 @@ export async function fetchEmployeeByUserId(
 
 // ── Employee Shifts (date-range scoped) ──────────────────────────────────────
 
-const MAX_RANGE_DAYS = 366;
+/** A leap year padded to whole weeks at both ends (F-346). */
+const MAX_RANGE_DAYS = 378;
 
 export async function fetchEmployeeShifts(
   empId: string,
