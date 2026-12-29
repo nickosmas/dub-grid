@@ -14,7 +14,6 @@ const client = vi.hoisted(() => {
     "fetchAuditLogDayCounts",
     "fetchGridmasterBillingHistory",
     "fetchGridmasterBilling",
-    "fetchGridmasterCompliance",
     "fetchGridmasterDashboardData",
     "fetchGridmasterImpersonationHistory",
     "fetchGridmasterOrgHealth",
@@ -61,7 +60,6 @@ describe("Home", () => {
       "security",
       [
         "fetchAuditLogDayCounts",
-        "fetchGridmasterCompliance",
         "fetchGridmasterImpersonationHistory",
         "fetchGridmasterSecurity",
         "fetchOrganizationViewHistory",

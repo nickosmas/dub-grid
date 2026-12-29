@@ -65,9 +65,6 @@ export function OverviewTab({
   const [editRoleLabel, setEditRoleLabel] = useState(organization.roleLabel);
   const [saving, setSaving] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [editDataRetentionDays, setEditDataRetentionDays] = useState(
-    organization.dataRetentionDays ?? 365,
-  );
   const [archiveConfirm, setArchiveConfirm] = useState(false);
   const [archiving, setArchiving] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -94,7 +91,6 @@ export function OverviewTab({
       focusAreaLabel: editFocusAreaLabel.trim() || DEFAULT_ORGANIZATION_LABELS.focusArea,
       certificationLabel: editCertLabel.trim() || DEFAULT_ORGANIZATION_LABELS.certification,
       roleLabel: editRoleLabel.trim() || DEFAULT_ORGANIZATION_LABELS.role,
-      dataRetentionDays: editDataRetentionDays,
     };
     return updated;
   }, [
@@ -105,7 +101,6 @@ export function OverviewTab({
     editAddressPostalCode,
     editAddressState,
     editCertLabel,
-    editDataRetentionDays,
     editFocusAreaLabel,
     editName,
     editPhone,
@@ -138,7 +133,6 @@ export function OverviewTab({
     setEditFocusAreaLabel(organization.focusAreaLabel);
     setEditCertLabel(organization.certificationLabel);
     setEditRoleLabel(organization.roleLabel);
-    setEditDataRetentionDays(organization.dataRetentionDays ?? 365);
     setReviewOpen(false);
   }
 
@@ -177,7 +171,6 @@ export function OverviewTab({
           focusAreaLabel: nextOrganization.focusAreaLabel,
           certificationLabel: nextOrganization.certificationLabel,
           roleLabel: nextOrganization.roleLabel,
-          dataRetentionDays: nextOrganization.dataRetentionDays,
         },
       });
       if (result.status === "saved") {
@@ -328,25 +321,6 @@ export function OverviewTab({
                   employeeCountLoading={!health.data}
                   gridTemplateColumns="repeat(auto-fit, minmax(220px, 1fr))"
                 />
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                    gap: 16,
-                  }}
-                >
-                  <div>
-                    <label style={labelStyle} htmlFor="editDataRetentionDays">
-                      Data retention (days)
-                    </label>
-                    <NumberField
-                      id="editDataRetentionDays"
-                      min={1}
-                      value={editDataRetentionDays}
-                      onChange={setEditDataRetentionDays}
-                    />
-                  </div>
-                </div>
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div>
                     <label style={labelStyle} htmlFor="editFocusAreaLabel">
@@ -439,7 +413,6 @@ export function OverviewTab({
             <FactRow label="Overlapping shifts">
               {organization.enforceConflictPrevention ? "Blocked" : "Allowed"}
             </FactRow>
-            <FactRow label="Data is kept for">{organization.dataRetentionDays ?? 365} days</FactRow>
             <FactRow label="Their words">
               {[
                 organization.focusAreaLabel,

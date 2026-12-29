@@ -56,13 +56,13 @@ describe("GET /api/auth/data-export", () => {
               ? [{ id: "sandbox-1" }]
               : [];
         const query: Record<string, unknown> = {};
-        for (const method of ["select", "eq", "gte", "in", "order", "limit", "insert"]) {
+        for (const method of ["select", "eq", "gte", "in", "is", "order", "range", "insert"]) {
           query[method] = (...args: unknown[]) => {
             if (table === "schedule_cells") cellFilters.push([method, ...args]);
             return query;
           };
         }
-        query.single = () => Promise.resolve({ data: {}, error: null });
+        query.maybeSingle = () => Promise.resolve({ data: {}, error: null });
         query.then = (resolve: (value: unknown) => unknown) =>
           Promise.resolve({ data: rows, error: null }).then(resolve);
         return query;

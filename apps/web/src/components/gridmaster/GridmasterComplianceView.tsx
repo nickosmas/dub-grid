@@ -1,13 +1,22 @@
 "use client";
 
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import {
+  DATA_REQUEST_KINDS,
+  describeDue,
+  type DataRequest,
+} from "@/features/gridmaster/data-requests";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { exportGridmasterAuditLog, fetchGridmasterCompliance } from "@/features/gridmaster/client";
+import {
+  exportGridmasterAuditLog,
+  fetchDataRequests,
+  fetchGridmasterCompliance,
+} from "@/features/gridmaster/client";
 import { requireCredentialAssurance } from "@/features/account/client";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
 import { Button } from "@/components/Button";
-import { RETENTION_RISK_DAYS, RETENTION_RISK_HINT } from "@/features/gridmaster/gridmaster-hints";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import type { OrganizationCounts } from "@/features/gridmaster/organization-summary";
 import { queryKeys } from "@/lib/query-keys";
@@ -15,7 +24,8 @@ import { describeAuditEvent } from "@/lib/activity-log-utils";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { formatMoment } from "./person/person-format";
-import { plural } from "./portal/labels";
+import { plural, todayIso } from "./portal/labels";
+import { usePortal } from "./portal/navigation";
 import { ByOrganization } from "./portal/ByOrganization";
 import { FactRow, PortalCard, PortalHeading } from "./portal/PortalCard";
 import { KeyFigures, PortalSection } from "./portal/PortalFigures";
@@ -24,28 +34,35 @@ import { useOrganizationNamer } from "./portal/usePortalData";
 import { Banner } from "@/components/ui/Banner";
 import type { GridmasterComplianceSummary } from "@/types";
 
-type Retention = GridmasterComplianceSummary["orgRetention"][number];
 type ComplianceEvent = GridmasterComplianceSummary["gdprEvents"][number];
 
-const RETENTION: TableColumn<Retention>[] = [
+const OPEN_REQUESTS: TableColumn<DataRequest>[] = [
   {
-    id: "name",
-    label: "Organization",
-    cell: (org) => (
-      <CellText
-        title={org.orgName}
-        detail={org.dataRetentionDays > RETENTION_RISK_DAYS ? RETENTION_RISK_HINT : undefined}
-      />
+    id: "person",
+    label: "Person",
+    cell: (request) => (
+      <div className="flex min-w-0 items-center gap-2.5">
+        <PersonAvatar
+          person={{ id: request.userId, userId: request.userId }}
+          name={request.name ?? request.email ?? "Unnamed person"}
+          size={28}
+        />
+        <CellText title={request.name ?? request.email ?? "Unnamed person"} />
+      </div>
     ),
-    sortBy: (org) => org.orgName,
+    sortBy: (request) => request.name ?? request.email,
   },
   {
-    id: "days",
-    label: "Keeps data for",
-    cell: (org) => plural(org.dataRetentionDays, "day"),
-    sortBy: (org) => org.dataRetentionDays,
-    startsDescending: true,
-    align: "right",
+    id: "wants",
+    label: "Asked for",
+    cell: (request) => DATA_REQUEST_KINDS[request.kind],
+    sortBy: (request) => request.kind,
+  },
+  {
+    id: "due",
+    label: "Due",
+    cell: (request) => describeDue(request.dueOn, todayIso()),
+    sortBy: (request) => request.dueOn,
   },
 ];
 
@@ -82,14 +99,13 @@ const eventColumns = (nameOf: (orgId: string | null) => string): TableColumn<Com
 export default function GridmasterComplianceView({
   orgId,
   onChooseOrg,
-  onSelectOrg,
 }: {
   /** One organization's records, or everyone's. */
   orgId?: string;
   onChooseOrg: (orgId: string | undefined) => void;
-  /** Absent for a role that can't open organizations. */
-  onSelectOrg?: (orgId: string) => void;
 }) {
+  const { go, can } = usePortal();
+  const handlesRequests = can("people.data.manage");
   const nameOf = useOrganizationNamer();
   const stepUp = useStepUpAction();
   const [exporting, setExporting] = useState(false);
@@ -100,6 +116,12 @@ export default function GridmasterComplianceView({
     staleTime: 30_000,
   });
   const compliance = complianceQuery.data;
+  const requestsQuery = useQuery({
+    queryKey: queryKeys.gridmaster.dataRequests(null),
+    queryFn: () => fetchDataRequests().then(({ requests }) => requests),
+    enabled: handlesRequests,
+    staleTime: 30_000,
+  });
 
   async function handleExportHighRisk() {
     setExporting(true);
@@ -142,7 +164,6 @@ export default function GridmasterComplianceView({
   for (const { orgId: id } of everyEvent) {
     if (id) counts.byOrganization[id] = (counts.byOrganization[id] ?? 0) + 1;
   }
-  const retention = compliance?.orgRetention.find((org) => org.orgId === orgId);
   const eventsShown = eventColumns(nameOf).filter(({ id }) => !orgId || id !== "organization");
 
   return (
@@ -185,47 +206,26 @@ export default function GridmasterComplianceView({
             ]}
           />
         )}
-        {orgId ? (
-          retention ? (
-            <PortalCard>
-              <FactRow
-                label="Keeps data for"
-                tone={retention.dataRetentionDays > RETENTION_RISK_DAYS ? "warning" : "neutral"}
-                actions={
-                  onSelectOrg ? (
-                    <Button
-                      className="dg-btn dg-btn-secondary dg-btn-sm"
-                      onClick={() => onSelectOrg(orgId)}
-                    >
-                      Open organization
-                    </Button>
-                  ) : null
-                }
-              >
-                {plural(retention.dataRetentionDays, "day")}
-              </FactRow>
-            </PortalCard>
-          ) : null
-        ) : (
-          <PortalSection title="How long each organization keeps data">
+        {handlesRequests && !orgId ? (
+          <PortalSection title="Open data requests">
             <PortalTable
-              label="Data retention"
-              one="organization"
-              columns={RETENTION}
-              rows={compliance?.orgRetention ?? []}
-              rowKey={(org) => org.orgId}
-              onOpen={(org) => (onSelectOrg ? () => onSelectOrg(org.orgId) : null)}
-              loading={!compliance && !complianceQuery.error}
-              startSort={{ id: "days", direction: "desc" }}
-              searchLabel="Organization"
-              searchOf={(org) => [org.orgName]}
-              empty="No organizations"
+              label="Open data requests"
+              one="request"
+              columns={OPEN_REQUESTS}
+              rows={requestsQuery.data ?? []}
+              rowKey={(request) => request.id}
+              onOpen={(request) => () =>
+                go({ page: "person", target: { kind: "user", userId: request.userId } })
+              }
+              loading={requestsQuery.isLoading}
+              startSort={{ id: "due", direction: "asc" }}
+              empty={requestsQuery.error ? "Couldn't load data requests" : "No open requests"}
             />
           </PortalSection>
-        )}
-        <PortalSection title="Data requests and deleted accounts" detail="Last 30 days">
+        ) : null}
+        <PortalSection title="Data and deleted accounts" detail="Last 30 days">
           <PortalTable
-            label="Data requests and deleted accounts"
+            label="Data and deleted accounts"
             one="event"
             columns={eventsShown}
             rows={events}

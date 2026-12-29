@@ -1635,7 +1635,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b78616e1a925400fe9ca1c97c8bea640580193f839beabf1b630e843f937d0e0"
+      "evidenceFingerprint": "sha256:c6e385b1d9b5feb6a15f49ce03559a0274ee15c9a779bcdd47acc2b7a70c3f63"
     },
     {
       "id": "security-sessions",
@@ -1774,7 +1774,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:15ca569a346a7f544a519b88f9e2c198dab5792ede1a90f92c53b28230151627"
+      "evidenceFingerprint": "sha256:2ed50eed8eb1106e1b33c9d942a9ad86113c5c028730a801243aabc136b7c9cc"
     },
     {
       "id": "schedule-rules-display",
@@ -1948,7 +1948,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:ab3366199700cc13367d94ba5c5b9ca8154f7603eb41e012ee34a9172b31fa47"
+      "evidenceFingerprint": "sha256:c885a3427c5a52e222aff92cb0e12b9768859c468d4efec83ead9ac48fd67fbe"
     },
     {
       "id": "departments-focus-areas",
