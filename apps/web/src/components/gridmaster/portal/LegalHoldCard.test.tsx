@@ -6,6 +6,7 @@ const client = vi.hoisted(() => ({
   fetchLegalHolds: vi.fn(),
   startLegalHold: vi.fn(),
   endLegalHold: vi.fn(),
+  downloadHoldRecords: vi.fn(),
 }));
 vi.mock("@/features/gridmaster/client", () => client);
 vi.mock("@/features/account/client", () => ({ requireCredentialAssurance: vi.fn() }));
@@ -74,5 +75,17 @@ describe("a legal hold", () => {
     expect(await screen.findByText(/Ended .* by Olive Owner/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Start legal hold" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "End legal hold" })).toBeNull();
+  });
+
+  it("downloads the open one's records, and offers none for an ended one", async () => {
+    client.downloadHoldRecords.mockResolvedValue(new Blob(["zip"]));
+    URL.createObjectURL = vi.fn(() => "blob:records");
+    URL.revokeObjectURL = vi.fn();
+    draw([hold(), hold({ id: "h-0", endedAt: "2026-12-20T12:00:00Z" })]);
+    const buttons = await screen.findAllByRole("button", { name: "Download records" });
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0]!);
+    await waitFor(() => expect(client.downloadHoldRecords).toHaveBeenCalledWith("h-1", "token"));
+    await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalled());
   });
 });

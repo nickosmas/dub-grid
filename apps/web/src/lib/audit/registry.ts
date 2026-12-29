@@ -2444,6 +2444,13 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     headline: (d, ctx) => `Ended the legal hold on ${holdSubject(d, ctx)}`,
     details: () => [],
   },
+  "legal_hold.downloaded": {
+    audience: "platform",
+    category: "data",
+    severity: "warning",
+    headline: (d, ctx) => `Downloaded the records on legal hold for ${holdSubject(d, ctx)}`,
+    details: () => [],
+  },
   "account.deletion_started": {
     audience: "platform",
     category: "data",

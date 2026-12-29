@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:12eb1c1d5774caf43c8d908ca4a84a6a95e25e4005094fd8a489e4671f6c2dbd",
+  "sourceDigest": "sha256:b88a170e281904e2a3a7437a71704c6ebe590a0f7e9f663ee5263b5a28013b54",
   "webRoutes": [
     {
       "id": "web:/",
@@ -3030,6 +3030,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/legal-holds/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/legal-holds/[holdId]/records",
+      "method": "POST",
+      "path": "/api/gridmaster/legal-holds/[holdId]/records",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/legal-holds/[holdId]/records/route.ts"
       }
     },
     {
@@ -6555,6 +6564,16 @@
       "sha256": "a86b08e427c3160ebcbced5cc9332946b6fb41fc30f72c62afde31a452441286",
       "source": {
         "path": "supabase/migrations/205_legal_holds_keep_messages.sql"
+      }
+    },
+    {
+      "id": "migration:206_legal_holds_keep_notes.sql",
+      "version": "206",
+      "name": "legal_holds_keep_notes",
+      "file": "206_legal_holds_keep_notes.sql",
+      "sha256": "64575e2e8adac2a4aa9872ad6288f3ed6214cab44e197cee7f7ee907374ea6c2",
+      "source": {
+        "path": "supabase/migrations/206_legal_holds_keep_notes.sql"
       }
     }
   ],
