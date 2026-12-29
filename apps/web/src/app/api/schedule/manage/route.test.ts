@@ -227,6 +227,7 @@ describe("POST /api/schedule/manage", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    serviceRpc.mockResolvedValue({ data: null, error: null });
     userRpc.mockResolvedValue({ data: 0, error: null });
     resolveEffectiveOrgId.mockImplementation((_req, _userId, orgId) => Promise.resolve(orgId));
     requireOrgPermissions.mockImplementation(async (_req, orgId) => ({
@@ -298,7 +299,7 @@ describe("POST /api/schedule/manage", () => {
     });
     expect(requireOrgPermissions).toHaveBeenCalledTimes(1);
     expect(userRpc).toHaveBeenCalledTimes(1);
-    expect(userRpc).toHaveBeenCalledWith("import_previous_schedule", {
+    expect(userRpc).toHaveBeenCalledWith("import_previous_schedule_outcomes", {
       p_org_id: orgId,
       p_source_start: "2026-06-14",
       p_source_end: "2026-06-27",
@@ -382,7 +383,7 @@ describe("POST /api/schedule/manage", () => {
     );
 
     expect(userRpc).toHaveBeenCalledWith(
-      "import_previous_schedule",
+      "import_previous_schedule_outcomes",
       expect.objectContaining({ p_dry_run: true }),
     );
   });
@@ -790,6 +791,34 @@ describe("POST /api/schedule/manage", () => {
 
     expect(response.status).toBe(403);
     expect(userRpc).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { name: "says the day was empty", cell: { expectEmpty: true }, version: -1 },
+    {
+      name: "prefers a version to an empty day",
+      cell: { expectEmpty: true, expectedVersion: 4 },
+      version: 4,
+    },
+    { name: "checks nothing when neither is sent", cell: {}, version: null },
+  ])("$name when saving a shift (F-318)", async ({ cell, version }) => {
+    userRpc.mockResolvedValue({ data: null, error: null });
+
+    await POST(
+      makeRequest({
+        action: "upsertShift",
+        orgId: "11111111-1111-4111-8111-111111111111",
+        employeeId: "22222222-2222-4222-8222-222222222222",
+        date: "2026-05-10",
+        input: { kind: "worked", segments: [{ shiftId: 1, jobId: 2, position: 0 }] },
+        ...cell,
+      }),
+    );
+
+    expect(userRpc).toHaveBeenCalledWith(
+      "write_schedule_cell_snapshot_with_keys",
+      expect.objectContaining({ p_expected_version: version }),
+    );
   });
 
   it("bulk deletes selected shifts after one permission check", async () => {
@@ -1768,6 +1797,7 @@ describe("POST /api/schedule/manage permission gates", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    serviceRpc.mockResolvedValue({ data: null, error: null });
     resolveEffectiveOrgId.mockImplementation((_req, _userId, requestedOrgId) =>
       Promise.resolve(requestedOrgId),
     );
@@ -2345,6 +2375,7 @@ describe("POST /api/schedule/manage permission gates", () => {
   it("reschedules a series with the new pattern and clears notes on the dates it removed", async () => {
     grant({ canEditShifts: true, canManageShiftSeries: true });
     const notes = captureNoteClearing();
+    serviceRpc.mockResolvedValue({ data: 3, error: null });
     userRpc.mockResolvedValue({
       data: [
         { removed_emp_id: employeeId, removed_date: "2026-08-03" },
@@ -2369,7 +2400,8 @@ describe("POST /api/schedule/manage permission gates", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ removedCount: 2 });
+    // Days left out because the person is away are counted once it's saved (F-319).
+    expect(await response.json()).toEqual({ removedCount: 2, daysAway: 3 });
     expect(userRpc).toHaveBeenCalledWith("reschedule_shift_series", {
       p_series_id: "33333333-3333-4333-8333-333333333333",
       p_org_id: orgId,
@@ -2552,6 +2584,7 @@ describe("POST /api/schedule/manage upsertShifts", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    serviceRpc.mockResolvedValue({ data: null, error: null });
     resolveEffectiveOrgId.mockImplementation((_req, _userId, requestedOrgId) =>
       Promise.resolve(requestedOrgId),
     );

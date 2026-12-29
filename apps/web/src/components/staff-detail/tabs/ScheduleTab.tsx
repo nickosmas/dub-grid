@@ -51,6 +51,9 @@ interface ScheduleTabProps {
   /** The period's shifts; undefined while they load. */
   shifts: ShiftMap | undefined;
   loading: boolean;
+  /** The period couldn't load, so an empty one says nothing about their shifts. */
+  failed: boolean;
+  onRetry: () => void;
   range: { startDate: string; endDate: string };
   /** The organization's zone, so a night across a DST change counts real hours. */
   timeZone: string | null;
@@ -86,6 +89,8 @@ export function ScheduleTab({
   employee,
   shifts,
   loading,
+  failed,
+  onRetry,
   range,
   today,
   periodPhrase,
@@ -159,7 +164,7 @@ export function ScheduleTab({
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2 className="dg-section-heading">Shifts and time off</h2>
-          {loading || (records.length === 0 && timeOff.length === 0) ? null : (
+          {loading || failed || (records.length === 0 && timeOff.length === 0) ? null : (
             <span className="dg-tabular-nums text-[13px] text-[var(--dg-color-text-subtle)]">
               {records.length} {records.length === 1 ? "shift" : "shifts"}, {totalHours} hours,{" "}
               {timeOff.length} time off {periodPhrase}
@@ -223,6 +228,17 @@ export function ScheduleTab({
             label="Loading their schedule"
           />
         )
+      ) : failed ? (
+        <EmptyState
+          size="compact"
+          title="Couldn't load this schedule"
+          description="Check your connection and try again."
+          action={
+            <Button type="button" className="dg-btn dg-btn-secondary" onClick={onRetry}>
+              Try again
+            </Button>
+          }
+        />
       ) : asCalendar ? (
         <PersonMonthCalendar
           employeeId={employee.id}

@@ -595,7 +595,17 @@ type PreparedShiftWrite =
       input: ScheduleCellInput;
       value: ShiftMap[string];
       expectedVersion: number | undefined;
+      /** Nothing was in the cell, so finding something there is a conflict. */
+      expectEmpty: boolean;
     };
+
+/** Days a repeat left out because the person is away or has left by then (F-319). */
+function describeSkippedRepeatDays(days: number): string | undefined {
+  if (days === 0) return undefined;
+  return days === 1
+    ? "1 day was skipped. They're away then."
+    : `${days} days were skipped. They're away then.`;
+}
 
 function getFirstCustomTimeSegment(time: string | null | undefined): string | null {
   if (!time) return null;
@@ -6048,6 +6058,7 @@ function SchedulerContent({
         input: normalizedEntry,
         value: upsertValue,
         expectedVersion: existingVersion,
+        expectEmpty: existing === undefined,
       };
     },
     [
@@ -6098,7 +6109,7 @@ function SchedulerContent({
           failureMessage: "Couldn't delete that shift. Try again.",
         }).then(({ failed }) => failed === 0);
       }
-      const { value: upsertValue, input: normalizedEntry, expectedVersion } = prepared;
+      const { value: upsertValue, input: normalizedEntry, expectedVersion, expectEmpty } = prepared;
       setShifts((prev) => ({ ...prev, [key]: upsertValue }));
       if (options.replacesShift) {
         const remainingNotes = removeScheduleNotesForCell(notesRef.current, empId, dateKey);
@@ -6117,6 +6128,7 @@ function SchedulerContent({
             expectedVersion,
             undefined,
             options.replacesShift,
+            expectEmpty,
           );
           saved = true;
         } catch (err) {
@@ -6232,6 +6244,7 @@ function SchedulerContent({
                     date: cell.dateKey,
                     input: cell.input,
                     expectedVersion: cell.expectedVersion,
+                    expectEmpty: cell.expectEmpty,
                   })),
                   echo,
                 );
@@ -6697,6 +6710,8 @@ function SchedulerContent({
               orgId,
               expectedVersion,
               echo,
+              undefined,
+              !workingShift,
             );
           }
         } else if (remainingTimeChanged && session.draftShift && workingShift) {
@@ -6922,6 +6937,9 @@ function SchedulerContent({
             buildEntryPayload(pendingEntry),
             org.id,
             persistedEntry?.version,
+            undefined,
+            undefined,
+            !persistedEntry,
           );
         }
 
@@ -6932,7 +6950,7 @@ function SchedulerContent({
               ? `Creating ${previewTotal} scheduled occurrence${previewTotal === 1 ? "" : "s"}...`
               : "Creating the repeating schedule pattern...",
         });
-        await createShiftSeries(
+        const { daysAway } = await createShiftSeries(
           editPanel.empId,
           org.id,
           seriesInput,
@@ -6979,7 +6997,9 @@ function SchedulerContent({
         if (Object.keys(shiftUpdates).length > 0) {
           broadcastDraftChanged({ shifts: shiftUpdates });
         }
-        toast.success("Repeating shift created");
+        toast.success("Repeating shift created", {
+          description: describeSkippedRepeatDays(daysAway),
+        });
         finishScheduleOperation("repeat_series");
       } catch (err) {
         clearScheduleOperation("repeat_series");
@@ -7029,14 +7049,16 @@ function SchedulerContent({
         progress: 20,
       });
       try {
-        await rescheduleShiftSeries(seriesId, org.id, pattern);
+        const { daysAway } = await rescheduleShiftSeries(seriesId, org.id, pattern);
         updateScheduleOperation("repeat_series", {
           progress: 90,
           detail: "Refreshing the schedule...",
         });
         broadcastDraftReconcile();
         await refetchScheduleDataRef.current();
-        toast.success(`Repeating ${noun} updated`);
+        toast.success(`Repeating ${noun} updated`, {
+          description: describeSkippedRepeatDays(daysAway),
+        });
         finishScheduleOperation("repeat_series");
       } catch (err) {
         clearScheduleOperation("repeat_series");

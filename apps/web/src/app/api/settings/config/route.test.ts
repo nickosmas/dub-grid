@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const requireOrgPermissions = vi.fn();
 const validateCsrfOrigin = vi.fn();
@@ -214,6 +214,12 @@ describe("delete dependency checks", () => {
 
 describe("deleting only what nothing uses", () => {
   /** Every reference check finds nothing, except rows in `usedTables`. */
+  /** A table whose count failed, which must never read as unused. */
+  let failingTable: string | null = null;
+  afterEach(() => {
+    failingTable = null;
+  });
+
   function referenceClient(usedTables: string[], dayOffAbsenceTypeId: number | null = null) {
     const writes: Array<{ table: string; op: string }> = [];
     const contains: Array<{ table: string; column: string; values: unknown }> = [];
@@ -247,7 +253,11 @@ describe("deleting only what nothing uses", () => {
           error: null,
         });
         chain.then = (resolve: (v: unknown) => unknown) =>
-          resolve({ data: [], count: usedTables.includes(table) ? 1 : 0, error: null });
+          resolve(
+            table === failingTable
+              ? { data: null, count: null, error: { message: "statement timeout" } }
+              : { data: [], count: usedTables.includes(table) ? 1 : 0, error: null },
+          );
         return chain;
       },
       rpc: async () => ({ data: 0, error: null }),
@@ -310,6 +320,28 @@ describe("deleting only what nothing uses", () => {
     await remove("deleteShiftCategory", 5);
 
     expect(writes).toEqual([{ table: "shift_categories", op: "update" }]);
+  });
+
+  it("changes nothing when it can't tell whether a job is in use (F-349)", async () => {
+    const { writes } = referenceClient([]);
+    failingTable = "employee_job_preferences";
+    const { POST } = await import("./route");
+
+    const response = await POST(
+      new NextRequest("https://app.test/api/settings/config", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "deleteJobDefinition",
+          orgId: REAL_ORG,
+          itemId: 5,
+          hard: true,
+        }),
+      }),
+    ).catch((error: unknown) => error);
+
+    expect(response instanceof Response ? response.status : 500).toBeGreaterThanOrEqual(500);
+    expect(writes).toEqual([]);
   });
 
   it("archives the absence Schedule Rules saved as the day off absence", async () => {

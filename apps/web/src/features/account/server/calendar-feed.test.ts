@@ -180,6 +180,48 @@ describe("renderPublishedEmployeeCalendar", () => {
     expect(result).not.toContain("DTSTART;VALUE=DATE:20260903");
   });
 
+  it("gives a day and a night shift an event each (F-315)", async () => {
+    fetchPublishedShiftRows.mockResolvedValue([
+      {
+        emp_id: "employee-1",
+        date: "2026-09-03",
+        resolvedAssignmentIds: [],
+        resolvedSegments: [
+          { shiftId: 1, jobId: 2, label: "D", startTime: "07:00", endTime: "15:00" },
+          { shiftId: 3, jobId: 2, label: "N", startTime: "23:00", endTime: "07:00" },
+        ],
+        published_absence_type_id: null,
+        published_rest_of_day_absence_type_id: 4,
+        published_rest_of_day_absence_start_time: "06:00",
+        published_rest_of_day_absence_end_time: "07:00",
+        published_custom_start_time: "06:00|",
+        published_custom_end_time: "14:00|06:00",
+      },
+    ]);
+
+    const result = await renderPublishedEmployeeCalendar(
+      makeClient([{ id: 4, name: "Sick", label: "S" }]) as never,
+      {
+        id: "employee-1",
+        orgId: "org-1",
+        userId: "user-1",
+        firstName: "Avery",
+        lastName: "Stone",
+        timeZone: "America/Los_Angeles",
+      },
+      12,
+      new Date("2026-09-01T12:00:00.000Z"),
+    );
+
+    expect(result.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+    expect(result).toContain("SUMMARY:D (DubGrid)");
+    expect(result).toContain("DTSTART;TZID=America/Los_Angeles:20260903T060000");
+    expect(result).toContain("DTEND;TZID=America/Los_Angeles:20260903T140000");
+    expect(result).toContain("SUMMARY:N / Sick 6:00 AM - 7:00 AM (DubGrid)");
+    expect(result).toContain("DTSTART;TZID=America/Los_Angeles:20260903T230000");
+    expect(result).toContain("DTEND;TZID=America/Los_Angeles:20260904T060000");
+  });
+
   it("names the shift's focus area, since two areas can share a shift's name", async () => {
     fetchPublishedShiftRows.mockResolvedValue([
       {
