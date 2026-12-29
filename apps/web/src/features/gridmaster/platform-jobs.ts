@@ -61,8 +61,8 @@ export const PLATFORM_JOBS = [
 
 export type PlatformJobKey = (typeof PLATFORM_JOBS)[number]["key"];
 
-/** GitHub often starts an hourly job late or skips one, so it gets several hours. */
-const ALLOWED_GAP_MS = { hour: 4 * HOUR_MS, day: 28 * HOUR_MS } as const;
+/** GitHub starts the hourly jobs when it has room: up to 11 hours apart in December 2026. */
+const ALLOWED_GAP_MS = { hour: 14 * HOUR_MS, day: 28 * HOUR_MS } as const;
 
 /** When a job counts as missed, given when it last started. */
 export function jobDueBy(job: PlatformJob, lastStartedAt: string): Date {

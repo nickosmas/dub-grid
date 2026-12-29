@@ -1629,13 +1629,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:** Fixed 2026-12-28 in migration 203 with a live test: a request past its end no longer blocks another, and lists offer its day again. Re-reviewed 2026-12-28.
 **Second pass 2026-12-28:** reproduced, lowered to P3: a request now ends when its shift starts, so it matters mainly for a swap whose later shift stays blocked, and only until the next cleanup. The asker can cancel it.
 
-### F-314 [P2] open - The hourly job runs every 4 to 11 hours, and the missed-job alarm allows 4
+### F-314 [P2] fixed - The hourly job runs every 4 to 11 hours, and the missed-job alarm allows 4
 
 **File:** `.github/workflows/cron-expire-requests.yml; apps/web/src/features/gridmaster/platform-jobs.ts:54; apps/web/src/app/api/cron/expire-requests/route.ts:30`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** GitHub's run history, Dec 21 to 28. Expiry alerts arrive late, invitations that lapsed over 6 hours before a run send none, and the Owners get false "never started" alerts. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** A reliable trigger, a 48 hour invitation lookback, and an allowed gap that fits it.
-**Resolution:**
+**Resolution:** Fixed 2026-12-29: GitHub is asked at 17 and 47 past, away from its busiest minute; alerts look back 48 hours; and the alarm waits 14 hours, past the longest gap seen (11). An hourly Vercel job was not used: the free plan refuses it and fails every deployment.
 **Second pass 2026-12-28:** reproduced with the real job code over 7 simulated days: 26 false or late alerts, to Owners and Engineering only. 18 were for the job that was about to start next in the same run. Requests lose nothing, since every action checks the expiry itself; only their alerts are late.
 
 ### F-315 [P2] closed - The calendar feed shows a day and night double as one wrong event
@@ -2109,10 +2109,10 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Try the feed in Outlook, then add the block or send UTC times.
 **Resolution:** Fixed 2026-12-28: the feed sends exact UTC moments, so no app has to know the zone's name. Outlook itself wasn't tried. Re-reviewed 2026-12-28.
 
-### F-371 [P3] open - Anyone who knows an email can block its web sign-in for a while
+### F-371 [P3] fixed - Anyone who knows an email can block its web sign-in for a while
 
 **File:** `apps/web/src/app/api/auth/login/route.ts:488; apps/web/src/lib/auth/recovery-request.ts:61`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** 15 wrong passwords in 15 minutes, or 5 reset requests, stop that person signing in or resetting, whoever sent them. It looks like a deliberate trade-off against password guessing.
 **Suggested fix:** The owner's call: keep it, or count by email and network together.
-**Resolution:**
+**Resolution:** Fixed 2026-12-29, the owner leaving the choice to us: 15 wrong passwords count per email and network (an IPv6 /64 is one), with 60 per email across all networks, spent only by attempts the first limit admits. Reset requests keep 5 per email: whoever sends them, the reset emails still reach the person.

@@ -1,4 +1,4 @@
-# Hourly sweeper for expired shift requests and invitations, and the push
+# Sweeper for expired shift requests and invitations, and the push
 # receipt check (/api/cron/push-receipts, F-273).
 #
 # This used to be a Vercel cron (apps/web/vercel.json), but Vercel's Hobby plan
@@ -22,7 +22,10 @@ name: Cron — Expire Requests
 
 on:
   schedule:
-    - cron: "0 * * * *" # top of every hour (UTC)
+    # GitHub delays or drops scheduled runs when it is busy, most of all at the
+    # top of the hour, so this asks twice an hour away from it. A repeat run
+    # finds nothing new to do.
+    - cron: "17,47 * * * *"
   workflow_dispatch:
 
 permissions:

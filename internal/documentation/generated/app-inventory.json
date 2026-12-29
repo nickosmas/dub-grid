@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:7a612bef38ff1e76ebfc5bcdbd057cd6459880f32b1f5d83fd4c402ed5885b16",
+  "sourceDigest": "sha256:c1de517a55f3cd8081ac7ca0895943372289b21606e2eefe77d49448be896789",
   "webRoutes": [
     {
       "id": "web:/",
@@ -9174,7 +9174,7 @@
     {
       "id": "schedule:github:cron-expire-requests:1",
       "provider": "github-actions",
-      "schedule": "0 * * * *",
+      "schedule": "17,47 * * * *",
       "target": {
         "kind": "workflow",
         "workflow": ".github/workflows/cron-expire-requests.yml"
