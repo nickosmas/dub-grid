@@ -97,6 +97,7 @@ export const NativeTabs = Stack;
 // Who the app is signed in as; each phone provides its own.
 export const Session = createContext({ accessToken: null, bootstrap: undefined });
 export const useAccessToken = () => useContext(Session).accessToken;
+export const buildBootstrapQueryKey = (accessToken) => ["mobile", "bootstrap", accessToken];
 export const useBootstrap = () => ({ data: useContext(Session).bootstrap });
 export const createClient = () => ({
   auth: {
