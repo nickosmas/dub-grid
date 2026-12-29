@@ -3216,6 +3216,125 @@ describe("ShiftDetailScreen", () => {
     );
   });
 
+  describe("roles and certifications", () => {
+    const segment = (shiftName: string, jobId: number, startTime: string, endTime: string) => ({
+      shiftName,
+      jobId,
+      jobName: null,
+      startTime,
+      endTime,
+      displayFocusAreaName: "ICU",
+    });
+    const day = segment("Day Shift", 1, "07:00:00", "15:00:00");
+    const evening = segment("Evening Shift", 2, "15:00:00", "23:00:00");
+    const worked = (employeeId: string, employeeName: string, date: string) => ({
+      employeeId,
+      employeeName,
+      date,
+      assignmentIds: [1, 2],
+      shiftLabel: "D/E",
+      assignmentLabel: "D/E",
+      shiftName: "Day Shift / Evening Shift",
+      absenceTypeId: null,
+      focusAreaId: 2,
+      focusAreaName: "ICU",
+      employeeFocusAreaIds: [1, 2],
+      displayFocusAreaName: "ICU",
+      startTime: "07:00:00",
+      endTime: "23:00:00",
+      customStartTime: null,
+      customEndTime: null,
+      segments: [day, evening],
+      publishedAt: "2026-04-14T18:30:00.000Z",
+      publishedByName: "Mina Diaz",
+    });
+    const absent = (employeeId: string, employeeName: string) => ({
+      ...worked(employeeId, employeeName, "2026-04-16"),
+      assignmentIds: [],
+      shiftLabel: "PTO",
+      assignmentLabel: null,
+      shiftName: "PTO",
+      absenceTypeId: 1,
+      startTime: null,
+      endTime: null,
+      segments: [],
+    });
+
+    function openTwoShiftDay(swapOptions: { data?: unknown; error?: unknown }) {
+      useLocalSearchParams.mockReturnValue({
+        employeeId: "emp-1",
+        date: "2026-04-16",
+        rangeStart: "2026-04-16",
+        rangeEnd: "2026-04-21",
+        source: "mine",
+      });
+      useMutation.mockReturnValue({
+        error: null,
+        isPending: false,
+        mutate: vi.fn(),
+        reset: vi.fn(),
+      });
+      const result = (data: unknown, error: unknown = null) => ({
+        data,
+        error,
+        isFetching: false,
+        isLoading: false,
+        refetch: vi.fn(),
+      });
+      useQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => {
+        if (queryKey[1] === "requests") return result({ requests: [], openShifts: [] });
+        if (queryKey[1] === "shift-swap-options") {
+          return result(swapOptions.data, swapOptions.error);
+        }
+        return result({
+          entries: [
+            worked("emp-1", "Alex Kim", "2026-04-16"),
+            absent("emp-6", "Jordan Lee"),
+            absent("emp-8", "Zoe Adams"),
+          ],
+        });
+      });
+      render(<ShiftDetailScreen />);
+    }
+
+    it("offers a cover only to absent teammates who can work that shift", () => {
+      openTwoShiftDay({
+        data: { entries: [], qualifiedJobIds: { "emp-1": [], "emp-6": [1], "emp-8": [2] } },
+      });
+      fireEvent.click(screen.getAllByText("Drop shift")[1]);
+      fireEvent.click(screen.getByText("Offer for pickup"));
+
+      expect(screen.getByText("Zoe Adams")).toBeInTheDocument();
+      expect(screen.queryByText("Jordan Lee")).not.toBeInTheDocument();
+    });
+
+    it("lists no teammate to cover until it knows who can", () => {
+      openTwoShiftDay({ error: new Error("offline") });
+      fireEvent.click(screen.getAllByText("Drop shift")[1]);
+      fireEvent.click(screen.getByText("Offer for pickup"));
+
+      expect(screen.getByText("Everyone")).toBeInTheDocument();
+      expect(screen.getByText("Couldn't load teammates")).toBeInTheDocument();
+      expect(screen.queryByText("Zoe Adams")).not.toBeInTheDocument();
+    });
+
+    it("offers only the shifts of a teammate's day the reader can work", () => {
+      openTwoShiftDay({
+        data: {
+          entries: [
+            worked("emp-3", "Chris Hall", "2026-04-17"),
+            worked("emp-4", "Dana Ross", "2026-04-17"),
+          ],
+          qualifiedJobIds: { "emp-1": [2], "emp-3": [2], "emp-4": [1] },
+        },
+      });
+      fireEvent.click(screen.getAllByText("Swap")[1]);
+
+      expect(screen.getAllByText("Chris Hall")).toHaveLength(1);
+      expect(screen.queryByText("Dana Ross")).not.toBeInTheDocument();
+    });
+  });
+
   it("creates a targeted pickup request for an absent teammate", () => {
     const mutate = vi.fn();
     useQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => {

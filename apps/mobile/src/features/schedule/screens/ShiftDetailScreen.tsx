@@ -6,7 +6,7 @@ import {
   newRequestRulesOn,
   type RequestShift,
 } from "../lib/pending-request-days";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { Pressable } from "../../../shared/components/Pressable";
@@ -394,7 +394,7 @@ export default function ShiftDetailScreen({
       Boolean(shiftDate) &&
       Boolean(teamScheduleRange.startDate) &&
       Boolean(teamScheduleRange.endDate) &&
-      requestMode === "swap",
+      requestMode != null,
   });
   const requestsQuery = useQuery({
     queryKey: mobileQueryKeys.shiftRequests(accessToken, range),
@@ -553,6 +553,27 @@ export default function ShiftDetailScreen({
 
     return seniorityById;
   }, [peopleQuery.data?.people, teamScheduleQuery.data?.entries]);
+  const qualifiedJobIds = swapOptionsQuery.data?.qualifiedJobIds;
+  const requesterJobId = shiftEntry
+    ? getActionSegmentOptions(shiftEntry)[selectedRequesterSegmentIndex]?.segment.jobId
+    : undefined;
+  /** By role and certification, as the server read them; it refuses the rest. */
+  const qualifiesForJob = useCallback(
+    (employeeId: string, jobId: number | undefined) =>
+      jobId == null || qualifiedJobIds == null || !!qualifiedJobIds[employeeId]?.includes(jobId),
+    [qualifiedJobIds],
+  );
+  /** A teammate's shifts the reader could take: not started, and one they qualify for. */
+  const getSwappableSegmentOptions = useCallback(
+    (entry: MobileScheduleEntry) =>
+      getActionSegmentOptions(entry).filter(
+        (option) =>
+          linkedEmployeeId != null &&
+          !hasScheduleEntrySegmentStarted(entry, timeZone, option.segmentIndex) &&
+          qualifiesForJob(linkedEmployeeId, option.segment.jobId),
+      ),
+    [linkedEmployeeId, qualifiesForJob, timeZone],
+  );
   const swapTargetOptions = useMemo(() => {
     if (!shiftEntry || !linkedEmployeeId) {
       return [];
@@ -567,6 +588,8 @@ export default function ShiftDetailScreen({
         !hasAnyRequestableScheduleEntrySegment(entry, timeZone) ||
         getScheduleEntryAbsenceTypeId(entry) != null ||
         !hasScheduledWorkedAssignment(entry) ||
+        getSwappableSegmentOptions(entry).length === 0 ||
+        !qualifiesForJob(entry.employeeId, requesterJobId) ||
         // The server refuses to ask someone already in a request that day.
         isInWaitingRequestOn(loadedRequests, entry.employeeId, entry.date)
       ) {
@@ -611,9 +634,12 @@ export default function ShiftDetailScreen({
       return !entriesHaveOverlappingTimes(targetExistingShift, shiftEntry);
     });
   }, [
+    getSwappableSegmentOptions,
     linkedEmployeeId,
     linkedEmployeeFocusAreaIds,
     loadedRequests,
+    qualifiesForJob,
+    requesterJobId,
     scheduleEntries,
     shiftEntry,
     swapOptionsQuery.data?.entries,
@@ -693,7 +719,8 @@ export default function ShiftDetailScreen({
     activeSwapDate == null ? null : (swapSectionsByDate.get(activeSwapDate) ?? null);
   const visibleSwapTargetOptions = activeSwapSection?.entries ?? [];
   const targetedPickupOptions = useMemo(() => {
-    if (!shiftEntry || !linkedEmployeeId) {
+    // Nobody is listed until the server has said who can work the shift.
+    if (!shiftEntry || !linkedEmployeeId || !swapOptionsQuery.data) {
       return [];
     }
 
@@ -707,6 +734,7 @@ export default function ShiftDetailScreen({
           entry.publishedAt != null &&
           getScheduleEntryAbsenceTypeId(entry) != null &&
           canWorkRequiredFocusAreas(entry.employeeFocusAreaIds, requesterRequiredFocusAreaIds) &&
+          qualifiesForJob(entry.employeeId, requesterJobId) &&
           !isInWaitingRequestOn(loadedRequests, entry.employeeId, entry.date)
         );
       })
@@ -729,7 +757,10 @@ export default function ShiftDetailScreen({
     employeeSeniorityById,
     linkedEmployeeId,
     loadedRequests,
+    qualifiesForJob,
+    requesterJobId,
     shiftEntry,
+    swapOptionsQuery.data,
     teamScheduleQuery.data?.entries,
   ]);
   const selectedTargetedPickupEntry = selectedTargetedPickupEmployeeId
@@ -1212,7 +1243,11 @@ export default function ShiftDetailScreen({
           }
           options={actionSegmentOptions}
           selectedIndex={selectedRequesterSegmentIndex}
-          onSelect={setSelectedRequesterSegmentIndex}
+          onSelect={(segmentIndex) => {
+            setSelectedRequesterSegmentIndex(segmentIndex);
+            setSelectedTargetShift(null);
+            setSelectedTargetedPickupEmployeeId(null);
+          }}
         />
       ) : null}
       {requestMode === "coverage" ? (
@@ -1289,6 +1324,22 @@ export default function ShiftDetailScreen({
                   selected={selectedTargetedPickupEmployeeId === entry.employeeId}
                 />
               ))}
+              {newRequestRules.canAskAbsence && showSwapOptionsSkeleton ? (
+                <CardRowListSkeleton rows={2} />
+              ) : null}
+              {newRequestRules.canAskAbsence && swapOptionsQuery.error ? (
+                <StatusBanner
+                  actionLabel="Try again"
+                  body={getQueryErrorMessage(
+                    swapOptionsQuery.error,
+                    "Couldn't load who can work this shift.",
+                  )}
+                  title="Couldn't load teammates"
+                  onAction={() => {
+                    void swapOptionsQuery.refetch();
+                  }}
+                />
+              ) : null}
             </SelectionSection>
           ) : null}
           {coverageRequestType === "calloff" ? (
@@ -1410,26 +1461,7 @@ export default function ShiftDetailScreen({
                           {visibleSwapTargetOptions
                             .flatMap((entry) => {
                               const options = getActionSegmentOptions(entry);
-                              const targetOptions =
-                                options.length > 1
-                                  ? options.filter(
-                                      (option) =>
-                                        !hasScheduleEntrySegmentStarted(
-                                          entry,
-                                          timeZone,
-                                          option.segmentIndex,
-                                        ),
-                                    )
-                                  : options[0]
-                                    ? hasScheduleEntrySegmentStarted(
-                                        entry,
-                                        timeZone,
-                                        options[0].segmentIndex,
-                                      )
-                                      ? []
-                                      : [options[0]]
-                                    : [];
-                              return targetOptions.map((option) => ({
+                              return getSwappableSegmentOptions(entry).map((option) => ({
                                 entry,
                                 segmentIndex: option.segmentIndex,
                                 split: options.length > 1,

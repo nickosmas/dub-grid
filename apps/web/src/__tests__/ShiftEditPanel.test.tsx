@@ -407,6 +407,7 @@ function renderRequestPanel(
     currentSegments?: ShiftJobSegment[];
     ownRequests?: OwnPanelRequest[];
     canAskAbsence?: boolean;
+    jobs?: JobDefinition[];
     onViewOwnRequest?: MockFn;
     onCancelOwnRequest?: MockFn;
   } = {},
@@ -428,7 +429,7 @@ function renderRequestPanel(
       currentSegments={overrides.currentSegments ?? []}
       assignments={assignments}
       shiftCategories={shiftCategories}
-      jobs={jobs}
+      jobs={overrides.jobs ?? jobs}
       onSelect={vi.fn()}
       onClose={vi.fn()}
       focusAreas={focusAreas}
@@ -3784,6 +3785,44 @@ describe("ShiftEditPanel", () => {
 
       expect(screen.queryByRole("button", { name: /Bob Jones/i })).not.toBeInTheDocument();
       expect(screen.getByText("No eligible employees on this date")).toBeInTheDocument();
+    });
+
+    it("filters swap targets by the certification each shift's job asks for", () => {
+      const swapWith = (requiredCertificationIds: number[]) =>
+        renderRequestPanel({
+          modalOverride: { ...modal, date: new Date(2037, 4, 4), requestMode: "swap" },
+          isRequestableShift: (empId, date) => empId === "emp-2" && date.getDate() === 5,
+          getShiftSegments: () => [
+            { shiftId: 12, jobId: 902, label: "N", startTime: "15:00", endTime: "23:00" },
+          ],
+          jobs: [{ ...jobs[1]!, id: 902, requiredCertificationIds }],
+        });
+
+      const { unmount } = swapWith([]);
+      expect(screen.getByRole("button", { name: /Bob Jones/i })).toBeInTheDocument();
+      unmount();
+
+      swapWith([999]);
+      expect(screen.queryByRole("button", { name: /Bob Jones/i })).not.toBeInTheDocument();
+    });
+
+    it("offers only the shifts of a teammate's day the requester can work", () => {
+      renderRequestPanel({
+        modalOverride: { ...modal, date: new Date(2037, 4, 4), requestMode: "swap" },
+        isRequestableShift: (empId, date) => empId === "emp-2" && date.getDate() === 5,
+        getShiftSegments: () => [
+          { shiftId: 11, jobId: 901, label: "D", startTime: "07:00", endTime: "15:00" },
+          { shiftId: 12, jobId: 902, label: "N", startTime: "15:00", endTime: "23:00" },
+        ],
+        jobs: [
+          { ...jobs[1]!, id: 901, requiredCertificationIds: [] },
+          { ...jobs[1]!, id: 902, requiredCertificationIds: [999] },
+        ],
+      });
+
+      const rows = screen.getAllByRole("button", { name: /Bob Jones/i });
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toHaveTextContent("7:00 AM - 3:00 PM");
     });
 
     it("does not offer past target shifts in the swap picker", () => {

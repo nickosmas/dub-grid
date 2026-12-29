@@ -756,6 +756,12 @@ export const mobileShiftSwapOptionsResponseSchema = z.object({
     endDate: z.string().date(),
   }),
   entries: z.array(mobileScheduleEntrySchema),
+  /**
+   * The jobs each person qualifies for by role and certification, so the app
+   * offers no swap or cover the database refuses. Teammates list only the
+   * requester's own jobs that day, the requester only those in `entries`.
+   */
+  qualifiedJobIds: z.record(z.string(), z.array(z.number().int())).optional(),
 });
 
 /** One step a request took (175): who took it, by their part in it, and when. */

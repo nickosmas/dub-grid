@@ -10,6 +10,7 @@ import {
   type MobileScheduleEntry,
 } from "@dubgrid/contracts";
 import { withoutHiddenStaff } from "@dubgrid/data-access";
+import type { DbEmployee, DbJobDefinition, DbNamedItem } from "@dubgrid/db-types";
 import { withScheduleVisibility } from "@dubgrid/mobile-api-core";
 import { timesOverlap, type TimeRange } from "@dubgrid/schedule-core";
 import {
@@ -18,6 +19,9 @@ import {
   fetchMobileScheduleEntries,
   requireMobileAuth,
 } from "@/features/mobile/server";
+import { isEmployeeQualifiedForJob } from "@/lib/assignable-shifts";
+import { rowToJobDefinition, rowToNamedItem } from "@/lib/db/mappers";
+import { JOB_COLS, ORG_ROLE_COLS } from "@/lib/db/shared";
 import { fetchWaitingRequestDays, personDayKey } from "@/lib/server/waiting-request-days";
 
 export const dynamic = "force-dynamic";
@@ -97,6 +101,12 @@ function buildEntriesByEmployeeAndDate(entries: MobileScheduleEntry[]) {
   return byKey;
 }
 
+function getEntryJobIds(entry: MobileScheduleEntry): number[] {
+  return entry.state.kind === "worked"
+    ? [...new Set(entry.state.segments.map((segment) => segment.jobId))]
+    : [];
+}
+
 export function getSwapOptions(input: {
   requesterEntry: MobileScheduleEntry;
   entries: MobileScheduleEntry[];
@@ -104,7 +114,16 @@ export function getSwapOptions(input: {
   activeEmployeeIds: ReadonlySet<string>;
   /** Days someone already has a request waiting on, as `personDayKey`; the server refuses a second. */
   waitingDays?: ReadonlySet<string>;
+  /** Whether someone has a role and certification for a job. */
+  qualifies?: (employeeId: string, jobId: number) => boolean;
 }): MobileScheduleEntry[] {
+  // With two shifts that day they pick one, so one they can take is enough here.
+  const canTakeOneOf = (employeeId: string, entry: MobileScheduleEntry) => {
+    const jobIds = getEntryJobIds(entry);
+    return (
+      jobIds.length === 0 || jobIds.some((jobId) => input.qualifies?.(employeeId, jobId) !== false)
+    );
+  };
   const entriesByEmployeeDate = buildEntriesByEmployeeAndDate(input.entries);
   const requesterRanges = getEntryTimeRanges(input.requesterEntry);
   const requesterRequiredFocusAreaIds = getRequiredFocusAreaIds(input.requesterEntry);
@@ -119,7 +138,9 @@ export function getSwapOptions(input: {
         input.requesterEntry.employeeFocusAreaIds,
         getRequiredFocusAreaIds(entry),
       ) ||
-      !canWorkRequiredFocusAreas(entry.employeeFocusAreaIds, requesterRequiredFocusAreaIds)
+      !canWorkRequiredFocusAreas(entry.employeeFocusAreaIds, requesterRequiredFocusAreaIds) ||
+      !canTakeOneOf(input.requesterEntry.employeeId, entry) ||
+      !canTakeOneOf(entry.employeeId, input.requesterEntry)
     ) {
       return false;
     }
@@ -129,7 +150,7 @@ export function getSwapOptions(input: {
       return !timesOverlap(requesterRanges, targetRanges);
     }
 
-    // Mirrors `swap_request_conflict` (migration 026): a published absence on
+    // Mirrors `swap_request_conflict` (migration 207): a published absence on
     // the day a shift would move to blocks the swap, as does overlapping work.
     const requesterExistingTargetDateEntry =
       entriesByEmployeeDate.get(`${input.requesterEntry.employeeId}:${entry.date}`) ?? null;
@@ -172,6 +193,66 @@ export async function fetchActiveEmployeeIds(
   return new Set((data ?? []).map((row: { id: string }) => row.id));
 }
 
+/** Who can take which shift by role and certification, as the database checks a swap. */
+export async function fetchShiftQualifications(serviceClient: SupabaseClient, orgId: string) {
+  const db = orgDb(serviceClient, orgId);
+  const [employees, jobs, orgRoles] = await Promise.all([
+    db
+      .query("employees", (rows) => rows.select("id, certification_id, role_ids, focus_area_ids"))
+      .is("archived_at", null),
+    db.query("jobs", (rows) => rows.select(JOB_COLS)).is("archived_at", null),
+    db.query("organization_roles", (rows) => rows.select(ORG_ROLE_COLS)).is("archived_at", null),
+  ]);
+  const error = employees.error ?? jobs.error ?? orgRoles.error;
+  if (error) throw error;
+
+  const context = {
+    jobs: ((jobs.data ?? []) as unknown as DbJobDefinition[]).map(rowToJobDefinition),
+    orgRoles: ((orgRoles.data ?? []) as unknown as DbNamedItem[]).map(rowToNamedItem),
+  };
+  const peopleById = new Map(
+    (
+      (employees.data ?? []) as unknown as Pick<
+        DbEmployee,
+        "id" | "certification_id" | "role_ids" | "focus_area_ids"
+      >[]
+    ).map((row) => [
+      row.id,
+      {
+        certificationId: row.certification_id,
+        roleIds: row.role_ids ?? [],
+        focusAreaIds: row.focus_area_ids ?? [],
+      },
+    ]),
+  );
+
+  return (employeeId: string, jobId: number): boolean => {
+    const person = peopleById.get(employeeId);
+    const job = context.jobs.find((candidate) => candidate.id === jobId) ?? null;
+    return person != null && isEmployeeQualifiedForJob(person, job, [], context.orgRoles);
+  };
+}
+
+/** Which of these shifts each person could take, for the app to offer only those. */
+export function getQualifiedJobIds(input: {
+  requesterEntry: MobileScheduleEntry;
+  options: MobileScheduleEntry[];
+  activeEmployeeIds: ReadonlySet<string>;
+  qualifies: (employeeId: string, jobId: number) => boolean;
+}): Record<string, number[]> {
+  const requesterId = input.requesterEntry.employeeId;
+  const requesterJobIds = getEntryJobIds(input.requesterEntry);
+  const offeredJobIds = [...new Set(input.options.flatMap(getEntryJobIds))];
+  return Object.fromEntries(
+    [...new Set([...input.activeEmployeeIds, requesterId])].map((employeeId) => [
+      employeeId,
+      (employeeId === requesterId ? offeredJobIds : requesterJobIds).filter((jobId) =>
+        input.qualifies(employeeId, jobId),
+      ),
+    ]),
+  );
+}
+
 export async function GET(req: NextRequest) {
   const auth = await requireMobileAuth(req);
   if ("response" in auth) return auth.response;
@@ -208,7 +289,7 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const [entries, activeEmployeeIds, waitingDays] = await Promise.all([
+  const [entries, activeEmployeeIds, waitingDays, qualifies] = await Promise.all([
     fetchMobileScheduleEntries(auth.serviceClient, {
       orgId: auth.currentOrg.id,
       ...range,
@@ -219,6 +300,7 @@ export async function GET(req: NextRequest) {
       fetchActiveEmployeeIds(auth.serviceClient, auth.currentOrg.id, hiddenUserIds),
     ),
     fetchWaitingRequestDays(auth.serviceClient, auth.currentOrg.id),
+    fetchShiftQualifications(auth.serviceClient, auth.currentOrg.id),
   ]);
   const requesterEntry =
     entries.find(
@@ -229,7 +311,7 @@ export async function GET(req: NextRequest) {
 
   const options =
     requesterEntry && isWorkedShiftEntry(requesterEntry)
-      ? getSwapOptions({ requesterEntry, entries, activeEmployeeIds, waitingDays })
+      ? getSwapOptions({ requesterEntry, entries, activeEmployeeIds, waitingDays, qualifies })
       : [];
 
   return NextResponse.json(
@@ -238,6 +320,9 @@ export async function GET(req: NextRequest) {
       // Partners' shifts follow the organization's settings on who published
       // and what changed, as the schedule does (item 46f).
       entries: withScheduleVisibility(options, auth.permissions, auth.currentOrg),
+      qualifiedJobIds: requesterEntry
+        ? getQualifiedJobIds({ requesterEntry, options, activeEmployeeIds, qualifies })
+        : {},
     }),
   );
 }

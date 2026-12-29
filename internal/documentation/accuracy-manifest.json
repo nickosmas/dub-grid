@@ -474,7 +474,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:076bb0d49fb1c33573e54acac6f2916aa9ea410ef79eb477c6b58a7152ca8912"
+      "evidenceFingerprint": "sha256:96e6e8e69bdfe8dfb1dc949895ed0884f83ca3a6eb2527e2f15ad31bb0491544"
     },
     {
       "id": "draft-publish",
@@ -587,7 +587,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:0f76e14c0cce58a4cfd7a6c65b0c86313dcab2141f29bf38fa002a97f461535f"
+      "evidenceFingerprint": "sha256:b296bea157af1fab1bc1e34c7adf1f1819b9c8d678e9289078cf455c31a8d35f"
     },
     {
       "id": "realtime",
@@ -674,6 +674,7 @@
             "approved time off leaves the shift open; a teammate can claim it, or a published fill settles it",
             "request board tabs and history filters; app Requests tabs and visibility",
             "alerts on new, approved, rejected, expired",
+            "claims, covers and swaps need the schedule area, role and certification, when asked and at approval",
             "approval needs permission; Super Admin always"
           ],
           "sourceFiles": [
@@ -694,7 +695,8 @@
             "apps/mobile/src/features/schedule/screens/ShiftDetailScreen.tsx",
             "apps/web/src/components/dashboard/UserDashboard.tsx",
             "supabase/migrations/085_requests_keep_rest_of_day_absence.sql",
-            "supabase/migrations/088_open_pickup_claims.sql"
+            "supabase/migrations/088_open_pickup_claims.sql",
+            "supabase/migrations/207_swaps_check_qualifications.sql"
           ],
           "testFiles": [
             "apps/web/src/__tests__/ShiftRequestBoard.test.tsx",
@@ -710,7 +712,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:0a496507bb7a42ce1ec8593e0cacbe2abae0ecb810d892c754e08d1e51993357"
+      "evidenceFingerprint": "sha256:057cc6a73c2265a6fb6b7c7e9c9efe71309a29dd335d892be5f9322ed369f468"
     },
     {
       "id": "dashboard",
@@ -1415,7 +1417,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:02d864b8970f1ea5b810cf6504abc641187d78fd4711505d44c338430f573155"
+      "evidenceFingerprint": "sha256:51f75591fc34550137d6a54c3747bbbf39d509d167df806edba86a70f614b19d"
     },
     {
       "id": "alerts",
@@ -2230,7 +2232,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:a5db420edd383978e9b400037df00736cc8f2f7929615ba680672a8255e16610"
+      "evidenceFingerprint": "sha256:b886620825075b59610d2b9849f7b5a8321cbe302c2f90f7f1937f8c98c2ae4c"
     },
     {
       "id": "integrations-exports",

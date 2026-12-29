@@ -81,7 +81,11 @@ import {
 } from "./absence-span";
 import { AbsenceDayBar } from "./AbsenceDayBar";
 import { SpanTabs } from "@/components/ui/span-tabs";
-import { buildAssignableShiftDisplayMap, buildShiftDisplayParts } from "@/lib/assignable-shifts";
+import {
+  buildAssignableShiftDisplayMap,
+  buildShiftDisplayParts,
+  isEmployeeQualifiedForJob,
+} from "@/lib/assignable-shifts";
 import ConfirmDialog from "./ConfirmDialog";
 import {
   ApprovalDraftWarning,
@@ -549,6 +553,22 @@ function theShift(name: string): string {
 
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function getSegmentSortTime(segment: ShiftJobSegment): string {
+  return segment.startTime ?? "99:99:99";
+}
+
+function getRequestSegmentOptions(segments: ShiftJobSegment[]) {
+  return segments
+    .map((segment, originalIndex) => ({ segment, originalIndex }))
+    .sort((left, right) => {
+      const timeComparison = getSegmentSortTime(left.segment).localeCompare(
+        getSegmentSortTime(right.segment),
+      );
+      return timeComparison === 0 ? left.originalIndex - right.originalIndex : timeComparison;
+    })
+    .map(({ segment }, index) => ({ segment, segmentIndex: index }));
 }
 
 export default function ShiftEditPanel({
@@ -1683,22 +1703,6 @@ export default function ShiftEditPanel({
     return true;
   }
 
-  function getSegmentSortTime(segment: ShiftJobSegment): string {
-    return segment.startTime ?? "99:99:99";
-  }
-
-  function getRequestSegmentOptions(segments: ShiftJobSegment[]) {
-    return segments
-      .map((segment, originalIndex) => ({ segment, originalIndex }))
-      .sort((left, right) => {
-        const timeComparison = getSegmentSortTime(left.segment).localeCompare(
-          getSegmentSortTime(right.segment),
-        );
-        return timeComparison === 0 ? left.originalIndex - right.originalIndex : timeComparison;
-      })
-      .map(({ segment }, index) => ({ segment, segmentIndex: index }));
-  }
-
   function getSpelledOutSegmentLabel(segment: ShiftJobSegment, fallbackLabel: string): string {
     const explicitShiftName = segment.shiftName?.trim();
     if (explicitShiftName) {
@@ -1952,6 +1956,42 @@ export default function ShiftEditPanel({
     [],
   );
 
+  const requesterJobId =
+    getRequestSegmentOptions(currentSegments)[requesterSegmentIndex]?.segment.jobId;
+  /** The roles and certifications the database checks before a swap or cover. */
+  const qualifiesForJob = useCallback(
+    (
+      person: Pick<Employee, "certificationId" | "focusAreaIds" | "roleIds">,
+      jobId: number | undefined,
+    ) =>
+      isEmployeeQualifiedForJob(person, jobs.find((job) => job.id === jobId) ?? null, [], orgRoles),
+    [jobs, orgRoles],
+  );
+  /** A teammate's shifts the requester could take: not started, and one they qualify for. */
+  const getSwappableSegmentOptions = useCallback(
+    (employeeId: string, date: Date) =>
+      getRequestSegmentOptions(getShiftSegments?.(employeeId, date) ?? []).filter(
+        (option) =>
+          !isShiftSegmentStarted?.(employeeId, date, option.segmentIndex) &&
+          qualifiesForJob(
+            {
+              certificationId: modal.empCertificationId,
+              focusAreaIds: modal.empFocusAreaIds,
+              roleIds: modal.empRoleIds,
+            },
+            option.segment.jobId,
+          ),
+      ),
+    [
+      getShiftSegments,
+      isShiftSegmentStarted,
+      modal.empCertificationId,
+      modal.empFocusAreaIds,
+      modal.empRoleIds,
+      qualifiesForJob,
+    ],
+  );
+
   const getSwapTimeLabel = useCallback(
     (employeeId: string, date: Date) => {
       const ranges = getShiftTimeRanges?.(employeeId, date) ?? [];
@@ -2026,6 +2066,9 @@ export default function ShiftEditPanel({
           !hasWaitingRequest?.(employee.id, viewDateObj) &&
           canWorkRequiredFocusAreas(modal.empFocusAreaIds, targetShiftFocusAreaIds) &&
           canWorkRequiredFocusAreas(employee.focusAreaIds, requesterShiftFocusAreaIds) &&
+          ((getShiftSegments?.(employee.id, viewDateObj) ?? []).length === 0 ||
+            getSwappableSegmentOptions(employee.id, viewDateObj).length > 0) &&
+          qualifiesForJob(employee, requesterJobId) &&
           !hasSwapTimeConflict(employee.id, date)
         );
       });
@@ -2041,8 +2084,12 @@ export default function ShiftEditPanel({
       hasWaitingRequest,
       isRequestableShift,
       isShiftStarted,
+      getShiftSegments,
+      getSwappableSegmentOptions,
       modal.empFocusAreaIds,
       modal.empId,
+      qualifiesForJob,
+      requesterJobId,
       requestShiftDate,
     ],
   );
@@ -2119,7 +2166,8 @@ export default function ShiftEditPanel({
             employee.archivedAt ||
             employee.status !== "active" ||
             absenceTypeId == null ||
-            !canWorkRequiredFocusAreas(employee.focusAreaIds, requesterShiftFocusAreaIds)
+            !canWorkRequiredFocusAreas(employee.focusAreaIds, requesterShiftFocusAreaIds) ||
+            !qualifiesForJob(employee, requesterJobId)
           ) {
             return [];
           }
@@ -2159,6 +2207,8 @@ export default function ShiftEditPanel({
       getFallbackRequiredFocusAreaIds,
       getShiftFocusAreaIds,
       modal.empId,
+      qualifiesForJob,
+      requesterJobId,
     ],
   );
   const targetedPickupTargets = useMemo(
@@ -2600,7 +2650,7 @@ export default function ShiftEditPanel({
                   <div style={choiceBodyStyle}>Teammates absent that day</div>
                 )}
                 {targetedPickupTargets.length === 0 ? (
-                  <EmptyState size="compact" title="Nobody is absent that day" />
+                  <EmptyState size="compact" title="No absent teammate can work this shift" />
                 ) : (
                   <div
                     className="dg-choice-list"
@@ -3249,19 +3299,9 @@ export default function ShiftEditPanel({
                   const targetSegments = getShiftSegments?.(employee.id, dateObj) ?? [];
                   const targetSegmentOptions = getRequestSegmentOptions(targetSegments);
                   const isSplitTarget = targetSegmentOptions.length > 1;
-                  const renderTargetOptions = isSplitTarget
-                    ? targetSegmentOptions.filter(
-                        (option) =>
-                          !isShiftSegmentStarted?.(employee.id, dateObj, option.segmentIndex),
-                      )
-                    : targetSegmentOptions[0]
-                      ? isShiftSegmentStarted?.(
-                          employee.id,
-                          dateObj,
-                          targetSegmentOptions[0].segmentIndex,
-                        )
-                        ? []
-                        : [targetSegmentOptions[0]]
+                  const renderTargetOptions =
+                    targetSegmentOptions.length > 0
+                      ? getSwappableSegmentOptions(employee.id, dateObj)
                       : [{ segment: null, segmentIndex: undefined }];
                   const targetLabel = getSwapShiftLabel(employee.id, dateObj);
                   const timeLabel = getSwapTimeLabel(employee.id, dateObj);
@@ -3456,7 +3496,10 @@ export default function ShiftEditPanel({
                     key={option.segmentIndex}
                     type="button"
                     disabled={isTaken}
-                    onClick={() => setSelectedRequesterSegmentIndex(option.segmentIndex)}
+                    onClick={() => {
+                      setSelectedRequesterSegmentIndex(option.segmentIndex);
+                      setSelectedSwapTarget(null);
+                    }}
                     aria-pressed={requesterSegmentIndex === option.segmentIndex}
                     style={{
                       width: "100%",

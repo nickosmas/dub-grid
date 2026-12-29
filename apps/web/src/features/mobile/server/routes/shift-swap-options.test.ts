@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import { fetchHiddenInternalUserIds } from "@dubgrid/data-access";
 import { INTERNAL_IDS, VIEWERS, internalProfilesFrom } from "@/__tests__/helpers/internal-people";
-import { fetchActiveEmployeeIds, getSwapOptions } from "./shift-swap-options";
+import { fetchActiveEmployeeIds, getQualifiedJobIds, getSwapOptions } from "./shift-swap-options";
 
 function entry(input: {
   employeeId: string;
@@ -79,6 +79,38 @@ describe("getSwapOptions", () => {
         entries: [requester, candidate, theirTimeOff],
       }),
     ).toEqual([]);
+  });
+
+  it("drops a shift either person lacks the role or certification for", () => {
+    const candidate = entry({ employeeId: "them", date: "2026-04-21" });
+    const offered = (unqualified: string | null) =>
+      getSwapOptions({
+        requesterEntry: requester,
+        activeEmployeeIds: ACTIVE,
+        entries: [requester, candidate],
+        qualifies: (employeeId) => employeeId !== unqualified,
+      });
+    expect(offered("me")).toEqual([]);
+    expect(offered("them")).toEqual([]);
+    expect(offered(null)).toEqual([candidate]);
+  });
+
+  it("tells the app who can take which job, naming teammates' answers for the reader's jobs only", () => {
+    const candidate = entry({ employeeId: "them", date: "2026-04-21" });
+    const jobIds = (from: typeof candidate) =>
+      from.state.kind === "worked" ? from.state.segments.map((segment) => segment.jobId) : [];
+
+    const result = getQualifiedJobIds({
+      requesterEntry: requester,
+      options: [candidate],
+      activeEmployeeIds: new Set(["me", "them", "absent"]),
+      qualifies: (employeeId) => employeeId !== "absent",
+    });
+    expect(result).toEqual({
+      me: jobIds(candidate),
+      them: jobIds(requester),
+      absent: [],
+    });
   });
 
   it("drops a teammate who is no longer active", () => {

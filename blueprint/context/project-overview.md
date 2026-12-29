@@ -713,6 +713,11 @@ one it names.
 - A yes is final: whoever claimed a shift or accepted a request can't back
   out, in fairness to the person who asked. Every claim and acceptance is
   confirmed first (owner, 2026-12-24).
+- Nobody takes a shift they don't qualify for (owner, 2026-12-29): a claim, a
+  swap or a cover needs the job's roles and certifications as well as the
+  schedule area. The web and the phone list only teammates and shifts that can
+  go through, one shift at a time on a day with two, so nobody can pick one that
+  can't; the server refuses it too, when it's asked for and when it's approved.
 - An organization can turn off approval for pickups and swaps (Settings >
   Schedule Rules, on by default; owner, 2026-12-24, migration 179). Off, a
   claimed shift or an accepted swap goes on the published schedule at once,
@@ -1521,7 +1526,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `206`.
+  checksum-locked through `207`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.
