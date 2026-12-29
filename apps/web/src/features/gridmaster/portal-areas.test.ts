@@ -54,6 +54,7 @@ describe("what each role's portal holds", () => {
       "overview",
       "invitations",
       "billing",
+      "settings",
       "configuration",
     ]);
   });
@@ -69,10 +70,11 @@ describe("what each role's portal holds", () => {
     expect(values(organizationTabs(["operations"]))).toEqual([
       "overview",
       "invitations",
+      "settings",
       "configuration",
     ]);
     expect(values(organizationTabs(["billing"]))).toEqual(["billing"]);
-    expect(organizationTabs(["owner"])).toHaveLength(8);
+    expect(organizationTabs(["owner"])).toHaveLength(9);
   });
 
   it("shows a person by role", () => {

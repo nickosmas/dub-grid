@@ -8,6 +8,7 @@ const stepUpRun = vi.fn();
 const requireCredentialAssurance = vi.fn();
 const updateOrganizationMembershipGuarded = vi.fn();
 const removeOrganizationMembershipGuarded = vi.fn();
+const updateAppOnlyUser = vi.fn();
 const onChanged = vi.fn();
 
 let stepUpDialog: React.ReactNode = null;
@@ -19,6 +20,7 @@ vi.mock("@/features/account/client", () => ({
   requireCredentialAssurance: (...args: unknown[]) => requireCredentialAssurance(...args),
 }));
 vi.mock("@/features/organization/client", () => ({
+  updateAppOnlyUser: (...args: unknown[]) => updateAppOnlyUser(...args),
   OrganizationAccessConflictError: class extends Error {},
   removeOrganizationMembershipGuarded: (...args: unknown[]) =>
     removeOrganizationMembershipGuarded(...args),
@@ -32,7 +34,19 @@ const ORG_ID = "22222222-2222-4222-8222-222222222222";
 function renderActions(userId: string, orgRole: "user" | "admin", updatedAt: string) {
   const organization = {
     org: { id: ORG_ID, name: "Calm Haven" },
-    membership: { orgRole, adminPermissions: null, updatedAt, archivedAt: null },
+    names: {
+      administrativeTeams: [
+        { id: 1, name: "Administration" },
+        { id: 2, name: "Tech" },
+      ],
+    },
+    membership: {
+      orgRole,
+      adminPermissions: null,
+      updatedAt,
+      archivedAt: null,
+      departmentIds: [1, 99],
+    },
   } as unknown as GridmasterPersonOrganization;
   render(
     <PersonMembershipActions
@@ -203,5 +217,31 @@ describe("Membership removal (F-96)", () => {
     await waitFor(() => expect(stepUpRun).toHaveBeenCalled());
     expect(removeOrganizationMembershipGuarded).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
+  });
+});
+
+describe("Administrative teams", () => {
+  it("saves the chosen teams with fresh proof, leaving out one that was removed", async () => {
+    vi.clearAllMocks();
+    stepUpRun.mockImplementation(async (action: (token: string) => Promise<unknown>) => {
+      await action("fresh-token");
+      return true;
+    });
+    renderActions("user-1", "user", "2026-09-26T00:00:00.000Z");
+    fireEvent.click(screen.getByRole("button", { name: "Change teams" }));
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Tech" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(updateAppOnlyUser).toHaveBeenCalledWith(
+        "user-1",
+        ORG_ID,
+        { departmentIds: [1, 2] },
+        "fresh-token",
+      ),
+    );
+    expect(requireCredentialAssurance).toHaveBeenCalledWith("fresh-token");
+    expect(onChanged).toHaveBeenCalled();
   });
 });

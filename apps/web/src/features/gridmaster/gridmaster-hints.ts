@@ -67,22 +67,3 @@ export function archivedNamesHint(items: readonly { name: string }[]): string {
   if (names.length <= 3) return `Archived: ${names.join(", ")}`;
   return `Archived: ${names.slice(0, 3).join(", ")} and ${names.length - 3} more`;
 }
-
-interface MarkAwayFacts {
-  /** False for management-only people, who aren't on the schedule. */
-  onSchedule: boolean;
-  awayPlanned: boolean;
-  suspended: boolean;
-}
-
-/** Why Mark away can't be used for this person, or null when it can. */
-export function markAwayBlockedReason({
-  onSchedule,
-  awayPlanned,
-  suspended,
-}: MarkAwayFacts): string | null {
-  if (!onSchedule) return "They aren't on the schedule, so they can't be marked away";
-  if (awayPlanned) return "They're already set to be away on a later date";
-  if (suspended) return "They're suspended, and marking them away would end the suspension";
-  return null;
-}

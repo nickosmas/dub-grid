@@ -2,8 +2,11 @@ import { toDarkPillColors } from "@/lib/colors";
 import { fmt12h } from "@/lib/utils";
 import { absenceStripeFill } from "@/lib/absence-stripes";
 import { sectionBodyStyle, sectionHeaderStyle, sectionStyle } from "@/lib/styles";
+import { ConfigCoverage, ConfigDepartments } from "./ConfigStaffing";
 import {
   type AbsenceType,
+  type CoverageRequirement,
+  type Department,
   type FocusArea,
   type IndicatorType,
   type JobDefinition,
@@ -21,6 +24,8 @@ import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 // Configuration tab for the gridmaster OrganizationDetail view.
 
 export function ConfigTab({
+  departments,
+  coverageRequirements,
   focusAreas,
   shiftCategories,
   jobs,
@@ -30,6 +35,8 @@ export function ConfigTab({
   indicatorTypes,
   organization,
 }: {
+  departments: Department[];
+  coverageRequirements: CoverageRequirement[];
   focusAreas: FocusArea[];
   shiftCategories: ShiftCategory[];
   jobs: JobDefinition[];
@@ -55,6 +62,11 @@ export function ConfigTab({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      <ConfigDepartments
+        departments={departments}
+        label={organization.departmentLabel || DEFAULT_ORGANIZATION_LABELS.department}
+      />
+
       {/* Focus Areas */}
       <div style={sectionStyle}>
         <div style={sectionHeaderStyle}>
@@ -336,6 +348,13 @@ export function ConfigTab({
           )}
         </div>
       </div>
+
+      <ConfigCoverage
+        requirements={coverageRequirements}
+        focusAreas={focusAreas}
+        shifts={shiftCategories}
+        jobs={jobs}
+      />
 
       {/* Absence Types */}
       <div style={sectionStyle}>

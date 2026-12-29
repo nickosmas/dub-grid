@@ -90,6 +90,8 @@ export function UsersTab({
   onUsersChanged: () => void;
 }) {
   const { can, go } = usePortal();
+  // Inviting a new address is Operations' to do; giving an account access is Security's.
+  const canInvite = can("organizations.manage");
   const stepUp = useStepUpAction();
   const [addEmail, setAddEmail] = useState("");
   const [addRole, setAddRole] = useState<AssignableOrganizationRole>("user");
@@ -113,6 +115,9 @@ export function UsersTab({
           await assignGridmasterOrgRoleByEmail(orgId, email, role, accessToken);
         } catch (err: unknown) {
           if ((err as { code?: unknown } | null)?.code !== "ACCOUNT_NOT_FOUND") throw err;
+          if (!canInvite) {
+            throw new Error("No account uses this email. Ask Operations to invite them.");
+          }
           await createOrganizationInvitation({ orgId, email, role }, accessToken);
           invited = true;
         }
@@ -173,7 +178,11 @@ export function UsersTab({
           title="Add someone to this organization"
           message={
             <div className="flex flex-col gap-3">
-              <span>If no account uses this email, it gets an invitation instead.</span>
+              {canInvite ? (
+                <span>If no account uses this email, it gets an invitation instead.</span>
+              ) : (
+                <span>They need a DubGrid account already.</span>
+              )}
               <input
                 className="dg-input"
                 type="email"
