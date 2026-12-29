@@ -7,7 +7,6 @@ import {
   writeStripeCustomerBillingActivityLog,
   writeStripePaymentFailedAuditLog,
   writeStripePaymentSucceededAuditLog,
-  requireStripeEnabled,
 } from "@/lib/stripe";
 import { getServiceClient } from "@/lib/supabase-service";
 import logger from "@/lib/logger";
@@ -59,10 +58,8 @@ async function invoiceNoLongerOwed(stripe: Stripe, invoiceId: string): Promise<b
 }
 
 export async function POST(req: NextRequest) {
-  // 503 so Stripe retries the event later rather than dropping it.
-  const stripeDisabled = await requireStripeEnabled();
-  if (stripeDisabled) return stripeDisabled;
-
+  // Not gated by the billing switch: Stripe keeps charging while it is off, and
+  // stops redelivering after a few days, so a refused event is lost (F-354).
   const stripe = getStripe();
   if (!stripe) {
     return NextResponse.json({ error: "Stripe not configured" }, { status: 503 });

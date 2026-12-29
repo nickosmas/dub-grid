@@ -7,6 +7,7 @@ import {
   EmployeeContactLookupError,
 } from "@/features/employees/server/contact-conflicts";
 import logger from "@/lib/logger";
+import { refuseContactCheckOverLimit } from "@/features/organization/server/invitation-limits";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,9 @@ export async function POST(req: NextRequest) {
       { status: 403 },
     );
   }
+
+  const overLimit = await refuseContactCheckOverLimit(auth.user.id);
+  if (overLimit) return overLimit;
 
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {

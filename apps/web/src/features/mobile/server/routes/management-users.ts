@@ -23,6 +23,7 @@ import {
 } from "@/features/mobile/server/invitation-email";
 import { fetchMobileHiddenPeople } from "@/features/mobile/server";
 import logger from "@/lib/logger";
+import { refuseInvitationOverLimit } from "@/features/organization/server/invitation-limits";
 import { invitationAdminPermissions } from "@/features/organization/server/invitation-permissions";
 
 export const dynamic = "force-dynamic";
@@ -90,6 +91,8 @@ export async function POST(req: NextRequest) {
   if (!emailConfig) {
     return createInvitationEmailUnavailableResponse();
   }
+  const overLimit = await refuseInvitationOverLimit(auth.user.id, email);
+  if (overLimit) return overLimit;
 
   const invitation = await createMobileEmployeeInvitationRow(auth.serviceClient, {
     orgId: auth.currentOrg.id,
