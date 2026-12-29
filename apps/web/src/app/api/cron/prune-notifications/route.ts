@@ -62,6 +62,7 @@ async function prune(db: Db, kind: Kind, now: number): Promise<number> {
  * Runs daily via the vercel.json crons block (F-143). Read and archived
  * alerts go after 180 days and email records after 90; unread alerts and the
  * alerts that stop a repeat are kept. The activity log is the lasting record.
+ * The database copies what a legal hold needs as it goes (migration 205).
  * It also sends the Owners' reminders and weekly summary, on the same schedule.
  */
 async function run(req: NextRequest) {

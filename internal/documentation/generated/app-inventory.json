@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:bd377e1be15bbe56d148c7d3da2c9265ae21aadf6e97bf5e4a28f9af8cbd8c44",
+  "sourceDigest": "sha256:12eb1c1d5774caf43c8d908ca4a84a6a95e25e4005094fd8a489e4671f6c2dbd",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6546,6 +6546,16 @@
       "source": {
         "path": "supabase/migrations/204_record_retention_and_legal_holds.sql"
       }
+    },
+    {
+      "id": "migration:205_legal_holds_keep_messages.sql",
+      "version": "205",
+      "name": "legal_holds_keep_messages",
+      "file": "205_legal_holds_keep_messages.sql",
+      "sha256": "a86b08e427c3160ebcbced5cc9332946b6fb41fc30f72c62afde31a452441286",
+      "source": {
+        "path": "supabase/migrations/205_legal_holds_keep_messages.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6823,6 +6833,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/003_rls_policies.sql"
+      }
+    },
+    {
+      "id": "rls:public.legal_hold_records",
+      "schema": "public",
+      "table": "legal_hold_records",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/205_legal_holds_keep_messages.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/205_legal_holds_keep_messages.sql"
       }
     },
     {
