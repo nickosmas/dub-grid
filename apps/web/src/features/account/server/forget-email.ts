@@ -1,14 +1,15 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { eraseDeletedAccountDetails } from "@/lib/db/deleted-accounts";
+import { eraseDeletedAccountEmail } from "@/lib/db/deleted-accounts";
 import { forgetEmailDeliveries } from "@/lib/email-deliveries";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
 
 /**
  * Removes what is still held under an email after its owner asked to be deleted:
- * the record of what was sent to it, and any account deleted earlier. The
+ * the record of what was sent to it, and the email of any account deleted
+ * earlier. The names in history stay. The
  * account is already gone, so a failure is reported and never fails the deletion.
  */
 export async function forgetEmail(
@@ -21,7 +22,7 @@ export async function forgetEmail(
     forgetEmailDeliveries(serviceClient, email).then(({ error }) => {
       if (error) throw error;
     }),
-    eraseDeletedAccountDetails(serviceClient, email),
+    eraseDeletedAccountEmail(serviceClient, email),
   ]);
   const failures = results.filter((result) => result.status === "rejected");
   for (const { reason } of failures) {

@@ -74,7 +74,7 @@ describe("POST /api/auth/gdpr-erase", () => {
 
     function buildClient(opts: { erasureStarted: boolean; authDeleteError?: unknown }) {
       const auditInsert = vi.fn(async () => ({ error: null }));
-      const rpc = vi.fn(async () => ({ data: { status: "erased" }, error: null }));
+      const rpc = vi.fn(async (_name: string) => ({ data: { status: "erased" }, error: null }));
       const deleteUser = vi.fn(async () => ({ error: opts.authDeleteError ?? null }));
       const client = {
         rpc,
@@ -148,6 +148,10 @@ describe("POST /api/auth/gdpr-erase", () => {
         expect.objectContaining({ action: "gdpr.erasure_started", resource_id: USER_ID }),
       );
       expect(auditInsert.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[0]);
+      expect(rpc.mock.calls.map(([name]) => name)).toEqual([
+        "keep_deleted_account",
+        "gdpr_erase_user_data",
+      ]);
     });
 
     // The first attempt erased the membership that granted the permission,

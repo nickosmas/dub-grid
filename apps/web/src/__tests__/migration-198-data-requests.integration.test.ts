@@ -1,6 +1,7 @@
 // @vitest-environment node
 
-/** Migration 198: a request for someone's data is dated, private and outlives the account. */
+/** Migration 198: a request for someone's data is dated, private and outlives the account, and
+ * deleting someone's data never changes history. */
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Client } from "pg";
@@ -138,9 +139,9 @@ describe.runIf(reachable)("data requests (198, live DB)", () => {
     return rows;
   };
 
-  it("erase someone whose account was already deleted, staff record included", async () => {
+  it("clear the email of someone already deleted, but not their name", async () => {
     expect(await erased()).toEqual([
-      { email: null, first_name: null, erased: true, staff_name: "Deleted", staff_email: "" },
+      { email: null, first_name: "Ash", erased: true, staff_name: "Ash", staff_email: "" },
     ]);
   });
 
@@ -164,6 +165,58 @@ describe.runIf(reachable)("data requests (198, live DB)", () => {
       "UPDATE public.profiles SET terminated_at = now(), terminated_reason = 'Abuse' WHERE id = $1",
       [user],
     );
-    expect(await erased()).toMatchObject([{ email: "asker-198@example.com", first_name: null }]);
+    expect(await erased()).toMatchObject([{ email: "asker-198@example.com", first_name: "Ash" }]);
+  });
+
+  it("leave history as it was when someone's data is deleted, even on a second try", async () => {
+    await db.query(
+      `INSERT INTO public.employees (org_id, user_id, first_name, last_name, email, phone, contact_notes, seniority)
+       VALUES ($1, $2, 'Ash', 'Asker', 'asker-198@example.com', '555-0100', 'Call after 5', 9198)`,
+      [org, user],
+    );
+    await db.query(
+      `INSERT INTO public.audit_log (org_id, actor_id, actor_email, action, resource_type, ip_address, user_agent)
+       VALUES ($1, $2, 'asker-198@example.com', 'schedule.published', 'schedule', '203.0.113.9', 'Safari')`,
+      [org, user],
+    );
+    const log = () =>
+      db
+        .query("SELECT to_jsonb(entry) AS entry FROM public.audit_log entry WHERE actor_id = $1", [
+          user,
+        ])
+        .then(({ rows }) => rows);
+    const before = await log();
+
+    await db.query("SELECT public.gdpr_erase_user_data($1)", [user]);
+    // The account couldn't be deleted, so all of it runs again.
+    await db.query("SELECT public.keep_deleted_account($1, NULL, 'Asked again')", [user]);
+    await db.query("SELECT public.gdpr_erase_user_data($1)", [user]);
+    await db.query("DELETE FROM auth.users WHERE id = $1", [user]);
+    await db.query("SELECT public.erase_deleted_account($1)", [user]);
+
+    expect(before).toHaveLength(1);
+    expect(await log()).toEqual(before);
+    const { rows } = await db.query(
+      `SELECT gone.first_name AS kept, staff.first_name, staff.last_name, staff.email, staff.phone,
+              staff.contact_notes
+         FROM public.deleted_accounts gone
+         JOIN public.employees staff ON staff.id = (gone.organizations -> 0 ->> 'employeeId')::uuid
+        WHERE gone.user_id = $1`,
+      [user],
+    );
+    expect(rows).toEqual([
+      {
+        kept: "Ash",
+        first_name: "Ash",
+        last_name: "Asker",
+        email: "",
+        phone: "",
+        contact_notes: "",
+      },
+    ]);
+  });
+
+  it("have no job left that deletes history by age", async () => {
+    expect(await refusal("SELECT public.purge_expired_data()")).toMatch(/does not exist/);
   });
 });

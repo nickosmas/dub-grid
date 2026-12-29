@@ -5,6 +5,7 @@ import { rejectDeletedAccountTokens } from "@/features/account/server/account-de
 import { scheduleAccountDeletedNotice } from "@/features/account/server/account-deleted-notice";
 import { forgetEmail } from "@/features/account/server/forget-email";
 import { isPlatformTeamAccount } from "@/lib/platform-team";
+import { keepAccountRecord } from "@/lib/db/deleted-accounts";
 import { fetchAllRows } from "@/lib/db/shared";
 import type { DataRequest, DataRequestKind } from "../data-requests";
 import { readDeletedAccount } from "./deleted-accounts";
@@ -188,8 +189,9 @@ export async function refuseErasure(
 }
 
 /**
- * Erases someone's data and deletes their account. Every step can run again, so
- * a request that failed partway stays open and is finished by trying again.
+ * Deletes someone's account and contact details. History keeps their name. Every
+ * step can run again, so a request that failed partway stays open and is
+ * finished by trying again.
  */
 export async function erasePerson(
   db: SupabaseClient,
@@ -201,21 +203,11 @@ export async function erasePerson(
   if (error && error.status !== 404) throw error;
   const hasAccount = Boolean(data?.user);
   if (hasAccount) {
-    const profile = await db
-      .from("profiles")
-      .select("terminated_at")
-      .eq("id", userId)
-      .maybeSingle();
-    if (profile.error) throw profile.error;
-    if (profile.data?.terminated_at) {
-      // Its record is what keeps a terminated person's email blocked.
-      const kept = await db.rpc("keep_deleted_account", {
-        p_user_id: userId,
-        p_actor_id: closedBy,
-        p_reason: "Asked for their data to be deleted",
-      });
-      if (kept.error) throw kept.error;
-    }
+    await keepAccountRecord(db, {
+      userId,
+      actorId: closedBy,
+      reason: "Asked for their data to be deleted",
+    });
     const erased = await db.rpc("gdpr_erase_user_data", { p_user_id: userId });
     if (erased.error) throw erased.error;
     const removed = await db.auth.admin.deleteUser(userId);
@@ -229,11 +221,8 @@ export async function erasePerson(
   // Its email is needed to finish, so the request stays open until all of it is gone.
   if (failed) return { incomplete: true };
 
-  const blanked = await db
-    .from("data_requests")
-    .update({ name: null, email: null })
-    .eq("user_id", userId);
-  if (blanked.error) throw blanked.error;
+  const cleared = await db.from("data_requests").update({ email: null }).eq("user_id", userId);
+  if (cleared.error) throw cleared.error;
   await closeDataRequest(db, request.id, { status: "done", closedBy, note: null });
   return { incomplete: false };
 }
