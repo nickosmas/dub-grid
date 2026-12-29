@@ -88,7 +88,7 @@ export const HELP_PICTURES = {
       claimed: "An open shift someone has claimed.",
       teammate: "Gray corner: a teammate has to answer.",
       manager: "Amber corner: a manager has to decide.",
-      claimer: "Dashed outline: the shift this person would get.",
+      claimer: "Dashed outline: a shift this person would get.",
     },
   }),
   draftMarks: help("draftMarks", {
@@ -110,7 +110,7 @@ export const HELP_PICTURES = {
       givenAway: "Given away: a teammate took it.",
       removed: "Removed: taken off.",
       pickedUp: "Picked up: taken from a teammate.",
-      swapped: "Swapped: traded with a teammate.",
+      swapped: "Swapped: these two traded shifts.",
       calledOff: "Called off: this person can't work it.",
     },
   }),
