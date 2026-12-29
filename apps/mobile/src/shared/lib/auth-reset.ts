@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { replaceAuthSession } from "../providers/AuthSessionProvider";
+import { getAccessTokenExpiry } from "./access-token";
 import { disablePushToken, signOutMobileSessions } from "./api";
 import { clearSavedStepUpPassword } from "./biometric-step-up";
 import { clearQueryCache } from "./query-persistence";
@@ -68,12 +69,40 @@ export async function revokeCurrentMobileSession(): Promise<void> {
 }
 
 /**
+ * A phone whose clock runs slow never sees its token expire, so it sends one the
+ * server already refuses (F-363). By the server's own clock that token only needs
+ * renewing. A token still in date was refused for another reason, so it isn't.
+ */
+async function renewTokenExpiredByServerClock(
+  token: string,
+  serverDate: string | null,
+): Promise<boolean> {
+  const serverNow = serverDate ? Date.parse(serverDate) : Number.NaN;
+  const expiresAt = getAccessTokenExpiry(token);
+  if (Number.isNaN(serverNow) || expiresAt === null || expiresAt * 1000 > serverNow) return false;
+  try {
+    const result = await Promise.race([
+      getSupabaseClient().auth.refreshSession(),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), LOCAL_RESET_STEP_TIMEOUT_MS)),
+    ]);
+    // Timed out or couldn't reach Supabase: nothing says the session is gone.
+    if (!result || result.error?.name === "AuthRetryableFetchError") return true;
+    return Boolean(result.data.session);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Tear down for a 401 only when the rejected token is still the one in use.
  * A request can outlive a refresh or an organization switch, and its late 401
  * used to sign out whichever session had replaced it (finding F-18). A stale
  * request now fails on its own; the live session stays.
  */
-export async function handleRejectedMobileToken(rejectedToken: string): Promise<void> {
+export async function handleRejectedMobileToken(
+  rejectedToken: string,
+  serverDate: string | null = null,
+): Promise<void> {
   let liveToken: string | null = null;
   try {
     const result = await Promise.race([
@@ -98,6 +127,7 @@ export async function handleRejectedMobileToken(rejectedToken: string): Promise<
     liveToken = null;
   }
   if (liveToken && liveToken !== rejectedToken) return;
+  if (liveToken && (await renewTokenExpiredByServerClock(rejectedToken, serverDate))) return;
   await handleExpiredMobileSession();
 }
 

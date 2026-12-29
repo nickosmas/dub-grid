@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
+import { toast } from "sonner";
 import { Button } from "@/components/Button";
 import { CloseButton } from "@/components/ui/CloseButton";
 import { PersonAvatar, type AvatarPerson } from "@/components/ui/person-avatar";
@@ -640,6 +641,7 @@ export default function PublishHistoryPanel({
 
   const entries = historyQuery.data ?? [];
   const loading = open && historyQuery.isPending;
+  const failed = historyQuery.isError && historyQuery.data === undefined;
   const hasMore = entries.length > 0 && entries.length % PAGE_SIZE === 0;
 
   // Latched: a second click while the page is still in flight would append the
@@ -653,7 +655,7 @@ export default function PublishHistoryPanel({
         (prev) => [...(prev ?? []), ...more],
       );
     } catch {
-      // Silently fail
+      toast.error("Couldn't load more. Try again.");
     }
   });
 
@@ -669,7 +671,7 @@ export default function PublishHistoryPanel({
         borderRadius: "var(--dg-radius-xs)",
       }}
     />
-  ) : (
+  ) : failed ? null : (
     `${entries.length} publish${entries.length !== 1 ? "es" : ""}`
   );
 
@@ -766,9 +768,24 @@ export default function PublishHistoryPanel({
             </div>
           )}
 
-          {!loading && entries.length === 0 && (
+          {failed ? (
+            <EmptyState
+              size="compact"
+              title="Couldn't load publish history"
+              description="Check your connection and try again."
+              action={
+                <Button
+                  type="button"
+                  className="dg-btn dg-btn-secondary"
+                  onClick={() => void historyQuery.refetch()}
+                >
+                  Try again
+                </Button>
+              }
+            />
+          ) : !loading && entries.length === 0 ? (
             <EmptyState size="compact" title="No publish history yet" />
-          )}
+          ) : null}
 
           {entries.map((entry) => {
             const isExpanded = expandedId === entry.id;

@@ -1,7 +1,11 @@
 // One person's shift records for a period (the staff page's Shifts tab, item
 // 55d): one row per day they work, spelled out, newest first.
 
-import { addDaysToIsoDate, formatScheduleTimeRange } from "@dubgrid/schedule-core";
+import {
+  addDaysToIsoDate,
+  formatScheduleTimeRange,
+  splitSegmentTimes,
+} from "@dubgrid/schedule-core";
 import { computeShiftDurationHours } from "@/lib/dashboard-stats";
 import type { AbsenceType, AssignmentDefinition, ShiftCategory, ShiftMap } from "@/types";
 
@@ -51,10 +55,8 @@ function describeAssignments(ids: number[], lookups: ShiftRecordLookups) {
         name: shift?.name ?? assignment.name,
         jobName:
           assignment.jobId != null ? (lookups.jobById.get(assignment.jobId)?.name ?? null) : null,
-        defaultTime: formatScheduleTimeRange(
-          shift?.startTime ?? assignment.defaultStartTime ?? null,
-          shift?.endTime ?? assignment.defaultEndTime ?? null,
-        ),
+        startTime: shift?.startTime ?? assignment.defaultStartTime ?? null,
+        endTime: shift?.endTime ?? assignment.defaultEndTime ?? null,
       };
     });
 }
@@ -83,10 +85,9 @@ export function buildShiftRecords(
     const described = describeAssignments(ids, lookups);
     if (described.length === 0) continue;
 
-    const custom = formatScheduleTimeRange(
-      entry.customStartTime ?? null,
-      entry.customEndTime ?? null,
-    );
+    // Two shifts keep their own times in one field, "08:00|16:00" (F-367).
+    const customStarts = splitSegmentTimes(entry.customStartTime);
+    const customEnds = splitSegmentTimes(entry.customEndTime);
     const focusAreaId = described.find((item) => item.assignment.focusAreaId != null)?.assignment
       .focusAreaId;
     const absenceId = entry.restOfDayAbsenceTypeId ?? null;
@@ -108,7 +109,10 @@ export function buildShiftRecords(
       shifts: described.map((item, index) => ({
         name: item.name,
         jobName: item.jobName,
-        time: index === 0 && custom ? custom : item.defaultTime,
+        time: formatScheduleTimeRange(
+          customStarts[index] ?? item.startTime,
+          customEnds[index] ?? item.endTime,
+        ),
       })),
       focusArea:
         focusAreaId != null ? (lookups.focusAreaById.get(focusAreaId)?.name ?? null) : null,

@@ -41,8 +41,13 @@ export function authenticatedSecurityDefinerAllowlist(): string[] {
       // name several roles ("TO authenticated, service_role").
       /(GRANT) EXECUTE ON FUNCTION public\.([a-z0-9_]+)\((?:[^()]|\([^()]*\))*\)\s+TO ([^;]*);|(REVOKE) (?:EXECUTE|ALL) ON FUNCTION public\.([a-z0-9_]+)\((?:[^()]|\([^()]*\))*\)\s+FROM ([^;]*);/g,
     )) {
-      if (match[1] && /\bauthenticated\b/.test(match[3])) names.add(match[2]);
-      else if (match[4] && /\bauthenticated\b/.test(match[6])) names.delete(match[5]);
+      if (match[1] && /\bauthenticated\b/.test(match[3])) {
+        // A function that says it runs as its caller is no definer entry point.
+        const header = sql.match(
+          new RegExp(`CREATE OR REPLACE FUNCTION public\\.${match[2]}\\([\\s\\S]*?\\bAS \\$`),
+        )?.[0];
+        if (!header?.includes("SECURITY INVOKER")) names.add(match[2]);
+      } else if (match[4] && /\bauthenticated\b/.test(match[6])) names.delete(match[5]);
     }
   }
   return [...names].sort();

@@ -167,6 +167,8 @@ const upsertShiftCellSchema = z.object({
   date: z.string().date(),
   input: scheduleCellStateSchema,
   expectedVersion: z.number().int().nonnegative().optional(),
+  /** The day was empty when it was filled, so someone else's shift there is a conflict (F-318). */
+  expectEmpty: z.boolean().optional(),
   /**
    * Set when the write replaces the cell's shift wholesale rather than
    * editing it, which a paste does. An ordinary edit keeps its indicators;
@@ -1304,6 +1306,20 @@ type ScheduleWriteAuth = Pick<
  * write, an optional note clear and one audit row. Shared by `upsertShift` and
  * `upsertShifts` so a batch saves each cell exactly as a single save does.
  */
+/** The repeat is saved by now, so a count that fails is left out rather than reported as an error. */
+async function countSeriesDaysAway(
+  serviceClient: ScheduleServiceClient,
+  orgId: string,
+  seriesId: string,
+): Promise<number> {
+  const { data, error } = await serviceClient.rpc("shift_series_days_away", {
+    p_org_id: orgId,
+    p_series_id: seriesId,
+  });
+  if (error) logger.error({ error, orgId, seriesId }, "Failed to count a repeat's skipped days");
+  return typeof data === "number" ? data : 0;
+}
+
 async function upsertShiftCell(
   auth: ScheduleWriteAuth,
   orgId: string,
@@ -1318,7 +1334,8 @@ async function upsertShiftCell(
     employeeId: cell.employeeId,
     date: cell.date,
     state: cell.input,
-    expectedVersion: cell.expectedVersion,
+    // The database reads -1 as "expected an empty day"; a new cell is version 0.
+    expectedVersion: cell.expectedVersion ?? (cell.expectEmpty ? -1 : undefined),
   });
   if (cell.clearNotes) {
     await clearScheduleNotesForCells(auth.serviceClient, orgId, auth.actor.id, [
@@ -1974,14 +1991,17 @@ export async function POST(req: NextRequest) {
         assertDateRange(data.sourceStartDate, data.sourceEndDate);
         assertDateRange(data.targetStartDate, data.targetEndDate);
 
-        const { data: rows, error } = await auth.userClient.rpc("import_previous_schedule", {
-          p_org_id: data.orgId,
-          p_source_start: data.sourceStartDate,
-          p_source_end: data.sourceEndDate,
-          p_target_start: data.targetStartDate,
-          p_target_end: data.targetEndDate,
-          p_dry_run: data.dryRun,
-        });
+        const { data: rows, error } = await auth.userClient.rpc(
+          "import_previous_schedule_outcomes",
+          {
+            p_org_id: data.orgId,
+            p_source_start: data.sourceStartDate,
+            p_source_end: data.sourceEndDate,
+            p_target_start: data.targetStartDate,
+            p_target_end: data.targetEndDate,
+            p_dry_run: data.dryRun,
+          },
+        );
         if (error) {
           throw error;
         }
@@ -2409,7 +2429,10 @@ export async function POST(req: NextRequest) {
           },
         });
 
-        return NextResponse.json({ series });
+        return NextResponse.json({
+          series,
+          daysAway: await countSeriesDaysAway(auth.serviceClient, data.orgId, id),
+        });
       }
 
       case "getShiftSeries": {
@@ -2541,7 +2564,10 @@ export async function POST(req: NextRequest) {
             shiftsRemoved: removedCells.length,
           },
         });
-        return NextResponse.json({ removedCount: removedCells.length });
+        return NextResponse.json({
+          removedCount: removedCells.length,
+          daysAway: await countSeriesDaysAway(auth.serviceClient, data.orgId, data.seriesId),
+        });
       }
 
       case "updateSeriesAllShifts": {

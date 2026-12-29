@@ -1263,6 +1263,11 @@ async function isSavedDayOffAbsence(orgId: string, absenceTypeId: number): Promi
   return config?.dayOffAbsenceTypeId === absenceTypeId;
 }
 
+/** A count that failed says nothing, and reading it as unused deletes what is in use (F-349). */
+function throwIfAnyFailed(...results: ReadonlyArray<{ error: unknown }>) {
+  for (const { error } of results) if (error) throw error;
+}
+
 async function focusAreaHasAnyReferencesForOrg(
   focusAreaId: number,
   orgId: string,
@@ -1289,6 +1294,7 @@ async function focusAreaHasAnyReferencesForOrg(
         .query("jobs", (rows) => rows.select("id", { count: "exact", head: true }))
         .contains("focus_area_ids", [focusAreaId]),
     ]);
+  throwIfAnyFailed(shiftCatRes, scheduleCellRes, scheduleNoteRes, coverageRes, employeeRes, jobRes);
   return (
     (shiftCatRes.count ?? 0) > 0 ||
     (scheduleCellRes.count ?? 0) > 0 ||
@@ -1326,6 +1332,7 @@ async function departmentRefCheckForOrg(
       .eq("department_id", deptId),
   ]);
 
+  throwIfAnyFailed(employeeRes, jobRes, membershipRes, faRes);
   const nonStructural =
     (employeeRes.count ?? 0) > 0 || (jobRes.count ?? 0) > 0 || (membershipRes.count ?? 0) > 0;
 
@@ -1355,6 +1362,7 @@ async function roleHasAnyReferencesForOrg(roleId: number, orgId: string): Promis
       .query("jobs", (rows) => rows.select("id", { count: "exact", head: true }))
       .contains("eligible_role_ids", [roleId]),
   ]);
+  throwIfAnyFailed(employeeRes, jobRes);
   return (employeeRes.count ?? 0) > 0 || (jobRes.count ?? 0) > 0;
 }
 
@@ -1371,6 +1379,7 @@ async function certificationHasAnyReferencesForOrg(
       .query("jobs", (rows) => rows.select("id", { count: "exact", head: true }))
       .contains("required_certification_ids", [certId]),
   ]);
+  throwIfAnyFailed(employeeRes, jobRes);
   return (employeeRes.count ?? 0) > 0 || (jobRes.count ?? 0) > 0;
 }
 
@@ -1379,6 +1388,7 @@ async function jobHasAnyReferencesForOrg(jobId: number, orgId: string): Promise<
   const coverageRes = await orgDb(serviceClient, orgId)
     .query("coverage_requirements", (rows) => rows.select("id", { count: "exact", head: true }))
     .eq("job_id", jobId);
+  throwIfAnyFailed(coverageRes);
   if ((coverageRes.count ?? 0) > 0) return true;
 
   const [cellHasJob, preferred, recurring] = await Promise.all([
@@ -1398,6 +1408,7 @@ async function shiftCategoryHasAnyReferencesForOrg(
   const coverageRes = await orgDb(serviceClient, orgId)
     .query("coverage_requirements", (rows) => rows.select("id", { count: "exact", head: true }))
     .eq("preferred_shift_id", categoryId);
+  throwIfAnyFailed(coverageRes);
   if ((coverageRes.count ?? 0) > 0) return true;
 
   const [cellHasShift, preferred, recurring] = await Promise.all([
@@ -1417,6 +1428,7 @@ async function absenceTypeHasAnyReferencesForOrg(
   const shiftReqRes = await orgDb(serviceClient, orgId)
     .query("shift_requests", (rows) => rows.select("id", { count: "exact", head: true }))
     .eq("absence_type_id", absenceTypeId);
+  throwIfAnyFailed(shiftReqRes);
   if ((shiftReqRes.count ?? 0) > 0) return true;
 
   const [cellHasAbsence, dayOff, recurring] = await Promise.all([
@@ -1436,6 +1448,7 @@ async function indicatorTypeHasAnyReferencesForOrg(
   const noteRes = await orgDb(serviceClient, orgId)
     .query("schedule_notes", (rows) => rows.select("id", { count: "exact", head: true }))
     .eq("indicator_type_id", indicatorTypeId);
+  throwIfAnyFailed(noteRes);
   return (noteRes.count ?? 0) > 0;
 }
 

@@ -786,6 +786,8 @@ export function upsertShift(
   echo?: CellEcho,
   /** Replacing the cell's shift rather than editing it, as a paste does. */
   clearNotes?: boolean,
+  /** The day was empty when it was filled, so a shift there now is a conflict. */
+  expectEmpty?: boolean,
 ): Promise<EchoedCells | null> {
   return requestManageWithEcho({
     action: "upsertShift",
@@ -796,6 +798,7 @@ export function upsertShift(
     expectedVersion,
     echo: serializeEcho(echo),
     clearNotes,
+    expectEmpty,
   });
 }
 
@@ -804,6 +807,7 @@ export type UpsertShiftBatchItem = {
   date: string;
   input: ScheduleCellInput;
   expectedVersion?: number;
+  expectEmpty?: boolean;
 };
 
 /**
@@ -1082,8 +1086,8 @@ export function createShiftSeries(
   _options?: { onProgress?: (progress: number) => void },
   /** Skip days that already hold a shift, except `originDate`, the day being repeated. */
   overwrite?: { keepExisting: boolean; originDate: string },
-): Promise<ShiftSeries> {
-  return requestScheduleManage<{ series: ShiftSeries }>({
+): Promise<{ series: ShiftSeries; daysAway: number }> {
+  return requestScheduleManage<{ series: ShiftSeries; daysAway: number }>({
     action: "createShiftSeries",
     orgId,
     employeeId,
@@ -1096,7 +1100,7 @@ export function createShiftSeries(
     maxOccurrences,
     keepExisting: overwrite?.keepExisting,
     originDate: overwrite?.originDate,
-  }).then((data) => data.series);
+  });
 }
 
 export function fetchShiftSeriesPattern(
@@ -1114,8 +1118,8 @@ export function rescheduleShiftSeries(
   seriesId: string,
   orgId: string,
   pattern: ShiftSeriesReschedule,
-): Promise<{ removedCount: number }> {
-  return requestScheduleManage<{ removedCount: number }>({
+): Promise<{ removedCount: number; daysAway: number }> {
+  return requestScheduleManage<{ removedCount: number; daysAway: number }>({
     action: "rescheduleShiftSeries",
     orgId,
     seriesId,

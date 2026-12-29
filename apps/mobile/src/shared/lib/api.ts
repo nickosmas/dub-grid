@@ -265,6 +265,7 @@ async function mobileRequest<T>(
   const measurementRequestKind = getAuthEntryRequestKind(path);
   const measurementStartedAt = globalThis.performance?.now() ?? Date.now();
   let serverTiming: string | null = null;
+  let serverDate: string | null = null;
   const baseUrl = assertApiBaseUrl();
   const timeoutController = new AbortController();
   const callerSignal = init.signal;
@@ -296,13 +297,14 @@ async function mobileRequest<T>(
       onAuthFailure: async () => {
         if (!requestToken) return;
         const { handleRejectedMobileToken } = await import("./auth-reset");
-        await handleRejectedMobileToken(requestToken);
+        await handleRejectedMobileToken(requestToken, serverDate);
       },
       onTransportErrorMessage: createMobileTransportErrorMessage,
       onNonJsonErrorMessage: createNonJsonApiErrorMessage,
       onResponse: (response: Response) => {
         reportServerReached();
         serverTiming = response.headers?.get?.("server-timing") ?? null;
+        serverDate = response.headers?.get?.("date") ?? null;
       },
     });
     // Signing in works during an outage, so only a signed-in answer ends it.
