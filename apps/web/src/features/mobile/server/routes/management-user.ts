@@ -28,6 +28,7 @@ import {
   sendInvitationEmail,
 } from "@/features/mobile/server/invitation-email";
 import logger from "@/lib/logger";
+import { refuseInvitationOverLimit } from "@/features/organization/server/invitation-limits";
 
 export const dynamic = "force-dynamic";
 
@@ -133,6 +134,9 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ personI
     if (managementUser.orgRole !== parsed.data.orgRole) {
       const emailConfig = await getInvitationEmailConfig();
       if (!emailConfig) return createInvitationEmailUnavailableResponse();
+
+      const overLimit = await refuseInvitationOverLimit(auth.user.id, managementUser.email);
+      if (overLimit) return overLimit;
 
       const replacement = await replaceMobilePendingInvitationAccessRow(auth.serviceClient, {
         orgId: auth.currentOrg.id,

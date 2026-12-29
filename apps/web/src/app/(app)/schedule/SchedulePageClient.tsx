@@ -607,8 +607,8 @@ type PreparedShiftWrite =
 function describeSkippedRepeatDays(days: number): string | undefined {
   if (days === 0) return undefined;
   return days === 1
-    ? "1 day was skipped. They're away then."
-    : `${days} days were skipped. They're away then.`;
+    ? "1 day was skipped. They can't be scheduled then."
+    : `${days} days were skipped. They can't be scheduled then.`;
 }
 
 function getFirstCustomTimeSegment(time: string | null | undefined): string | null {

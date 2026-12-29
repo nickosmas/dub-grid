@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:6d674004c4529e3dd026f9f77761cd89a3c53b8e8eb5d09534f302d6d03f4a52",
+  "sourceDigest": "sha256:f039bec4a56ea84bd84c865d3667e22a6f3f5fb76320b44d271564f9c3cc456c",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6348,7 +6348,7 @@
       "version": "199",
       "name": "archived_departments_and_publish_time",
       "file": "199_archived_departments_and_publish_time.sql",
-      "sha256": "c49af53e811f3e5019ac4d409d3ea3c1b248061e215e4444a479ae0489bbcb1e",
+      "sha256": "9c159248b59a8ae29824a533a2129eea6bfe41b8cca69f7452b3e47c881ccebe",
       "source": {
         "path": "supabase/migrations/199_archived_departments_and_publish_time.sql"
       }
@@ -6358,7 +6358,7 @@
       "version": "200",
       "name": "repeats_requests_and_live_messages",
       "file": "200_repeats_requests_and_live_messages.sql",
-      "sha256": "1231d26ce67d32b4607e4f2cd2193897d9f710ec99bd65ad7c5f04ec776d6dd7",
+      "sha256": "1631abc5d026a5637dca281eea7dc87046529ae092b606bac44792f8eb5f076b",
       "source": {
         "path": "supabase/migrations/200_repeats_requests_and_live_messages.sql"
       }

@@ -177,6 +177,28 @@ describe.runIf(reachable)("migration 200 (live DB)", () => {
     });
   });
 
+  it("a repeat can still be changed while its person is away today (F-319)", async () => {
+    const [from, back, to] = await Promise.all([day(1), day(3), day(5)]);
+    const id = await repeatDaily(staff.empId, from, to);
+    await db.query(
+      `UPDATE public.employees SET status = 'inactive', away_until = $2 WHERE id = $1`,
+      [staff.empId, back],
+    );
+    await asUser(editor, "super_admin");
+    await db.query(
+      `SELECT public.reschedule_shift_series($1, $2, 'daily', NULL, $3::date, $4::date)`,
+      [id, orgId, from, to],
+    );
+    await asOwner();
+    const { rows } = await db.query<{ day: string }>(
+      `SELECT DISTINCT c.date::text AS day FROM public.schedule_cells c
+         JOIN public.schedule_cell_snapshots s ON s.cell_id = c.id AND s.state_kind = 'worked'
+        WHERE c.emp_id = $1 AND c.date BETWEEN $2::date AND $3::date ORDER BY day`,
+      [staff.empId, from, to],
+    );
+    expect(rows.map((row) => row.day)).toEqual([back, await day(4), to]);
+  });
+
   it("refuses a shift that a night shift the day before runs into, and not one beside it (F-311)", async () => {
     const [night, morning] = await Promise.all([day(10), day(11)]);
     await write(staff.empId, night, "published", "23:00", "07:30");

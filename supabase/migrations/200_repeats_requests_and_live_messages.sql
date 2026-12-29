@@ -255,7 +255,8 @@ BEGIN
     WHERE e.id = v_series.emp_id
       AND e.org_id = p_org_id
       AND e.archived_at IS NULL
-      AND public.employee_schedulable_on(e.id, GREATEST(p_start_date, v_today))
+      -- Days they are away are skipped below, today included.
+      AND e.status <> 'removed'
   ) THEN
     RAISE EXCEPTION 'Employee not found, archived, or inactive';
   END IF;

@@ -1302,11 +1302,6 @@ type ScheduleWriteAuth = Pick<
   "userClient" | "serviceClient" | "actor"
 >;
 
-/**
- * Saves one cell's draft: the before-read for the activity log, the versioned
- * write, an optional note clear and one audit row. Shared by `upsertShift` and
- * `upsertShifts` so a batch saves each cell exactly as a single save does.
- */
 /** The repeat is saved by now, so a count that fails is left out rather than reported as an error. */
 async function countSeriesDaysAway(
   serviceClient: ScheduleServiceClient,
@@ -1321,6 +1316,11 @@ async function countSeriesDaysAway(
   return typeof data === "number" ? data : 0;
 }
 
+/**
+ * Saves one cell's draft: the before-read for the activity log, the versioned
+ * write, an optional note clear and one audit row. Shared by `upsertShift` and
+ * `upsertShifts` so a batch saves each cell exactly as a single save does.
+ */
 async function upsertShiftCell(
   auth: ScheduleWriteAuth,
   orgId: string,

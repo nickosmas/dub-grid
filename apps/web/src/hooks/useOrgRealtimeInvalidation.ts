@@ -222,9 +222,10 @@ export function invalidateOrgRealtimeQueries(
   orgId: string,
   tables: readonly OrgRealtimeTable[],
   publishedChanged = false,
+  { cancelRefetch = false }: { cancelRefetch?: boolean } = {},
 ): void {
   for (const queryKey of getOrgRealtimeFlushKeys(orgId, tables, publishedChanged)) {
-    void queryClient.invalidateQueries({ queryKey }, { cancelRefetch: false });
+    void queryClient.invalidateQueries({ queryKey }, { cancelRefetch });
   }
 }
 
@@ -323,6 +324,8 @@ function acquireOrgSubscription(
           orgId,
           drafts ? DRAFT_TABLES : ORG_FILTER_TABLES,
           true,
+          // A read that began before the drop may hold what changed during it.
+          { cancelRefetch: true },
         );
       },
       onError: (error, consecutiveErrorCount) => {

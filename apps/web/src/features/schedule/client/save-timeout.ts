@@ -19,7 +19,14 @@ export async function fetchScheduleSave(
   timeoutMs: number,
 ): Promise<Response> {
   try {
-    return await fetchWithTimeout(input, init, timeoutMs);
+    const response = await fetchWithTimeout(input, init, timeoutMs);
+    // Read here, since the deadline can pass between the headers and the body.
+    const body = await response.text();
+    return new Response(body || null, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+    });
   } catch (error) {
     throw isRequestTimeout(error) ? new ScheduleSaveTimeoutError() : error;
   }

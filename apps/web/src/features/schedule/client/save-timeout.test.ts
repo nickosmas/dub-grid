@@ -33,6 +33,21 @@ describe("schedule save timeouts", () => {
     expect(saveFailedMessage(new Error("refused"), "Couldn't save.")).toBe("Couldn't save.");
   });
 
+  it("says the same when the answer stalls partway through", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        const stalled = new ReadableStream({
+          start: (body) => body.error(new DOMException("timed out", "TimeoutError")),
+        });
+        return new Response(stalled, { headers: { "content-type": "application/json" } });
+      }),
+    );
+    await expect(deleteShift("emp-1", "2026-12-28", "org-1")).rejects.toBeInstanceOf(
+      ScheduleSaveTimeoutError,
+    );
+  });
+
   it("gives publishing longer than the server's own minute, and leaves reads alone", async () => {
     await expect(
       publishSchedule("org-1", new Date(2026, 11, 27), new Date(2026, 11, 28)),

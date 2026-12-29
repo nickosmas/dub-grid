@@ -303,10 +303,13 @@ describe("AdminHomeScreen", () => {
     setMine({ entries: [], scheduleError: new Error("failed") });
     view.rerender(<AdminHomeScreen />);
 
-    expect(screen.getByText("Couldn't load page")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load your schedule")).toBeInTheDocument();
     expect(screen.queryByText("my-home-sections")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetchMine).toHaveBeenCalled();
+    // The week's arrows and Team stay in reach while it can't load.
+    showView("Team");
+    expect(screen.queryByText("Couldn't load your schedule")).not.toBeInTheDocument();
   });
 
   it("keeps one sentence and one picture whichever view is on, the opened week included", () => {

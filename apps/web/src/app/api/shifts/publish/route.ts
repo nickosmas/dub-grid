@@ -22,7 +22,7 @@ import { addDaysToIsoDate } from "@dubgrid/schedule-core";
 import { fetchOrgToday } from "@/features/employees/server/org-today";
 
 export const dynamic = "force-dynamic";
-// Past the database's own 55 seconds for a publish (F-310).
+// Past the database's own 45 seconds for a publish (F-310).
 export const maxDuration = 60;
 
 const PAST_PERIOD_ERROR =

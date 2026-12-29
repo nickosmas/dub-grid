@@ -8,10 +8,9 @@
  * Skipped when the local Postgres is unreachable (CI without Supabase).
  */
 
-import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Client } from "pg";
-import { migrationPath } from "./helpers/sql-inventory";
+import { actAsAuthenticated } from "./helpers/simulated-jwt";
 
 const DB_URL =
   process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
@@ -32,14 +31,12 @@ const db = await connect();
 
 describe.skipIf(!db)("migration 199", () => {
   let empId: string;
+  let orgId: string;
   let archivedId: string;
   let otherArchivedId: string;
 
   beforeAll(async () => {
     await db!.query("BEGIN");
-    await db!.query(
-      readFileSync(migrationPath("199_archived_departments_and_publish_time.sql"), "utf8"),
-    );
     const { rows } = await db!.query<{ id: string; org_id: string }>(
       `SELECT employee.id, employee.org_id
          FROM public.employees AS employee
@@ -49,6 +46,7 @@ describe.skipIf(!db)("migration 199", () => {
         ORDER BY employee.id LIMIT 1`,
     );
     empId = rows[0]!.id;
+    orgId = rows[0]!.org_id;
     const add = async (name: string) =>
       (
         await db!.query<{ id: string }>(
@@ -89,13 +87,57 @@ describe.skipIf(!db)("migration 199", () => {
     await db!.query("ROLLBACK TO SAVEPOINT before_refusal");
   });
 
-  it("gives a publish 55 seconds and keeps its search path", async () => {
+  it("lets someone join on an invitation that names a department archived since", async () => {
+    const email = "invited-199@dubgrid.test";
+    const { rows: active } = await db!.query<{ id: string }>(
+      `INSERT INTO public.departments (org_id, name, type)
+       VALUES ($1, 'Migration 199 active', 'scheduled') RETURNING id`,
+      [orgId],
+    );
+    const { rows: later } = await db!.query<{ id: string }>(
+      `INSERT INTO public.departments (org_id, name, type)
+       VALUES ($1, 'Migration 199 later', 'scheduled') RETURNING id`,
+      [orgId],
+    );
+    const { rows: users } = await db!.query<{ id: string }>(
+      `INSERT INTO auth.users (id, instance_id, aud, role, email)
+       VALUES (gen_random_uuid(), '00000000-0000-0000-0000-000000000000',
+               'authenticated', 'authenticated', $1)
+       RETURNING id`,
+      [email],
+    );
+    const { rows: invitations } = await db!.query<{ token: string }>(
+      `INSERT INTO public.invitations
+         (org_id, email, role_to_assign, first_name, last_name, department_ids, invited_by)
+       SELECT $1, $2, 'user', 'Invited', 'Person', $3::bigint[], m.user_id
+         FROM public.organization_memberships m
+        WHERE m.org_id = $1 AND m.org_role = 'super_admin'
+        ORDER BY m.user_id LIMIT 1
+       RETURNING token`,
+      [orgId, email, [later[0]!.id, active[0]!.id]],
+    );
+    await db!.query(`UPDATE public.departments SET archived_at = now() WHERE id = $1`, [
+      later[0]!.id,
+    ]);
+
+    await actAsAuthenticated(db!, { sub: users[0]!.id, role: "authenticated" });
+    await db!.query(`SELECT public.accept_invitation($1)`, [invitations[0]!.token]);
+    await db!.query("RESET ROLE");
+
+    const { rows } = await db!.query<{ department_ids: string[] }>(
+      `SELECT department_ids FROM public.organization_memberships WHERE org_id = $1 AND user_id = $2`,
+      [orgId, users[0]!.id],
+    );
+    expect(rows[0]!.department_ids.map(String)).toEqual([String(active[0]!.id)]);
+  });
+
+  it("gives a publish 45 seconds and keeps its search path", async () => {
     const { rows } = await db!.query<{ proconfig: string[] }>(
       `SELECT proconfig FROM pg_proc
         WHERE oid = 'public.publish_schedule(uuid,date,date,uuid)'::regprocedure`,
     );
     expect(rows[0]!.proconfig).toEqual(
-      expect.arrayContaining(["search_path=public", "statement_timeout=55s"]),
+      expect.arrayContaining(["search_path=public", "statement_timeout=45s"]),
     );
   });
 });

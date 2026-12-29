@@ -38,8 +38,31 @@ BEGIN
 END;
 $$;
 
+-- An invitation keeps the id too, and accepting it adds the ids to a new
+-- membership, so only its active departments go along.
+DO $migration$
+DECLARE
+  v_definition TEXT := pg_get_functiondef('public.accept_invitation(uuid)'::REGPROCEDURE);
+  v_before CONSTANT TEXT := '  SELECT email::TEXT INTO v_user_email';
+BEGIN
+  IF array_length(string_to_array(v_definition, v_before), 1) IS DISTINCT FROM 2 THEN
+    RAISE EXCEPTION 'accept_invitation is not the version this migration changes';
+  END IF;
+  EXECUTE replace(v_definition, v_before, $new$  v_invite.department_ids := ARRAY(
+    SELECT d.id
+    FROM unnest(v_invite.department_ids) WITH ORDINALITY AS invited(id, place)
+    JOIN public.departments d
+      ON d.id = invited.id AND d.org_id = v_invite.org_id AND d.archived_at IS NULL
+    ORDER BY invited.place
+  );
+
+$new$ || v_before);
+END;
+$migration$;
+
 -- A publish is one transaction over every changed day. Around 3,500 days it
 -- passed the API's 8 second limit and nothing was published. PostgREST applies
--- a function's own statement_timeout to the call.
+-- a function's own statement_timeout to the call. The route has 60 seconds, so
+-- this leaves it time for the activity log and alerts.
 ALTER FUNCTION public.publish_schedule(UUID, DATE, DATE, UUID)
-  SET statement_timeout = '55s';
+  SET statement_timeout = '45s';

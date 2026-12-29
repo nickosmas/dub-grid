@@ -1,5 +1,6 @@
 "use client";
 
+import { queryKeys } from "@/lib/query-keys";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { homeTourSteps } from "@/features/guides/home-tour";
 import { PageTour } from "@/features/guides/PageTour";
@@ -58,7 +59,6 @@ import {
   dashboardShiftsQueryOptions,
   dashboardStaffingNeedsQueryOptions,
   combineShiftMaps,
-  dashboardKey,
   dashboardWindows,
   isDashboardScheduler,
   loadDashboardPeriod,
@@ -868,7 +868,11 @@ export default function DashboardView({
                 type="button"
                 className="dg-btn dg-btn-secondary"
                 onClick={() =>
-                  void queryClient.refetchQueries({ queryKey: dashboardKey(orgId), type: "active" })
+                  // Added open shifts can be the read that failed, and sit beside the dashboard's own key.
+                  void queryClient.refetchQueries({
+                    queryKey: queryKeys.shifts.all(orgId),
+                    type: "active",
+                  })
                 }
               >
                 Try again
