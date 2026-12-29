@@ -181,7 +181,12 @@ function OpenRequestSheet({
       accessibilityLabel="Close request"
       body={
         people.length > 0 ? (
-          <WorkingList day={day} days={working.days ?? []} namesDay={days.length > 1} />
+          <WorkingList
+            day={day}
+            days={working.days ?? []}
+            linkedEmployeeId={linkedEmployeeId}
+            namesDay={days.length > 1}
+          />
         ) : null
       }
       footer={actions.length > 0 ? <RequestCardActions actions={actions} /> : undefined}
@@ -296,6 +301,7 @@ export function RequestPaneView({
             <WorkingList
               day={day}
               days={working.days}
+              linkedEmployeeId={linkedEmployeeId}
               namesDay={working.days.length > 1}
               style={styles.paneList}
             />
@@ -712,8 +718,10 @@ function WorkingList({
   days,
   day,
   namesDay,
+  linkedEmployeeId,
   style,
 }: {
+  linkedEmployeeId: string | null;
   days: readonly WorkingDay[];
   day: (date: string) => string;
   namesDay: boolean;
@@ -740,7 +748,9 @@ function WorkingList({
                   name={person.name}
                   size={PERSON_FACE_SIZE}
                 />
-                <Text style={styles.personName}>{person.name}</Text>
+                <Text style={styles.personName}>
+                  {person.employeeId === linkedEmployeeId ? "You" : person.name}
+                </Text>
                 <View style={styles.personAside}>
                   {person.focusArea ? (
                     <Text style={styles.listAside}>{person.focusArea}</Text>

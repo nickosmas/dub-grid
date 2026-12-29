@@ -23,8 +23,9 @@ function row(
     target?: string | null;
     parent?: string | null;
     approvedAt?: string;
-    approvedBy?: string;
-    accounts?: { requester?: string | null; target?: string | null };
+    approvedBy?: string | null;
+    note?: string | null;
+    account?: string | null;
   },
 ): RequestShiftChangeRow {
   const {
@@ -34,7 +35,8 @@ function row(
     parent = null,
     approvedAt = "2026-12-07T22:14:00Z",
     approvedBy = DANA,
-    accounts = {},
+    note = null,
+    account = null,
     ...rest
   } = overrides;
   return {
@@ -51,8 +53,8 @@ function row(
         requester_emp_id: requester,
         target_emp_id: target,
         parent_request_id: parent,
-        requester: { user_id: accounts.requester ?? null },
-        target: accounts.target === undefined ? null : { user_id: accounts.target },
+        admin_note: note,
+        requester: { user_id: account },
       },
     },
     ...rest,
@@ -193,27 +195,43 @@ describe("selectShiftRequestResults", () => {
     expect(result?.otherEmployeeId).toBeNull();
   });
 
-  it("reads an approval by a party to the request as automatic", () => {
-    const [result] = selectShiftRequestResults(
-      [row({ approvedBy: "user-aisha", accounts: { requester: "user-aisha" } })],
-      { ...everyone, viewerUserId: "user-aisha" },
-    );
-    expect(result?.approval).toBe("automatic");
+  it("reads an approval nobody else gave as automatic", () => {
+    const own = row({ approvedBy: "user-aisha", account: "user-aisha" });
+    const noted = row({
+      approvedBy: DANA,
+      note: "Auto-approved: pickups and swaps need no approval",
+    });
+    const nobody = row({ approvedBy: null });
+    for (const change of [own, noted, nobody]) {
+      const [result] = selectShiftRequestResults([change], {
+        ...everyone,
+        viewerUserId: "user-aisha",
+      });
+      expect(result?.approval).toBe("automatic");
+    }
   });
 
-  it("reads the viewer's own approval of someone else's request as theirs", () => {
+  it("reads a claim approved by the person who called off as theirs, not automatic", () => {
     const [result] = selectShiftRequestResults(
-      [row({ accounts: { requester: "user-aisha", target: "user-ben" } })],
-      { ...everyone, viewerUserId: DANA },
+      [row({ parent: "call-off", approvedBy: "user-aisha", account: "user-aisha" })],
+      { ...everyone, viewerUserId: "user-aisha" },
     );
     expect(result?.approval).toBe("you");
   });
 
+  it("reads the viewer's own approval of someone else's request as theirs", () => {
+    const [result] = selectShiftRequestResults([row({ account: "user-aisha" })], {
+      ...everyone,
+      viewerUserId: DANA,
+    });
+    expect(result?.approval).toBe("you");
+  });
+
   it("leaves another manager's approval to their name", () => {
-    const [result] = selectShiftRequestResults(
-      [row({ accounts: { requester: "user-aisha", target: "user-ben" } })],
-      { ...everyone, viewerUserId: "user-cara" },
-    );
+    const [result] = selectShiftRequestResults([row({ account: "user-aisha" })], {
+      ...everyone,
+      viewerUserId: "user-cara",
+    });
     expect(result?.approval).toBeNull();
   });
 

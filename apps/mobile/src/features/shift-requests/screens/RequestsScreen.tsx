@@ -6,6 +6,7 @@ import {
 import {
   buildRequestSearchSuggestions,
   canCancelShiftRequest,
+  shiftRequestDecisions,
   compareBySoonestShift,
   DEFAULT_ORGANIZATION_LABELS,
   describeShiftRequest,
@@ -1981,11 +1982,7 @@ export function buildRequestActions(
     Boolean(linkedEmployeeId) &&
     request.targetEmpId === linkedEmployeeId &&
     request.status === "open";
-  // Nobody decides their own.
-  const canResolve =
-    canApprove &&
-    request.status === "pending_approval" &&
-    !isOwnShiftRequest(request, linkedEmployeeId);
+  const decisions = shiftRequestDecisions(request, { employeeId: linkedEmployeeId, canApprove });
   const action = (
     body: RequestActionBody,
     label: string,
@@ -2019,11 +2016,11 @@ export function buildRequestActions(
           ),
         ]
       : []),
-    ...(canResolve
-      ? [
-          action({ action: "resolve", approved: false }, "Decline", "plain"),
-          action({ action: "resolve", approved: true }, "Approve", "primary"),
-        ]
+    ...(decisions.decline
+      ? [action({ action: "resolve", approved: false }, "Decline", "plain")]
+      : []),
+    ...(decisions.approve
+      ? [action({ action: "resolve", approved: true }, "Approve", "primary")]
       : []),
   ];
 }

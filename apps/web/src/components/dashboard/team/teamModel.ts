@@ -1,3 +1,4 @@
+import { shiftRequestAsker } from "@dubgrid/domain";
 import { describeSwapShifts, requestShiftHours } from "@/lib/shift-request-rows";
 import {
   MAX_DAYS_IN_A_WEEK,
@@ -298,15 +299,16 @@ const REQUEST_WORD: Record<ShiftRequestType, string> = {
 };
 
 /** "Swap · Aisha Patel and Dana Brooks", "Call-off · Marcus Lee": the kind, then who. */
-export function describeRequestTitle(request: {
-  type: ShiftRequestType;
-  requesterName: string;
-  targetName: string | null;
-}): string {
+export function describeRequestTitle(
+  request: Parameters<typeof shiftRequestAsker>[0] & { type: ShiftRequestType },
+  viewerEmpId: string | null,
+): string {
+  const asker = shiftRequestAsker(request);
+  const askerName = asker.employeeId === viewerEmpId ? "You" : asker.name;
   const people =
     request.type === "swap" && request.targetName
-      ? `${request.requesterName} and ${request.targetName}`
-      : request.requesterName;
+      ? `${askerName} and ${request.targetEmpId === viewerEmpId ? "you" : request.targetName}`
+      : askerName;
   return `${REQUEST_WORD[request.type]} · ${people}`;
 }
 

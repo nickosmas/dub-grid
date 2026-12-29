@@ -66,6 +66,9 @@ import {
 import {
   buildRequestSearchSuggestions,
   canCancelShiftRequest,
+  possessive,
+  shiftRequestAsker,
+  shiftRequestDecisions,
   compareBySoonestShift,
   describeAcceptApproval,
   describeClaimApproval,
@@ -998,9 +1001,8 @@ export default function ShiftRequestBoard({
     const requestTitle = (verb: string) => `${verb} the request for ${requestLabel}?`;
 
     // Said to a screen reader in full, since every row has the same buttons.
-    const whose = isOwnRequest
-      ? "your"
-      : `${req.requesterName}${req.requesterName.endsWith("s") ? "'" : "'s"}`;
+    const asker = shiftRequestAsker(req);
+    const whose = asker.employeeId === currentEmpId ? "your" : possessive(asker.name);
     const actionLabel = (verb: string) => `${verb} ${whose} request for ${requestLabel}`;
 
     // Claim button: an open shift the viewer could work, and didn't call off.
@@ -1096,43 +1098,45 @@ export default function ShiftRequestBoard({
 
     // Approve / Decline: a request waiting for a manager. Nobody decides their
     // own, as in Needs you, and the open shift a call-off left is nobody's.
-    if (canApprove && req.status === "pending_approval" && !isOwnRequest) {
+    const decisions = shiftRequestDecisions(req, { employeeId: currentEmpId, canApprove });
+    if (decisions.approve) {
       const note = resolveNotes[req.id]?.trim() || undefined;
       actions.push(renderNoteField(req));
-      actions.push(
-        <Button
-          key="reject"
-          aria-label={actionLabel("Decline")}
-          className="dg-btn dg-btn-secondary"
-          disabled={hasRunningAction}
-          onClick={() =>
-            setPendingConfirmation({
-              confirmLabel: "Decline",
-              key: `reject:${req.id}`,
-              message: (
-                <>
-                  <div>The original schedule stays in place.</div>
-                  {note ? (
-                    <div>
-                      Your note: <em>{note}</em>
-                    </div>
-                  ) : null}
-                </>
-              ),
-              onConfirm: async () => {
-                const done = await onResolve(req.id, false, note);
-                if (done !== false) clearNote(req.id);
-                return done;
-              },
-              title: requestTitle("Decline"),
-              variant: "warning",
-            })
-          }
-          style={{ fontSize: "var(--dg-fs-caption)", padding: "7px 14px" }}
-        >
-          Decline
-        </Button>,
-      );
+      if (decisions.decline)
+        actions.push(
+          <Button
+            key="reject"
+            aria-label={actionLabel("Decline")}
+            className="dg-btn dg-btn-secondary"
+            disabled={hasRunningAction}
+            onClick={() =>
+              setPendingConfirmation({
+                confirmLabel: "Decline",
+                key: `reject:${req.id}`,
+                message: (
+                  <>
+                    <div>The original schedule stays in place.</div>
+                    {note ? (
+                      <div>
+                        Your note: <em>{note}</em>
+                      </div>
+                    ) : null}
+                  </>
+                ),
+                onConfirm: async () => {
+                  const done = await onResolve(req.id, false, note);
+                  if (done !== false) clearNote(req.id);
+                  return done;
+                },
+                title: requestTitle("Decline"),
+                variant: "warning",
+              })
+            }
+            style={{ fontSize: "var(--dg-fs-caption)", padding: "7px 14px" }}
+          >
+            Decline
+          </Button>,
+        );
       primaryActions.push(
         <Button
           key="approve"

@@ -8,6 +8,8 @@ import {
   isAwaitingRecipient,
   describeOwnShiftRequest,
   describeShiftRequest,
+  shiftRequestAsker,
+  shiftRequestDecisions,
   shiftRequestViewerName,
   describeShiftRequestWaitingOn,
   canCancelShiftRequest,
@@ -193,6 +195,63 @@ describe("describeShiftRequestNoteRecipients", () => {
   it("never names the manager writing the note", () => {
     expect(describeShiftRequestNoteRecipients(swap, swap.targetEmpId)).toBe("Laura");
     expect(describeShiftRequestNoteRecipients(swap, swap.requesterEmpId)).toBe("Jane");
+  });
+});
+
+describe("a claim on a called-off shift", () => {
+  const claim = { ...swap, type: "pickup" as const, parentRequestId: "call-off" };
+
+  it("belongs to whoever claimed it, not whoever called off", () => {
+    expect(shiftRequestAsker(claim)).toEqual({ employeeId: "emp-2", name: "Jane Morgan" });
+    expect(shiftRequestAsker(swap)).toEqual({ employeeId: "emp-1", name: "Laura Marshall" });
+    expect(shiftRequestAsker({ ...claim, targetEmpId: null, targetName: null }).employeeId).toBe(
+      "emp-1",
+    );
+  });
+
+  it("sends a manager's note only to the claimer", () => {
+    expect(describeShiftRequestNoteRecipients(claim, "emp-9")).toBe("Jane");
+  });
+});
+
+describe("shiftRequestDecisions", () => {
+  const waiting = { ...swap, status: "pending_approval" as const };
+  const manager = (employeeId: string | null) => ({ employeeId, canApprove: true });
+
+  it("gives a manager both answers on someone else's request", () => {
+    expect(shiftRequestDecisions(waiting, manager("emp-9"))).toEqual({
+      approve: true,
+      decline: true,
+    });
+    expect(shiftRequestDecisions(waiting, manager(null))).toEqual({ approve: true, decline: true });
+  });
+
+  it("gives nobody an answer to their own", () => {
+    expect(shiftRequestDecisions(waiting, manager("emp-1"))).toEqual({
+      approve: false,
+      decline: false,
+    });
+  });
+
+  it("holds a manager who accepted to their yes", () => {
+    expect(shiftRequestDecisions(waiting, manager("emp-2"))).toEqual({
+      approve: true,
+      decline: false,
+    });
+  });
+
+  it("lets a manager who called off decide a claim on that shift", () => {
+    expect(
+      shiftRequestDecisions({ ...waiting, parentRequestId: "call-off" }, manager("emp-1")),
+    ).toEqual({ approve: true, decline: true });
+  });
+
+  it("gives no answers to staff, or before the teammate has answered", () => {
+    const none = { approve: false, decline: false };
+    expect(shiftRequestDecisions(waiting, { employeeId: "emp-9", canApprove: false })).toEqual(
+      none,
+    );
+    expect(shiftRequestDecisions({ ...waiting, status: "open" }, manager("emp-9"))).toEqual(none);
   });
 });
 

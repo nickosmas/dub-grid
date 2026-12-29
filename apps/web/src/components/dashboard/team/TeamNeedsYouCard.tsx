@@ -1,7 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { describeShiftRequestMark, describeShiftRequestNoteRecipients } from "@dubgrid/domain";
+import {
+  describeShiftRequestMark,
+  describeShiftRequestNoteRecipients,
+  shiftRequestAsker,
+  shiftRequestDecisions,
+} from "@dubgrid/domain";
 import { PencilLine } from "lucide-react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import {
@@ -44,14 +49,17 @@ function RequestRow({
   // One optional note to the people on the request, as on the requests board.
   const [note, setNote] = useState("");
   const [running, setRunning] = useState(false);
-  const title = describeRequestTitle(request);
+  const title = describeRequestTitle(request, currentEmpId);
+  const { decline: canDecline } = shiftRequestDecisions(request, {
+    employeeId: currentEmpId,
+    canApprove: true,
+  });
   const notePlaceholder = `Note to ${describeShiftRequestNoteRecipients(request, currentEmpId)} (optional)`;
 
   async function ask(approve: boolean) {
     const warning = approve
       ? await loadApprovalDraftWarning(orgId, request, currentEmpId)
       : NO_APPROVAL_WARNING;
-    setNote("");
     setPending({ approve, warning });
   }
 
@@ -59,7 +67,9 @@ function RequestRow({
     if (!pending || running || !onResolve) return;
     setRunning(true);
     try {
-      await onResolve(request.id, pending.approve, note.trim() || undefined);
+      // A failed answer keeps the popup open, and the note in it.
+      if (!(await onResolve(request.id, pending.approve, note.trim() || undefined))) return;
+      setNote("");
       setPending(null);
     } finally {
       setRunning(false);
@@ -81,7 +91,7 @@ function RequestRow({
               <textarea
                 aria-label={notePlaceholder}
                 className="dg-input dg-input-multiline"
-                maxLength={500}
+                maxLength={1000}
                 placeholder={notePlaceholder}
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
@@ -93,7 +103,9 @@ function RequestRow({
           variant={hasApprovalWarning(pending.warning) ? "warning" : "info"}
           isLoading={running}
           onCancel={() => {
-            if (!running) setPending(null);
+            if (running) return;
+            setNote("");
+            setPending(null);
           }}
           onConfirm={() => answer()}
         />
@@ -101,7 +113,7 @@ function RequestRow({
       <TileRow
         lead={
           <RequestFace
-            person={{ ...person, name: request.requesterName }}
+            person={{ ...person, name: shiftRequestAsker(request).name }}
             mark={describeShiftRequestMark(request)}
             size={36}
           />
@@ -122,15 +134,17 @@ function RequestRow({
               >
                 Approve
               </Button>
-              <Button
-                type="button"
-                className="dg-btn dg-btn-ghost"
-                disabled={running}
-                onClick={() => ask(false)}
-                aria-label={`Decline ${title}`}
-              >
-                Decline
-              </Button>
+              {canDecline ? (
+                <Button
+                  type="button"
+                  className="dg-btn dg-btn-ghost"
+                  disabled={running}
+                  onClick={() => ask(false)}
+                  aria-label={`Decline ${title}`}
+                >
+                  Decline
+                </Button>
+              ) : null}
             </span>
           ) : null
         }
@@ -175,7 +189,7 @@ export default function TeamNeedsYouCard({
             key={request.id}
             request={request}
             meta={requestMetaOf(request)}
-            person={personOf(request.requesterEmpId)}
+            person={personOf(shiftRequestAsker(request).employeeId)}
             orgId={orgId}
             currentEmpId={currentEmpId}
             onResolve={onResolve}

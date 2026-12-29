@@ -205,19 +205,36 @@ export function describeShiftRequestPill(
 }
 
 /**
+ * Whoever is really asking: a claim on the open shift a call-off left is the
+ * claimer's, though it is filed under the person who called off.
+ */
+export function shiftRequestAsker(
+  request: Pick<
+    ShiftRequestCopyInput,
+    "requesterEmpId" | "requesterName" | "targetEmpId" | "targetName" | "parentRequestId"
+  >,
+): { employeeId: string; name: string } {
+  return request.parentRequestId != null && request.targetEmpId != null && request.targetName
+    ? { employeeId: request.targetEmpId, name: request.targetName }
+    : { employeeId: request.requesterEmpId, name: request.requesterName };
+}
+
+/**
  * Who reads a manager's note: the requester, and on a swap or claimed pickup
- * the other person too, but never the manager writing it. First names only, so
- * it fits a field placeholder.
+ * the other person too, but never the manager writing it. Whoever called a
+ * shift off hears nothing of a claim on it. First names only, so it fits a
+ * field placeholder.
  */
 export function describeShiftRequestNoteRecipients(
   request: Pick<
     ShiftRequestCopyInput,
-    "requesterEmpId" | "requesterName" | "targetEmpId" | "targetName"
+    "requesterEmpId" | "requesterName" | "targetEmpId" | "targetName" | "parentRequestId"
   >,
   viewerEmpId: string | null,
 ): string {
   const { requesterEmpId, requesterName, targetEmpId, targetName } = request;
   if (!targetName) return firstName(requesterName);
+  if (request.parentRequestId != null) return firstName(targetName);
   if (viewerEmpId != null && viewerEmpId === targetEmpId) return firstName(requesterName);
   if (viewerEmpId != null && viewerEmpId === requesterEmpId) return firstName(targetName);
   return `${firstName(requesterName)} and ${firstName(targetName)}`;
@@ -249,6 +266,25 @@ export function canCancelShiftRequest(
   return (
     viewer.canApprove && isAwaitingRecipient(request) && request.targetEmpId !== viewer.employeeId
   );
+}
+
+/**
+ * Which answers a manager may give a request waiting on one. Nobody decides
+ * their own, and a yes is final: whoever accepted or claimed it can still
+ * approve it, but not decline it.
+ */
+export function shiftRequestDecisions(
+  request: ShiftRequestQueueInput & { requesterEmpId: string; parentRequestId?: string | null },
+  viewer: { employeeId: string | null; canApprove: boolean },
+): { approve: boolean; decline: boolean } {
+  const approve =
+    viewer.canApprove &&
+    request.status === "pending_approval" &&
+    !isOwnShiftRequest(request, viewer.employeeId);
+  return {
+    approve,
+    decline: approve && (viewer.employeeId == null || request.targetEmpId !== viewer.employeeId),
+  };
 }
 
 function firstName(name: string): string {

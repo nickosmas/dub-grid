@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ProfileChangeRequestQueue } from "@/components/staff/ProfileChangeRequestQueue";
 import {
+  cancelOwnProfileChangeRequest,
   fetchPeopleProfileChangeRequests,
   requireCredentialAssurance,
   resolvePeopleProfileChangeRequest,
@@ -26,7 +27,9 @@ vi.mock("@/hooks/useStepUpAction", () => ({
   useStepUpAction: () => ({ run: stepUpRun, dialog: null }),
 }));
 
+vi.mock("@/components/AuthProvider", () => ({ useAuth: () => ({ user: { id: "manager-1" } }) }));
 vi.mock("@/features/account/client", () => ({
+  cancelOwnProfileChangeRequest: vi.fn(),
   fetchPeopleProfileChangeRequests: vi.fn(),
   requireCredentialAssurance: vi.fn(),
   resolvePeopleProfileChangeRequest: vi.fn(),
@@ -238,5 +241,22 @@ describe("ProfileChangeRequestQueue", () => {
     await waitFor(() => expect(resolvePeopleProfileChangeRequest).toHaveBeenCalledOnce());
     expect(stepUpRun).not.toHaveBeenCalled();
     expect(requireCredentialAssurance).not.toHaveBeenCalled();
+  });
+
+  it("lets a manager only cancel their own request", async () => {
+    vi.mocked(fetchPeopleProfileChangeRequests).mockResolvedValue({
+      requests: [makeRequest({ requesterUserId: "manager-1" })],
+    });
+    vi.mocked(cancelOwnProfileChangeRequest).mockResolvedValue({
+      success: true,
+      request: makeRequest({ status: "cancelled" }),
+    });
+    renderQueue();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel request" }));
+    expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Decline" })).not.toBeInTheDocument();
+    await waitFor(() => expect(cancelOwnProfileChangeRequest).toHaveBeenCalledWith("request-1"));
+    await waitFor(() => expect(screen.queryByText("Profile update")).not.toBeInTheDocument());
   });
 });

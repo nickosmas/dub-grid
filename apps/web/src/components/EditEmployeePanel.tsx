@@ -732,7 +732,9 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
       const notices: string[] = [];
       if (isManagementUser && form.focusAreaIds.length === 0) {
         notices.push(
-          "Saving now removes them from the schedule. They'll stay on their administrative teams.",
+          isOwnRecord
+            ? "Saving now removes you from the schedule. You'll stay on your administrative teams."
+            : "Saving now removes them from the schedule. They'll stay on their administrative teams.",
         );
       }
       return notices;

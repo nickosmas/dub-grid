@@ -299,20 +299,40 @@ describe("hours by week", () => {
 });
 
 describe("needs you rows", () => {
+  const ask = (overrides: Partial<Parameters<typeof describeRequestTitle>[0]>) => ({
+    type: "swap" as const,
+    requesterEmpId: "aisha",
+    requesterName: "Aisha Patel",
+    targetEmpId: null,
+    targetName: null,
+    parentRequestId: null,
+    ...overrides,
+  });
   it("names the kind, then who", () => {
     expect(
-      describeRequestTitle({
-        type: "swap",
-        requesterName: "Aisha Patel",
-        targetName: "Dana Brooks",
-      }),
+      describeRequestTitle(ask({ targetEmpId: "dana", targetName: "Dana Brooks" }), "sam"),
     ).toBe("Swap · Aisha Patel and Dana Brooks");
+    expect(describeRequestTitle(ask({ type: "calloff" }), "sam")).toBe("Call-off · Aisha Patel");
     expect(
-      describeRequestTitle({ type: "calloff", requesterName: "Marcus Lee", targetName: null }),
-    ).toBe("Call-off · Marcus Lee");
-    expect(
-      describeRequestTitle({ type: "pickup", requesterName: "Casey Lee", targetName: "X" }),
-    ).toBe("Pickup · Casey Lee");
+      describeRequestTitle(ask({ type: "pickup", targetEmpId: "x", targetName: "X" }), "sam"),
+    ).toBe("Pickup · Aisha Patel");
+  });
+
+  it("says you for the reader's own side of a swap", () => {
+    const swap = ask({ targetEmpId: "dana", targetName: "Dana Brooks" });
+    expect(describeRequestTitle(swap, "dana")).toBe("Swap · Aisha Patel and you");
+    expect(describeRequestTitle(swap, "aisha")).toBe("Swap · You and Dana Brooks");
+  });
+
+  it("names whoever claimed the shift a call-off left, never the person who called off", () => {
+    const claim = ask({
+      type: "pickup",
+      parentRequestId: "call-off",
+      targetEmpId: "casey",
+      targetName: "Casey Lee",
+    });
+    expect(describeRequestTitle(claim, "aisha")).toBe("Pickup · Casey Lee");
+    expect(describeRequestTitle(claim, "casey")).toBe("Pickup · You");
   });
 
   it("puts the day first", () => {

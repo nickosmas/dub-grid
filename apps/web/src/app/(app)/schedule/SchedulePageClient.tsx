@@ -223,7 +223,7 @@ import {
   CORRECTION_ADMIN_WINDOW_DAYS,
   describeClaimApproval,
   describeShiftRequestNoteRecipients,
-  isRequestNeedingYou,
+  shiftRequestDecisions,
   singularLabelNoun,
   DEFAULT_ORGANIZATION_LABELS,
   orderFocusAreasByDepartment,
@@ -5164,14 +5164,16 @@ function SchedulerContent({
     const requestsById = new Map(shiftRequests.requests.map((request) => [request.id, request]));
     return (summary?.requests ?? []).map((line) => {
       const request = requestsById.get(line.requestId);
-      return {
-        ...line,
-        awaitingApproval:
-          request?.status === "pending_approval" &&
-          isRequestNeedingYou(request, {
+      const decisions = request
+        ? shiftRequestDecisions(request, {
             employeeId: currentEmpId,
             canApprove: canApproveShiftRequests,
-          }),
+          })
+        : null;
+      return {
+        ...line,
+        awaitingApproval: decisions?.approve ?? false,
+        canDecline: decisions?.decline ?? false,
         notePlaceholder: request
           ? `Note to ${describeShiftRequestNoteRecipients(request, currentEmpId)} (optional)`
           : "Note (optional)",
