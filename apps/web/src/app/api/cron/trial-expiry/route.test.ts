@@ -357,12 +357,26 @@ describe("GET /api/cron/trial-expiry", () => {
       overdueQuery.mockResolvedValueOnce({
         data: [
           // 14 days from 2026-05-20T12:00Z is 2026-06-03T12:00Z.
-          { id: "org-overdue", payment_grace_started_at: "2026-05-20T12:00:00Z" },
-          { id: "org-not-yet", payment_grace_started_at: "2026-05-30T00:00:00Z" },
+          {
+            id: "org-overdue",
+            subscription_status: "past_due",
+            payment_grace_started_at: "2026-05-20T12:00:00Z",
+          },
+          {
+            id: "org-not-yet",
+            subscription_status: "past_due",
+            payment_grace_started_at: "2026-05-30T00:00:00Z",
+          },
           {
             id: "org-own-grace",
+            subscription_status: "past_due",
             payment_grace_started_at: "2026-05-30T00:00:00Z",
             payment_grace_days_override: 5,
+          },
+          {
+            id: "org-ended",
+            subscription_status: "canceled",
+            payment_grace_started_at: "2026-05-20T12:00:00Z",
           },
         ],
         error: null,
@@ -378,7 +392,11 @@ describe("GET /api/cron/trial-expiry", () => {
         "trial-expiry-cron",
         locked("org-own-grace", "payment", "2026-06-04T00:00:00.000Z"),
       );
-      await expect(res.json()).resolves.toMatchObject({ lockedDispatched: 2 });
+      expect(dispatchNotificationEvent).toHaveBeenCalledWith(
+        "trial-expiry-cron",
+        locked("org-ended", "subscription", "2026-06-03T12:00:00.000Z"),
+      );
+      await expect(res.json()).resolves.toMatchObject({ lockedDispatched: 3 });
     });
 
     it("skips paused organizations when looking for overdue payments", async () => {

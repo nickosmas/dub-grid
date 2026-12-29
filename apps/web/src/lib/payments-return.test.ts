@@ -105,6 +105,19 @@ describe("moveDeadlinesForPaymentsReturn", () => {
   });
 
   it.each([
+    ["canceled", "subscription"],
+    ["unpaid", "payment"],
+  ])("gives one Stripe marked %s meanwhile a full week", async (subscription_status, reason) => {
+    const { client, updates } = database([
+      org({ subscription_status, payment_grace_started_at: "2026-12-14T00:00:00.000Z" }),
+    ]);
+    const [moved] = await moveDeadlinesForPaymentsReturn(client, OFF_SINCE, NOW);
+
+    expect(updates).toEqual([{ payment_grace_started_at: "2026-12-20T12:00:00.000Z" }]);
+    expect(moved).toMatchObject({ reason, deadline: IN_A_WEEK, tell: true });
+  });
+
+  it.each([
     ["locked before payments went off", org({ trial_ends_at: "2026-12-10T00:00:00.000Z" })],
     ["has more than a week left", org({ trial_ends_at: "2027-01-10T00:00:00.000Z" })],
     ["is paying", org({ subscription_status: "active", trial_ends_at: TRIAL.trial_ends_at })],
