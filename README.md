@@ -159,7 +159,7 @@ apps/
 │   │   └── __tests__/              # Web unit + component tests
 │   ├── public/                     # Static web assets
 │   ├── messages/                   # next-intl locale messages
-│   ├── vercel.json                 # Vercel region + cron schedules (trial-expiry, sandbox-cleanup)
+│   ├── vercel.json                 # Vercel region + cron schedules (two hourly, the rest daily)
 │   └── next.config.ts              # Next.js config + security headers
 │
 ├── mobile/
@@ -353,7 +353,7 @@ Deployed on **Vercel** with a hosted **Supabase** backend. The Next.js request p
 Key configuration:
 
 - All routes are simple pages (no catch-all routes) to enable static prerendering
-- `apps/web/vercel.json` pins the region and schedules two crons (`/api/cron/trial-expiry` daily, `/api/cron/sandbox-cleanup` daily); `/api/cron/expire-requests` runs hourly from the `cron-expire-requests.yml` GitHub Action. All three require `CRON_SECRET`
+- `apps/web/vercel.json` pins the region and schedules every cron: `/api/cron/expire-requests` and `/api/cron/push-receipts` hourly, the rest daily. The `cron-expire-requests.yml` GitHub Action runs the hourly two every six hours as a backup. All require `CRON_SECRET`
 - Static security headers (HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy) live in `apps/web/next.config.ts`; the per-request Content-Security-Policy (nonce-based on authenticated pages) is built in `apps/web/src/proxy.ts`
 - Custom access token hook must be enabled in the Supabase dashboard
 

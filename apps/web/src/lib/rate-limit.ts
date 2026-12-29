@@ -68,35 +68,100 @@ export const demoLimiter = createSlidingWindowLimiter(3, "1 h");
  */
 export const passwordResetLimiter = createSlidingWindowLimiter(5, "15 m");
 
+const LOGIN_ATTEMPTS_PER_NETWORK = serverEnv?.LOGIN_EMAIL_LIMIT_PER_15_MIN ?? 15;
+const LOGIN_WINDOW_SECONDS = 15 * 60;
+
 /**
- * Login rate limiter — 15 attempts per 15 minutes per key (email hash) by
- * default. Provides brute-force protection at the application level.
+ * Login rate limiter: 15 attempts per 15 minutes for one email from one
+ * network (`loginKey`), so a stranger's wrong passwords can't lock its owner
+ * out (F-371).
  *
  * Env-tunable like the two limiters below it: the E2E suite logs in as the
  * same handful of seeded QA accounts from many spec files against a real
  * (non in-memory) Upstash instance, so a full run can exceed 15 logins per
  * account well before brute-force protection is the relevant concern.
  */
-export const loginLimiter = createSlidingWindowLimiter(
-  serverEnv?.LOGIN_EMAIL_LIMIT_PER_15_MIN ?? 15,
+export const loginLimiter = createSlidingWindowLimiter(LOGIN_ATTEMPTS_PER_NETWORK, "15 m");
+
+/**
+ * One email from every network together (`loginAccountKey`), against guessing
+ * spread over many. Spent only by attempts the network limit admits, so using
+ * it up takes at least four networks.
+ */
+export const loginAccountLimiter = createSlidingWindowLimiter(
+  LOGIN_ATTEMPTS_PER_NETWORK * 4,
   "15 m",
 );
+
+/**
+ * The network an address belongs to. One IPv6 connection holds a whole /64, so
+ * counting single addresses would hand each one a fresh limit.
+ */
+export function networkOf(ip: string): string {
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+  if (mapped) return mapped[1]!;
+  if (!ip.includes(":")) return ip;
+  const [head = "", tail] = ip.toLowerCase().split("::");
+  const start = head ? head.split(":") : [];
+  const end = tail ? tail.split(":") : [];
+  const zeros = tail === undefined ? 0 : Math.max(0, 8 - start.length - end.length);
+  const groups = [...start, ...Array<string>(zeros).fill("0"), ...end];
+  return `${groups
+    .slice(0, 4)
+    .map((group) => group.replace(/^0+(?=.)/, ""))
+    .join(":")}::/64`;
+}
+
+export const loginKey = (emailHash: string, ip: string) =>
+  `login:email:${emailHash}:${networkOf(ip)}`;
+export const loginAccountKey = (emailHash: string) => `login:account:${emailHash}`;
+const loginLocksKey = (emailHash: string) => `login:locks:${emailHash}`;
+
+/** Remembers which network was refused, so support can see the lock and clear it. */
+export async function noteLoginLock(emailHash: string, ip: string): Promise<void> {
+  if (!redis) return;
+  const key = loginLocksKey(emailHash);
+  try {
+    await redis
+      .multi()
+      .sadd(key, networkOf(ip))
+      .expire(key, 2 * LOGIN_WINDOW_SECONDS)
+      .exec();
+  } catch (error) {
+    logger.warn({ error }, "noting a login lock failed");
+  }
+}
 
 /** Whether a login limiter exists to clear (Redis is configured). */
 export function loginLimiterConfigured(): boolean {
   return loginLimiter !== null;
 }
 
+/** Every limit now counting this email: each refused network's, and the account's. */
+async function loginLimitsFor(emailHash: string) {
+  const networks = redis ? await redis.smembers(loginLocksKey(emailHash)) : [];
+  return [
+    { limiter: loginAccountLimiter!, key: loginAccountKey(emailHash) },
+    ...networks.map((network) => ({
+      limiter: loginLimiter!,
+      key: `login:email:${emailHash}:${network}`,
+    })),
+  ];
+}
+
 /**
- * Clears the login limiter for this address and reads it back. Another warm
+ * Clears the login limits for this address and reads them back. Another warm
  * server may still refuse until its in-memory block cache ages out.
  */
 export async function clearLoginLock(
   email: string,
 ): Promise<{ locked: boolean; resetsAt: string | null } | null> {
   if (!loginLimiter) return null;
+  const emailHash = hashEmail(email);
   await withTimeoutOrThrow(
-    loginLimiter.resetUsedTokens(`login:email:${hashEmail(email)}`),
+    loginLimitsFor(emailHash).then((limits) =>
+      Promise.all(limits.map(({ limiter, key }) => limiter.resetUsedTokens(key))),
+    ),
     RATE_LIMIT_TIMEOUT_MS,
     "login lock reset",
   );
@@ -104,22 +169,26 @@ export async function clearLoginLock(
 }
 
 /**
- * Whether the login limiter is refusing this address right now. Null when no
- * limiter runs (no Redis, or outside production), and on a failed read: a
- * support view must not fail over an advisory badge.
+ * Whether a login limiter is refusing this address right now, from any
+ * network. Null when no limiter runs (no Redis, or outside production), and on
+ * a failed read: a support view must not fail over an advisory badge.
  */
 export async function readLoginLock(
   email: string,
 ): Promise<{ locked: boolean; resetsAt: string | null } | null> {
   if (!loginLimiter || (!isProduction && serverEnv?.RATE_LIMIT_IN_DEV !== "1")) return null;
   try {
-    const { remaining, reset } = await withTimeoutOrThrow(
-      loginLimiter.getRemaining(`login:email:${hashEmail(email)}`),
+    const left = await withTimeoutOrThrow(
+      loginLimitsFor(hashEmail(email)).then((limits) =>
+        Promise.all(limits.map(({ limiter, key }) => limiter.getRemaining(key))),
+      ),
       RATE_LIMIT_TIMEOUT_MS,
       "login lock read",
     );
-    const locked = remaining <= 0;
-    return { locked, resetsAt: locked ? new Date(reset).toISOString() : null };
+    const resets = left.filter(({ remaining }) => remaining <= 0).map(({ reset }) => reset);
+    return resets.length > 0
+      ? { locked: true, resetsAt: new Date(Math.max(...resets)).toISOString() }
+      : { locked: false, resetsAt: null };
   } catch (error) {
     logger.warn({ error }, "login lock read failed");
     return null;

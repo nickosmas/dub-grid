@@ -61,7 +61,7 @@ export const PLATFORM_JOBS = [
 
 export type PlatformJobKey = (typeof PLATFORM_JOBS)[number]["key"];
 
-/** GitHub often starts an hourly job late or skips one, so it gets several hours. */
+/** Several missed hours in a row, so one late or dropped run alarms nobody. */
 const ALLOWED_GAP_MS = { hour: 4 * HOUR_MS, day: 28 * HOUR_MS } as const;
 
 /** When a job counts as missed, given when it last started. */

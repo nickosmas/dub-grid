@@ -481,7 +481,7 @@ DubGrid uses Supabase Realtime for three purposes:
 
 ### Vercel (apps/web)
 
-- **Request proxy** - `apps/web/src/proxy.ts` runs on every page request for RBAC, subdomain routing, org-suspension checks, and the per-request CSP. `apps/web/vercel.json` pins the region and schedules the `trial-expiry` and `sandbox-cleanup` crons; `expire-requests` runs hourly from a GitHub Action.
+- **Request proxy** - `apps/web/src/proxy.ts` runs on every page request for RBAC, subdomain routing, org-suspension checks, and the per-request CSP. `apps/web/vercel.json` pins the region and schedules every cron: `expire-requests` and `push-receipts` hourly, the rest daily. A GitHub Action runs the hourly two every six hours as a backup.
 - **Static Prerendering** - all routes use simple page files (no catch-all routes) to enable static optimization.
 - **Security Headers** - static headers (HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy) are configured in `apps/web/next.config.ts`. The per-request Content-Security-Policy is built in `apps/web/src/proxy.ts`: authenticated pages get a nonce + `strict-dynamic` policy in production.
 
