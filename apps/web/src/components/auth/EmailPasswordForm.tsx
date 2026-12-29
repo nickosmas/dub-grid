@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { Form } from "@/components/Form";
@@ -35,10 +36,12 @@ export function EmailPasswordForm({
 }) {
   const teamHost = useTeamHost();
   const [showPassword, setShowPassword] = useState(false);
+  // Moving in place keeps the team's background, which a page load would change.
+  const ForgotLink = teamHost ? Link : "a";
   const forgot = forgotPasswordHref ? (
-    <a href={forgotPasswordHref} className="dg-auth-link dg-auth-link--subtle">
+    <ForgotLink href={forgotPasswordHref} className="dg-auth-link dg-auth-link--subtle">
       Forgot password?
-    </a>
+    </ForgotLink>
   ) : null;
   return (
     <Form onSubmit={onSubmit} className="dg-auth-form dg-auth-form--narrow">
