@@ -1,3 +1,4 @@
+import { noteEmailSend } from "@/lib/email-deliveries";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { withDeliveryRetries } from "@/lib/delivery-retry";
 
@@ -15,6 +16,10 @@ type SendResendEmailInput = {
    * email per key. Without a key the send is tried once.
    */
   idempotencyKey?: string;
+  /** The organization it is about, so the team finds it there. */
+  orgId?: string | null;
+  /** The invitation it carries, so one that bounced can be sent again. */
+  invitationId?: string | null;
 };
 
 type ResendApiResponse = {
@@ -29,6 +34,8 @@ export async function sendResendEmail({
   html,
   replyTo,
   idempotencyKey,
+  orgId,
+  invitationId,
 }: SendResendEmailInput): Promise<ResendApiResponse> {
   if (!(await isFeatureEnabled("resend_email"))) {
     // Matches an existing CLIENT_FRIENDLY_ERROR_PATTERNS entry
@@ -36,6 +43,21 @@ export async function sendResendEmail({
     // through formatClientErrorMessage gets a friendly message for free.
     throw new Error("Email service not configured: sending is disabled by a platform kill switch");
   }
+
+  const note = (status: "sent" | "failed", providerId: string | null, problem?: string) => {
+    const now = new Date().toISOString();
+    return noteEmailSend({
+      providerId,
+      recipient: Array.isArray(to) ? (to[0] ?? "") : to,
+      subject,
+      status,
+      statusAt: now,
+      sentAt: now,
+      problem,
+      orgId,
+      invitationId,
+    });
+  };
 
   const send = () =>
     fetch("https://api.resend.com/emails", {
@@ -63,8 +85,11 @@ export async function sendResendEmail({
 
   if (!response.ok) {
     const body = await response.text();
+    await note("failed", null, `Resend refused it (${response.status}): ${body}`);
     throw new Error(`Resend email failed (${response.status}): ${body}`);
   }
 
-  return (await response.json().catch(() => ({}))) as ResendApiResponse;
+  const answer = (await response.json().catch(() => ({}))) as ResendApiResponse;
+  if (answer.id) await note("sent", answer.id);
+  return answer;
 }

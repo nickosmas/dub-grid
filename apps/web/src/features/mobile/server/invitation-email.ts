@@ -49,6 +49,8 @@ export async function sendInvitationEmail(input: {
   expiresAt: string | null;
   timeZone: string | null;
   kind: InvitationEmailKind;
+  orgId: string;
+  invitationId: string;
 }) {
   if (!input.token) {
     throw new Error("Couldn't create that invitation link. Try again.");
@@ -75,6 +77,8 @@ export async function sendInvitationEmail(input: {
     to: input.email,
     subject: sanitizeHeaderValue(invitationSubject(input.orgName, input.kind)),
     html,
+    orgId: input.orgId,
+    invitationId: input.invitationId,
   });
 }
 

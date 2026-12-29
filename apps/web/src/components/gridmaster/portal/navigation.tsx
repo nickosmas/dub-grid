@@ -3,6 +3,7 @@
 import { createContext, useContext } from "react";
 import type { PlatformPermission, PlatformAccess } from "@dubgrid/authz";
 import type { GridmasterPersonTarget } from "@/features/gridmaster/client";
+import type { EmailResult } from "@/features/gridmaster/emails";
 import type {
   BillingTab,
   OrganizationTab,
@@ -27,6 +28,8 @@ export type PortalPlace =
   | { page: "sessions"; view?: SessionsView; orgId?: string }
   | { page: "access"; orgId?: string }
   | { page: "compliance"; orgId?: string }
+  /** `noOrg` shows the emails about no organization, such as a sign-in code. */
+  | { page: "emails"; view?: EmailResult; orgId?: string; noOrg?: boolean }
   | { page: "platform" }
   | { page: "team"; memberId?: string }
   | { page: "organization"; orgId: string; tab?: OrganizationTab }

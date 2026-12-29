@@ -13,6 +13,7 @@ export const EMAIL_NOT_CONFIGURED = "Email service not configured";
  */
 export async function sendPendingInvitationEmail(input: {
   orgId: string;
+  invitationId: string;
   token: string;
   email: string;
   expiresAt: string;
@@ -38,6 +39,8 @@ export async function sendPendingInvitationEmail(input: {
     expiresAt: input.expiresAt,
     timeZone: (organization?.timezone as string | null) ?? null,
     kind: input.kind,
+    orgId: input.orgId,
+    invitationId: input.invitationId,
   });
 }
 

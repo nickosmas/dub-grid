@@ -345,6 +345,8 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
   try {
     await sendInvitationEmail({
       config: emailConfig,
+      orgId: loaded.auth.currentOrg.id,
+      invitationId: invitation.id,
       token: invitation.token,
       email: invitation.email,
       orgName: loaded.auth.currentOrg.name || "your organization",
@@ -474,6 +476,8 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
   try {
     await sendInvitationEmail({
       config: emailConfig,
+      orgId: loaded.auth.currentOrg.id,
+      invitationId: refresh.invitation.id,
       token: refresh.invitation.token,
       email: refresh.invitation.email,
       orgName: loaded.auth.currentOrg.name || "your organization",

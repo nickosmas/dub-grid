@@ -22,6 +22,7 @@ export function homeTasks({
   billing = [],
   down = [],
   jobs = [],
+  undeliveredInvitations = 0,
 }: {
   organizations?: GridmasterOrgHealthSummary[];
   /** How many organizations keep data past the limit. */
@@ -31,6 +32,8 @@ export function homeTasks({
   down?: string[];
   /** Background jobs whose last run failed or never started. */
   jobs?: { label: string; problem: string }[];
+  /** Open invitations whose email never arrived. */
+  undeliveredInvitations?: number;
 }): HomeTask[] {
   const tasks: HomeTask[] = down.map((name) => ({
     id: `down-${name}`,
@@ -48,6 +51,16 @@ export function homeTasks({
       urgent: true,
       role: "engineering",
       open: { label: "Open jobs", place: { page: "platform" } },
+    });
+  }
+  if (undeliveredInvitations > 0) {
+    tasks.push({
+      id: "undelivered-invitations",
+      title: `${plural(undeliveredInvitations, "invitation")} didn't arrive`,
+      detail: "The email bounced or was blocked. Check the address, then send it again.",
+      urgent: true,
+      role: "support",
+      open: { label: "Open emails", place: { page: "emails", view: "not-delivered" } },
     });
   }
   for (const problem of billing) {

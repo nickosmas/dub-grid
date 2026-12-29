@@ -12,6 +12,7 @@ import {
   fetchGridmasterOverview,
   fetchGridmasterSecurity,
   fetchPlatformTeam,
+  fetchUndeliveredInvitations,
 } from "@/features/gridmaster/client";
 import { teamMemberName, type PlatformTeamMember } from "@/features/gridmaster/team";
 import { describeAuditEvent } from "@/lib/activity-log-utils";
@@ -37,6 +38,15 @@ import { useJobProblems } from "./PlatformJobs";
 import { ServiceHealth, usePlatformJobs } from "./ServiceHealth";
 import { SuccessionBanner } from "./Succession";
 import { useOrganizationNamer, useOwnerDashboard } from "./usePortalData";
+
+function useUndeliveredInvitations(enabled = true): number | undefined {
+  return useQuery({
+    queryKey: queryKeys.gridmaster.undeliveredInvitations(),
+    queryFn: fetchUndeliveredInvitations,
+    enabled,
+    staleTime: 30_000,
+  }).data?.count;
+}
 
 /** The activity of an organization that is gone still counts, but there is nothing to open. */
 const isDeleted = (name: string) => name.startsWith("Deleted organization");
@@ -209,6 +219,7 @@ function OwnerHome() {
     staleTime: 30_000,
   });
   const jobRuns = useJobProblems();
+  const undeliveredInvitations = useUndeliveredInvitations();
   const team = teamQuery.data ?? [];
   const data = overview.data;
   const tasks = homeTasks({
@@ -217,6 +228,7 @@ function OwnerHome() {
     billing: billingProblems(billing.data),
     down: downServices(health.data),
     jobs: jobRuns.data,
+    undeliveredInvitations,
   });
   const organizations = dashboard.data?.organizations;
   const active = organizations?.filter((org) => !org.archivedAt && !org.suspendedAt).length;
@@ -438,13 +450,18 @@ function downServices(health: ReturnType<typeof usePlatformHealth>["data"]): str
 }
 
 function SupportHome() {
-  const { go, currentUserId } = usePortal();
+  const { go, can, currentUserId } = usePortal();
+  // Operations lists the same task further down for someone with both roles.
+  const undeliveredInvitations = useUndeliveredInvitations(!can("organizations.read"));
   const [term, setTerm] = useState("");
   const [recent] = useState(() => readRecent(currentUserId));
   const searching = term.trim().length >= MIN_FIND_LENGTH;
   return (
     <div className="flex max-w-[720px] flex-col gap-4">
       <FindBox value={term} onChange={setTerm} label="Organization, person or email" autoFocus />
+      {undeliveredInvitations ? (
+        <Attention tasks={homeTasks({ undeliveredInvitations })} loading={false} />
+      ) : null}
       {searching ? (
         <FindResults term={term} />
       ) : recent.length > 0 ? (
@@ -560,6 +577,7 @@ function SecurityHome() {
 function OperationsHome() {
   const { go } = usePortal();
   const health = useOrganizationsHealth(true);
+  const undeliveredInvitations = useUndeliveredInvitations();
   const data = health.data;
   const figure = (
     label: string,
@@ -585,7 +603,10 @@ function OperationsHome() {
           figure("Archived", (org) => org.status === "archived", "archived"),
         ]}
       />
-      <Attention tasks={homeTasks({ organizations: data })} loading={health.isLoading} />
+      <Attention
+        tasks={homeTasks({ organizations: data, undeliveredInvitations })}
+        loading={health.isLoading}
+      />
       {data ? <LowestHealth organizations={data} /> : null}
     </>
   );

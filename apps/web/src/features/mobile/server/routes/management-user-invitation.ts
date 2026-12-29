@@ -96,6 +96,8 @@ export async function POST(req: NextRequest, context: { params: Promise<{ person
   try {
     await sendInvitationEmail({
       config: emailConfig,
+      orgId: auth.currentOrg.id,
+      invitationId: refreshed.id,
       token: refreshed.token,
       email: refreshed.email,
       orgName: auth.currentOrg.name || "your organization",

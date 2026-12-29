@@ -40,6 +40,7 @@ async function emailSuspendedPerson(orgId: string, empId: string): Promise<void>
   await sendResendEmail({
     apiKey: config.apiKey,
     from: config.from,
+    orgId,
     to: email,
     subject: accessSuspendedSubject(organizationName),
     html: await render(

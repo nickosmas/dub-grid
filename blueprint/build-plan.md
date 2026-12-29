@@ -1626,7 +1626,7 @@
       (owner, 2026-12-28).
   - [x] 73a. **Job history** - every run of every background job, and an alert
         when one fails or never starts.
-  - [ ] 73b. **Email delivery** - whether each email was delivered, bounced or
+  - [x] 73b. **Email delivery** - whether each email was delivered, bounced or
         blocked, and Resend beside it.
   - [ ] 73c. **Account cleanup** - no account lingers that nobody can use. The
         record is saved first, organizations keep their past employees and the

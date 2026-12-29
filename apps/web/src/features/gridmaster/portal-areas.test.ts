@@ -17,14 +17,14 @@ describe("what each role's portal holds", () => {
     expect(portalAreaGroups(["administrator"])).toEqual(portalAreaGroups(["owner"]));
     expect(portalAreaGroups(["owner"]).map((group) => [group.label, values(group.areas)])).toEqual([
       [null, ["home"]],
-      ["Customers", ["organizations", "people", "billing"]],
+      ["Customers", ["organizations", "people", "billing", "emails"]],
       ["Security", ["activity", "sessions", "access", "compliance"]],
       ["DubGrid", ["platform", "team"]],
     ]);
   });
 
   it("gives a working role Home and only the pages its permissions reach", () => {
-    expect(menu("support")).toEqual(["home", "organizations", "people"]);
+    expect(menu("support")).toEqual(["home", "organizations", "people", "emails"]);
     expect(menu("security")).toEqual([
       "home",
       "people",
@@ -33,7 +33,7 @@ describe("what each role's portal holds", () => {
       "access",
       "compliance",
     ]);
-    expect(menu("operations")).toEqual(["home", "organizations"]);
+    expect(menu("operations")).toEqual(["home", "organizations", "emails"]);
     expect(menu("billing")).toEqual(["home", "billing"]);
     expect(menu("engineering")).toEqual(["home", "platform"]);
     expect(menu()).toEqual([]);
@@ -47,6 +47,7 @@ describe("what each role's portal holds", () => {
       "organizations",
       "people",
       "billing",
+      "emails",
       "platform",
     ]);
     expect(values(organizationTabs(["operations", "billing"]))).toEqual([

@@ -154,6 +154,8 @@ const PUBLIC_BROWSER_MUTATIONS: Record<string, string> = {
 };
 
 const SIGNED_MUTATION_EXEMPTIONS: Record<string, string> = {
+  "apps/web/src/app/api/resend/webhook/route.ts":
+    "Resend authenticates the raw request body with its signature header.",
   "apps/web/src/app/api/stripe/webhook/route.ts":
     "Stripe authenticates the raw request body with its signature header.",
 };
@@ -317,7 +319,9 @@ describe("authentication integrity entry-point inventory", () => {
     }
 
     for (const routePath of Object.keys(SIGNED_MUTATION_EXEMPTIONS)) {
-      expect(source(routePath), routePath).toMatch(/stripe\.webhooks\.constructEvent\s*\(/);
+      expect(source(routePath), routePath).toMatch(
+        /stripe\.webhooks\.constructEvent\s*\(|!isSignedByResend\s*\(/,
+      );
     }
 
     const cronRoutes = collectFiles(path.join(apiRoot, "cron"), (name) => name === "route.ts")
