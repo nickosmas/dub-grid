@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 /**
- * Migration 201 against the seeded local database: requests that ran out,
+ * Migration 202 against the seeded local database: requests that ran out,
  * canceling for someone else, and what a hand-made data API call may read or
  * change. Each case rolls back. Skipped when the local Postgres is unreachable.
  */
@@ -150,7 +150,7 @@ async function refusal(sql: string, params: unknown[] = []): Promise<string | nu
   }
 }
 
-describe.runIf(reachable)("migration 201 (live DB)", () => {
+describe.runIf(reachable)("migration 202 (live DB)", () => {
   beforeEach(async () => {
     await db.query("BEGIN");
     const people = [[editor.empId, staff.empId]];

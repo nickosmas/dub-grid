@@ -1545,7 +1545,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** It walks from the series' original start with no `org_today` limit: published past days get drafts, unpublished past days are deleted. Migration 118 fixed the sibling functions only. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** New migration limiting every write to `org_today(p_org_id)` and later.
-**Resolution:** Fixed 2026-12-28 (migration 200): changing a repeat only touches days from today on. Live test added. Re-reviewed 2026-12-28.
+**Resolution:** Fixed 2026-12-28 (migration 201): changing a repeat only touches days from today on. Live test added. Re-reviewed 2026-12-28.
 **Second pass 2026-12-28:** reproduced, title too strong, lowered to P2. Published past days are not changed: they get drafts that mark them removed, and new past drafts appear; unpublished past cells are deleted. Staff, hours and reports read the published copy and stay right. Schedulers see the past weeks wrong until someone discards those drafts, since past days can't be published.
 
 ### F-305 [P1] closed - Home says "You're not scheduled" when the shifts failed to load
@@ -1563,7 +1563,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** The whole record is validated, so an archived id the person already holds refuses an unrelated edit, and the panel doesn't draw the archived item to untick. F-216 fixed schedule areas only. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Validate only ids added by this edit.
-**Resolution:** 2026-12-28: only ids an edit adds must be active, in the shared validation and in `validate_department_ids` (migration 199); live test added. Accepting an invitation that names one now leaves it out.
+**Resolution:** 2026-12-28: only ids an edit adds must be active, in the shared validation and in `validate_department_ids` (migration 200); live test added. Accepting an invitation that names one now leaves it out.
 **Second pass 2026-12-28:** reproduced at validation level, and archiving left the holders' ids in place in a rolled-back transaction. It blocks the person form on web and phone; status and access changes use other routes. A certification can be worked around by picking another; a role or department only by restoring it in Settings.
 
 ### F-307 [P1] closed - The signed-in web app can't load in browsers without `AbortSignal.any`
@@ -1599,7 +1599,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** It loops cell by cell under an 8 s timeout locally. Estimated trouble from 1,200 to 2,500 cells on production; the production timeout and speed are unknown.
 **Suggested fix:** Read production's timeout, set one on the function, then make it set-based.
-**Resolution:** 2026-12-28: `publish_schedule` has its own 45 second limit (migration 199) and the route 60. The API honors a function's own limit, checked on a scratch stack. Re-reviewed 2026-12-28.
+**Resolution:** 2026-12-28: `publish_schedule` has its own 45 second limit (migration 200) and the route 60. The API honors a function's own limit, checked on a scratch stack. Re-reviewed 2026-12-28.
 **Second pass 2026-12-28:** reproduced locally: 3,220 days published in 7.7 s, 3,500 failed at the 8 s limit, and nothing was partly published. That is about 240 people over 14 days, or 108 over 31. Production's speed and limit are unknown. The publish also holds one advisory lock per day, which could run out on a small server.
 
 ### F-311 [P2] closed - Claims, pickups and swaps ignore overnight shifts on adjacent days
@@ -1608,7 +1608,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** `work_assignment_times_overlap` compares one date only, so a Monday night to 7:30 AM and a Tuesday 7 AM shift can both be held. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Compare with the previous and next day in one shared helper.
-**Resolution:** Fixed 2026-12-28 (migration 200): claims, volunteering, swaps and approvals check the day before and after, leaving out the shift given away. Live test added. Re-reviewed 2026-12-28.
+**Resolution:** Fixed 2026-12-28 (migration 201): claims, volunteering, swaps and approvals check the day before and after, leaving out the shift given away. Live test added. Re-reviewed 2026-12-28.
 **Second pass 2026-12-28:** reproduced for claim, volunteer and swap: each person ended with 11 PM to 7:30 AM and 7 AM to 3:30 PM the next day. Nobody is warned, the approver included. Manual scheduling warns.
 
 ### F-312 [P2] closed - Only the newest 100 publishes are kept, and they decide which days are published
@@ -1617,7 +1617,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** Frequent small publishes push out older rows, so days still published stop reading as published. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Purge by how long ago the period ended, not by count.
-**Resolution:** Fixed 2026-12-28 (migration 200): a publish is dropped only once its period ended over two years ago and 100 newer ones exist. Live test added. Re-reviewed 2026-12-28.
+**Resolution:** Fixed 2026-12-28 (migration 201): a publish is dropped only once its period ended over two years ago and 100 newer ones exist. Live test added. Re-reviewed 2026-12-28.
 **Second pass 2026-12-28:** reproduced: after 100 later publishes an earlier period has no row, though its shifts are still published. Staff's own shifts, Home and hours are unaffected. Non-editors lose the whole web grid for that period, and coverage and brackets read it as unpublished.
 
 ### F-313 [P3] closed - A request that ran out blocks new ones until the cleanup job
@@ -1626,7 +1626,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** The active-request checks read `status` and never `expires_at`. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Add `expires_at > now()` to each check.
-**Resolution:** Fixed 2026-12-28 in migration 201 with a live test: a request past its end no longer blocks another, and lists offer its day again. Re-reviewed 2026-12-28.
+**Resolution:** Fixed 2026-12-28 in migration 202 with a live test: a request past its end no longer blocks another, and lists offer its day again. Re-reviewed 2026-12-28.
 **Second pass 2026-12-28:** reproduced, lowered to P3: a request now ends when its shift starts, so it matters mainly for a swap whose later shift stays blocked, and only until the next cleanup. The asker can cancel it.
 
 ### F-314 [P2] open - The hourly job runs every 4 to 11 hours, and the missed-job alarm allows 4
@@ -1671,7 +1671,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** An empty cell sends no expected version, and a NULL version skips the check. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Send a was-empty flag, as drag and drop does.
-**Resolution:** Fixed 2026-12-28 (migration 200): a save says the day was empty, and a shift there now is a conflict. Live and route tests added. Re-reviewed 2026-12-28.
+**Resolution:** Fixed 2026-12-28 (migration 201): a save says the day was empty, and a shift there now is a conflict. Live and route tests added. Re-reviewed 2026-12-28.
 **Second pass 2026-12-28:** reproduced: the second save wins with no error. The window is the delay before the first person's change arrives. Sending version 0 doesn't fix it, since new cells start at 0.
 
 ### F-319 [P2] closed - A repeating shift can't cross planned time away
@@ -1680,7 +1680,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** Only the start date is checked, so `refuse_unschedulable_employee` rolls the whole series back. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Skip those days and say how many.
-**Resolution:** Fixed 2026-12-28 (migration 200): repeats skip days someone is away or has left, and the message says how many. Live test added. A repeat can also be changed while its person is away today.
+**Resolution:** Fixed 2026-12-28 (migration 201): repeats skip days someone is away or has left, and the message says how many. Live test added. A repeat can also be changed while its person is away today.
 **Second pass 2026-12-28:** reproduced, narrower: it works when the time away has an absence and Keep existing is chosen; otherwise the whole series is refused. A planned last day does the same.
 
 ### F-320 [P2] closed - Making a shift repeat erases its custom times
@@ -1689,7 +1689,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** The origin day is rewritten with NULL custom times, just after they were saved. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Leave the origin day's times alone, and say what repeats use.
-**Resolution:** Fixed 2026-12-28 (migration 200): a repeat keeps the shift's own times. Live test added. Re-reviewed 2026-12-28.
+**Resolution:** Fixed 2026-12-28 (migration 201): a repeat keeps the shift's own times. Live test added. Re-reviewed 2026-12-28.
 **Second pass 2026-12-28:** reproduced: 9 AM to 1 PM was gone from the first day and every repeat.
 
 ### F-321 [P2] closed - A status change removes the open shift a call-off left
@@ -1698,7 +1698,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** All three expire every row where the person is the requester, which includes the vacated shift that is nobody's own request. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Leave rows with a `parent_request_id` open.
-**Resolution:** Fixed 2026-12-28 (migration 200): the open shift an approved call-off left stays open when that person is suspended, archived or cleared. Live test added. Re-reviewed 2026-12-28.
+**Resolution:** Fixed 2026-12-28 (migration 201): the open shift an approved call-off left stays open when that person is suspended, archived or cleared. Live test added. Re-reviewed 2026-12-28.
 **Second pass 2026-12-28:** reproduced for suspended, offboarded and Away with no return date. Away that ends before the shift leaves it open.
 
 ### F-322 [P3] closed - Saving more than 500 recurring changes always fails
@@ -1779,7 +1779,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** The reviewer measured 196 messages for 22 cells. The plan's quota was not checked.
 **Suggested fix:** One message per publish, and jitter on the refetch.
-**Resolution:** Fixed 2026-12-28 (migration 200): one live message per change in a transaction, and refetches after a publish are spread over two seconds. Tests added. Re-reviewed 2026-12-28.
+**Resolution:** Fixed 2026-12-28 (migration 201): one live message per change in a transaction, and refetches after a publish are spread over two seconds. Tests added. Re-reviewed 2026-12-28.
 **Second pass 2026-12-28:** measured: 10 messages per published day, 5 of them to the Gridmaster topic; clients refetch together with no spread. The plan's quota was not checked.
 
 ### F-331 [P3] closed - Ten invitations per 10 seconds from one shared address
@@ -1875,7 +1875,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: performance)
 **Why it matters:** The function returns a row per filled day and PostgREST stops at 1,000: the same dry run gave 1,477 rows in SQL and 1,000 through the API. Every day is copied, but the preview, result, skipped list and activity log count only the first 1,000 (75 people over 2 full weeks).
 **Suggested fix:** Return counts and only the skipped rows, or page it on a stable order.
-**Resolution:** Fixed 2026-12-28 (migration 200): the import returns its outcomes as one value, so the row limit can't cut them. Live test added. Re-reviewed 2026-12-28.
+**Resolution:** Fixed 2026-12-28 (migration 201): the import returns its outcomes as one value, so the row limit can't cut them. Live test added. Re-reviewed 2026-12-28.
 
 ### F-342 [P2] closed - Highlight changes misses days past 1,000 in one publish
 
@@ -2019,7 +2019,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** The apps show staff only their own requests and open pickups, but the database lets any member of the organization read every request with their own sign-in: who called off, swapped or was declined, when, and the manager's note. Reproduced in a rolled-back transaction as a plain User; policy and grants re-read. One organization only.
 **Suggested fix:** Limit the policy to approvers, the people on the request and open pickups offered to everyone, and stop granting `admin_note` and `admin_user_id`.
-**Resolution:** Fixed 2026-12-28 (migration 200): staff read their own requests and open ones through the data API, never a manager's note or who wrote it. Live test added. Re-reviewed 2026-12-28.
+**Resolution:** Fixed 2026-12-28 (migration 201): staff read their own requests and open ones through the data API, never a manager's note or who wrote it. Live test added. Re-reviewed 2026-12-28.
 
 ### F-360 [P2] closed - Invitations sent from the phone have no sending limit
 
@@ -2035,7 +2035,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** The database accepts any Admin role, and the phone route adds no check; the web does. Reproduced in a rolled-back transaction, and the function was re-read.
 **Suggested fix:** Require approve, edit-shifts or manage-staff permission in the function when the caller isn't the requester.
-**Resolution:** Fixed 2026-12-28 in migration 201 with a live test: canceling for someone else needs approve requests, edit shifts or manage staff. Re-reviewed 2026-12-28.
+**Resolution:** Fixed 2026-12-28 in migration 202 with a live test: canceling for someone else needs approve requests, edit shifts or manage staff. Re-reviewed 2026-12-28.
 
 ### F-362 [P3] closed - The database lets signed-in people read or change a little more than the apps do
 
@@ -2043,7 +2043,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** An Admin without View employee details can read invitees' emails and members' phones. A person can delete their own forced sign-out lock (reproduced: it lets them sign in again at once instead of after 5 minutes, only after a forced sign-out; suspended and removed people stay refused). Staff can see that a draft exists for a person and day, and repeating shifts. Anyone signed in can list the ids of DubGrid's internal accounts. Each needs a hand-made request; reproduced by the reviewer, policies re-read except the last.
 **Suggested fix:** Tighten each policy, and revoke writes on `jwt_refresh_locks`.
-**Resolution:** Fixed 2026-12-28 in migration 201 with live tests for each table named, the staff directory function and the internal account ids. Re-reviewed 2026-12-28.
+**Resolution:** Fixed 2026-12-28 in migration 202 with live tests for each table named, the staff directory function and the internal account ids. Re-reviewed 2026-12-28.
 
 ### F-363 [P2] closed - A phone whose clock runs slow is signed out as each session token expires
 
@@ -2075,7 +2075,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** A member can insert their own request straight into the database with any name, email and old values, which the queue shows as stored. A malformed one makes the whole list fail to load for every manager until it is canceled. Approving still changes only the requester's own record. The insert was reproduced in a rolled-back transaction; the failing list is from the code.
 **Suggested fix:** Revoke direct writes, read the name and current values live, and skip a row that can't be parsed.
-**Resolution:** Fixed 2026-12-28: migration 201 removes direct writes; the queue reads names and current values live and skips a row it can't read. Tested. Re-reviewed 2026-12-28.
+**Resolution:** Fixed 2026-12-28: migration 202 removes direct writes; the queue reads names and current values live and skips a row it can't read. Tested. Re-reviewed 2026-12-28.
 
 ### F-367 [P2] closed - A double shift with its own times shows garbled hours
 

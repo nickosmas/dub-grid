@@ -1253,6 +1253,12 @@ one it names.
   Administrators make the copy or delete the data there. Someone still in an
   organization is offboarded by it first, and a request turned down needs a
   reason (item 73d).
+- The team keeps private notes on an organization or a person, seen by whoever
+  can open that page and never by the organization. A note can be a follow-up,
+  with who has it and a date, which waits on that person's Home; an Owner gets
+  the ones left by someone who can no longer do them. The log says a note was
+  written, never what it says, and a person's notes are part of a copy of their
+  data and go when it is erased (item 73e).
 - Gridmaster's logs show everything recorded, more than an organization's own
   log ever does: the address and browser, the role of who acted, and every field
   before and after (owner, 2026-12-26).
@@ -1472,7 +1478,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `201`.
+  checksum-locked through `202`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

@@ -522,7 +522,7 @@ export async function requireAuthenticatedUserWithClaims(
   return { ...auth, claims };
 }
 
-function platformForbiddenResponse(): NextResponse {
+export function platformForbiddenResponse(): NextResponse {
   return NextResponse.json(
     { error: "You don't have permission to use that area." },
     { status: 403 },

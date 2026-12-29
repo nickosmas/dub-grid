@@ -1,4 +1,4 @@
--- 199: Archived departments stay on their people, and a large publish has time
+-- 200: Archived departments stay on their people, and a large publish has time
 -- to finish (F-306, F-310).
 
 SET lock_timeout = '5s';
