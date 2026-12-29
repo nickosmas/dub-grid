@@ -559,7 +559,7 @@ export default function ShiftDetailScreen({
     : undefined;
   /** By role and certification, as the server read them; it refuses the rest. */
   const qualifiesForJob = useCallback(
-    (employeeId: string, jobId: number | undefined) =>
+    (employeeId: string, jobId: number | null | undefined) =>
       jobId == null || qualifiedJobIds == null || !!qualifiedJobIds[employeeId]?.includes(jobId),
     [qualifiedJobIds],
   );
