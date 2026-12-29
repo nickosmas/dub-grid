@@ -445,6 +445,10 @@ one it names.
   publish's days, departments), a line stops at three, and a shift change
   that opens to Before and After shows no line; the email keeps every item
   (2026-12-05).
+- Publishing a schedule note added to or removed from someone's shift alerts
+  them, with a push, naming the note and its day; it joins the alert about
+  their shifts when those changed too, never a second one. Saving a note
+  before publishing alerts nobody (owner, 2026-12-28).
 - The bell counts what's new and clears when opened. Nothing counts pending
   work: Dashboard on web carries no count (owner, 2026-12-14, replacing
   63c's count beside Dashboard), and tab bar items never carry a count
