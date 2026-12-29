@@ -4,9 +4,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Employee } from "@/types";
 import { MoveEmailDialog } from "./MoveEmailDialog";
 
-const moveEmployeeToNewEmail = vi.hoisted(() => vi.fn());
+const { moveEmployeeToNewEmail, EmployeeContactConflictError, toastError } = vi.hoisted(() => ({
+  moveEmployeeToNewEmail: vi.fn(),
+  EmployeeContactConflictError: class extends Error {},
+  toastError: vi.fn(),
+}));
 
-vi.mock("@/features/employees/client", () => ({ moveEmployeeToNewEmail }));
+vi.mock("@/features/employees/client", () => ({
+  moveEmployeeToNewEmail,
+  EmployeeContactConflictError,
+}));
+vi.mock("sonner", () => ({
+  toast: { error: toastError, success: vi.fn(), warning: vi.fn() },
+}));
 vi.mock("@/features/account/client", () => ({ requireCredentialAssurance: vi.fn() }));
 vi.mock("@/hooks/useStepUpAction", () => ({
   useStepUpAction: () => ({
@@ -62,6 +72,29 @@ describe("MoveEmailDialog", () => {
       email: "new@dubgrid.test",
       expectedVersion: 3,
     });
+  });
+
+  it("shows a taken email under the field until the address changes", async () => {
+    const user = userEvent.setup();
+    const message = "That email is already used by another person.";
+    moveEmployeeToNewEmail.mockRejectedValueOnce(new EmployeeContactConflictError(message));
+    renderDialog(true);
+
+    await user.click(screen.getByRole("button", { name: "Move to a new email" }));
+    const field = screen.getByLabelText("New email");
+    const submit = screen.getByRole<HTMLButtonElement>("button", { name: "Move and invite" });
+    await user.type(field, "taken@dubgrid.test");
+    await user.click(submit);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe(message);
+    expect(field.getAttribute("aria-describedby")).toBe(alert.id);
+    expect(submit.disabled).toBe(true);
+    expect(toastError).not.toHaveBeenCalled();
+
+    await user.type(field, "x");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(submit.disabled).toBe(false);
   });
 
   it("only says whose email it is to someone who can't move them", () => {

@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { AppText } from "./AppText";
+import { useIsInsideSheet } from "../layout/insideSheet";
 import { useMobileColors } from "../providers/ThemeModeProvider";
-import { mobileSpace, mobileText, type MobileColors } from "../theme/tokens";
+import { mobileSheetText, mobileSpace, mobileText, type MobileColors } from "../theme/tokens";
 import { AppIcon } from "./AppIcon";
 
 /**
@@ -20,10 +21,11 @@ import { AppIcon } from "./AppIcon";
  */
 export function InlineError({ message }: { message: string }) {
   const mobileColors = useMobileColors();
+  const insideSheet = useIsInsideSheet();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
 
   return (
-    <View style={styles.errorRow}>
+    <View style={[styles.errorRow, insideSheet && mobileSheetText]}>
       <AppIcon color={mobileColors.dangerText} filled name="danger" size={16} />
       <AppText style={styles.errorText} tone="danger" variant="meta">
         {message}

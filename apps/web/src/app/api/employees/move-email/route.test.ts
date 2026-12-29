@@ -203,7 +203,12 @@ describe("POST /api/employees/move-email", () => {
     const response = await post();
 
     expect(response.status).toBe(409);
-    expect(await response.json()).toEqual({ error: "ended" });
+    expect(await response.json()).toEqual({
+      code: "EMPLOYEE_CONTACT_CONFLICT",
+      error: "ended",
+      field: "email",
+      message: "ended",
+    });
     expect(employeeUpdates).toHaveLength(0);
     expect(endAccessInOrganization).not.toHaveBeenCalled();
   });
