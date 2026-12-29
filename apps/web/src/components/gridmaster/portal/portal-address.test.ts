@@ -23,6 +23,7 @@ describe("the portal's address", () => {
     { page: "compliance" },
     { page: "compliance", orgId: ID },
     { page: "emails" },
+    { page: "messages" },
     { page: "emails", view: "not-delivered", orgId: ID },
     { page: "emails", noOrg: true },
     { page: "platform" },

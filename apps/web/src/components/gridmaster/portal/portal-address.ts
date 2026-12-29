@@ -118,6 +118,7 @@ export function placeFromSearch(search: string): PortalPlace | null {
     case "access":
     case "compliance":
       return { page, orgId: id("org") };
+    case "messages":
     case "platform":
     case "new-organization":
       return { page };

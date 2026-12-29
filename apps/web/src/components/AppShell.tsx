@@ -12,6 +12,7 @@ import UserViewBanner from "@/components/UserViewBanner";
 import InactiveAccountBanner from "@/components/InactiveAccountBanner";
 import SandboxBanner from "@/components/test-sandbox/SandboxBanner";
 import OutageBanner from "@/components/OutageBanner";
+import PlatformMessages from "@/components/PlatformMessages";
 import InactivityGuard from "@/components/InactivityGuard";
 import { organizationBillingQueryOptions } from "@/features/billing/queries";
 import {
@@ -168,6 +169,7 @@ function HeaderOutageBanner() {
   return shown ? (
     <div ref={ref}>
       <OutageBanner />
+      <PlatformMessages />
     </div>
   ) : null;
 }

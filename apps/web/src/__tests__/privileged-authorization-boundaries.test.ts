@@ -43,6 +43,8 @@ const INDEPENDENTLY_AUTHENTICATED_ROUTES: Record<string, string> = {
 };
 
 const AUTHENTICATED_SCOPED_ROUTES: Record<string, string> = {
+  "apps/web/src/app/api/platform-messages/route.ts":
+    "The caller's verified session names the organization and role a message must match.",
   "apps/web/src/app/api/account/change-requests/[id]/route.ts":
     "The authenticated user ID owns the account request.",
   "apps/web/src/app/api/account/mfa-status/route.ts":

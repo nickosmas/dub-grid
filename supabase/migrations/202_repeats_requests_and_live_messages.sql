@@ -1,4 +1,4 @@
--- 201: Repeats, requests, publish history and live messages (F-304, F-311,
+-- 202: Repeats, requests, publish history and live messages (F-304, F-311,
 -- F-312, F-318 to F-321, F-330, F-341, F-359).
 
 SET lock_timeout = '5s';

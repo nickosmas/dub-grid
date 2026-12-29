@@ -12,6 +12,7 @@
  * Adding a new audited action means adding a spec here in the same change.
  */
 
+import { MESSAGE_AUDIENCES, type MessageAudience } from "@/features/gridmaster/messages";
 import {
   AuditDetails,
   type DetailItem,
@@ -2662,6 +2663,32 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     severity: "warning",
     headline: (d, ctx) => `Deleted a private note on ${noteSubject(d, ctx)}`,
     details: () => [],
+  },
+  "platform_message.sent": {
+    audience: "platform",
+    category: "platform",
+    severity: "create",
+    headline: (d) => {
+      const organizations = d.list("organizations");
+      if (organizations.length === 0) return "Sent a message to every organization";
+      return organizations.length === 1
+        ? `Sent a message to ${organizations[0]}`
+        : `Sent a message to ${organizations.length} organizations`;
+    },
+    details: (d) =>
+      factRows([
+        ["Message", d.text("body")],
+        ["Organizations", d.list("organizations").join(", ")],
+        ["Who sees it", MESSAGE_AUDIENCES[d.text("audience") as MessageAudience] ?? null],
+        ["Ends", d.date("endsAt")],
+      ]),
+  },
+  "platform_message.stopped": {
+    audience: "platform",
+    category: "platform",
+    severity: "update",
+    headline: () => "Stopped showing a message to organizations",
+    details: (d) => factRows([["Message", d.text("body")]]),
   },
   "platform_feature_flags.created": {
     audience: "platform",
