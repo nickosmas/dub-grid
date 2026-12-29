@@ -57,6 +57,7 @@ import {
   PortalLoadingRows,
 } from "./PortalCard";
 import { useBillingSummary } from "./PortalBilling";
+import { LegalHoldCard } from "./LegalHoldCard";
 import { PortalNotes } from "./PortalNotes";
 import { OrganizationState } from "./PortalOrganizations";
 import { useRemember } from "./recent";
@@ -387,6 +388,9 @@ export default function PortalOrganization({
           )
         ) : null}
         {current === "overview" || onlyBilling(access) ? <PortalNotes about={{ orgId }} /> : null}
+        {current === "overview" && name && can("people.data.manage") ? (
+          <LegalHoldCard about={{ orgId }} name={name} />
+        ) : null}
         {current === "staff" && staff.data ? (
           <div className="flex flex-col gap-3">
             {organization ? (

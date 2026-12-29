@@ -127,4 +127,28 @@ describe("enrichAuditRows", () => {
     });
     expect(entries[1]?.origin?.impersonation).toBeNull();
   });
+
+  it("credits the DubGrid team once who it was is gone, never an automatic update", async () => {
+    const row = {
+      id: 9,
+      org_id: "org-1",
+      actor_id: null,
+      actor_email: null,
+      resource_type: "organization",
+      resource_id: "org-1",
+      details: {},
+      created_at: "2019-12-14T12:00:00.000Z",
+    };
+    const [cleaned, automatic, customer] = await enrichAuditRows(
+      fakeClient({ profiles: [{ id: "user-2", first_name: "Maria", last_name: "Garcia" }] }),
+      [
+        { ...row, action: "org.suspended", by_dubgrid: true },
+        { ...row, action: "org.suspended", by_dubgrid: false },
+        { ...row, action: "employee.updated", actor_id: "user-2" },
+      ],
+    );
+    expect(cleaned).toMatchObject({ actorId: "dubgrid", actorName: "DubGrid Operations" });
+    expect(automatic).toMatchObject({ actorId: null, actorName: null });
+    expect(customer).toMatchObject({ actorId: "user-2", actorName: "Maria Garcia" });
+  });
 });

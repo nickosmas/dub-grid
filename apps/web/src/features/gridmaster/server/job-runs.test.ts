@@ -172,7 +172,7 @@ describe("checking the other jobs", () => {
       "expire-requests",
       "return-from-away",
       "purge-archived-organizations",
-      ...(withNewJob ? ["delete-unused-accounts"] : []),
+      ...(withNewJob ? ["delete-unused-accounts", "remove-old-details"] : []),
       "sandbox-cleanup",
       "prune-notifications",
     ])
@@ -212,6 +212,7 @@ describe("checking the other jobs", () => {
     vi.useRealTimers();
     expect(rows.filter((row) => row.outcome === "missed")).toMatchObject([
       { job: "delete-unused-accounts" },
+      { job: "remove-old-details" },
     ]);
   });
 

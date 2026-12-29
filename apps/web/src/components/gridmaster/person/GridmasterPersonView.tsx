@@ -41,6 +41,7 @@ import { PersonStaffActions } from "./PersonStaffActions";
 import { EmailTable } from "../portal/EmailTable";
 import { PortalNotes } from "../portal/PortalNotes";
 import { PersonConsentCard } from "./PersonConsentCard";
+import { LegalHoldCard } from "../portal/LegalHoldCard";
 import { PersonDataRequests } from "./PersonDataRequests";
 import { PersonSection } from "./PersonField";
 import { InvitationHistory, StaffFacts } from "./PersonOrganizationFacts";
@@ -556,6 +557,9 @@ export default function GridmasterPersonView({
               erased={Boolean(record.deleted?.erasedAt)}
               onChanged={refresh}
             />
+          ) : null}
+          {accountId && accountId !== currentUserId && can("people.data.manage") ? (
+            <LegalHoldCard about={{ userId: accountId }} name={name} />
           ) : null}
         </div>
       </div>

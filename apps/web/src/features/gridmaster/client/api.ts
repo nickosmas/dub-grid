@@ -3,6 +3,7 @@
 import type { FollowUp, NoteAbout, NoteInput, NotesPage } from "@/features/gridmaster/notes";
 import type { ProblemsReport } from "@/features/gridmaster/problems";
 import type { MessageInput, PlatformMessage } from "@/features/gridmaster/messages";
+import type { HoldSubject, LegalHold } from "@/features/gridmaster/legal-holds";
 import type { DataRequest, DataRequestKind } from "@/features/gridmaster/data-requests";
 import type { BillingPolicy, BillingPolicyOverrides } from "@dubgrid/domain";
 import type { PlatformSuccession, SuccessionAction } from "../succession";
@@ -192,7 +193,7 @@ export function deleteUnusedAccounts(
   userIds: string[],
   reason: string,
   accessToken: string,
-): Promise<{ deleted: string[]; inUse: string[]; failed: string[] }> {
+): Promise<{ deleted: string[]; inUse: string[]; onHold: string[]; failed: string[] }> {
   return requestGridmasterJson("/api/gridmaster/users/delete", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
@@ -1156,6 +1157,32 @@ export function downloadDataCopy(
 export function erasePersonData(id: string, accessToken: string): Promise<{ success: true }> {
   return requestGridmasterJson(`/api/gridmaster/data-requests/${id}/erase`, {
     method: "POST",
+    headers: signed(accessToken),
+  });
+}
+
+/** One person's or organization's legal holds, or every open one. */
+export function fetchLegalHolds(about?: HoldSubject): Promise<{ holds: LegalHold[] }> {
+  return requestGridmasterJson(
+    `/api/gridmaster/legal-holds${about ? `?${new URLSearchParams({ ...about })}` : ""}`,
+  );
+}
+
+export function startLegalHold(
+  about: HoldSubject,
+  reason: string,
+  accessToken: string,
+): Promise<{ success: true }> {
+  return requestGridmasterJson("/api/gridmaster/legal-holds", {
+    method: "POST",
+    headers: signedJson(accessToken),
+    body: JSON.stringify({ ...about, reason }),
+  });
+}
+
+export function endLegalHold(id: string, accessToken: string): Promise<{ success: true }> {
+  return requestGridmasterJson(`/api/gridmaster/legal-holds/${id}`, {
+    method: "DELETE",
     headers: signed(accessToken),
   });
 }

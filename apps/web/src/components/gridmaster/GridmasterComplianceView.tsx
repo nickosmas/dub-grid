@@ -6,6 +6,7 @@ import {
   describeDue,
   type DataRequest,
 } from "@/features/gridmaster/data-requests";
+import type { LegalHold } from "@/features/gridmaster/legal-holds";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -13,6 +14,7 @@ import {
   exportGridmasterAuditLog,
   fetchDataRequests,
   fetchGridmasterCompliance,
+  fetchLegalHolds,
 } from "@/features/gridmaster/client";
 import { requireCredentialAssurance } from "@/features/account/client";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
@@ -23,7 +25,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { describeAuditEvent } from "@/lib/activity-log-utils";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { ButtonLoading } from "@/components/ButtonSpinner";
-import { formatMoment } from "./person/person-format";
+import { formatDay, formatMoment } from "./person/person-format";
 import { plural, todayIso } from "./portal/labels";
 import { usePortal } from "./portal/navigation";
 import { ByOrganization } from "./portal/ByOrganization";
@@ -63,6 +65,23 @@ const OPEN_REQUESTS: TableColumn<DataRequest>[] = [
     label: "Due",
     cell: (request) => describeDue(request.dueOn, todayIso()),
     sortBy: (request) => request.dueOn,
+  },
+];
+
+const OPEN_HOLDS: TableColumn<LegalHold>[] = [
+  {
+    id: "about",
+    label: "Person or organization",
+    cell: (hold) => <CellText title={hold.name ?? "No longer on record"} />,
+    sortBy: (hold) => hold.name,
+  },
+  { id: "reason", label: "Reason", cell: (hold) => <CellText title={hold.reason} />, from: "sm" },
+  {
+    id: "started",
+    label: "Started",
+    cell: (hold) => formatDay(hold.startedAt),
+    sortBy: (hold) => hold.startedAt,
+    startsDescending: true,
   },
 ];
 
@@ -119,6 +138,12 @@ export default function GridmasterComplianceView({
   const requestsQuery = useQuery({
     queryKey: queryKeys.gridmaster.dataRequests(null),
     queryFn: () => fetchDataRequests().then(({ requests }) => requests),
+    enabled: handlesRequests,
+    staleTime: 30_000,
+  });
+  const holdsQuery = useQuery({
+    queryKey: queryKeys.gridmaster.legalHolds(null),
+    queryFn: () => fetchLegalHolds().then(({ holds }) => holds),
     enabled: handlesRequests,
     staleTime: 30_000,
   });
@@ -220,6 +245,27 @@ export default function GridmasterComplianceView({
               loading={requestsQuery.isLoading}
               startSort={{ id: "due", direction: "asc" }}
               empty={requestsQuery.error ? "Couldn't load data requests" : "No open requests"}
+            />
+          </PortalSection>
+        ) : null}
+        {handlesRequests && !orgId ? (
+          <PortalSection title="Legal holds">
+            <PortalTable
+              label="Legal holds"
+              one="hold"
+              columns={OPEN_HOLDS}
+              rows={holdsQuery.data ?? []}
+              rowKey={(hold) => hold.id}
+              onOpen={(hold) => () =>
+                go(
+                  hold.userId
+                    ? { page: "person", target: { kind: "user", userId: hold.userId } }
+                    : { page: "organization", orgId: hold.orgId! },
+                )
+              }
+              loading={holdsQuery.isLoading}
+              startSort={{ id: "started", direction: "desc" }}
+              empty={holdsQuery.error ? "Couldn't load legal holds" : "No legal holds"}
             />
           </PortalSection>
         ) : null}

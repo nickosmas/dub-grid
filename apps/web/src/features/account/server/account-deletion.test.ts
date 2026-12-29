@@ -4,6 +4,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 const revokeAllUserSessions = vi.fn();
 const captureException = vi.fn();
 
+const holds = vi.hoisted(() => ({ people: [] as string[], organizations: [] as string[] }));
+vi.mock("@/lib/db/legal-holds", () => ({
+  ACCOUNT_KEPT_MESSAGE: "kept",
+  isAccountHeld: async (_db: unknown, id: string) => holds.people.includes(id),
+  readHeldAccounts: async () => new Set(holds.people),
+  readHeldOrganizations: async () => holds.organizations,
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/revocation", () => ({
   revokeAllUserSessions: (...args: unknown[]) => revokeAllUserSessions(...args),
@@ -81,6 +88,8 @@ describe("rejectDeletedAccountTokens", () => {
 
 describe("deleteUserAccountWithCleanup", () => {
   beforeEach(() => {
+    holds.people = [];
+    holds.organizations = [];
     vi.clearAllMocks();
     revokeAllUserSessions.mockResolvedValue(undefined);
     readAccountOrganizations.mockResolvedValue({ orgIds: [], isOnlySuperAdmin: false });
@@ -152,5 +161,14 @@ describe("deleteUserAccountWithCleanup", () => {
       "keep_deleted_account",
       expect.anything(),
     );
+  });
+
+  it("deletes nothing while their records are on a legal hold", async () => {
+    holds.people = [USER_ID];
+    const { client, deleteUser, rpc } = makeClient();
+    await expect(run(client, "unused")).rejects.toThrow("kept");
+    holds.people = [];
+    expect(rpc).not.toHaveBeenCalled();
+    expect(deleteUser).not.toHaveBeenCalled();
   });
 });

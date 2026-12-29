@@ -30,7 +30,7 @@ function realSubjects(rows: EmployeeSubjectRow[]): EmployeeActivitySubject[] {
 }
 
 const AUDIT_COLUMNS =
-  "id, org_id, actor_id, actor_email, action, resource_type, resource_id, details, ip_address, user_agent, impersonation_session_id, created_at";
+  "id, org_id, actor_id, actor_email, action, resource_type, resource_id, details, ip_address, user_agent, impersonation_session_id, created_at, by_dubgrid";
 
 /** The session row says everything these do, so they are dropped for the person it targets. */
 const IMPERSONATION_EVENT_ACTIONS = new Set(["impersonation.started", "impersonation.ended"]);
@@ -59,6 +59,7 @@ function impersonationRow(session: Row, userId: string): AuditRow {
     id: `impersonation-${session.session_id as string}`,
     org_id: (session.target_org_id as string | null) ?? null,
     actor_id: (session.gridmaster_id as string | null) ?? null,
+    by_dubgrid: true,
     action: "impersonation.session",
     resource_type: "user",
     resource_id: userId,

@@ -11,6 +11,13 @@ const captureException = vi.fn();
 const loggerError = vi.fn();
 const loggerInfo = vi.fn();
 
+const holds = vi.hoisted(() => ({ people: [] as string[], organizations: [] as string[] }));
+vi.mock("@/lib/db/legal-holds", () => ({
+  ACCOUNT_KEPT_MESSAGE: "kept",
+  isAccountHeld: async (_db: unknown, id: string) => holds.people.includes(id),
+  readHeldAccounts: async () => new Set(holds.people),
+  readHeldOrganizations: async () => holds.organizations,
+}));
 vi.mock("@/lib/api-auth", () => ({
   requireSensitiveActionAuth: (req: NextRequest) => requireSensitiveActionAuth(req),
   forbidIfSandboxCookie: (req: NextRequest) => forbidIfSandboxCookie(req),
@@ -458,6 +465,19 @@ describe("DELETE /api/auth/delete-account", () => {
     const { DELETE } = await importRoute();
     const res = await DELETE(makeRequest({ confirmation: "DELETE MY ACCOUNT" }));
     expect(res.status).toBe(403);
+    expect(authDeleteUser).not.toHaveBeenCalled();
+  });
+
+  it("deletes nothing while their records are on a legal hold", async () => {
+    holds.people = [USER_ID];
+    const { client, authDeleteUser } = buildServiceClient({});
+    getServiceClient.mockReturnValue(client);
+    const { DELETE } = await importRoute();
+    const res = await DELETE(makeRequest({ confirmation: "DELETE MY ACCOUNT" }));
+    holds.people = [];
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "kept" });
+    expect(client.rpc).not.toHaveBeenCalled();
     expect(authDeleteUser).not.toHaveBeenCalled();
   });
 });
