@@ -1530,13 +1530,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:** Fixed 2026-12-28. A Super Admin finishing onboarding is the permanent record that setup is done, in the web and phone APIs and the web pages, so nothing archived later locks anyone out; an archived shift still named by a job no longer counts against setup either.
 **Second pass 2026-12-28:** reproduced: the real `requireOrgPermissions` answers 403 for User, Admin and Super Admin with one archived id on a visible job. Archiving a schedule area or a scheduled department does the same through its shifts; so does archiving the last role or last certification. A job that is hidden from the grid doesn't. No stored setup flag exempts an organization, and nothing names the job at fault.
 
-### F-303 [P1] open - A large publish alerts only some people, or nobody
+### F-303 [P1] fixed - A large publish alerts only some people, or nobody
 
 **File:** `apps/web/src/features/notifications/server/publish-alerts.ts:57,86,109`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** The change rows are read without paging, so past 1,000 changed days the rest are dropped silently. The employee and user id lists go in one URL: refused between 200 and 215 ids locally, about 400 estimated on hosted Supabase; the alert send then fails for everyone and is only logged. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** `fetchAllRows` ordered by `id`, and chunk both id lists.
-**Resolution:**
+**Resolution:** 2026-12-28: publish alerts page the changed days and split the id lists; tested with 260 people over 5 days.
 **Second pass 2026-12-28:** reproduced at function level: 72 people over 14 days got alerts, but the last person's named 6 days of 14; with 1,001 changes the person on the last row got none, with nothing logged. Locally the employee list fails at 208 ids and the membership list at 206; the error is only logged. 72 people on a full 2 weeks, or about 101 working 10 of 14 days, is enough.
 
 ### F-304 [P2] open - Changing a repeating shift rewrites days that have passed
@@ -1548,40 +1548,40 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:**
 **Second pass 2026-12-28:** reproduced, title too strong, lowered to P2. Published past days are not changed: they get drafts that mark them removed, and new past drafts appear; unpublished past cells are deleted. Staff, hours and reports read the published copy and stay right. Schedulers see the past weeks wrong until someone discards those drafts, since past days can't be published.
 
-### F-305 [P1] open - Home says "You're not scheduled" when the shifts failed to load
+### F-305 [P1] fixed - Home says "You're not scheduled" when the shifts failed to load
 
 **File:** `apps/web/src/components/dashboard/DashboardView.tsx:84,473; apps/web/src/components/dashboard/dashboardQueries.ts:163`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** `combineShiftMaps` drops the error, and published ranges end in `.catch(() => [])`, so a failed request looks like an empty week. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Carry `isError`, drop the catch, and show a load error with Try again.
-**Resolution:**
+**Resolution:** 2026-12-28: a failed load shows "Couldn't load your schedule" with Try again on the web Home.
 **Second pass 2026-12-28:** reproduced at hook level. Only a first load (or one after the 5 minute cache ends) that fails twice is affected; a failed refetch keeps the earlier shifts.
 
-### F-306 [P1] open - Archiving a role, certification or department blocks every edit of its holders
+### F-306 [P1] fixed - Archiving a role, certification or department blocks every edit of its holders
 
 **File:** `apps/web/src/lib/staff-validation.ts:211; apps/web/src/app/api/employees/manage/route.ts:759; apps/web/src/components/EditEmployeePanel.tsx`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** The whole record is validated, so an archived id the person already holds refuses an unrelated edit, and the panel doesn't draw the archived item to untick. F-216 fixed schedule areas only. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Validate only ids added by this edit.
-**Resolution:**
+**Resolution:** 2026-12-28: only ids an edit adds must be active, in the shared validation and in `validate_department_ids` (migration 198); live test added.
 **Second pass 2026-12-28:** reproduced at validation level, and archiving left the holders' ids in place in a rolled-back transaction. It blocks the person form on web and phone; status and access changes use other routes. A certification can be worked around by picking another; a role or department only by restoring it in Settings.
 
-### F-307 [P1] open - The signed-in web app can't load in browsers without `AbortSignal.any`
+### F-307 [P1] fixed - The signed-in web app can't load in browsers without `AbortSignal.any`
 
 **File:** `apps/web/src/lib/fetch-with-timeout.ts:32; apps/web/src/features/organization/client/api.ts:141`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** Safari before 17.4, Chrome before 116 and Firefox before 124 throw before the organization bootstrap request is sent. Next's default targets still include some of them. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Combine the signals with an `AbortController` when it is missing.
-**Resolution:**
+**Resolution:** 2026-12-28: request deadlines fall back when the browser has no `AbortSignal.any`.
 **Second pass 2026-12-28:** reproduced at function level: the bootstrap query throws before any request, and Try again can't succeed. No polyfill exists. The phone app isn't affected. Browser versions not checked against a source.
 
-### F-308 [P1] open - Recurring schedules past 1,000 rows are cut off
+### F-308 [P1] fixed - Recurring schedules past 1,000 rows are cut off
 
 **File:** `apps/web/src/app/api/schedule/manage/route.ts:2708; apps/web/src/app/api/schedule/recurring/route.ts:246; apps/web/src/app/api/settings/config/route.ts:1204`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** Unpaged reads: at 143 people on 7-day templates, or 200 on 5 days, Fill from Recurring skips people and reports success. (The settings read is reported by the reviewer, not re-read.) Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Page all three on `id`.
-**Resolution:**
+**Resolution:** 2026-12-28: recurring shifts are read in pages everywhere.
 **Second pass 2026-12-28:** confirmed in code; the exact sizes are 143 people on 7 days or 201 on 5. The settings read counts archived rows too, so it can miss a use sooner and let a shift, job or absence still in a recurring schedule be permanently deleted. `loadActiveRecurringStateDependencies` (`settings/config/route.ts:1171`) has the same gap.
 
 ### F-309 [P1] unverified - Shift change traffic may exceed the production database
@@ -1593,13 +1593,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:**
 **Second pass 2026-12-28:** still unverified. About 10 to 11 HTTP calls per staff cold open were counted; the 120 to 200 database calls figure is neither confirmed nor refuted. Needs a load test.
 
-### F-310 [P1] open - A very large publish may hit the statement timeout
+### F-310 [P1] fixed - A very large publish may hit the statement timeout
 
 **File:** `apps/web/src/lib/server/schedule-draft-safety.ts:112; SQL `publish_schedule_unguarded``
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** It loops cell by cell under an 8 s timeout locally. Estimated trouble from 1,200 to 2,500 cells on production; the production timeout and speed are unknown.
 **Suggested fix:** Read production's timeout, set one on the function, then make it set-based.
-**Resolution:**
+**Resolution:** 2026-12-28: `publish_schedule` has its own 55 second limit (migration 198) and the route 60. The API honors a function's own limit, checked on a scratch stack.
 **Second pass 2026-12-28:** reproduced locally: 3,220 days published in 7.7 s, 3,500 failed at the 8 s limit, and nothing was partly published. That is about 240 people over 14 days, or 108 over 31. Production's speed and limit are unknown. The publish also holds one advisory lock per day, which could run out on a small server.
 
 ### F-311 [P2] open - Claims, pickups and swaps ignore overnight shifts on adjacent days
@@ -1656,13 +1656,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:**
 **Second pass 2026-12-28:** confirmed: no database rule stops it. Only suspended Super Admins are miscounted, not offboarded ones. `api/auth/gdpr-erase/route.ts:100` has it too. Lowered to P3: it needs every other Super Admin suspended first, and DubGrid can recover it.
 
-### F-317 [P2] open - Two open Checkout pages can create two subscriptions
+### F-317 [P2] fixed - Two open Checkout pages can create two subscriptions
 
 **File:** `apps/web/src/app/api/stripe/create-checkout/route.ts:115`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** Already-subscribed is checked only when a page is created. A Stripe dashboard setting may prevent it; not checked. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Expire open sessions first, and alert on a second live subscription.
-**Resolution:**
+**Resolution:** 2026-12-28: open checkouts are closed before a new one starts, and two live subscriptions raise an alert. Stripe's one-subscription setting stays the owner's to turn on.
 **Second pass 2026-12-28:** traced: the webhook replaces the first subscription in the database with no alert, while Stripe keeps billing both. Still depends on Stripe's one-subscription setting.
 
 ### F-318 [P2] open - Two schedulers filling the same empty cell overwrite each other
@@ -1719,58 +1719,58 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:**
 **Second pass 2026-12-28:** confirmed in code for all three; no error is read or passed, and there is no retry. F-346 makes it happen every time on a person's Year view.
 
-### F-324 [P2] open - Home keeps old shifts after the live connection drops
+### F-324 [P2] fixed - Home keeps old shifts after the live connection drops
 
 **File:** `apps/web/src/hooks/useOrgRealtimeInvalidation.ts:318`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** A reconnect refreshes the bootstrap and requests, not shifts, for people without the drafts topic. Timing not observed. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Invalidate shifts, staff, publish history and reports too.
-**Resolution:**
+**Resolution:** 2026-12-28: a reconnect refreshes everything the channel keeps current, published shifts included.
 **Second pass 2026-12-28:** reproduced for the missing invalidation. A real offline-to-online change does refetch, so only a dropped socket with the browser still online leaves Home stale.
 
-### F-325 [P2] open - A sign-in limit from Supabase reads as a wrong password
+### F-325 [P2] fixed - A sign-in limit from Supabase reads as a wrong password
 
 **File:** `apps/web/src/app/api/auth/login/route.ts:604; packages/mobile-api-core/src/auth.ts:178`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** Only no status or 500 and above counts as an outage, so a 429 answers 401. Sign-ins leave from our servers, so per-IP limits are shared. Production's limits not checked. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Answer 429 as busy, and review the limits.
-**Resolution:**
+**Resolution:** 2026-12-28: a 429 from Auth answers 503 as busy on web and phone.
 **Second pass 2026-12-28:** web login confirmed in code, the app reproduced with a test. Two-factor at web sign-in is not affected: it already says to wait. Reach depends on production's limits.
 
-### F-326 [P2] open - Changing a manager's role in the app always fails without a staff record
+### F-326 [P2] fixed - Changing a manager's role in the app always fails without a staff record
 
 **File:** `apps/web/src/features/mobile/server/routes/management-user.ts:107`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** It writes `org_role` directly, which `guard_org_role_change` refuses for every caller. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Use `changeMobileMembershipOrgRole`, as the sibling routes do.
-**Resolution:**
+**Resolution:** 2026-12-28: the role goes through `change_user_role`, then the departments.
 **Second pass 2026-12-28:** reproduced against the live trigger as `service_role` (rolled back): a changed role is refused, the same role passes. Only members with no staff record are affected; the web works.
 
-### F-327 [P2] open - The app's People tab fails for a large organization
+### F-327 [P2] fixed - The app's People tab fails for a large organization
 
 **File:** `packages/data-access/src/mobile.ts:575,1603`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** Every person's id goes in one URL; see the publish alerts entry for the limits. The page is also ordered by first name alone. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Chunk the ids and add `id` to the order.
-**Resolution:**
+**Resolution:** 2026-12-28: ids are read 150 at a time and people sort by name then id.
 **Second pass 2026-12-28:** reproduced for the query: fails at 200 employee records, archived ones included for managers.
 
-### F-328 [P2] open - Change history and the Activity Log are cut at 1,000 days
+### F-328 [P2] fixed - Change history and the Activity Log are cut at 1,000 days
 
 **File:** `apps/web/src/lib/audit/publish-days.ts:97`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** One unpaged read covers every publish in the page's span. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Page it and chunk the ids.
-**Resolution:**
+**Resolution:** 2026-12-28: publishes and their days are read in pages, and Publish History reads the rest of a publish cut at 1,000.
 **Second pass 2026-12-28:** confirmed; over 207 changed people the whole Activity Log page fails. Publish History is cut too: a direct test returned exactly 1,000 of 1,523 embedded rows.
 
-### F-329 [P2] open - Cleanup jobs can get stuck on a backlog
+### F-329 [P2] fixed - Cleanup jobs can get stuck on a backlog
 
 **File:** `apps/web/src/app/api/cron/prune-notifications/route.ts:50; packages/data-access/src/push-delivery.ts`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** 500 ids in one URL is refused locally, so each run fails on the same rows. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Delete in chunks of 150.
-**Resolution:**
+**Resolution:** 2026-12-28: cleanup deletes and push receipts work 150 ids at a time.
 **Second pass 2026-12-28:** reproduced locally at 209 ids. The push receipts job sends up to 1,000, so two publishes to 150 phones are enough, after which dead phones are never turned off. Hosted limit unknown.
 
 ### F-330 [P2] open - One publish sends many live messages and every client refetches at once
@@ -1845,21 +1845,21 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:**
 **Second pass 2026-12-28:** each item re-checked. Right as written: no save timeout, alerts one by one (in-app only), partial recurring fill (a retry heals it), Stripe event claims, unpaged staff exports (from 1,000 records, archived included). Corrected: the person and operations exports do have the mark, the Schedule and shift records exports don't; a Windows-encoded import isn't refused, its accented rows are; `change_user_role` and `get_org_directory` are guarded in our routes and open only through the data API, where an Admin without the permission read 50 people's contact details in a test. The failed subscription read is now F-339.
 
-### F-338 [P2] open - A person's data export includes managers' notes about them
+### F-338 [P2] fixed - A person's data export includes managers' notes about them
 
 **File:** `apps/web/src/app/api/auth/data-export/route.ts:54`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: security)
 **Why it matters:** It selects every column of the caller's `employees`, `profiles` and `organization_memberships` rows, so it returns `contact_notes`, `status_note`, `terminated_reason` and who acted. `employeeForSelf` keeps these from the person everywhere else. No screen links the route, but any signed-in member with fresh proof can call it. Confirmed in code, not run.
 **Suggested fix:** Name the columns, leaving internal notes out, and pin it in the route's test.
-**Resolution:**
+**Resolution:** 2026-12-28: the export names its columns and leaves out notes, reasons and who acted.
 
-### F-339 [P2] open - Deleting an organization can leave its subscription billing
+### F-339 [P2] fixed - Deleting an organization can leave its subscription billing
 
 **File:** `apps/web/src/app/api/organizations/delete/route.ts:133`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** The subscription read's error is never checked. Reproduced with a test: with the read failing, the route answered success, cancelled nothing and logged nothing. The purge job doesn't cancel either.
 **Suggested fix:** Treat a failed read as a failed cancellation and report it.
-**Resolution:**
+**Resolution:** 2026-12-28: a failed subscription read reports that billing wasn't canceled.
 
 ### F-340 [P2] open - A new schedule is announced as a changed one
 
@@ -1877,13 +1877,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Return counts and only the skipped rows, or page it on a stable order.
 **Resolution:**
 
-### F-342 [P2] open - Highlight changes misses days past 1,000 in one publish
+### F-342 [P2] fixed - Highlight changes misses days past 1,000 in one publish
 
 **File:** `apps/web/src/app/api/schedule/publish-history/recent/route.ts:72`; `apps/web/src/app/api/schedule/publish-history/route.ts:66`; `packages/data-access/src/mobile.ts:1008`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: performance)
 **Why it matters:** The changes are an embedded list, which is capped at 1,000 per publish (measured on another embedded list). The banner's count comes from a column and stays full, so it counts more than the grid marks.
 **Suggested fix:** Read the changes in their own query, paged on `id`.
-**Resolution:**
+**Resolution:** 2026-12-28: a publish cut at 1,000 days is read in full on the web and the phone.
 
 ### F-343 [P3] open - Reads and id lists that fail only at large sizes
 
@@ -1917,13 +1917,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Raise the limit to cover the padded weeks, and show load errors.
 **Resolution:**
 
-### F-347 [P1] open - The app tells a manager "No shifts yet" when their shifts failed to load
+### F-347 [P1] fixed - The app tells a manager "No shifts yet" when their shifts failed to load
 
 **File:** `apps/mobile/src/features/dashboard/hooks/useMyHomeSections.ts:62; apps/mobile/src/features/dashboard/screens/AdminHomeScreen.tsx:293`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** The phone's version of F-305, for managers who also work shifts: a failed schedule read counts as loaded, and `scheduleError` is never used, so the calm page says no shifts are published. Reproduced with the real hooks. Staff Home shows an error correctly.
 **Suggested fix:** Pass `scheduleError` into the screen's error for My schedule.
-**Resolution:**
+**Resolution:** 2026-12-28: the phone's Home shows the error with Try again, never the calm page.
 
 ### F-348 [P2] open - People says there are no staff when the list failed to load
 
@@ -1957,13 +1957,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Read the error and fail, or say so.
 **Resolution:**
 
-### F-352 [P2] open - A Super Admin can't pay until setup is finished, and a locked one can't finish setup
+### F-352 [P2] fixed - A Super Admin can't pay until setup is finished, and a locked one can't finish setup
 
 **File:** `apps/web/src/app/api/stripe/create-checkout/route.ts:64; apps/web/src/app/api/stripe/checkout-complete/route.ts:46; apps/web/src/app/api/stripe/billing-portal/route.ts:58`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** The three payment routes allow a locked organization but not an unfinished setup, and Settings allows the opposite. After the trial ends with setup unfinished, both are refused, and only DubGrid can free them. F-302 puts an organization in the same state. Reproduced on the real access check.
 **Suggested fix:** Pass `allowDuringSetup: true` in all three.
-**Resolution:**
+**Resolution:** 2026-12-28: billing routes work during setup.
 
 ### F-353 [P2] open - A locked organization can't download its data or delete itself
 
@@ -1973,13 +1973,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Allow the export when locked and offer both on the locked billing page.
 **Resolution:**
 
-### F-354 [P2] open - Stripe events are refused while payments are switched off, with no catch-up
+### F-354 [P2] fixed - Stripe events are refused while payments are switched off, with no catch-up
 
 **File:** `apps/web/src/app/api/stripe/webhook/route.ts:63; apps/web/src/lib/payments-return.ts`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** Every event gets a 503 while the switch is off. If that outlasts Stripe's retries (about 3 days, not checked), a payment or cancellation in that time is never recorded, and nothing re-reads subscriptions afterward.
 **Suggested fix:** Keep processing events while the switch is off, or re-read every subscription when it returns.
-**Resolution:**
+**Resolution:** 2026-12-28: Stripe events are recorded while the billing switch is off.
 
 ### F-355 [P3] open - Smaller operations gaps
 
@@ -2021,13 +2021,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Limit the policy to approvers, the people on the request and open pickups offered to everyone, and stop granting `admin_note` and `admin_user_id`.
 **Resolution:**
 
-### F-360 [P2] open - Invitations sent from the phone have no sending limit
+### F-360 [P2] fixed - Invitations sent from the phone have no sending limit
 
 **File:** `apps/web/src/features/mobile/server/routes/person-invitation.ts; apps/web/src/features/mobile/server/routes/management-users.ts; apps/web/src/features/mobile/server/routes/management-user-invitation.ts`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** The web limits invitations per sender and per address; the phone routes call no limiter, so someone who manages staff can email one address without end, which can hurt delivery for every customer. The phone contact checks (`profile-contact-check.ts`, `people-contact-check.ts`) have none either. Confirmed by search; not exercised.
 **Suggested fix:** Apply the web's limiters in the phone routes.
-**Resolution:**
+**Resolution:** 2026-12-28: the phone's invitations share the web's limits per sender and per address, and contact checks are limited.
 
 ### F-361 [P3] open - An Admin without any request or staff permission can cancel someone's waiting request
 
