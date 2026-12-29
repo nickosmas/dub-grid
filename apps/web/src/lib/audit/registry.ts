@@ -2379,7 +2379,11 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     category: "data",
     severity: "delete",
     headline: (d, ctx) => `Deleted ${whose(d, ctx, "a team member", "the ")}account`,
-    details: (d) => factRows([["Why", ACCOUNT_DELETION_REASONS[d.text("reason") ?? ""] ?? null]]),
+    details: (d) =>
+      factRows([
+        ["Why", ACCOUNT_DELETION_REASONS[d.text("reason") ?? ""] ?? null],
+        ["Explanation", d.text("explanation")],
+      ]),
   },
   "gdpr.erased": {
     category: "data",

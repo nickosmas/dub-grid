@@ -1,3 +1,4 @@
+import type { UnusedAccount } from "@/features/gridmaster/deleted-accounts";
 import type {
   ResolvedSchedulePresentation as ContractResolvedSchedulePresentation,
   ScheduleCellSegment as ContractScheduleCellSegment,
@@ -1083,6 +1084,8 @@ export interface PlatformUser {
   formerTeam?: boolean;
   /** Who invited an account that never joined an organization. */
   invitedTo?: { orgId: string; orgName: string } | null;
+  /** Set when nobody can use the account, so it may be deleted. */
+  unused?: UnusedAccount | null;
   activeSessionCount?: number;
   mobileDeviceCount?: number;
   lastForceLogoutAt?: string | null;

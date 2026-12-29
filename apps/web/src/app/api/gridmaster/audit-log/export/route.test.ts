@@ -83,7 +83,7 @@ describe("POST /api/gridmaster/audit-log/export", () => {
       if (table === "audit_log") {
         return { select: auditSelect, insert: auditInsert };
       }
-      if (table === "profiles" || table === "employees") {
+      if (table === "profiles" || table === "employees" || table === "deleted_accounts") {
         const query = {
           select: () => query,
           in: async () => ({

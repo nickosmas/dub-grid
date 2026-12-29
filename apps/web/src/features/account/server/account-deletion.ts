@@ -5,9 +5,18 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
-import { forgetEmailDeliveries } from "@/lib/email-deliveries";
 import { revokeAllUserSessions } from "@/lib/auth/revocation";
+import { forgetEmail } from "./forget-email";
 import { scheduleAccountDeletedNotice } from "./account-deleted-notice";
+
+/**
+ * Deletions that keep a record of who the person was, so an organization still
+ * sees who published and approved. Someone who asked to be deleted keeps none.
+ */
+const KEPT_REASONS: Partial<Record<DeleteUserAccountInput["reason"], string>> = {
+  super_admin_deleted: "Deleted by their organization",
+  gridmaster_deleted: "Not in use",
+};
 
 export interface DeleteUserAccountInput {
   serviceClient: SupabaseClient;
@@ -15,7 +24,14 @@ export interface DeleteUserAccountInput {
   /** Null when no person made the change, as with the 90-day purge. */
   actorId: string | null;
   actorEmail: string | null;
-  reason: "self_service" | "admin_approved_request" | "super_admin_deleted" | "organization_purged";
+  reason:
+    | "self_service"
+    | "admin_approved_request"
+    | "super_admin_deleted"
+    | "organization_purged"
+    | "gridmaster_deleted";
+  /** Why, in the words of whoever deleted it. Kept with the record. */
+  explanation?: string;
   requestId?: string | null;
 }
 
@@ -47,6 +63,7 @@ export async function deleteUserAccountWithCleanup({
   actorId,
   actorEmail,
   reason,
+  explanation,
   requestId = null,
 }: DeleteUserAccountInput): Promise<DeleteUserAccountResult> {
   if (await isPlatformTeamAccount(serviceClient, userId)) {
@@ -80,6 +97,17 @@ export async function deleteUserAccountWithCleanup({
         "They're the only Super Admin of an organization. Make someone else a Super Admin first.",
       );
     }
+  }
+
+  const keptReason = KEPT_REASONS[reason];
+  if (keptReason) {
+    // Nothing is deleted unless the record is saved.
+    const { error: keepError } = await serviceClient.rpc("keep_deleted_account", {
+      p_user_id: userId,
+      p_actor_id: actorId,
+      p_reason: explanation ?? keptReason,
+    });
+    if (keepError) throw keepError;
   }
 
   const { error: deleteError } = await serviceClient.auth.admin.deleteUser(userId);
@@ -134,10 +162,9 @@ export async function deleteUserAccountWithCleanup({
     Promise.resolve(serviceClient.from("terms_acceptances").delete().eq("user_id", userId)),
   );
 
-  if (targetEmail) {
-    await runCleanupStep("email_deliveries", () =>
-      forgetEmailDeliveries(serviceClient, targetEmail),
-    );
+  if (!keptReason) {
+    const { failed } = await forgetEmail(serviceClient, targetEmail, "account-deletion");
+    if (failed) cleanupFailures.push("records_under_email");
   }
 
   try {
@@ -150,6 +177,7 @@ export async function deleteUserAccountWithCleanup({
       details: {
         targetEmail,
         reason,
+        ...(explanation ? { explanation } : {}),
         requestId,
         cleanupFailures,
       },

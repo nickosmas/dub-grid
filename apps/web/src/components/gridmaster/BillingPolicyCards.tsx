@@ -144,7 +144,7 @@ export function PlatformBillingSwitchCard() {
               </label>
               <textarea
                 id={BILLING_SWITCH_REASON_ID}
-                className="dg-input"
+                className="dg-input dg-input-multiline mt-0! resize-y"
                 value={reason}
                 maxLength={500}
                 onChange={(event) => setReason(event.target.value)}

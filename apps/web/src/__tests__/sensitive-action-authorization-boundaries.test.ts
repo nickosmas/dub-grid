@@ -272,6 +272,14 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
       /reinstate_user_account/,
     ],
   },
+  "apps/web/src/app/api/gridmaster/users/delete/route.ts": {
+    policy: "sensitive",
+    assertions: [
+      /\brequirePlatformPermission\s*\(/,
+      /\brequireSensitiveActionAuth\s*\(/,
+      /\breadUnusedAccounts\s*\([\s\S]*?\bdeleteUserAccountWithCleanup\s*\(/,
+    ],
+  },
   "apps/web/src/app/api/gridmaster/users/route.ts": {
     // Deactivation signs the person out everywhere, so it needs fresh proof
     // like the other account actions (F-80), and refuses a Gridmaster target.

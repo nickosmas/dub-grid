@@ -1,3 +1,4 @@
+import { fetchDeletedAccountNames } from "@/lib/db/deleted-accounts";
 import { orgDb } from "@/lib/db/org-db";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
@@ -114,6 +115,16 @@ export async function POST(req: NextRequest) {
       );
       if (name) {
         names[row.id as string] = name;
+      }
+    }
+
+    const leftIds = ids.filter((id) => !names[id]);
+    if (leftIds.length > 0) {
+      for (const row of await fetchDeletedAccountNames(serviceClient, leftIds, {
+        memberOf: orgId,
+      })) {
+        const name = formatDisplayName(row.first_name, row.last_name);
+        if (name) names[row.id] = name;
       }
     }
 

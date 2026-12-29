@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:891ce33ba9e80b4189d0b655a1514148f2eb810bc9bd6c8517349362a80e2907",
+  "sourceDigest": "sha256:aaefdb13dec8771babdeea38434234e73ef4bc31a8ac74562c7fa07eb82d5ddd",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1728,6 +1728,15 @@
       }
     },
     {
+      "id": "http:GET:/api/gridmaster/users/deleted",
+      "method": "GET",
+      "path": "/api/gridmaster/users/deleted",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/users/deleted/route.ts"
+      }
+    },
+    {
       "id": "http:GET:/api/health",
       "method": "GET",
       "path": "/api/health",
@@ -3012,6 +3021,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/users/[userId]/two-factor-reset/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/users/delete",
+      "method": "POST",
+      "path": "/api/gridmaster/users/delete",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/users/delete/route.ts"
       }
     },
     {
@@ -6259,6 +6277,16 @@
       "source": {
         "path": "supabase/migrations/196_email_deliveries.sql"
       }
+    },
+    {
+      "id": "migration:197_deleted_accounts.sql",
+      "version": "197",
+      "name": "deleted_accounts",
+      "file": "197_deleted_accounts.sql",
+      "sha256": "78f9090a1151c9222d4c361d8b57f62c5aa24f553ae5515ab6c889cb1ae742d5",
+      "source": {
+        "path": "supabase/migrations/197_deleted_accounts.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6368,6 +6396,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/161_day_staffing_needs.sql"
+      }
+    },
+    {
+      "id": "rls:public.deleted_accounts",
+      "schema": "public",
+      "table": "deleted_accounts",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/197_deleted_accounts.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/197_deleted_accounts.sql"
       }
     },
     {

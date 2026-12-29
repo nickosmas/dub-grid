@@ -1,3 +1,4 @@
+import type { DeletedAccount } from "./deleted-accounts";
 import type { ShiftChange } from "@dubgrid/schedule-core";
 import type { AdminPermissions } from "@dubgrid/domain";
 import type { OrganizationTerminology } from "@/lib/db/mappers";
@@ -179,6 +180,10 @@ export interface GridmasterPersonSessions {
  * `actors` resolves the ones it can to an email. 43c to 43e extend it.
  */
 export interface GridmasterPersonRecord {
+  /** Set, with no account, for someone whose account was deleted. */
+  deleted: DeletedAccount | null;
+  /** Accounts deleted earlier under the same email. */
+  earlierAccounts: { userId: string; deletedAt: string }[];
   account: GridmasterPersonAccount | null;
   profile: GridmasterPersonProfile | null;
   termsAcceptances: GridmasterTermsAcceptance[];

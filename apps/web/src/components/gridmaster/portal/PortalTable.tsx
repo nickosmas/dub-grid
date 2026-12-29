@@ -66,6 +66,16 @@ export function CellText({ title, detail }: { title: ReactNode; detail?: ReactNo
   );
 }
 
+/** Lets rows be picked for one action. One thing on several rows is picked once. */
+export interface TableChoice<T> {
+  chosen: ReadonlySet<string>;
+  onChange: (chosen: Set<string>) => void;
+  keyOf: (row: T) => string;
+  /** Names a row to a screen reader. */
+  label: (row: T) => string;
+  can: (row: T) => boolean;
+}
+
 /** Rows and columns alone, for a short table inside a page. */
 export function PlainTable<T>({
   label,
@@ -75,6 +85,7 @@ export function PlainTable<T>({
   onOpen,
   sort,
   onSort,
+  choice,
 }: {
   label: string;
   columns: TableColumn<T>[];
@@ -84,7 +95,18 @@ export function PlainTable<T>({
   onOpen?: (row: T) => (() => void) | null;
   sort?: { id: string; direction: SortDirection };
   onSort?: (column: TableColumn<T>) => void;
+  choice?: TableChoice<T>;
 }) {
+  const choosable = choice ? [...new Set(rows.filter(choice.can).map(choice.keyOf))] : [];
+  const allChosen = choosable.length > 0 && choosable.every((key) => choice?.chosen.has(key));
+  const choose = (keys: string[], on: boolean) => {
+    const next = new Set(choice?.chosen);
+    for (const key of keys) {
+      if (on) next.add(key);
+      else next.delete(key);
+    }
+    choice?.onChange(next);
+  };
   const drawRow = (row: T) => {
     const open = onOpen?.(row) ?? null;
     return (
@@ -98,11 +120,25 @@ export function PlainTable<T>({
           open
             ? (event) => {
                 // A button or link inside the row does its own job.
-                if (!(event.target as HTMLElement).closest("button, a")) open();
+                if (!(event.target as HTMLElement).closest("button, a, label")) open();
               }
             : undefined
         }
       >
+        {choice ? (
+          <td className="w-11 pl-4">
+            <label className="flex h-11 items-center">
+              <input
+                type="checkbox"
+                className="dg-checkbox"
+                aria-label={choice.label(row)}
+                checked={choice.chosen.has(choice.keyOf(row))}
+                disabled={!choice.can(row)}
+                onChange={(event) => choose([choice.keyOf(row)], event.target.checked)}
+              />
+            </label>
+          </td>
+        ) : null}
         {columns.map((column, index) => (
           <td
             key={column.id}
@@ -129,6 +165,20 @@ export function PlainTable<T>({
       <table aria-label={label} className="w-full border-collapse text-left text-[14px]">
         <thead>
           <tr className="border-b border-[var(--dg-color-border)]">
+            {choice ? (
+              <th scope="col" className="w-11 pl-4">
+                <label className="flex h-9 items-center">
+                  <input
+                    type="checkbox"
+                    className="dg-checkbox"
+                    aria-label="Select all shown"
+                    checked={allChosen}
+                    disabled={choosable.length === 0}
+                    onChange={(event) => choose(choosable, event.target.checked)}
+                  />
+                </label>
+              </th>
+            ) : null}
             {columns.map((column) => {
               const sorted = sort?.id === column.id;
               return (
@@ -206,6 +256,7 @@ export function PortalTable<T, V extends string = string>({
   only,
   around = (table) => table,
   countOf,
+  choice,
   empty,
 }: {
   label: string;
@@ -234,6 +285,7 @@ export function PortalTable<T, V extends string = string>({
   around?: (table: ReactNode, found: readonly T[]) => ReactNode;
   /** What a row counts as, when one thing can stand on several rows. */
   countOf?: (row: T) => string;
+  choice?: TableChoice<T>;
   empty: string;
 }) {
   const [ownTerm, setOwnTerm] = useState("");
@@ -382,6 +434,7 @@ export function PortalTable<T, V extends string = string>({
             onOpen={onOpen}
             sort={sort}
             onSort={handleSort}
+            choice={choice}
           />
           {pages > 1 ? (
             <Pagination

@@ -29,6 +29,7 @@ import type {
   PlatformFeatureFlag,
   PlatformUser,
 } from "@/types";
+import type { DeletedAccount } from "../deleted-accounts";
 import type { EmailResult, GridmasterEmailPage } from "../emails";
 import type { PlatformJobRun, PlatformJobStatus } from "../platform-jobs";
 import { formatClientErrorMessage } from "@/lib/client-facing";
@@ -172,6 +173,23 @@ async function requestGridmasterJson<T>(
 
 export function fetchGridmasterUsers(): Promise<{ users: PlatformUser[] }> {
   return requestGridmasterJson("/api/gridmaster/users");
+}
+
+export function fetchDeletedAccounts(): Promise<{ accounts: DeletedAccount[] }> {
+  return requestGridmasterJson("/api/gridmaster/users/deleted");
+}
+
+/** Deletes accounts nobody can use. One that came into use since is left alone. */
+export function deleteUnusedAccounts(
+  userIds: string[],
+  reason: string,
+  accessToken: string,
+): Promise<{ deleted: string[]; inUse: string[]; failed: string[] }> {
+  return requestGridmasterJson("/api/gridmaster/users/delete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({ userIds, reason }),
+  });
 }
 
 export function fetchPlatformTeam(): Promise<{ members: PlatformTeamMember[] }> {
