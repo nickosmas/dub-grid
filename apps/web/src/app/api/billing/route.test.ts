@@ -149,7 +149,7 @@ describe("GET /api/billing", () => {
       if (table === "employees") {
         return {
           select: vi.fn(() => ({
-            eq: employeeEq,
+            eq: () => ({ order: () => ({ range: employeeEq }) }),
           })),
         };
       }
@@ -157,7 +157,7 @@ describe("GET /api/billing", () => {
         return {
           select: vi.fn(() => ({
             eq: vi.fn(() => ({
-              is: membershipIs,
+              is: () => ({ order: () => ({ range: membershipIs }) }),
             })),
           })),
         };

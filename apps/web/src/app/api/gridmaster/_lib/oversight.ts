@@ -1,3 +1,4 @@
+import { setupProgress, type SetupProgress } from "@/features/gridmaster/setup-progress";
 import {
   displayBillingStatus,
   resolveBillingPolicy,
@@ -109,7 +110,9 @@ export async function loadGridmasterOverview(
     (row) => now - dateMs(row.last_active_at) <= DAY_MS,
   ).length;
   const activeMobileTokenCount = facts.mobileDeviceTokens.filter((row) => !row.disabled_at).length;
-  const pendingSetupCount = orgHealth.filter((org) => !org.setup.isComplete).length;
+  const pendingSetupCount = orgHealth.filter(
+    (org) => org.status !== "archived" && org.setup.progress !== null,
+  ).length;
 
   return {
     generatedAt: facts.now.toISOString(),
@@ -261,6 +264,8 @@ async function loadOversightFactsUncached(serviceClient: QueryClient) {
     termsCount,
     consentCount,
     internalUserIds,
+    published,
+    setupSaves,
   ] = await Promise.all([
     selectRealOrganizations(serviceClient),
     selectRows(
@@ -330,12 +335,12 @@ async function loadOversightFactsUncached(serviceClient: QueryClient) {
       .then(toRows),
     selectRows(serviceClient, "subscriptions", SUBSCRIPTION_BILLING_COLS),
     selectRows(serviceClient, "departments", "id, org_id, type, archived_at"),
-    selectRows(serviceClient, "focus_areas", "id, org_id, department_id, archived_at"),
+    selectRows(serviceClient, "focus_areas", "id, org_id, department_id, created_at, archived_at"),
     selectRows(serviceClient, "shift_categories", "id, org_id, focus_area_id, archived_at"),
     selectRows(
       serviceClient,
       "jobs",
-      "id, org_id, show_on_grid, assignment_mode, focus_area_ids, department_ids, applicable_shift_ids, archived_at",
+      "id, org_id, show_on_grid, assignment_mode, focus_area_ids, department_ids, applicable_shift_ids, created_at, archived_at",
     ),
     selectRows(serviceClient, "certifications", "id, org_id, archived_at"),
     selectRows(serviceClient, "organization_roles", "id, org_id, archived_at"),
@@ -348,9 +353,26 @@ async function loadOversightFactsUncached(serviceClient: QueryClient) {
     countRows(serviceClient, "terms_acceptances"),
     countRows(serviceClient, "cookie_consents"),
     fetchInternalUserIds(serviceClient),
+    // One row of history is enough to know an organization has published.
+    selectAllPages(() =>
+      serviceClient
+        .from("organizations")
+        .select("id, created_at, publish_history!publish_history_org_fkey(org_id)")
+        .eq("workspace_kind", "real")
+        .limit(1, { referencedTable: "publish_history" }),
+    ),
+    // These three keep no date of their own, so the log says when they were set up.
+    selectAllPages(() =>
+      serviceClient
+        .from("audit_log_full")
+        .select("id, org_id, created_at")
+        .in("action", ["departments.saved", "certifications.saved", "org_roles.saved"]),
+    ),
   ]);
 
   return {
+    published,
+    setupSaves,
     now,
     platformPolicy,
     organizations,
@@ -878,7 +900,50 @@ function computeSetupSummary(
   return {
     isComplete: missing.length === 0,
     missing,
+    progress: computeSetupProgress(facts, orgId, missing, [...focusAreas, ...visibleJobs]),
   };
+}
+
+function computeSetupProgress(
+  facts: OversightFacts,
+  orgId: string,
+  missing: GridmasterOrgHealthSummary["setup"]["missing"],
+  dated: Row[],
+): SetupProgress | null {
+  const org = facts.organizations.find((item) => item.id === orgId);
+  const row = facts.published.find((item) => item.id === orgId);
+  const superAdmins = facts.memberships.filter(
+    (item) => item.org_id === orgId && item.org_role === "super_admin",
+  );
+  const superAdminIds = new Set(superAdmins.map((item) => item.user_id));
+  // The Super Admin's own record isn't staff to schedule.
+  const staff = facts.employees.filter(
+    (item) => item.org_id === orgId && !(item.user_id && superAdminIds.has(item.user_id)),
+  );
+  return setupProgress(
+    {
+      super_admin: superAdmins.length > 0,
+      // Organizations from before trials have no start date, so any use counts too.
+      sign_in:
+        Boolean(org?.trialStartedAt) ||
+        facts.userSessions.some((item) => superAdminIds.has(item.user_id)),
+      focusAreas: !missing.includes("focusAreas"),
+      scheduleDefinitions: !missing.includes("scheduleDefinitions"),
+      certifications: !missing.includes("certifications"),
+      orgRoles: !missing.includes("orgRoles"),
+      staff: staff.length > 0,
+      publish: Array.isArray(row?.publish_history) && row.publish_history.length > 0,
+    },
+    [
+      stringOrNull(row?.created_at),
+      org?.trialStartedAt,
+      ...superAdmins.map((item) => stringOrNull(item.joined_at)),
+      ...[...dated, ...staff].map((item) => stringOrNull(item.created_at)),
+      ...facts.setupSaves
+        .filter((item) => item.org_id === orgId)
+        .map((item) => stringOrNull(item.created_at)),
+    ],
+  );
 }
 
 function mapAuditRow(row: Row) {

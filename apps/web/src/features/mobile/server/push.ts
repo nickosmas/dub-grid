@@ -14,6 +14,7 @@ import {
   recordMobilePushTickets,
   upsertMobilePushTokenRow,
 } from "@dubgrid/data-access";
+import { fetchWithTimeout, isRequestTimeout } from "@/lib/fetch-with-timeout";
 import { withDeliveryRetries } from "@/lib/delivery-retry";
 import logger from "@/lib/logger";
 import { getServiceClient } from "@/lib/supabase-service";
@@ -41,7 +42,7 @@ export function expoHeaders(): Record<string, string> {
 }
 
 async function postToExpo(messages: unknown[]) {
-  const response = await fetch(EXPO_PUSH_SEND_URL, {
+  const response = await fetchWithTimeout(EXPO_PUSH_SEND_URL, {
     method: "POST",
     headers: expoHeaders(),
     body: JSON.stringify(messages),
@@ -75,8 +76,10 @@ export async function sendMobilePushNotifications(
         sendMessages: (messages) =>
           withDeliveryRetries(
             () => postToExpo(messages),
+            // A push that ran out of time may still have landed, so it isn't sent twice.
             ({ value, error }) =>
-              error !== undefined || (!!value && !value.ok && isRetryablePushStatus(value.status)),
+              (error !== undefined && !isRequestTimeout(error)) ||
+              (!!value && !value.ok && isRetryablePushStatus(value.status)),
           ),
       },
     );

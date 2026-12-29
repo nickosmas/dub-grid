@@ -99,12 +99,26 @@ async function readFromSecureStore(key: string): Promise<string | null> {
   return pieces.every((piece) => piece !== null) ? pieces.join("") : null;
 }
 
-async function writeToSecureStore(key: string, value: string): Promise<void> {
+interface StoredValueOptions {
+  /** Keeps the value out of backups and device transfers (iOS). */
+  deviceOnly?: boolean;
+}
+
+async function writeToSecureStore(
+  key: string,
+  value: string,
+  { deviceOnly = false }: StoredValueOptions,
+): Promise<void> {
   const previous = await storedLayout(key);
   knownLayouts.delete(key);
+  const options: SecureStore.SecureStoreOptions | undefined = deviceOnly
+    ? { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }
+    : undefined;
+  // iOS keeps an existing item's accessibility when only its value is updated.
+  if (deviceOnly) await SecureStore.deleteItemAsync(key);
   const chunks = splitIntoChunks(value);
   if (chunks.length === 1) {
-    await SecureStore.setItemAsync(key, value);
+    await SecureStore.setItemAsync(key, value, options);
     await deletePieces(key, previous);
     knownLayouts.set(key, NO_CHUNKS);
     return;
@@ -114,9 +128,11 @@ async function writeToSecureStore(key: string, value: string): Promise<void> {
     count: chunks.length,
   };
   await Promise.all(
-    chunks.map((chunk, index) => SecureStore.setItemAsync(chunkKey(key, next, index), chunk)),
+    chunks.map((chunk, index) =>
+      SecureStore.setItemAsync(chunkKey(key, next, index), chunk, options),
+    ),
   );
-  await SecureStore.setItemAsync(key, `${CHUNK_MARKER}${next.generation}:${next.count}`);
+  await SecureStore.setItemAsync(key, `${CHUNK_MARKER}${next.generation}:${next.count}`, options);
   await deletePieces(key, previous);
   knownLayouts.set(key, next);
 }
@@ -173,7 +189,11 @@ export async function getStoredValue(key: string): Promise<string | null> {
   return readSecureValue(key);
 }
 
-export async function setStoredValue(key: string, value: string): Promise<void> {
+export async function setStoredValue(
+  key: string,
+  value: string,
+  options: StoredValueOptions = {},
+): Promise<void> {
   const webStorage = getWebStorage();
   if (webStorage) {
     webStorage.setItem(key, value);
@@ -181,7 +201,7 @@ export async function setStoredValue(key: string, value: string): Promise<void> 
   }
 
   const version = bumpVersion(key);
-  await writeToSecureStore(key, value);
+  await writeToSecureStore(key, value, options);
   if (versions.get(key) === version) cachedValues.set(key, value);
 }
 

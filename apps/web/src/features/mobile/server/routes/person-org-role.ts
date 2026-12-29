@@ -23,6 +23,7 @@ import {
 } from "@/features/mobile/server/person-access";
 import logger from "@/lib/logger";
 import { changedElsewhereMessage } from "@dubgrid/domain";
+import { refuseInvitationOverLimit } from "@/features/organization/server/invitation-limits";
 
 export const dynamic = "force-dynamic";
 
@@ -170,6 +171,9 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
   if (!emailConfig) {
     return createInvitationEmailUnavailableResponse();
   }
+
+  const overLimit = await refuseInvitationOverLimit(auth.user.id, loaded.pendingInvitation.email);
+  if (overLimit) return overLimit;
 
   // Changing the role rotates the same invitation to a new token, so the
   // earlier link stops working. Departments come across untouched for the same

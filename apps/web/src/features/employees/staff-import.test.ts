@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { buildCsv } from "@/lib/csv";
 import {
   buildStaffImportTemplate,
   checkStaffImportRows,
+  decodeCsvFile,
   isCsvFileName,
   parseCsvRecords,
   parseImportDate,
   parseStaffCsv,
-  staffCsvField,
   staffCsvHeaders,
   STAFF_IMPORT_MAX_ROWS,
-  toStaffCsv,
   type StaffImportRow,
 } from "./staff-import";
 
@@ -89,23 +89,25 @@ describe("parseStaffCsv", () => {
   });
 
   it("reads a People export, ignoring Status and Seniority", () => {
-    const exported = toStaffCsv([
+    const exported = buildCsv(
       [...staffCsvHeaders(labels), "Status", "Seniority"],
       [
-        "Maria",
-        "Lopez",
-        "m@x.org",
-        "",
-        "Skilled Nursing; Memory Care",
-        "Registered Nurse",
-        "Charge Nurse",
-        "Full-time",
-        "",
-        "=SUM(A1)",
-        "Away until Jan 4",
-        3,
+        [
+          "Maria",
+          "Lopez",
+          "m@x.org",
+          "",
+          "Skilled Nursing; Memory Care",
+          "Registered Nurse",
+          "Charge Nurse",
+          "Full-time",
+          "",
+          "=SUM(A1)",
+          "Away until Jan 4",
+          3,
+        ],
       ],
-    ]);
+    );
     const result = parseStaffCsv(exported, labels);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -172,12 +174,13 @@ describe("parseImportDate", () => {
   });
 });
 
-describe("staffCsvField", () => {
-  it("keeps a spreadsheet from running a cell as a formula", () => {
-    expect(staffCsvField("=HYPERLINK(1)")).toBe("'=HYPERLINK(1)");
-    expect(staffCsvField("-5")).toBe("'-5");
-    expect(staffCsvField("a, b")).toBe('"a, b"');
-    expect(staffCsvField(null)).toBe("");
+describe("decodeCsvFile", () => {
+  const bytes = (values: number[]) => new Uint8Array(values).buffer;
+
+  it("reads accented names from UTF-8 and from Excel on Windows", () => {
+    expect(decodeCsvFile(new TextEncoder().encode("José").buffer as ArrayBuffer)).toBe("José");
+    expect(decodeCsvFile(bytes([0x4a, 0x6f, 0x73, 0xe9]))).toBe("José");
+    expect(decodeCsvFile(bytes([0x4f, 0x92, 0x4e, 0x65, 0x69, 0x6c]))).toBe("O\u2019Neil");
   });
 });
 

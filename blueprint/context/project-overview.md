@@ -1265,6 +1265,19 @@ apps/web` draws the files.
   the ones left by someone who can no longer do them. The log says a note was
   written, never what it says, and a person's notes are part of a copy of their
   data and go when it is erased (item 73e).
+- An Owner or Administrator can tell customers something across the top of the
+  web app, in every organization or chosen ones, to everyone, managers or Super
+  Admins, through a day they pick. Closing it lasts as an outage strip's does.
+  The phone app doesn't show it, and neither does Practice Mode or View as a
+  User (item 73f).
+- Home finds records that contradict each other and says how to fix each: an
+  organization with no Super Admin who can sign in, someone who left but can
+  still sign in, someone active whose access is gone, and seats or subscriptions
+  that differ from Stripe. Each goes to the role whose job it is (item 73g).
+- An organization is being set up until its first published schedule. Gridmaster
+  names the one step it waits on (a Super Admin joining, their first sign-in,
+  schedule areas, shifts and jobs, certifications, roles, staff, the first
+  publish) and how long ago anything last moved (item 73h).
 - Gridmaster's logs show everything recorded, more than an organization's own
   log ever does: the address and browser, the role of who acted, and every field
   before and after (owner, 2026-12-26).
@@ -1484,7 +1497,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `199`.
+  checksum-locked through `203`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

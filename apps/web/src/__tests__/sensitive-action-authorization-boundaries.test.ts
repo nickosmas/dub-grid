@@ -122,10 +122,12 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
     policy: "authorized-target-revocation",
     assertions: [
       /if \(!bearerMatchesSecret\(req\.headers\.get\("authorization"\), secret\)\)/,
-      /\.eq\("planned_status", "removed"\)[\s\S]*?if \(await isOnlySuperAdmin\(db, row\.org_id, row\.user_id\)\)[\s\S]*?await endOffboardedAccess\(db, \{[\s\S]*?userId: row\.user_id,/,
+      /\.eq\("planned_status", "removed"\)[\s\S]*?if \(await mustKeepAccess\(db, row\)\) continue;[\s\S]*?await endOffboardedAccess\(db, \{[\s\S]*?userId: row\.user_id,/,
+      // A check that fails keeps the person's access too.
+      /async function mustKeepAccess\([\s\S]*?if \(!\(await isOnlySuperAdmin\(db, row\.org_id, row\.user_id\)\)\) return false;[\s\S]*?\} catch \(error\) \{[\s\S]*?\}\s*return true;/,
       // It starts a suspension a manager planned (51g3) with that Suspend's
       // follow-up, signing out only the suspended person.
-      /\.eq\("planned_status", "suspended"\)[\s\S]*?await isOnlySuperAdmin\(db, row\.org_id, row\.user_id\)[\s\S]*?await endUserSessionsInOrganization\(row\.user_id, row\.org_id\);/,
+      /\.eq\("planned_status", "suspended"\)[\s\S]*?await mustKeepAccess\(db, row\)\)\) continue;[\s\S]*?await endUserSessionsInOrganization\(row\.user_id, row\.org_id\);/,
     ],
   },
   "apps/web/src/app/api/gridmaster/accounts/route.ts": {
@@ -272,6 +274,10 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
       /reinstate_user_account/,
     ],
   },
+  "apps/web/src/app/api/gridmaster/messages/route.ts": {
+    policy: "sensitive",
+    assertions: [/\brequirePlatformPermission\s*\(/, /\brequireSensitiveActionAuth\s*\(/],
+  },
   "apps/web/src/app/api/gridmaster/data-requests/[requestId]/copy/route.ts": {
     policy: "sensitive",
     assertions: [
@@ -311,7 +317,8 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
     policy: "independent-credential",
     assertions: [
       /\bvalidateCsrfOrigin\s*\(/,
-      /checkRateLimit\(apiLimiter/,
+      /checkRateLimit\(inviteRegisterIpLimiter/,
+      /checkRateLimit\(\s*inviteRegisterTokenLimiter/,
       /checkRateLimit\(emailTargetLimiter/,
       /\.eq\("token", token\)[\s\S]*?\.gt\("expires_at"[\s\S]*?\.is\("accepted_at", null\)[\s\S]*?\.is\("revoked_at", null\)/,
       /if \(invitedEmail !== email\)/,
@@ -472,7 +479,7 @@ const MOBILE_DELEGATES: Record<string, RegExp[]> = {
     /if \(loaded\.membership\.org_role !== parsed\.data\.orgRole\) \{[\s\S]*?const assurance = await requireMobileSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;\s*const outcome = await changeMobileMembershipOrgRole\(/,
   ],
   "apps/web/src/features/mobile/server/routes/management-user.ts": [
-    /if \(managementUser\.orgRole !== parsed\.data\.orgRole\) \{\s*const assurance = await requireMobileSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;\s*\}\s*const updated = await updateMobileMembershipAccessRow\(/,
+    /if \(managementUser\.orgRole !== parsed\.data\.orgRole\) \{\s*const assurance = await requireMobileSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;\s*(?:\/\/[^\n]*\s*)*const outcome = await changeMobileMembershipOrgRole\(/,
   ],
 };
 

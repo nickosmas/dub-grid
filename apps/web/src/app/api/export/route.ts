@@ -1,5 +1,6 @@
 import { orgDb } from "@/lib/db/org-db";
 import { auditOrigin } from "@/lib/audit/origin";
+import { writeAuditLog } from "@/lib/audit/write";
 import { NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { API_ERRORS } from "@dubgrid/client-errors";
@@ -22,7 +23,9 @@ import {
   upcomingFirstDay,
 } from "@dubgrid/domain";
 import { getIsoDateInTimeZone } from "@dubgrid/schedule-core";
-import { buildCsv, exportStaff } from "@/features/organization/server/csv-exports";
+import { exportStaff } from "@/features/organization/server/csv-exports";
+import { buildCsv } from "@/lib/csv";
+import { fetchAllRows } from "@/lib/db/shared";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
 import { requireAuthenticatedUser } from "@/lib/api-auth";
@@ -62,13 +65,17 @@ async function exportSchedule(
 
   // Fetch employees
   // Rows come from this list, so a hidden person's shifts are left out too.
-  const { data: employees, error: empErr } = await withoutHiddenStaff(
-    orgDb(supabase, orgId)
-      .query("employees", (rows) => rows.select("id, first_name, last_name, focus_area_ids"))
-      .is("archived_at", null),
-    hiddenUserIds,
-  ).order("seniority", { ascending: true });
-  if (empErr) throw empErr;
+  const employees = await fetchAllRows<Record<string, unknown>>((from, to) =>
+    withoutHiddenStaff(
+      orgDb(supabase, orgId)
+        .query("employees", (rows) => rows.select("id, first_name, last_name, focus_area_ids"))
+        .is("archived_at", null),
+      hiddenUserIds,
+    )
+      .order("seniority", { ascending: true })
+      .order("id")
+      .range(from, to),
+  );
 
   // Fetch shifts in date range
   const shifts = await fetchPublishedShiftRows(supabase, {
@@ -79,15 +86,18 @@ async function exportSchedule(
 
   // Absence types for published absence labels; focus areas so a shift's
   // area can be named, since two areas can share a shift's name.
+  const lookups = await Promise.all([
+    orgDb(supabase, orgId)
+      .query("absence_types", (rows) => rows.select("id, label"))
+      .is("archived_at", null),
+    orgDb(supabase, orgId).query("focus_areas", (rows) => rows.select("id, name")),
+    orgDb(supabase, orgId).query("shift_categories", (rows) => rows.select("id, focus_area_id")),
+    supabase.from("organizations").select("focus_area_label").eq("id", orgId).maybeSingle(),
+  ]);
+  const failed = lookups.find((result) => result.error);
+  if (failed?.error) throw failed.error;
   const [{ data: absenceTypes }, { data: focusAreas }, { data: shiftCategories }, { data: org }] =
-    await Promise.all([
-      orgDb(supabase, orgId)
-        .query("absence_types", (rows) => rows.select("id, label"))
-        .is("archived_at", null),
-      orgDb(supabase, orgId).query("focus_areas", (rows) => rows.select("id, name")),
-      orgDb(supabase, orgId).query("shift_categories", (rows) => rows.select("id, focus_area_id")),
-      supabase.from("organizations").select("focus_area_label").eq("id", orgId).maybeSingle(),
-    ]);
+    lookups;
   const focusAreaNameById = new Map(
     (focusAreas ?? []).map((row: Record<string, unknown>) => [
       row.id as number,
@@ -101,10 +111,7 @@ async function exportSchedule(
     ]),
   );
   const employeeFocusAreaIds = new Map(
-    (employees ?? []).map((emp: Record<string, unknown>) => [
-      emp.id as string,
-      (emp.focus_area_ids as number[] | null) ?? [],
-    ]),
+    employees.map((emp) => [emp.id as string, (emp.focus_area_ids as number[] | null) ?? []]),
   );
   const absenceTypeById = new Map(
     (absenceTypes ?? []).map((row: Record<string, unknown>) => [
@@ -169,7 +176,7 @@ async function exportSchedule(
     }),
   ];
 
-  const rows = (employees ?? []).map((emp: Record<string, unknown>) => {
+  const rows = employees.map((emp) => {
     const name = `${emp.first_name} ${emp.last_name}`;
     const areas = (employeeFocusAreaIds.get(emp.id as string) ?? [])
       .map((id) => focusAreaNameById.get(id))
@@ -256,7 +263,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Audit log the export
-    await serviceClient.from("audit_log").insert({
+    await writeAuditLog(serviceClient, {
       ...(await auditOrigin()),
       org_id: effectiveOrgId,
       actor_id: user.id,

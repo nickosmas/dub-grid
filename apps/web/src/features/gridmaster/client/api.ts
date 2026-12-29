@@ -1,6 +1,8 @@
 "use client";
 
 import type { FollowUp, NoteAbout, NoteInput, NotesPage } from "@/features/gridmaster/notes";
+import type { ProblemsReport } from "@/features/gridmaster/problems";
+import type { MessageInput, PlatformMessage } from "@/features/gridmaster/messages";
 import type { DataRequest, DataRequestKind } from "@/features/gridmaster/data-requests";
 import type { BillingPolicy, BillingPolicyOverrides } from "@dubgrid/domain";
 import type { PlatformSuccession, SuccessionAction } from "../succession";
@@ -1177,3 +1179,29 @@ export const addNote = (about: NoteAbout, note: NoteInput) =>
 export const changeNote = (id: string, note: NoteInput) => sendNote(`/${id}`, "PUT", note);
 export const finishFollowUp = (id: string) => sendNote(`/${id}`, "PATCH");
 export const deleteNote = (id: string) => sendNote(`/${id}`, "DELETE");
+
+export function fetchMessages(): Promise<{ messages: PlatformMessage[] }> {
+  return requestGridmasterJson("/api/gridmaster/messages");
+}
+
+export function sendMessage(
+  message: MessageInput,
+  accessToken: string,
+): Promise<{ success: true }> {
+  return requestGridmasterJson("/api/gridmaster/messages", {
+    method: "POST",
+    headers: signedJson(accessToken),
+    body: JSON.stringify(message),
+  });
+}
+
+export function stopMessage(id: string, accessToken: string): Promise<{ success: true }> {
+  return requestGridmasterJson(`/api/gridmaster/messages/${id}`, {
+    method: "DELETE",
+    headers: signed(accessToken),
+  });
+}
+
+export function fetchProblems(): Promise<ProblemsReport> {
+  return requestGridmasterJson("/api/gridmaster/problems");
+}

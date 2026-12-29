@@ -160,4 +160,33 @@ describe("computeOrganizationSetupStatus", () => {
     expect(computeOrganizationSetupStatus(empty).isComplete).toBe(false);
     expect(computeOrganizationSetupStatus({ ...empty, isSandbox: true }).isComplete).toBe(true);
   });
+
+  it("stays set up when something is archived after a Super Admin finished (F-302)", () => {
+    const archived = {
+      departments,
+      focusAreas,
+      shiftCategories: [],
+      jobs,
+      certifications: [],
+      orgRoles: [],
+    };
+
+    expect(computeOrganizationSetupStatus(archived).isComplete).toBe(false);
+    expect(computeOrganizationSetupStatus({ ...archived, finishedOnce: true }).isComplete).toBe(
+      true,
+    );
+  });
+
+  it("accepts a job that still names an archived shift beside an active one", () => {
+    expect(
+      computeOrganizationSetupStatus({
+        departments,
+        focusAreas,
+        shiftCategories,
+        jobs: [{ ...jobs[0]!, applicableShiftIds: [30, 31] }],
+        certifications,
+        orgRoles,
+      }).isComplete,
+    ).toBe(true);
+  });
 });

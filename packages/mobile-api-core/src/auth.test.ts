@@ -171,6 +171,7 @@ describe("loginMobileUser org reconciliation", () => {
 describe("loginMobileUser refusals", () => {
   it.each([
     [400, 401, "Invalid email or password"],
+    [429, 503, "DubGrid is busy right now. Wait a minute and try again."],
     [500, 503, "DubGrid is unavailable right now. Try again."],
     [0, 503, "DubGrid is unavailable right now. Try again."],
   ])("answers an Auth error of status %i with %i", async (authStatus, status, message) => {

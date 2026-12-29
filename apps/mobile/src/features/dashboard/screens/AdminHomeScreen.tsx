@@ -13,6 +13,7 @@ import { StatusBanner } from "../../../shared/components/StatusBanner";
 import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import { queryClient } from "../../../shared/lib/query-client";
 import { useHoldStartup } from "../../../shared/lib/startup-hold";
+import { getMobileQueryContentState } from "../../../shared/lib/query-state";
 import { useMobileContentState } from "../../../shared/hooks/useMobileContentState";
 import { useSessionState } from "../../../shared/providers/AuthSessionProvider";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
@@ -128,11 +129,14 @@ export function AdminHomeScreen() {
   const hasOwnView = !managementOnly && (mine.isOn || bootstrapQuery.isLoading);
   const [chosenView, setChosenView] = useState<HomeView>(lastHomeView);
   const view: HomeView = hasOwnView ? chosenView : "team";
+  // With nothing to fall back on, an empty week would say there are no shifts.
+  const mineFailed =
+    mine.isOn && Boolean(mine.scheduleError) && mine.scheduleResponse === undefined;
   // A week nobody works offers no Team to switch to (owner, 2026-12-13).
   const teamOffered = offersTeamView({
     entries: mine.entries,
     teamEntries: mine.teamEntries,
-    known: mine.canViewTeam && mine.isResolved && !mine.isSwitchingWeek,
+    known: mine.canViewTeam && mine.isResolved && !mineFailed && !mine.isSwitchingWeek,
   });
   // Open on the iPhone Duo, My schedule sits beside the shift now or next
   // (or a picked shift or day), and Team beside the day's overview.
@@ -243,7 +247,8 @@ export function AdminHomeScreen() {
   // Open on the iPhone Duo only a week with none of your shifts is calm, across
   // the whole screen (owner, 2026-12-21); any other is the week beside a day.
   const readsCalm = view === "mine" || isCalmTeam;
-  const canBeCalm = readsCalm && !monthView && (!inSplit || (mine.isOn && hasNoOwnWeekShift));
+  const canBeCalm =
+    readsCalm && !mineFailed && !monthView && (!inSplit || (mine.isOn && hasNoOwnWeekShift));
   const calmShownWeek = useMemo(
     () =>
       readsCalm && mine.isOn
@@ -294,6 +299,11 @@ export function AdminHomeScreen() {
       (calmDeciding && !dashboardQuery.error && !bootstrapQuery.error),
     error: dashboardQuery.error ?? bootstrapQuery.error,
   });
+  const mineFailedState = getMobileQueryContentState({
+    hasData: false,
+    isLoading: false,
+    error: mineFailed ? mine.scheduleError : null,
+  });
   // Until the reads land it isn't known whether the top is the day's wash or
   // the calm page, so neither is drawn: the launch splash holds, or past it a
   // plain skeleton shows (owner, 2026-12-20).
@@ -320,6 +330,7 @@ export function AdminHomeScreen() {
       view === "mine" &&
       mine.isOn &&
       !mineWeekEmpty &&
+      !mineFailed &&
       !monthView &&
       !isSwitchingWeek &&
       contentState.kind === "ready",
@@ -369,7 +380,11 @@ export function AdminHomeScreen() {
       <WeekNavigatorHeader
         controls={splitLayout === null}
         loading={isSwitchingWeek}
-        hoursLabel={view === "mine" && !isSwitchingWeek ? formatScheduledHours(weeklyHours) : null}
+        hoursLabel={
+          view === "mine" && !isSwitchingWeek && !mineFailed
+            ? formatScheduledHours(weeklyHours)
+            : null
+        }
         range={range}
         timeZone={timeZone}
         todayDate={todayDate}
@@ -401,7 +416,7 @@ export function AdminHomeScreen() {
   // While the week switches the figure is the new week's dates alone: the
   // old week's hours or coverage would read as this week's.
   const weekFigure = {
-    hours: view === "mine" && !isSwitchingWeek ? weeklyHours.scheduledHours : null,
+    hours: view === "mine" && !isSwitchingWeek && !mineFailed ? weeklyHours.scheduledHours : null,
     coverage:
       view === "team" && dashboardQuery.data && !isSwitchingWeek
         ? {
@@ -663,108 +678,126 @@ export function AdminHomeScreen() {
       ? showSwitchSkeleton
         ? [{ key: "switching", node: <DashboardSkeleton view={view} /> }]
         : []
-      : calm && inSplit
+      : view === "mine" && mineFailed
         ? [
             {
-              key: "calm-wide",
+              // Under the header, so another week or Team is still a tap away.
+              key: "mine-failed",
               node: (
-                <CalmWideBody
-                  calm={calm}
-                  notices={<ScheduleChangesLine />}
-                  sky={calmSky}
-                  team={
-                    isCalmTeam ? (
-                      <View style={styles.cards}>
-                        {teamColumns.map((section) => (
-                          <View key={section.key}>{section.node}</View>
-                        ))}
-                      </View>
-                    ) : undefined
-                  }
-                  week={calmChrome.week}
-                  onOpenWeek={calmChrome.onOpenWeek}
+                <StatusBanner
+                  actionLabel="Try again"
+                  {...(mineFailedState.kind === "error"
+                    ? { body: mineFailedState.message, cause: mineFailedState.reason }
+                    : {})}
+                  title="Couldn't load your schedule"
+                  variant="centered"
+                  onAction={() => void mine.refetch()}
                 />
               ),
             },
           ]
-        : openCalm
+        : calm && inSplit
           ? [
               {
-                key: "calm-open",
-                // One element for both views, so switching keeps its top.
+                key: "calm-wide",
                 node: (
-                  <CalmOpenWeekPage
-                    calm={openCalm}
-                    chrome={{ ...calmChrome, onFold: calmOpen.close }}
+                  <CalmWideBody
+                    calm={calm}
+                    notices={<ScheduleChangesLine />}
                     sky={calmSky}
-                    team={isCalmTeam ? teamCards : undefined}
-                  >
-                    <MyHomeSections
-                      data={mine}
-                      range={range}
-                      selectedDate={selectedDate}
-                      weekWorking={mineWeekWorking}
-                    />
-                  </CalmOpenWeekPage>
+                    team={
+                      isCalmTeam ? (
+                        <View style={styles.cards}>
+                          {teamColumns.map((section) => (
+                            <View key={section.key}>{section.node}</View>
+                          ))}
+                        </View>
+                      ) : undefined
+                    }
+                    week={calmChrome.week}
+                    onOpenWeek={calmChrome.onOpenWeek}
+                  />
                 ),
               },
             ]
-          : view === "mine"
+          : openCalm
             ? [
                 {
-                  // The calm page draws its own top, where every other page sits
-                  // under the header: a new key, so neither slides into the other's
-                  // place and stops there.
-                  key: calm ? "calm" : "mine",
+                  key: "calm-open",
+                  // One element for both views, so switching keeps its top.
                   node: (
-                    <MyHomeSections
-                      data={mine}
-                      range={range}
-                      selectedDate={selectedDate}
-                      split={homeSplit.split ? homeSplit : undefined}
-                      weekWorking={mineWeekWorking}
-                      calm={calm ? { calm, sky: calmSky, chrome: calmChrome } : null}
-                    />
-                  ),
-                },
-              ]
-            : calm
-              ? [
-                  {
-                    key: "calm",
-                    // The same element as My schedule's calm page, so switching
-                    // keeps its top and slides the switch's thumb.
-                    node: (
+                    <CalmOpenWeekPage
+                      calm={openCalm}
+                      chrome={{ ...calmChrome, onFold: calmOpen.close }}
+                      sky={calmSky}
+                      team={isCalmTeam ? teamCards : undefined}
+                    >
                       <MyHomeSections
                         data={mine}
                         range={range}
                         selectedDate={selectedDate}
                         weekWorking={mineWeekWorking}
-                        calm={{
-                          calm,
-                          sky: calmSky,
-                          chrome: calmChrome,
-                          team: teamCards,
-                        }}
+                      />
+                    </CalmOpenWeekPage>
+                  ),
+                },
+              ]
+            : view === "mine"
+              ? [
+                  {
+                    // The calm page draws its own top, where every other page sits
+                    // under the header: a new key, so neither slides into the other's
+                    // place and stops there.
+                    key: calm ? "calm" : "mine",
+                    node: (
+                      <MyHomeSections
+                        data={mine}
+                        range={range}
+                        selectedDate={selectedDate}
+                        split={homeSplit.split ? homeSplit : undefined}
+                        weekWorking={mineWeekWorking}
+                        calm={calm ? { calm, sky: calmSky, chrome: calmChrome } : null}
                       />
                     ),
                   },
                 ]
-              : teamColumns.length > 0
-                ? teamColumns
-                : [
+              : calm
+                ? [
                     {
-                      key: "nothing",
+                      key: "calm",
+                      // The same element as My schedule's calm page, so switching
+                      // keeps its top and slides the switch's thumb.
                       node: (
-                        <EmptyStateCard
-                          body="Shifts, hours and coverage show here once the schedule is built."
-                          fillScreen
-                          scene="dashboard-empty"
-                          title={`Nothing scheduled ${weekTitle.charAt(0).toLowerCase()}${weekTitle.slice(1)}`}
+                        <MyHomeSections
+                          data={mine}
+                          range={range}
+                          selectedDate={selectedDate}
+                          weekWorking={mineWeekWorking}
+                          calm={{
+                            calm,
+                            sky: calmSky,
+                            chrome: calmChrome,
+                            team: teamCards,
+                          }}
                         />
                       ),
                     },
-                  ];
+                  ]
+                : teamColumns.length > 0
+                  ? teamColumns
+                  : [
+                      {
+                        key: "nothing",
+                        node: (
+                          <EmptyStateCard
+                            body="Shifts, hours and coverage show here once the schedule is built."
+                            fillScreen
+                            scene="dashboard-empty"
+                            title={`Nothing scheduled ${weekTitle.charAt(0).toLowerCase()}${weekTitle.slice(1)}`}
+                          />
+                        ),
+                      },
+                    ];
 
   // Split, the wash runs once behind both panes.
   const page = (

@@ -12,11 +12,14 @@ import type { ShiftRequest } from "@/types";
 
 /** What an approval's confirmation warns about. */
 export interface ApprovalWarningContent {
-  /** The unpublished changes it replaces. */
+  /** The unpublished changes it replaces, and any check that failed. */
   drafts: string[];
   /** Everyone it leaves past a work limit; the approver is named "You". */
   workLimits: NamedRequestWorkLimitPerson[];
 }
+
+const WORK_LIMITS_UNKNOWN =
+  "Couldn't check whether this takes anyone past 5 days in a row, 5 days in a week or 40 hours.";
 
 export const NO_APPROVAL_WARNING: ApprovalWarningContent = { drafts: [], workLimits: [] };
 
@@ -29,7 +32,7 @@ export function hasApprovalWarning({ drafts, workLimits }: ApprovalWarningConten
  * opens so it can never be approved ahead of its warning. An approval
  * publishes at once and replaces the earlier drafts of the days it publishes,
  * and it may put the person who gets the shift over a work limit (60c), which
- * warns without blocking. A failed work-limit check adds nothing.
+ * warns without blocking. A check that fails says so.
  */
 export async function loadApprovalDraftWarning(
   orgId: string | null,
@@ -46,7 +49,10 @@ export async function loadApprovalDraftWarning(
     fetchShiftRequestWorkLimits(request.id, orgId),
   ]);
   return {
-    drafts: describeApprovalDraftWarning(request, cells),
+    drafts: [
+      ...describeApprovalDraftWarning(request, cells),
+      ...(people === null ? [WORK_LIMITS_UNKNOWN] : []),
+    ],
     workLimits: (people ?? []).map((person) =>
       person.employeeId === selfId ? { ...person, name: "You" } : person,
     ),

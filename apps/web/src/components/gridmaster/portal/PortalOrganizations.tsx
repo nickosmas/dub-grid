@@ -7,6 +7,7 @@ import { Banner } from "@/components/ui/Banner";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { fetchGridmasterOrgHealth } from "@/features/gridmaster/client";
 import type { PlatformOrganizationSummary } from "@/features/gridmaster/organization-summary";
+import { SETUP_STEP_LABELS, SETUP_STEPS } from "@/features/gridmaster/setup-progress";
 import { formatBillingStatusLabel, formatClientErrorMessage } from "@/lib/client-facing";
 import { queryKeys } from "@/lib/query-keys";
 import type { GridmasterOrgHealthSummary } from "@/types";
@@ -56,7 +57,7 @@ const VIEWS: TableView<OrganizationRow, OrganizationsView>[] = [
   {
     value: "setup",
     label: "Setup not finished",
-    match: (row) => row.state !== "archived" && row.health?.setup.isComplete === false,
+    match: (row) => row.state !== "archived" && Boolean(row.health?.setup.progress),
   },
   { value: "suspended", label: "Suspended", match: (row) => row.state === "suspended" },
   { value: "archived", label: "Archived", match: (row) => row.state === "archived" },
@@ -115,6 +116,24 @@ const HEALTH: TableColumn<OrganizationRow>[] = [
     sortBy: (row) => row.health?.oversightScore ?? null,
     align: "right",
     from: "md",
+  },
+];
+
+const SETUP: TableColumn<OrganizationRow>[] = [
+  {
+    id: "step",
+    label: "Status",
+    cell: ({ health }) =>
+      health?.setup.progress ? SETUP_STEP_LABELS[health.setup.progress.step] : "",
+    sortBy: ({ health }) =>
+      health?.setup.progress ? SETUP_STEPS.indexOf(health.setup.progress.step) : null,
+  },
+  {
+    id: "since",
+    label: "Last progress",
+    cell: ({ health }) => (health?.setup.progress ? daysAgo(health.setup.progress.since) : ""),
+    sortBy: ({ health }) => timeOf(health?.setup.progress?.since),
+    align: "right",
   },
 ];
 
@@ -193,7 +212,11 @@ export default function PortalOrganizations({ view = "all" }: { view?: Organizat
       <PortalTable<OrganizationRow, OrganizationsView>
         label="Organizations"
         one="organization"
-        columns={[NAME, STATE, ...(readsBilling ? [BILLING] : []), ...(readsHealth ? HEALTH : [])]}
+        columns={
+          view === "setup" && readsHealth
+            ? [NAME, ...SETUP]
+            : [NAME, STATE, ...(readsBilling ? [BILLING] : []), ...(readsHealth ? HEALTH : [])]
+        }
         rows={rows}
         rowKey={(row) => row.id}
         onOpen={(row) => () => go({ page: "organization", orgId: row.id })}

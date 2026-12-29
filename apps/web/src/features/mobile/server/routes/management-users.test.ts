@@ -99,6 +99,7 @@ function makeInvitationRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
+const rpc = vi.fn();
 let internalIds: string[] = [];
 const SERVICE_CLIENT = {
   from: (table: string) => internalProfilesFrom(internalIds)(table),
@@ -113,6 +114,7 @@ function mockAuth(overrides: Record<string, unknown> = {}) {
     },
     permissions: { canManageUsers: true, canManageEmployees: true },
     serviceClient: SERVICE_CLIENT,
+    userClient: { rpc },
     user: { id: ACTOR_ID, email: "admin@example.com" },
     ...overrides,
   });
@@ -316,6 +318,15 @@ describe("mobile management-users routes", () => {
 
     it("updates a member's role and departments", async () => {
       updateMobileMembershipAccessRow.mockResolvedValue({ user_id: MEMBER_USER_ID });
+      rpc.mockImplementationOnce(async () => {
+        fetchMobileManagementRosterRows.mockResolvedValue({
+          memberships: [
+            makeMembershipRow({ org_role: "user", updated_at: "2026-05-02T00:00:00Z" }),
+          ],
+          invitations: [],
+        });
+        return { data: { status: "changed" }, error: null };
+      });
 
       const { PUT } = await import("./management-user");
       const response = await PUT(
@@ -331,9 +342,17 @@ describe("mobile management-users routes", () => {
       );
 
       expect(response.status).toBe(200);
-      expect(updateMobileMembershipAccessRow).toHaveBeenCalledWith(
-        SERVICE_CLIENT,
-        expect.objectContaining({ userId: MEMBER_USER_ID, orgRole: "user", departmentIds: [9] }),
+      expect(updateMobileMembershipAccessRow).toHaveBeenCalledWith(SERVICE_CLIENT, {
+        orgId: "44444444-4444-4444-8444-444444444444",
+        userId: MEMBER_USER_ID,
+        expectedUpdatedAt: "2026-05-02T00:00:00Z",
+        departmentIds: [9],
+        deptAdminIds: [],
+      });
+      // The database refuses a direct write to the role (F-326).
+      expect(rpc).toHaveBeenCalledWith(
+        "change_user_role",
+        expect.objectContaining({ p_target_user_id: MEMBER_USER_ID, p_new_role: "user" }),
       );
     });
 

@@ -9,9 +9,12 @@ import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { validateCsrfOrigin } from "@/lib/csrf";
+import logger from "@/lib/logger";
 import { readPlatformLead } from "@/lib/platform-team";
 
 export const dynamic = "force-dynamic";
+
+const EMAIL_CHECK_FAILED = "Couldn't check that email. Try again.";
 
 const bodySchema = z.object({
   email: z.string().trim().email(),
@@ -89,7 +92,12 @@ export async function POST(req: NextRequest) {
   // GoTrue admin API via findAuthUserByEmail rather than
   // serviceClient.schema("auth").from("users") — that call always fails
   // with PGRST106.
-  const authUser = await findAuthUserByEmail(normalized);
+  let authUser: Awaited<ReturnType<typeof findAuthUserByEmail>>;
+  try {
+    authUser = await findAuthUserByEmail(normalized, { throwOnFailure: true });
+  } catch {
+    return NextResponse.json({ error: EMAIL_CHECK_FAILED }, { status: 500 });
+  }
   const matchedUserId = authUser?.id ?? null;
   if (!matchedUserId) {
     return NextResponse.json({
@@ -118,6 +126,12 @@ export async function POST(req: NextRequest) {
       .maybeSingle(),
     readPlatformLead(serviceClient, matchedUserId),
   ]);
+
+  const lookupError = profileResult.error ?? membershipResult.error ?? employeeResult.error;
+  if (lookupError) {
+    logger.error({ error: lookupError, orgId }, "users/check-email lookup failed");
+    return NextResponse.json({ error: EMAIL_CHECK_FAILED }, { status: 500 });
+  }
 
   const profile = profileResult.data;
   // Someone outside this organization reads the same as nobody at all: whether

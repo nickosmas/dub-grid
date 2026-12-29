@@ -257,6 +257,13 @@ export async function PUT(req: NextRequest) {
     if ("response" in orgAuth) {
       return orgAuth.response;
     }
+    // DubGrid's own fields, never an organization's to set.
+    if (
+      (fields.featureOverrides !== undefined || fields.dataRetentionDays !== undefined) &&
+      orgAuth.platformAccess.length === 0
+    ) {
+      return NextResponse.json({ error: API_ERRORS.INSUFFICIENT_PERMISSION }, { status: 403 });
+    }
     if (
       fields.featureOverrides !== undefined &&
       orgAuth.platformAccess.length > 0 &&

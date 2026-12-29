@@ -26,6 +26,7 @@ const client = vi.hoisted(() => {
     "fetchPlatformOrganizations",
     "fetchPlatformTeam",
     "fetchUndeliveredInvitations",
+    "fetchProblems",
     "searchGridmasterStaff",
   ];
   return { asked, module: Object.fromEntries(names.map((name) => [name, never(name)])) };
@@ -55,7 +56,7 @@ describe("Home", () => {
 
   // Every one of these is a page the role already reaches, so none is refused.
   it.each([
-    ["support", ["fetchUndeliveredInvitations"]],
+    ["support", ["fetchProblems", "fetchUndeliveredInvitations"]],
     [
       "security",
       [
@@ -63,10 +64,11 @@ describe("Home", () => {
         "fetchGridmasterImpersonationHistory",
         "fetchGridmasterSecurity",
         "fetchOrganizationViewHistory",
+        "fetchProblems",
       ],
     ],
     ["operations", ["fetchGridmasterOrgHealth", "fetchUndeliveredInvitations"]],
-    ["billing", ["fetchGridmasterBilling", "fetchGridmasterBillingHistory"]],
+    ["billing", ["fetchGridmasterBilling", "fetchGridmasterBillingHistory", "fetchProblems"]],
     ["engineering", ["fetchPlatformFeatureFlags", "fetchPlatformJobs"]],
   ] as const)("asks only for what %s may read", (role, expected) => {
     renderHome([role]);

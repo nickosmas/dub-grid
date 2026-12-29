@@ -17,12 +17,9 @@ describe("schedule client api", () => {
   });
 
   it("keeps schedule-editor takeover separate from authentication sessions", async () => {
-    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => ({
-      ok: true,
-      status: 200,
-      headers: new Headers({ "content-type": "application/json" }),
-      json: async () => ({ ended: true, endedAt: "2026-09-02T22:00:00.000Z" }),
-    }));
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      Response.json({ ended: true, endedAt: "2026-09-02T22:00:00.000Z" }),
+    );
     vi.stubGlobal("fetch", fetchMock);
 
     await endScheduleEditorSession({
@@ -75,11 +72,8 @@ describe("schedule client api", () => {
   });
 
   it("publishes the reviewed local calendar date range instead of UTC-shifted dates", async () => {
-    const fetchMock = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      headers: new Headers({ "content-type": "application/json" }),
-      json: async () => ({
+    const fetchMock = vi.fn(async () =>
+      Response.json({
         summary: {
           newShifts: 1,
           modifiedShifts: 0,
@@ -89,7 +83,7 @@ describe("schedule client api", () => {
           totalChanges: 1,
         },
       }),
-    }));
+    );
     vi.stubGlobal("fetch", fetchMock);
     vi.spyOn(Date.prototype, "toISOString").mockReturnValue("2026-04-11T21:00:00.000Z");
 
@@ -116,12 +110,9 @@ describe("schedule client api", () => {
     const EMP = "22222222-2222-4222-8222-222222222222";
 
     function stubFetch(payload: unknown) {
-      const fetchMock = vi.fn(async (_url: string, _init: { body: string }) => ({
-        ok: true,
-        status: 200,
-        headers: new Headers({ "content-type": "application/json" }),
-        json: async () => payload,
-      }));
+      const fetchMock = vi.fn(async (_url: string, _init: { body: string }) =>
+        Response.json(payload),
+      );
       vi.stubGlobal("fetch", fetchMock);
       return fetchMock;
     }
@@ -201,12 +192,7 @@ describe("schedule client api", () => {
   });
 
   it("applies recurring schedules to the reviewed local calendar date range", async () => {
-    const fetchMock = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      headers: new Headers({ "content-type": "application/json" }),
-      json: async () => ({ generated: [] }),
-    }));
+    const fetchMock = vi.fn(async () => Response.json({ generated: [] }));
     vi.stubGlobal("fetch", fetchMock);
     vi.spyOn(Date.prototype, "toISOString").mockReturnValue("2026-04-11T21:00:00.000Z");
 

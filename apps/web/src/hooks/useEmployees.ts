@@ -55,6 +55,9 @@ export interface EmployeesData {
   inactiveEmployees: Employee[];
   removedEmployees: Employee[];
   loading: boolean;
+  /** The list never loaded, so an empty one says nothing about who works here. */
+  loadFailed: boolean;
+  retryLoad: () => void;
   handleAddEmployee: (
     dataList: Omit<Employee, "id" | "seniority">[],
   ) => Promise<Employee[] | undefined>;
@@ -186,6 +189,9 @@ export function useEmployees(
   );
 
   const loading = employeesQuery.isLoading;
+  const loadFailed = employeesQuery.isError && employeesQuery.data === undefined;
+  const refetchEmployees = employeesQuery.refetch;
+  const retryLoad = useCallback(() => void refetchEmployees(), [refetchEmployees]);
 
   // Latest employee list, for reading inside optimistic callbacks.
   const allEmployeesRef = useLatestRef(allLocal);
@@ -737,6 +743,8 @@ export function useEmployees(
     inactiveEmployees,
     removedEmployees,
     loading,
+    loadFailed,
+    retryLoad,
     handleAddEmployee,
     handleSaveEmployee,
     handleSaveSeniorityOrder,

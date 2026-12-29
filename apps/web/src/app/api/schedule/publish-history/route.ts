@@ -12,7 +12,11 @@ import {
   withoutChangeDetails,
   type ScheduleChangeRow,
 } from "@/lib/db/publish-history";
+import { withEveryPublishChange } from "@/lib/server/embedded-publish-changes";
 import { withNewAdditionFlags } from "./_lib/new-additions";
+
+const CHANGE_COLUMNS =
+  "emp_id, date, kind, from_state, to_state, from_absence_type_id, to_absence_type_id, updated_by, from_custom_start, from_custom_end, to_custom_start, to_custom_end, shift_changes:schedule_shift_changes(item, shift_key, kind, from_item, to_item)";
 
 const querySchema = z.object({
   orgId: z.guid(),
@@ -64,7 +68,7 @@ export async function GET(req: NextRequest) {
     let query = orgDb(auth.serviceClient, auth.orgId)
       .query("publish_history", (rows) =>
         rows.select(
-          "id, published_by, start_date, end_date, change_count, published_at, schedule_publish_changes(emp_id, date, kind, from_state, to_state, from_absence_type_id, to_absence_type_id, updated_by, from_custom_start, from_custom_end, to_custom_start, to_custom_end, shift_changes:schedule_shift_changes(item, shift_key, kind, from_item, to_item))",
+          `id, published_by, start_date, end_date, change_count, published_at, schedule_publish_changes(${CHANGE_COLUMNS})`,
         ),
       )
       .order("published_at", { ascending: false })
@@ -81,7 +85,7 @@ export async function GET(req: NextRequest) {
       throw error;
     }
 
-    const rows = (data ?? []) as {
+    const publishes = (data ?? []) as unknown as {
       id: string;
       published_by: string;
       start_date: string;
@@ -90,6 +94,12 @@ export async function GET(req: NextRequest) {
       schedule_publish_changes: ScheduleChangeRow[];
       published_at: string;
     }[];
+    const rows = await withEveryPublishChange(
+      auth.serviceClient,
+      auth.orgId,
+      publishes,
+      CHANGE_COLUMNS,
+    );
     // An approver or staff manager who neither edits nor publishes reads this
     // too, so the organization's choice for staff applies to them (item 46f).
     const { showChangeDetails, showPublisher } = auth.scheduleVisibility;

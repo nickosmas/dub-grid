@@ -12,6 +12,7 @@ import {
   endOffboardedAccess,
   reopenRestoredAccess,
 } from "@/features/employees/server/offboard-access";
+import { isOnlySuperAdmin } from "@/features/employees/server/only-super-admin";
 import { repairLinkedEmails } from "@/features/employees/server/linked-email-repair";
 import { scheduleSuspensionNotice } from "@/features/employees/server/suspension-notice";
 import { endUserSessionsInOrganization } from "@/lib/auth/revocation";
@@ -368,28 +369,27 @@ async function startPlannedAways(
   return startedRows.length;
 }
 
-/** Whether offboarding `userId` would leave the organization with no Super Admin. */
-async function isOnlySuperAdmin(
+/**
+ * Whether taking this person's access would leave the organization no Super
+ * Admin who can sign in. A failed check leaves them as they are until the next
+ * run, without holding up anyone else.
+ */
+async function mustKeepAccess(
   db: ServiceClient,
-  orgId: string,
-  userId: string | null,
+  row: { id: string; org_id: string; user_id: string | null },
 ): Promise<boolean> {
-  if (!userId) return false;
-  const { data: membership } = await db
-    .from("organization_memberships")
-    .select("org_role")
-    .eq("user_id", userId)
-    .eq("org_id", orgId)
-    .is("archived_at", null)
-    .maybeSingle();
-  if (membership?.org_role !== "super_admin") return false;
-  const { count } = await db
-    .from("organization_memberships")
-    .select("*", { count: "exact", head: true })
-    .eq("org_id", orgId)
-    .eq("org_role", "super_admin")
-    .is("archived_at", null);
-  return (count ?? 0) <= 1;
+  if (!row.user_id) return false;
+  try {
+    if (!(await isOnlySuperAdmin(db, row.org_id, row.user_id))) return false;
+    logger.warn(
+      { empId: row.id, orgId: row.org_id },
+      "return-from-away: a planned change is due for the only super admin; left as they are",
+    );
+  } catch (error) {
+    noteJobProblem("Couldn't check whether someone is an organization's only Super Admin.");
+    logger.error({ error, empId: row.id }, "return-from-away: only super admin check failed");
+  }
+  return true;
 }
 
 /**
@@ -424,13 +424,7 @@ async function offboardAfterLastDays(
   // One at a time: two Super Admins leaving the same day must not both pass
   // the only-Super-Admin check before either is offboarded.
   for (const row of due) {
-    if (await isOnlySuperAdmin(db, row.org_id, row.user_id)) {
-      logger.warn(
-        { empId: row.id, orgId: row.org_id },
-        "return-from-away: last day passed for the only super admin; left as they are",
-      );
-      continue;
-    }
+    if (await mustKeepAccess(db, row)) continue;
     const { data: updated, error: updateError } = await db
       .from("employees")
       .update({
@@ -594,13 +588,7 @@ async function startPlannedSuspensions(
   // the only-Super-Admin check before either is suspended.
   for (const { row, today } of due) {
     const drop = !row.user_id || (row.planned_until !== null && row.planned_until <= today);
-    if (!drop && (await isOnlySuperAdmin(db, row.org_id, row.user_id))) {
-      logger.warn(
-        { empId: row.id, orgId: row.org_id },
-        "return-from-away: planned suspension due for the only super admin; left as they are",
-      );
-      continue;
-    }
+    if (!drop && (await mustKeepAccess(db, row))) continue;
     const { data: updated, error: updateError } = await db
       .from("employees")
       .update(

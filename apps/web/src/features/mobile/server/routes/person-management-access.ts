@@ -35,6 +35,7 @@ import {
 } from "@/features/mobile/server/person-access";
 import logger from "@/lib/logger";
 import { changedElsewhereMessage } from "@dubgrid/domain";
+import { refuseInvitationOverLimit } from "@/features/organization/server/invitation-limits";
 
 export const dynamic = "force-dynamic";
 
@@ -214,6 +215,12 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
   if (!emailConfig) {
     return createInvitationEmailUnavailableResponse();
   }
+
+  const overLimit = await refuseInvitationOverLimit(
+    auth.user.id,
+    loaded.pendingInvitation?.email ?? email,
+  );
+  if (overLimit) return overLimit;
 
   let invitation;
   let createdInvitation = false;

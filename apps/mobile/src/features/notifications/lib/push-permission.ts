@@ -101,6 +101,20 @@ export async function loadNotifications(): Promise<typeof Notifications | null> 
   return await import("expo-notifications");
 }
 
+/**
+ * Stops this phone receiving push without asking the server, so signing out
+ * offline is quiet at once. The next registration turns it back on. The
+ * library's own renewal goes too, or the next launch would turn push on again.
+ */
+export async function stopPushOnDevice(): Promise<void> {
+  const notifications = await loadNotifications();
+  if (!notifications) return;
+  await Promise.allSettled([
+    notifications.setAutoServerRegistrationEnabledAsync(false),
+    notifications.unregisterForNotificationsAsync(),
+  ]);
+}
+
 export function toPermissionSnapshot(
   permissions: Notifications.NotificationPermissionsStatus,
 ): NotificationPermissionSnapshot {

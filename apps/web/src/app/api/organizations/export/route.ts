@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auditOrigin } from "@/lib/audit/origin";
+import { writeAuditLog } from "@/lib/audit/write";
 import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { fetchHiddenPeople, requireOrgPermissions } from "@/app/api/shared/permissions";
@@ -47,7 +48,8 @@ export async function GET(req: NextRequest) {
     req,
     parsed.data.orgId,
     (permissions) => permissions.isSuperAdmin,
-    { actor: user },
+    // Leaving with your data is the way out of a locked organization (F-353).
+    { actor: user, allowLockedOrganization: true },
   );
   if ("response" in orgAuth) return orgAuth.response;
 
@@ -62,7 +64,7 @@ export async function GET(req: NextRequest) {
     ]);
     const archive = await buildOrganizationArchive(serviceClient, orgId, hiddenUserIds);
 
-    await serviceClient.from("audit_log").insert({
+    await writeAuditLog(serviceClient, {
       ...(await auditOrigin()),
       org_id: orgId,
       actor_id: user.id,

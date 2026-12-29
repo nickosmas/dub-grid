@@ -1,6 +1,8 @@
 import { createClient, type Session } from "@supabase/supabase-js";
 import { getMobileEnvConfig } from "./env";
+import { clearSignInFromEarlierInstall } from "./install-marker";
 import { secureStoreAdapter } from "./session";
+import { getAuthStorageKey } from "./stored-session";
 
 let supabaseClient: ReturnType<typeof createClient> | null = null;
 
@@ -17,7 +19,14 @@ export function getSupabaseClient() {
       autoRefreshToken: true,
       detectSessionInUrl: false,
       persistSession: true,
-      storage: secureStoreAdapter,
+      storageKey: getAuthStorageKey(env.supabaseUrl),
+      storage: {
+        ...secureStoreAdapter,
+        getItem: async (key) => {
+          await clearSignInFromEarlierInstall();
+          return secureStoreAdapter.getItem(key);
+        },
+      },
     },
   });
 

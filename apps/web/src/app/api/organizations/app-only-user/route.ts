@@ -93,6 +93,10 @@ export async function PATCH(req: NextRequest) {
     const referenceErrors = await validateStaffOrgReferences(serviceClient, orgId, {
       departmentIds,
       deptAdminIds,
+      current: {
+        departmentIds: targetMembership.department_ids,
+        deptAdminIds: targetMembership.dept_admin_ids,
+      },
     });
     if (Object.keys(referenceErrors).length > 0) {
       return buildStaffValidationErrorResponse(referenceErrors);

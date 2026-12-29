@@ -1,3 +1,4 @@
+import { fetchAllRows } from "@/lib/db/shared";
 import { orgDb } from "@/lib/db/org-db";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchInternalUserIds } from "@dubgrid/data-access";
@@ -266,27 +267,24 @@ export async function loadSeatBreakdown(
   serviceClient: QueryClient,
   orgId: string,
 ): Promise<SeatBreakdown> {
-  const [
-    { data: employees, error: employeesError },
-    { data: memberships, error: membershipsError },
-    internalUserIds,
-  ] = await Promise.all([
-    orgDb(serviceClient, orgId).query("employees", (rows) =>
-      rows.select("status, archived_at, suspended_at, user_id"),
+  const [employees, memberships, internalUserIds] = await Promise.all([
+    fetchAllRows<SeatEmployee>((from, to) =>
+      orgDb(serviceClient, orgId)
+        .query("employees", (rows) => rows.select("status, archived_at, suspended_at, user_id"))
+        .order("id")
+        .range(from, to),
     ),
-    orgDb(serviceClient, orgId)
-      .query("organization_memberships", (rows) => rows.select("user_id, org_role"))
-      .is("archived_at", null),
+    fetchAllRows<SeatMembership>((from, to) =>
+      orgDb(serviceClient, orgId)
+        .query("organization_memberships", (rows) => rows.select("user_id, org_role"))
+        .is("archived_at", null)
+        .order("id")
+        .range(from, to),
+    ),
     fetchInternalUserIds(serviceClient),
   ]);
-  if (employeesError) throw employeesError;
-  if (membershipsError) throw membershipsError;
 
-  return breakdownBillableSeats(
-    (employees ?? []) as SeatEmployee[],
-    (memberships ?? []) as SeatMembership[],
-    new Set(internalUserIds),
-  );
+  return breakdownBillableSeats(employees, memberships, new Set(internalUserIds));
 }
 
 async function loadBillingHistoryRows(

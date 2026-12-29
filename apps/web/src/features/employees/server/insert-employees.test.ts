@@ -15,7 +15,11 @@ vi.mock("@/features/notifications/server", () => ({
 }));
 vi.mock("./org-today", () => ({ fetchOrgToday: (...args: unknown[]) => fetchOrgToday(...args) }));
 
-import { insertEmployees, type NewEmployeeInput } from "./insert-employees";
+import {
+  insertEmployees,
+  type InsertEmployeesResult,
+  type NewEmployeeInput,
+} from "./insert-employees";
 
 const ORG_ID = "org-1";
 const TAKEN_EMAIL = "taken@example.com";
@@ -45,6 +49,7 @@ function person(firstName: string, email = ""): NewEmployeeInput {
   };
 }
 
+let seniorityError: { message: string } | null = null;
 let inserts: unknown[];
 let audits: Array<Record<string, unknown>>;
 
@@ -66,7 +71,12 @@ function client(): SupabaseClient {
         eq: () => read,
         order: () => read,
         limit: () => read,
-        maybeSingle: () => Promise.resolve({ data: { seniority: 5 }, error: null }),
+        maybeSingle: () =>
+          Promise.resolve(
+            seniorityError
+              ? { data: null, error: seniorityError }
+              : { data: { seniority: 5 }, error: null },
+          ),
       };
       return {
         ...read,
@@ -102,14 +112,21 @@ function run(employees: NewEmployeeInput[]) {
 beforeEach(() => {
   vi.clearAllMocks();
   inserts = [];
+  seniorityError = null;
   audits = [];
   validateStaffOrgReferences.mockResolvedValue({});
   fetchOrgToday.mockResolvedValue("2026-10-29");
 });
 
 describe("insertEmployees", () => {
+  it("adds nobody when seniority can't be read, instead of starting again at 1", async () => {
+    seniorityError = { message: "timeout" };
+    await expect(run([person("Ana")])).rejects.toBe(seniorityError);
+    expect(inserts).toHaveLength(0);
+  });
+
   it("adds everyone in one insert, after everyone else in seniority, with an audit row each", async () => {
-    const result = await run([person("Ana"), person("Ben")]);
+    const result = (await run([person("Ana"), person("Ben")])) as InsertEmployeesResult;
 
     expect(inserts).toHaveLength(1);
     expect(inserts[0]).toEqual([
@@ -127,18 +144,32 @@ describe("insertEmployees", () => {
       ["employee.created", { firstName: "Ana", lastName: "Smith" }, "203.0.113.1"],
       ["employee.created", { firstName: "Ben", lastName: "Smith" }, "203.0.113.1"],
     ]);
-    expect(dispatchNotificationEvent).toHaveBeenCalledTimes(2);
+    expect(dispatchNotificationEvent).toHaveBeenCalledTimes(1);
+    expect(dispatchNotificationEvent).toHaveBeenCalledWith("actor-1", {
+      action: "employees_created",
+      orgId: ORG_ID,
+      empIds: result.employees.map((employee) => employee.id),
+    });
   });
 
   it("adds the others when one person's email is taken, and says which one", async () => {
-    const result = await run([person("Ana"), person("Ben", TAKEN_EMAIL), person("Cy")]);
+    const result = (await run([
+      person("Ana"),
+      person("Ben", TAKEN_EMAIL),
+      person("Cy"),
+    ])) as InsertEmployeesResult;
 
     expect(result).toMatchObject({
       employees: [{ firstName: "Ana" }, { firstName: "Cy" }],
       failed: [{ index: 1, error: expect.stringContaining("email") }],
     });
     expect(audits).toHaveLength(2);
-    expect(dispatchNotificationEvent).toHaveBeenCalledTimes(2);
+    expect(dispatchNotificationEvent).toHaveBeenCalledTimes(1);
+    expect(dispatchNotificationEvent).toHaveBeenCalledWith("actor-1", {
+      action: "employees_created",
+      orgId: ORG_ID,
+      empIds: result.employees.map((employee) => employee.id),
+    });
   });
 
   it("answers with the conflict when nobody could be added", async () => {

@@ -81,6 +81,20 @@ const alerts: Notification[] = [
   },
 ];
 
+describe("NotificationBell when the alerts can't be read", () => {
+  it("says so instead of showing none, and marks nothing seen", async () => {
+    fetchUnreadNotificationCount.mockResolvedValue(2);
+    fetchNotifications.mockRejectedValue(new Error("offline"));
+    markAllNotificationsRead.mockClear();
+    renderBell();
+    fireEvent.click(await screen.findByRole("button", { name: "Alerts (2 new)" }));
+
+    expect(await screen.findByText("Couldn't load your alerts")).toBeInTheDocument();
+    expect(screen.queryByText("No alerts")).not.toBeInTheDocument();
+    expect(markAllNotificationsRead).not.toHaveBeenCalled();
+  });
+});
+
 function renderBell(props: { onOpenItem?: (id: string) => void; hidden?: boolean } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(

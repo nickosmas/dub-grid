@@ -50,6 +50,12 @@ export const scheduleReviewLimiter = createSlidingWindowLimiter(60, "10 s");
  */
 export const inviteLimiter = createSlidingWindowLimiter(100, "1 h");
 
+/** Accounts created from an invitation, per IP. Generous because a whole team joins on one Wi-Fi. */
+export const inviteRegisterIpLimiter = createSlidingWindowLimiter(300, "10 m");
+
+/** Accounts created from an invitation, per invitation token. */
+export const inviteRegisterTokenLimiter = createSlidingWindowLimiter(5, "15 m");
+
 /**
  * Demo request rate limiter — 3 requests per hour per key (IP).
  * Returns `{ success: true }` if Redis is not configured (local dev).
@@ -145,6 +151,12 @@ export const consentIpLimiter = createSlidingWindowLimiter(300, "10 m");
 
 /** Cookie consent records from a signed-in person, per person. */
 export const consentUserLimiter = createSlidingWindowLimiter(20, "10 m");
+
+/**
+ * The busiest signed-in routes, per person and route. Bulk work saves cells in
+ * batches of up to 50, so even hundreds of saves a minute stay well under it.
+ */
+export const busyRouteLimiter = createSlidingWindowLimiter(1_000, "1 m");
 
 /** Global circuit breaker for recovery-email abuse and provider protection. */
 export const recoverySurgeLimiter = createSlidingWindowLimiter(100, "10 s");

@@ -13,15 +13,18 @@ export interface DebouncedTableFlusher<Table extends string> {
  * back by `delayMs`, but never past `maxWaitMs` after the burst's first
  * event. A long burst then flushes at most every `maxWaitMs` rather than
  * every `delayMs` (F-150).
+ *
+ * `extraDelayMs` holds one table's flush back further, once per burst.
  */
 export function createDebouncedTableFlusher<Table extends string>(
   delayMs: number,
   onFlush: (tables: Table[]) => void,
-  options: { maxWaitMs?: number } = {},
+  options: { maxWaitMs?: number; extraDelayMs?: (table: Table) => number } = {},
 ): DebouncedTableFlusher<Table> {
   const pendingTables = new Set<Table>();
   let flushTimer: ReturnType<typeof setTimeout> | null = null;
   let burstStartedAt: number | null = null;
+  let extraDelay = 0;
   // An event can still arrive while the channel is leaving; once disposed it
   // must not arm a flush that runs after teardown.
   let disposed = false;
@@ -29,6 +32,7 @@ export function createDebouncedTableFlusher<Table extends string>(
   const flush = () => {
     flushTimer = null;
     burstStartedAt = null;
+    extraDelay = 0;
     const tables = [...pendingTables];
     pendingTables.clear();
     onFlush(tables);
@@ -37,10 +41,15 @@ export function createDebouncedTableFlusher<Table extends string>(
   return {
     markChanged(table: Table) {
       if (disposed) return;
-      pendingTables.add(table);
       const { maxWaitMs } = options;
+      const extra = pendingTables.has(table) ? 0 : (options.extraDelayMs?.(table) ?? 0);
+      const heldBack = extra > extraDelay;
+      if (heldBack) extraDelay = extra;
+      pendingTables.add(table);
       if (maxWaitMs === undefined) {
-        if (flushTimer === null) flushTimer = setTimeout(flush, delayMs);
+        if (flushTimer !== null && !heldBack) return;
+        if (flushTimer !== null) clearTimeout(flushTimer);
+        flushTimer = setTimeout(flush, delayMs + extraDelay);
         return;
       }
       const now = Date.now();
@@ -48,7 +57,7 @@ export function createDebouncedTableFlusher<Table extends string>(
       if (flushTimer !== null) clearTimeout(flushTimer);
       flushTimer = setTimeout(
         flush,
-        Math.max(0, Math.min(delayMs, burstStartedAt + maxWaitMs - now)),
+        Math.max(0, Math.min(delayMs, burstStartedAt + maxWaitMs - now) + extraDelay),
       );
     },
     dispose() {

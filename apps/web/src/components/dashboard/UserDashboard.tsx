@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { toast } from "sonner";
 import { useTheme } from "next-themes";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import type { DashboardContentProps } from "./DashboardContentProps";
@@ -483,6 +484,13 @@ export default function UserDashboard(props: DashboardContentProps) {
     enabled: Boolean(currentEmpId) && homePeriodStart <= todayKey,
     staleTime: 60_000,
   });
+  const correctedDatesFailed = correctedDatesQuery.isError && !correctedDatesQuery.data;
+  useEffect(() => {
+    if (!correctedDatesFailed) return;
+    toast.error("Couldn't load which days were corrected. Refresh to see them.", {
+      id: "corrections-load",
+    });
+  }, [correctedDatesFailed]);
   const correctedDates = useMemo(
     () => new Set(correctedDatesQuery.data ?? []),
     [correctedDatesQuery.data],
