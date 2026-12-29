@@ -3,6 +3,8 @@ import { InvitationActions } from "@/components/gridmaster/person/PersonInvitati
 import { StatusPill } from "@/components/ui/status-pill";
 import type { GridmasterInvitationRecord } from "@/features/gridmaster/client";
 import { formatOrganizationRoleLabel } from "@/lib/client-facing";
+import type { AssignableOrganizationRole } from "@/types";
+import { InviteToOrganization } from "./InviteToOrganization";
 import { formatDay } from "../person/person-format";
 import { CellText, PortalTable, type TableColumn } from "../portal/PortalTable";
 
@@ -59,10 +61,12 @@ const COLUMNS: TableColumn<GridmasterInvitationRecord>[] = [
 export function InvitationsTab({
   invitations,
   orgId,
+  organizationName,
   onRefresh,
 }: {
   invitations: GridmasterInvitationRecord[];
   orgId: string;
+  organizationName: string;
   onRefresh: () => void;
 }) {
   const [view, setView] = useState<InvitationView>("waiting");
@@ -77,6 +81,8 @@ export function InvitationsTab({
             id: invitation.id,
             orgId,
             email: invitation.email,
+            role: invitation.role_to_assign as AssignableOrganizationRole,
+            expiresAt: invitation.expires_at,
             version: invitation.updated_at ?? invitation.created_at,
           }}
           onChanged={onRefresh}
@@ -85,22 +91,29 @@ export function InvitationsTab({
     ),
   };
   return (
-    <PortalTable<GridmasterInvitationRecord, InvitationView>
-      label="Invitations"
-      one="invitation"
-      columns={view === "waiting" ? [...COLUMNS, actions] : COLUMNS}
-      rows={invitations}
-      rowKey={(invitation) => invitation.id}
-      startSort={{ id: "sent", direction: "desc" }}
-      views={[
-        { value: "waiting", label: "Waiting", match: isOpen },
-        { value: "answered", label: "Answered", match: (invitation) => !isOpen(invitation) },
-      ]}
-      view={view}
-      onView={setView}
-      searchLabel="Email"
-      searchOf={(invitation) => [invitation.email]}
-      empty={view === "waiting" ? "No invitations are waiting" : "No answered invitations"}
-    />
+    <div className="flex flex-col gap-3">
+      <InviteToOrganization
+        orgId={orgId}
+        organizationName={organizationName}
+        onInvited={onRefresh}
+      />
+      <PortalTable<GridmasterInvitationRecord, InvitationView>
+        label="Invitations"
+        one="invitation"
+        columns={view === "waiting" ? [...COLUMNS, actions] : COLUMNS}
+        rows={invitations}
+        rowKey={(invitation) => invitation.id}
+        startSort={{ id: "sent", direction: "desc" }}
+        views={[
+          { value: "waiting", label: "Waiting", match: isOpen },
+          { value: "answered", label: "Answered", match: (invitation) => !isOpen(invitation) },
+        ]}
+        view={view}
+        onView={setView}
+        searchLabel="Email"
+        searchOf={(invitation) => [invitation.email]}
+        empty={view === "waiting" ? "No invitations are waiting" : "No answered invitations"}
+      />
+    </div>
   );
 }
