@@ -73,7 +73,7 @@ test.describe("gridmaster portal states", () => {
     await openArea(page, "Support access");
     await expect(content.getByRole("group", { name: "Session type" })).toBeVisible(LOADED);
     await openArea(page, "Compliance");
-    await expect(content.getByText("How long each organization keeps data")).toBeVisible(LOADED);
+    await expect(content.getByText("Data and deleted accounts")).toBeVisible(LOADED);
 
     await openArea(page, "Features and jobs");
     await expect(content.getByText("Error Reporting")).toBeVisible(LOADED);
