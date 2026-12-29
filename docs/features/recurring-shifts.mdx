@@ -49,7 +49,7 @@ It never overwrites a shift already on the schedule. It also skips a day when:
 - It's a [shift without a job](/configuration/shifts-jobs-and-absences#turning-off-shifts-without-a-job) and your organization has turned those off.
 - Its shifts would overlap a shift the day before or after.
 
-Check coverage afterward, since some days may still need people. [Auto-build](/features/coverage-and-open-shifts#auto-build) fills from recurring schedules by the same rules before it fills short shifts.
+Check coverage afterward, since some days may still need people. [Auto-build](/features/coverage-and-open-shifts#auto-build) fills from recurring schedules by the same rules before it fills short shifts. It also leaves out a shift that would break a day limit.
 
 ## Preferences
 
@@ -83,17 +83,17 @@ Set a shift or absence to repeat from its panel on the schedule. Its days are dr
 ### Create a repeating shift
 
 1. Select a day on the schedule and choose the shift or absence.
-2. Open **Repeating** and fill in the fields below.
+2. Select **Make repeating** and fill in the fields below.
 3. Select **Create repeating shift**.
 
-| Field            | Options                                            |
-| ---------------- | -------------------------------------------------- |
-| **Frequency**    | Daily, Weekly, or Biweekly                         |
-| **Days of Week** | The days it repeats on, for weekly and biweekly    |
-| **Start Date**   | The first day                                      |
-| **Ends**         | Never, On a date, or After a number of occurrences |
+| Field            | Options                                         |
+| ---------------- | ----------------------------------------------- |
+| **Frequency**    | Daily, Weekly, or Biweekly                      |
+| **Days of Week** | The days it repeats on, for weekly and biweekly |
+| **Start Date**   | The first day                                   |
+| **Ends**         | Never, On date, or After a number of shifts     |
 
-- **Longest series**: 183 occurrences, about six months.
+- **Longest series**: 183 days on the schedule. Without an end date, it also stops after seven months, even with **After a number of shifts**.
 - **Two shifts on a day**: both repeat.
 - **A shift with an absence beside it** can't repeat.
 
@@ -127,7 +127,7 @@ Select any day of the series to see how often it repeats, its dates and any day 
 4. Under **Days already in the series**, choose **Keep their changes** or **Reset to match**.
 5. Select **Save repeating shift**.
 
-**Keep their changes** keeps any day you changed on its own. **Reset to match** puts every day back to the repeating shift. If a new day already has a shift or absence, you choose whether to replace it.
+**Keep their changes** keeps any day you changed on its own. **Reset to match** puts each day from today on back to the repeating shift, except days you removed. If a new day already has a shift or absence, you choose whether to replace it.
 
 ## Who can do what
 
