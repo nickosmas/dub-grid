@@ -39,6 +39,7 @@ import { PersonSessionsCard } from "./PersonSessionsCard";
 import { usePersonSecurityActions } from "./usePersonSecurityActions";
 import { PersonStaffActions } from "./PersonStaffActions";
 import { EmailTable } from "../portal/EmailTable";
+import { PortalNotes } from "../portal/PortalNotes";
 import { PersonConsentCard } from "./PersonConsentCard";
 import { PersonDataRequests } from "./PersonDataRequests";
 import { PersonSection } from "./PersonField";
@@ -547,6 +548,7 @@ export default function GridmasterPersonView({
           ))}
 
           {account && can("compliance.read") ? <PersonConsentCard record={record} /> : null}
+          {accountId ? <PortalNotes about={{ userId: accountId }} /> : null}
           {accountId && can("people.data.manage") ? (
             <PersonDataRequests
               userId={accountId}

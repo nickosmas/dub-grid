@@ -45,6 +45,7 @@ export async function buildDataCopy(
     alerts,
     sessions,
     emails,
+    notes,
     sandboxes,
   ] = await Promise.all([
     db.from("profiles").select("*").eq("id", userId).maybeSingle(),
@@ -68,6 +69,7 @@ export async function buildDataCopy(
             .eq("recipient", email.toLowerCase()),
         )
       : Promise.resolve([]),
+    all(() => db.from("platform_notes").select("id, body, created_at").eq("user_id", userId)),
     db
       .from("organizations")
       .select("id")
@@ -128,6 +130,7 @@ export async function buildDataCopy(
     notifications: real(alerts),
     sessions: real(sessions),
     emails_sent: emails,
+    support_notes: notes,
   };
 }
 

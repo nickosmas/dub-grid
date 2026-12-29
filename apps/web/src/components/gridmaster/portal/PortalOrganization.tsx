@@ -54,6 +54,7 @@ import {
   PortalLoadingRows,
 } from "./PortalCard";
 import { useBillingSummary } from "./PortalBilling";
+import { PortalNotes } from "./PortalNotes";
 import { OrganizationState } from "./PortalOrganizations";
 import { useRemember } from "./recent";
 import {
@@ -369,6 +370,7 @@ export default function PortalOrganization({
             </PortalCard>
           )
         ) : null}
+        {current === "overview" || onlyBilling(access) ? <PortalNotes about={{ orgId }} /> : null}
         {current === "staff" && staff.data ? (
           <EmployeesTab orgId={orgId} staff={staff.data} />
         ) : null}

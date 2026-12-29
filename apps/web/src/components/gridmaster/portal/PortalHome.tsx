@@ -24,6 +24,7 @@ import { formatMoment } from "../person/person-format";
 import { billingProblems } from "./billing-problems";
 import { OpenSupportSessions, RevenueChart, SeatsChart, ActivityChart } from "./home-charts";
 import { monthFigures, useBillingHistory } from "./home-figures";
+import { FollowUps } from "./FollowUps";
 import { holdersOf, homeTasks, type HomeTask } from "./home-tasks";
 import { plural, sentence } from "./labels";
 import { usePortal } from "./navigation";
@@ -251,6 +252,7 @@ function OwnerHome() {
     <div className="flex flex-col gap-6">
       <PortalHeading title="Home" />
       <SuccessionBanner members={team} />
+      <FollowUps />
       <Failure error={overview.error ?? billing.error ?? dashboard.error ?? history.error} />
       <KeyFigures
         items={[
@@ -714,6 +716,7 @@ function TeamHome() {
   return (
     <div className="flex flex-col gap-6">
       <PortalHeading title="Home" />
+      <FollowUps />
       {support ? <SupportHome /> : null}
       {can("activity.read") ? <SecurityHome /> : null}
       {can("organizations.read") ? <OperationsHome /> : null}
