@@ -296,6 +296,18 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
       /\brefuseErasure\s*\([\s\S]*?\berasePerson\s*\(/,
     ],
   },
+  "apps/web/src/app/api/gridmaster/legal-holds/route.ts": {
+    policy: "sensitive",
+    assertions: [
+      /\brequirePlatformPermission\s*\([\s\S]*?\brequireSensitiveActionAuth\s*\([\s\S]*?\bmayHandleHold\s*\([\s\S]*?\bstartLegalHold\s*\(/,
+    ],
+  },
+  "apps/web/src/app/api/gridmaster/legal-holds/[holdId]/route.ts": {
+    policy: "sensitive",
+    assertions: [
+      /\brequirePlatformPermission\s*\([\s\S]*?\brequireSensitiveActionAuth\s*\([\s\S]*?\bmayHandleHold\s*\([\s\S]*?\bendLegalHold\s*\(/,
+    ],
+  },
   "apps/web/src/app/api/gridmaster/users/delete/route.ts": {
     policy: "sensitive",
     assertions: [

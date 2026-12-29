@@ -7,6 +7,7 @@ import { readUnusedAccounts } from "@/features/gridmaster/server/deleted-account
 import { noteJobProblem, recordedJob } from "@/features/gridmaster/server/job-runs";
 import { bearerMatchesSecret } from "@/lib/cron-auth";
 import { serverEnv } from "@/lib/env.server";
+import { readHeldAccounts } from "@/lib/db/legal-holds";
 import { isSwitchedOn } from "@/lib/feature-flags";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
@@ -49,8 +50,14 @@ async function run(req: NextRequest) {
   const started = Date.now();
   const db = getServiceClient();
   try {
-    const [unused, waiting] = await Promise.all([readUnusedAccounts(db), readOpenRequests(db)]);
-    const due = [...unused].filter(([, account]) => isDue(account, started)).map(([id]) => id);
+    const [unused, waiting, held] = await Promise.all([
+      readUnusedAccounts(db),
+      readOpenRequests(db),
+      readHeldAccounts(db),
+    ]);
+    const due = [...unused]
+      .filter(([id, account]) => isDue(account, started) && !held.has(id))
+      .map(([id]) => id);
     const ready = due.filter((id) => !waiting.has(id));
 
     let accountsDeleted = 0;

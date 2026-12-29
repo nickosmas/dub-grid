@@ -140,6 +140,13 @@ export const PLATFORM_SWITCHES: readonly PlatformSwitch[] = [
     label: "Old Alert Cleanup",
     whenOff: "Read alerts are kept past 180 days and email records past 90. Customers see nothing.",
   },
+  {
+    key: "cron_remove_old_details",
+    kind: "job",
+    label: "Old Personal Detail Removal",
+    whenOff:
+      "IP addresses, browsers and DubGrid team details stay in old records past their limits. Our Privacy Policy promises customers 12 months, so don't leave this off.",
+  },
 ];
 
 export function platformSwitch(key: string): PlatformSwitch | undefined {

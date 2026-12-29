@@ -13,6 +13,7 @@ import { readAccountOrganizations } from "@/features/employees/server/only-super
 import { forbidIfSandboxCookie, requireSensitiveActionAuth } from "@/lib/api-auth";
 import { forgetEmail } from "@/features/account/server/forget-email";
 import { keepAccountRecord } from "@/lib/db/deleted-accounts";
+import { ACCOUNT_KEPT_MESSAGE, isAccountHeld } from "@/lib/db/legal-holds";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
 import { API_ERRORS } from "@dubgrid/client-errors";
@@ -86,6 +87,10 @@ export async function POST(req: NextRequest) {
         { error: "Gridmaster accounts cannot be self-erased. Contact support." },
         { status: 403 },
       );
+    }
+
+    if (await isAccountHeld(serviceClient, userId)) {
+      return NextResponse.json({ error: ACCOUNT_KEPT_MESSAGE }, { status: 409 });
     }
 
     const account = await readAccountOrganizations(serviceClient, userId);

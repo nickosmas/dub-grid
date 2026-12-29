@@ -6,6 +6,9 @@ import {
   type PlatformTeamRole,
 } from "@dubgrid/authz";
 
+/** Who made a visit, once their name is removed from it. */
+export const UNNAMED_TEAM_MEMBER = "DubGrid Support";
+
 export interface PlatformTeamMember {
   id: string;
   email: string | null;

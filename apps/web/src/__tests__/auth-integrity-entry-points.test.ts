@@ -55,6 +55,8 @@ const BROWSER_MUTATION_ROUTES = [
   "apps/web/src/app/api/gridmaster/impersonation/route.ts",
   "apps/web/src/app/api/gridmaster/messages/[messageId]/route.ts",
   "apps/web/src/app/api/gridmaster/messages/route.ts",
+  "apps/web/src/app/api/gridmaster/legal-holds/[holdId]/route.ts",
+  "apps/web/src/app/api/gridmaster/legal-holds/route.ts",
   "apps/web/src/app/api/gridmaster/notes/[noteId]/route.ts",
   "apps/web/src/app/api/gridmaster/notes/route.ts",
   "apps/web/src/app/api/gridmaster/organization-view/route.ts",
@@ -179,6 +181,8 @@ const SYSTEM_JOB_ROUTES: Record<string, string> = {
   "apps/web/src/app/api/cron/push-receipts/route.ts":
     "Hourly GitHub Action authenticates with CRON_SECRET.",
   "apps/web/src/app/api/cron/delete-unused-accounts/route.ts":
+    "Vercel cron authenticates with CRON_SECRET.",
+  "apps/web/src/app/api/cron/remove-old-details/route.ts":
     "Vercel cron authenticates with CRON_SECRET.",
   "apps/web/src/app/api/cron/purge-archived-organizations/route.ts":
     "Vercel cron authenticates with CRON_SECRET.",

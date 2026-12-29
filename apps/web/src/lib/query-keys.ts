@@ -178,6 +178,8 @@ export const queryKeys = {
       ["gm", "notes", about] as const,
     dataRequestsAll: () => ["gm", "data-requests"] as const,
     dataRequests: (userId: string | null) => ["gm", "data-requests", userId ?? "open"] as const,
+    legalHoldsAll: () => ["gm", "legal-holds"] as const,
+    legalHolds: (subjectId: string | null) => ["gm", "legal-holds", subjectId ?? "open"] as const,
     platformJobs: () => ["gm", "platform-jobs"] as const,
     platformJobRuns: (job: string) => ["gm", "platform-jobs", job] as const,
     orgUsers: (orgId: string) => ["gm", "org", orgId, "users"] as const,

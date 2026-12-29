@@ -5,6 +5,7 @@ import { requirePlatformPermission, requireSensitiveActionAuth } from "@/lib/api
 import { refuseActionBurst } from "@/lib/platform-impact";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { getServiceClient } from "@/lib/supabase-service";
+import { readHeldAccounts } from "@/lib/db/legal-holds";
 import logger from "@/lib/logger";
 import { deleteUserAccountWithCleanup } from "@/features/account/server/account-deletion";
 import { DELETE_ACCOUNTS_LIMIT } from "@/features/gridmaster/deleted-accounts";
@@ -40,11 +41,17 @@ export async function POST(req: NextRequest) {
     if (burst) return burst;
 
     const serviceClient = getServiceClient();
+    const held = await readHeldAccounts(serviceClient);
     const deleted: string[] = [];
+    const onHold: string[] = [];
     const inUse: string[] = [];
     const failed: string[] = [];
     for (const userId of new Set(parsed.data.userIds)) {
       try {
+        if (held.has(userId)) {
+          onHold.push(userId);
+          continue;
+        }
         if (!(await readUnusedAccounts(serviceClient, userId)).has(userId)) {
           inUse.push(userId);
           continue;
@@ -63,7 +70,7 @@ export async function POST(req: NextRequest) {
         logger.error({ error, userId }, "gridmaster account deletion failed");
       }
     }
-    return NextResponse.json({ deleted, inUse, failed });
+    return NextResponse.json({ deleted, inUse, onHold, failed });
   } catch (error) {
     logger.error({ error }, "gridmaster account deletion POST failed");
     return NextResponse.json(

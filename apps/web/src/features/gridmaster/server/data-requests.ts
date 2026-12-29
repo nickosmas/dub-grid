@@ -6,6 +6,7 @@ import { scheduleAccountDeletedNotice } from "@/features/account/server/account-
 import { forgetEmail } from "@/features/account/server/forget-email";
 import { isPlatformTeamAccount } from "@/lib/platform-team";
 import { keepAccountRecord } from "@/lib/db/deleted-accounts";
+import { isAccountHeld } from "@/lib/db/legal-holds";
 import { fetchAllRows } from "@/lib/db/shared";
 import type { DataRequest, DataRequestKind } from "../data-requests";
 import { readDeletedAccount } from "./deleted-accounts";
@@ -156,6 +157,9 @@ export async function refuseErasure(
 ): Promise<string | null> {
   if (await isPlatformTeamAccount(db, request.userId)) {
     return "They're on the DubGrid team. Remove them from the team first.";
+  }
+  if (await isAccountHeld(db, request.userId)) {
+    return "Their records are on a legal hold. End it first.";
   }
   const copy = (await listDataRequests(db, request.userId)).some(
     ({ kind, status }) => kind === "copy" && status === "open",

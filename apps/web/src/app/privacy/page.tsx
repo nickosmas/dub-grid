@@ -326,11 +326,25 @@ export default function PrivacyPolicyPage() {
             <strong>Historical records stay as they are.</strong> Past schedules, shift requests,
             staff records, and activity logs keep the names of the people in them after an account
             or someone&apos;s personal data is deleted, so each organization has an accurate record
-            of who worked and who made each change. Activity logs also keep the email, IP address,
-            and browser recorded with an action. We keep your name, the organizations you belonged
-            to, and your roles and dates so these records still say who you are, and your email
-            until you ask us to delete your data. If we closed your account for breaking our Terms,
-            we keep the email so it can&apos;t be used again.
+            of who worked and who made each change. Activity logs also keep the email recorded with
+            an action. The IP address and browser recorded with it are removed after 12 months. We
+            keep your name, the organizations you belonged to, and your roles and dates so these
+            records still say who you are, and your email until you ask us to delete your data. If
+            we closed your account for breaking our Terms, we keep the email so it can&apos;t be
+            used again.
+          </p>
+          <p
+            style={{
+              fontSize: "var(--dg-fs-body)",
+              lineHeight: 1.7,
+              color: "var(--dg-color-text-secondary)",
+              marginTop: "12px",
+            }}
+          >
+            <strong>Two exceptions.</strong> Records needed for an open legal case or investigation
+            are kept until it ends, even past these limits or after a request to delete them. The
+            names of DubGrid&apos;s own staff are removed from our records after 7 years. What they
+            did, and when, stays.
           </p>
           <p
             style={{
