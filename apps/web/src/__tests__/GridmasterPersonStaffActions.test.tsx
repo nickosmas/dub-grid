@@ -1,16 +1,25 @@
+import type { ComponentProps } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { TestPortal } from "@/components/gridmaster/portal/portal-test-utils";
 import { PersonInvitationActions } from "@/components/gridmaster/person/PersonInvitationActions";
-import { PersonStaffActions } from "@/components/gridmaster/person/PersonStaffActions";
-import type { GridmasterStaffRecord } from "@/features/gridmaster/person-record";
-import type { Invitation } from "@/types";
+import { PersonStaffActions as StaffActions } from "@/components/gridmaster/person/PersonStaffActions";
+import type {
+  GridmasterPersonOrganization,
+  GridmasterStaffRecord,
+} from "@/features/gridmaster/person-record";
+import type { AbsenceType, Invitation } from "@/types";
 
 const activateEmployee = vi.fn();
 const deactivateEmployee = vi.fn();
 const removeEmployee = vi.fn();
 const updateEmployee = vi.fn();
+const reinstateEmployee = vi.fn();
+const suspendEmployee = vi.fn();
+const setEmployeePlannedChange = vi.fn();
+const setEmployeeReturnDate = vi.fn();
+const setEmployeeSuspendedUntil = vi.fn();
 const resendOrganizationInvitationGuarded = vi.fn();
 const revokeOrganizationInvitationGuarded = vi.fn();
 const requireCredentialAssurance = vi.fn();
@@ -20,11 +29,13 @@ const {
   EmployeeProfileConflictError,
   EmployeeStatusConflictError,
   EmployeeContactConflictError,
+  FocusAreaShiftsCancelledError,
   InvitationAccessConflictError,
 } = vi.hoisted(() => ({
   EmployeeProfileConflictError: class extends Error {},
   EmployeeStatusConflictError: class extends Error {},
   EmployeeContactConflictError: class extends Error {},
+  FocusAreaShiftsCancelledError: class extends Error {},
   InvitationAccessConflictError: class extends Error {},
 }));
 
@@ -32,23 +43,50 @@ vi.mock("@/features/employees/client", () => ({
   EmployeeProfileConflictError,
   EmployeeStatusConflictError,
   EmployeeContactConflictError,
+  FocusAreaShiftsCancelledError,
+  checkEmployeeEmailConflict: async () => ({ conflict: false }),
+  checkEmployeePhoneConflict: async () => ({ conflict: false }),
+  fetchEmployeeHasStarted: async () => true,
   activateEmployee: (...args: unknown[]) => activateEmployee(...args),
   deactivateEmployee: (...args: unknown[]) => deactivateEmployee(...args),
   removeEmployee: (...args: unknown[]) => removeEmployee(...args),
   updateEmployee: (...args: unknown[]) => updateEmployee(...args),
+  reinstateEmployee: (...args: unknown[]) => reinstateEmployee(...args),
+  suspendEmployee: (...args: unknown[]) => suspendEmployee(...args),
+  setEmployeePlannedChange: (...args: unknown[]) => setEmployeePlannedChange(...args),
+  setEmployeeReturnDate: (...args: unknown[]) => setEmployeeReturnDate(...args),
+  setEmployeeSuspendedUntil: (...args: unknown[]) => setEmployeeSuspendedUntil(...args),
+  plannedChangeToast: () => "Planned time away canceled",
 }));
 vi.mock("@/features/organization/client", () => ({
   InvitationAccessConflictError,
+  createOrganizationInvitation: vi.fn(),
   resendOrganizationInvitationGuarded: (...args: unknown[]) =>
     resendOrganizationInvitationGuarded(...args),
   revokeOrganizationInvitationGuarded: (...args: unknown[]) =>
     revokeOrganizationInvitationGuarded(...args),
 }));
+vi.mock("@/hooks/useIsInSandbox", () => ({ useIsInSandbox: () => false }));
+vi.mock("@/hooks/useClientFeatureFlags", () => ({
+  useClientFeatureFlags: () => ({ email: true }),
+}));
 vi.mock("@/features/account/client", () => ({
+  updateBrowserUserEmail: vi.fn(),
   requireCredentialAssurance: (...args: unknown[]) => requireCredentialAssurance(...args),
 }));
 vi.mock("@/hooks/useStepUpAction", () => ({
   useStepUpAction: () => ({ run: stepUpRun, dialog: null }),
+}));
+vi.mock("@/components/ui/calendar-date-picker", () => ({
+  default: ({
+    value,
+    onChange,
+    label,
+  }: {
+    value: string;
+    onChange: (value: string) => void;
+    label?: string;
+  }) => <input aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />,
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -84,6 +122,41 @@ function staff(overrides: Partial<GridmasterStaffRecord> = {}): GridmasterStaffR
     updatedAt: null,
     ...overrides,
   };
+}
+
+const VACATION = { id: 3, orgId: ORG, label: "V", name: "Vacation" } as AbsenceType;
+
+const organization = {
+  org: { id: ORG, name: "Calm Haven", slug: "calmhaven" },
+  timeZone: "America/Los_Angeles",
+  absenceTypes: [VACATION],
+  choices: {
+    focusAreas: [
+      { id: 1, orgId: ORG, departmentId: null, name: "East", color: "#fff", sortOrder: 1 },
+      { id: 2, orgId: ORG, departmentId: null, name: "West", color: "#fff", sortOrder: 2 },
+    ],
+    certifications: [],
+    roles: [],
+  },
+  terminology: {
+    focusAreaLabel: "Wings",
+    certificationLabel: "Skill Levels",
+    roleLabel: "Positions",
+    departmentLabel: "Units",
+  },
+  names: { departments: {}, focusAreas: {}, roles: {}, certifications: {} },
+  membership: null,
+  employees: [],
+  invitations: [],
+} satisfies GridmasterPersonOrganization;
+
+function PersonStaffActions(props: Omit<ComponentProps<typeof StaffActions>, "organization">) {
+  return <StaffActions organization={organization} {...props} />;
+}
+
+function choose(label: RegExp) {
+  fireEvent.click(screen.getByRole("button", { name: "Change staff status" }));
+  fireEvent.click(screen.getByRole("radio", { name: label }));
 }
 
 function invitation(overrides: Partial<Invitation> = {}): Invitation {
@@ -130,12 +203,15 @@ describe("PersonStaffActions", () => {
     render(
       <PersonStaffActions
         employee={staff({ focusAreaIds: [1] })}
-        organizationName="Calm Haven"
         otherOrganizationNames={["Birch Court", "Cedar Grove"]}
         onChanged={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Mark away" }));
+    fireEvent.click(screen.getByRole("button", { name: "Change staff status" }));
+    expect(
+      screen.getByRole("alertdialog", { name: "Change staff status at Calm Haven" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: /^Away/ }));
     const dialog = screen.getByRole("alertdialog", {
       name: "Mark Ada Lovelace away at Calm Haven?",
     });
@@ -145,59 +221,79 @@ describe("PersonStaffActions", () => {
   it("names the organization an offboarded person can't sign in to", () => {
     render(
       <PersonStaffActions
-        employee={staff({ userId: "user-1" })}
-        organizationName="Calm Haven"
+        employee={staff({ focusAreaIds: [1] })}
         otherOrganizationNames={["Birch", "Cedar", "Dale", "Elm"]}
         onChanged={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Offboard" }));
+    choose(/^Offboarded/);
     const dialog = screen.getByRole("alertdialog");
     expect(dialog).toHaveTextContent("They can no longer sign in to Calm Haven.");
     expect(dialog).toHaveTextContent("Nothing changes at their 4 other organizations.");
   });
 
-  it("marks someone on the schedule away with a note and the record's version", async () => {
+  it("marks someone away with a start, a return date and a reason", async () => {
     const onChanged = vi.fn();
-    render(
-      <PersonStaffActions
-        organizationName="Calm Haven"
-        employee={staff({ focusAreaIds: [1] })}
-        onChanged={onChanged}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Mark away" }));
-    fireEvent.change(screen.getByLabelText("Status note"), { target: { value: " Leave " } });
-    confirm("Mark Ada Lovelace away at Calm Haven?", "Mark away");
+    render(<PersonStaffActions employee={staff({ focusAreaIds: [1] })} onChanged={onChanged} />);
+    choose(/^Away/);
+    fireEvent.change(screen.getByLabelText("Reason (optional)"), { target: { value: " Leave " } });
+    fireEvent.change(screen.getByLabelText("Starts"), { target: { value: "2099-01-05" } });
+    fireEvent.change(screen.getByLabelText("Return date"), { target: { value: "2099-01-12" } });
+    expect(screen.getByLabelText("Absence")).toBeEnabled();
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: /away/i }));
 
     // Through step-up after the credential check, with the assured token (F-96).
     await waitFor(() =>
-      expect(deactivateEmployee).toHaveBeenCalledWith(STAFF, "Leave", ORG, 4, "fresh-token"),
+      expect(deactivateEmployee).toHaveBeenCalledWith(
+        STAFF,
+        "Leave",
+        ORG,
+        4,
+        "fresh-token",
+        "2099-01-12",
+        null,
+        "2099-01-05",
+      ),
     );
     expect(requireCredentialAssurance).toHaveBeenCalledWith("fresh-token");
     expect(onChanged).toHaveBeenCalled();
   });
 
-  it("disables Mark away, saying why, for someone off the schedule", () => {
-    render(
-      <PersonStaffActions organizationName="Calm Haven" employee={staff()} onChanged={vi.fn()} />,
+  it("offboards after a last day", async () => {
+    render(<PersonStaffActions employee={staff({ focusAreaIds: [1] })} onChanged={vi.fn()} />);
+    choose(/^Offboarded/);
+    fireEvent.change(screen.getByLabelText("Last day"), { target: { value: "2099-01-05" } });
+    const buttons = within(screen.getByRole("alertdialog")).getAllByRole("button");
+    fireEvent.click(buttons[buttons.length - 1]);
+    await waitFor(() =>
+      expect(removeEmployee).toHaveBeenCalledWith(
+        STAFF,
+        ORG,
+        4,
+        undefined,
+        "fresh-token",
+        "2099-01-05",
+      ),
     );
-
-    const markAway = screen.getByRole("button", { name: "Mark away" });
-    expect(markAway).toHaveAttribute("aria-disabled", "true");
-    expect(markAway).toHaveAccessibleDescription(
-      "They aren't on the schedule, so they can't be marked away",
-    );
-    fireEvent.click(markAway);
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Offboard" })).toBeInTheDocument();
   });
 
-  it("disables a second Mark away for someone with an away planned", () => {
+  it("suspends with an end date", async () => {
+    render(<PersonStaffActions employee={staff({ focusAreaIds: [1] })} onChanged={vi.fn()} />);
+    choose(/^Suspended/);
+    fireEvent.change(screen.getByLabelText("Ends"), { target: { value: "2099-01-05" } });
+    confirm("Suspend Ada Lovelace at Calm Haven?", "Suspend");
+    await waitFor(() =>
+      expect(suspendEmployee).toHaveBeenCalledWith(STAFF, ORG, 4, "fresh-token", {
+        startDate: null,
+        until: "2099-01-05",
+        note: undefined,
+      }),
+    );
+  });
+
+  it("cancels time away that's planned", async () => {
     render(
       <PersonStaffActions
-        organizationName="Calm Haven"
         employee={staff({
           focusAreaIds: [1],
           plannedStatus: "away",
@@ -207,72 +303,40 @@ describe("PersonStaffActions", () => {
         onChanged={vi.fn()}
       />,
     );
-
-    expect(screen.getByRole("button", { name: "Mark away" })).toHaveAccessibleDescription(
-      "They're already set to be away on a later date",
+    fireEvent.click(screen.getByRole("button", { name: "Edit plan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel planned time away" }));
+    const buttons = within(screen.getByRole("alertdialog")).getAllByRole("button");
+    fireEvent.click(buttons[buttons.length - 1]);
+    await waitFor(() =>
+      expect(setEmployeePlannedChange).toHaveBeenCalledWith(STAFF, ORG, 4, null, "fresh-token"),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Offboard" }));
-    expect(
-      within(
-        screen.getByRole("alertdialog", { name: "Offboard Ada Lovelace at Calm Haven?" }),
-      ).getByText("The time away planned from Jan 5 is canceled."),
-    ).toBeInTheDocument();
-  });
-
-  it("says nothing of sign-in when archiving someone with no account", () => {
-    render(
-      <PersonStaffActions
-        organizationName="Calm Haven"
-        employee={staff({ userId: null })}
-        onChanged={vi.fn()}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Offboard" }));
-    expect(
-      screen.getByRole("alertdialog", { name: "Offboard Ada Lovelace at Calm Haven?" }),
-    ).not.toHaveTextContent(/sign in/i);
   });
 
   it("restores an archived record", async () => {
-    render(
-      <PersonStaffActions
-        organizationName="Calm Haven"
-        employee={staff({ status: "removed" })}
-        onChanged={vi.fn()}
-      />,
-    );
+    render(<PersonStaffActions employee={staff({ status: "removed" })} onChanged={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Restore" }));
     confirm("Restore Ada Lovelace at Calm Haven?", "Restore");
 
-    await waitFor(() => expect(activateEmployee).toHaveBeenCalledWith(STAFF, ORG, 4));
+    await waitFor(() => expect(activateEmployee).toHaveBeenCalledWith(STAFF, ORG, 4, undefined));
   });
 
   it("marks an away record active", async () => {
-    render(
-      <PersonStaffActions
-        organizationName="Calm Haven"
-        employee={staff({ status: "inactive" })}
-        onChanged={vi.fn()}
-      />,
-    );
+    render(<PersonStaffActions employee={staff({ status: "inactive" })} onChanged={vi.fn()} />);
 
     expect(screen.queryByRole("button", { name: "Mark away" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Mark active" }));
     confirm("Mark Ada Lovelace active at Calm Haven?", "Mark active");
 
-    await waitFor(() => expect(activateEmployee).toHaveBeenCalledWith(STAFF, ORG, 4));
+    await waitFor(() => expect(activateEmployee).toHaveBeenCalledWith(STAFF, ORG, 4, undefined));
   });
 
   it("reloads and says so when the record changed elsewhere", async () => {
     removeEmployee.mockRejectedValueOnce(new EmployeeStatusConflictError());
     const onChanged = vi.fn();
-    render(
-      <PersonStaffActions organizationName="Calm Haven" employee={staff()} onChanged={onChanged} />,
-    );
+    render(<PersonStaffActions employee={staff({ focusAreaIds: [1] })} onChanged={onChanged} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Offboard" }));
+    choose(/^Offboarded/);
     confirm("Offboard Ada Lovelace at Calm Haven?", "Offboard");
 
     await waitFor(() =>
@@ -283,19 +347,28 @@ describe("PersonStaffActions", () => {
     expect(onChanged).toHaveBeenCalled();
   });
 
-  it("keeps a linked record's sign-in email when saving its details", async () => {
-    render(
-      <PersonStaffActions organizationName="Calm Haven" employee={staff()} onChanged={vi.fn()} />,
-    );
+  it("edits everything the organization's own editor does", async () => {
+    render(<PersonStaffActions employee={staff({ focusAreaIds: [1] })} onChanged={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Edit staff record" }));
-    expect(screen.queryByLabelText("Staff email")).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Staff phone"), { target: { value: "555-0199" } });
-    confirm("Edit staff record at Calm Haven", "Save staff record");
+    const dialog = screen.getByRole("dialog", { name: "Edit staff record at Calm Haven" });
+    // A joined person's email is their sign-in email, so it stays locked here.
+    expect(
+      within(dialog).getByRole("button", { name: "Email, ada@example.com, locked" }),
+    ).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText("Phone"), {
+      target: { value: "(415) 555-0199" },
+    });
+    fireEvent.click(within(dialog).getByText("West"));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(updateEmployee).toHaveBeenCalled());
     const [saved, orgId, version] = updateEmployee.mock.calls[0];
-    expect(saved).toMatchObject({ phone: "555-0199", email: "ada@example.com" });
+    expect(saved).toMatchObject({
+      phone: "(415) 555-0199",
+      email: "ada@example.com",
+      focusAreaIds: [1, 2],
+    });
     expect(saved).not.toHaveProperty("orgId");
     expect(saved).not.toHaveProperty("createdBy");
     expect([orgId, version]).toEqual([ORG, 4]);
@@ -307,25 +380,29 @@ describe("PersonStaffActions", () => {
     );
     render(
       <PersonStaffActions
-        organizationName="Calm Haven"
-        employee={staff({ userId: null })}
+        employee={staff({ userId: null, focusAreaIds: [1], phone: "" })}
         onChanged={vi.fn()}
       />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Edit staff record" }));
-    fireEvent.change(screen.getByLabelText("Staff email"), {
-      target: { value: "grace@example.com" },
-    });
-    confirm("Edit staff record at Calm Haven", "Save staff record");
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "grace@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith("That email is already used by another person."),
     );
     expect(updateEmployee.mock.calls[0][0]).toMatchObject({ email: "grace@example.com" });
     expect(
-      screen.getByRole("alertdialog", { name: "Edit staff record at Calm Haven" }),
+      screen.getByRole("dialog", { name: "Edit staff record at Calm Haven" }),
     ).toBeInTheDocument();
+  });
+
+  it("keeps an offboarded record closed to edits until it's restored", () => {
+    render(<PersonStaffActions employee={staff({ status: "removed" })} onChanged={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Edit staff record" })).toHaveAccessibleDescription(
+      "Restore them first to edit their staff record",
+    );
   });
 });
 
