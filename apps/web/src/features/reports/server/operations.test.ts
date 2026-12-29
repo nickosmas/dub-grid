@@ -1987,6 +1987,33 @@ describe("reports read the schedule's own rules", () => {
     });
   });
 
+  it("counts overtime from all of a person's work, whatever area the report is for", () => {
+    const north = ["2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09"].map((date) =>
+      tenHourShift(AVERY, date),
+    );
+    const payload = buildOperationsReportPayload(
+      buildSource({
+        focusAreas: [
+          { id: 10, name: "North" },
+          { id: 11, name: "South" },
+        ],
+        shiftCategories: [
+          { id: 60, name: "Day", focus_area_id: 10 },
+          { id: 61, name: "Day", focus_area_id: 11 },
+        ],
+        publishedRows: [...north, tenHourShift(AVERY, "2026-12-10", 61, 11)],
+        shiftRequests: [],
+        scheduleNotes: [],
+      }),
+      { startDate: "2026-12-06", endDate: "2026-12-12" },
+      { focusAreaIds: [11] },
+    );
+    expect(payload.reports.staffHours.find((row) => row.employeeId === AVERY)).toMatchObject({
+      scheduledHours: 10,
+      overtimeHours: 10,
+    });
+  });
+
   it("keeps the regular day off out of every absence count", () => {
     const payload = buildOperationsReportPayload(
       buildSource({

@@ -264,7 +264,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:92eb598d8c2755beba95b1837d2ad29f5939907bb34cb47e4a0bc25ce063d9c6"
+      "evidenceFingerprint": "sha256:513c255a712da23a02d8136c95e07c922df350fd0ad6b3683efa3eef5525bf4f"
     },
     {
       "id": "onboarding",
@@ -474,7 +474,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:25fca510276c8b2a36fb2250e1510b463310ec7aa9da6d3572c3a9f6e41cedf1"
+      "evidenceFingerprint": "sha256:01e276934bfec2ea30499e200a8bb3e5e4e23f389c5b40ba1b5b0db127ad7740"
     },
     {
       "id": "draft-publish",
@@ -587,7 +587,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:bd2e68d22d25906f7b11dadbe2ce6862a52404867afb95a781b07ffc93471339"
+      "evidenceFingerprint": "sha256:0f76e14c0cce58a4cfd7a6c65b0c86313dcab2141f29bf38fa002a97f461535f"
     },
     {
       "id": "realtime",
@@ -710,7 +710,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:71729f94c26800ee0764fefbcee5e2c058e8f192c39428d1aca088fa25570337"
+      "evidenceFingerprint": "sha256:0a496507bb7a42ce1ec8593e0cacbe2abae0ecb810d892c754e08d1e51993357"
     },
     {
       "id": "dashboard",
@@ -856,7 +856,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:7ceeb09c9952de9d26363e8035005e4986e2f41abc48918a92c70d5eaff39262"
+      "evidenceFingerprint": "sha256:c4f66e82859dad72961a0a0798ca47c869ca85366d1dd90dbd157cc55863c6ad"
     },
     {
       "id": "person-detail",
@@ -937,7 +937,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:23f3c5490c7c1a38597748d870b0623cd35cf1f1d4e883c2b0afc627b6146b2d"
+      "evidenceFingerprint": "sha256:829d4ecaa7fe475e84ccc3222a354ca68d1c7be90e305c324af05d51e15174eb"
     },
     {
       "id": "invitations",
@@ -1000,7 +1000,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:4866ca5a5edc94f505d12c428919c8fe423f2168ccc4cac7be32cf0a11ae7c5d"
+      "evidenceFingerprint": "sha256:7381b80ff2d38297375ef024e90e05d94576e94bd5f0956a7fc2e27c1ca4fc3d"
     },
     {
       "id": "organization",
@@ -1056,7 +1056,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:0685aa2071b3fe0e7fa66e6c17b92c10012fb0f4ac277378bb0e285c4e9092eb"
+      "evidenceFingerprint": "sha256:3742261994db5db6540e024df40554c537ed0c1b7140becc4fa69d66f0054490"
     },
     {
       "id": "coverage",
@@ -1109,7 +1109,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:69c9335597bf4247f34543f17c0e3b5e5b5e6ba6ad31f5798b24bf5a7057a9fb"
+      "evidenceFingerprint": "sha256:a7bf94788b81275a9cf6521f2ea035f754a8363d6f6b92fbef10afb80e15bf58"
     },
     {
       "id": "terminology",
@@ -1159,7 +1159,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:76152dbd916f3b299683c872ed62485e57b4f16aafa451aae59fd582c703de8e"
+      "evidenceFingerprint": "sha256:7b760840aa8ec74f2f911c69f8e6395b8afc2c29fefba340a4bc1d424ca7a298"
     },
     {
       "id": "roles",
@@ -1327,7 +1327,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:f063a62173fbdeea3a217f9df518a02795ed631f8763ec50c9300a4d47b36a48"
+      "evidenceFingerprint": "sha256:44551082b1342af9b614c9cd9b3089daf1d83b1cb8fbbaeb4e9b3c4fe67a68f7"
     },
     {
       "id": "mobile-navigation",
@@ -1415,7 +1415,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:9a5d87e32d514e453f0c406768af7568d3aad4a6d34a2830587e080638dbd3da"
+      "evidenceFingerprint": "sha256:02d864b8970f1ea5b810cf6504abc641187d78fd4711505d44c338430f573155"
     },
     {
       "id": "alerts",
@@ -1513,6 +1513,10 @@
             "PDF and CSV export once rows exist",
             "a shift with an absence for the rest of the day: shift hours, one absence at no hours, listed in absences and the matrix",
             "overtime is hours past 40 in each Sunday-to-Saturday week, counted on the days worked",
+            "overtime ignores area, shift and job filters",
+            "a shift's break is taken off its hours; a shift counts on the day it starts",
+            "only published days count, corrections included; a range is at most 90 days",
+            "a schedule note filter changes only which notes show",
             "the regular day off is not an absence; the matrix still shows it",
             "an area filter includes anyone who worked in the area, counting only that work",
             "coverage is the schedule's staffing check on published days: added open shifts raise the need, mentored credit applies",
@@ -1530,6 +1534,7 @@
             "apps/web/src/features/reports/server/operations.ts",
             "apps/web/src/features/reports/client/api.ts",
             "apps/web/src/features/reports/shared/table.ts",
+            "apps/web/src/app/api/reports/operations/params.ts",
             "apps/web/src/components/Header.tsx",
             "packages/authz/src/index.ts",
             "packages/authz/src/permission-sets.ts",
@@ -1555,7 +1560,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:48f9680e2860954c4ec371c9e1a5b70dfb8b7dcc62e6ec6e88cdb0ef8465499a"
+      "evidenceFingerprint": "sha256:50389b91452f245d7d417b75874bab045c3523bb82fc22ac02c021eb5c9b67c6"
     },
     {
       "id": "profile",
@@ -1666,8 +1671,11 @@
           "claims": [
             "password rules and change flow; signs out everywhere",
             "two-factor setup on web and app, mismatch help, disabling, support reset and re-setup",
+            "five-minute window covers signing in; password changes always ask",
             "identity confirmation triggers and five-minute window",
             "sessions list, sign out one, others or everywhere; app devices; inactivity prompt",
+            "devices unused for 8 hours are listed apart, up to five, with no sign-out of their own; signing out all devices ends them",
+            "return to the last page after an inactivity sign-out, within 12 hours",
             "new sign-in and two-factor emails; administrator email change notices",
             "app lock",
             "forgot password on web by link and in the app by code, or by the email's link on an iPhone; signs out everywhere; rate limit message"
@@ -1678,6 +1686,10 @@
             "apps/web/src/components/account/SecurityPanel.tsx",
             "apps/web/src/components/profile/MFASetup.tsx",
             "apps/web/src/components/profile/SessionList.tsx",
+            "apps/web/src/features/account/server/sessions.ts",
+            "apps/web/src/lib/auth/return-after-sign-in.ts",
+            "apps/web/src/app/api/organizations/access/route.ts",
+            "apps/mobile/src/shared/lib/biometric-step-up.ts",
             "apps/web/src/components/auth/StepUpDialog.tsx",
             "apps/web/src/components/auth/TwoFactorReenrollGate.tsx",
             "apps/web/src/components/InactivityGuard.tsx",
@@ -1698,6 +1710,7 @@
           "testFiles": [
             "apps/web/src/components/account/SecurityPanel.test.tsx",
             "apps/web/src/components/profile/SessionList.test.tsx",
+            "apps/web/src/features/account/server/sessions.test.ts",
             "packages/domain/src/password.test.ts",
             "apps/web/src/features/account/server/known-devices.test.ts",
             "apps/mobile/src/features/profile/components/TwoFactorSheet.test.tsx",
@@ -1711,7 +1724,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:f5ee887dcb3ebba7f35f3ff20aebdedbef1afb1daf237220f1367e8b95acf137"
+      "evidenceFingerprint": "sha256:902beb50b64cc6d66c5926b97914ceaa38efe8d3756056fe63e51a976d18a802"
     },
     {
       "id": "privacy-controls",
@@ -1774,7 +1787,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:8f173a9ba9352c8326bb32863fe9ab5388e471d77ef2486458f318fa67cdfcc3"
+      "evidenceFingerprint": "sha256:621c0e667039b0a54066bfb5cb59b2403f915aee2bbc51231bd7bc76410fd5db"
     },
     {
       "id": "schedule-rules-display",
@@ -1828,7 +1841,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:3b00dc54aceaa8392d9a0ff394b3b5d4e30146de6d00bee77ce43b5a711b78d8"
+      "evidenceFingerprint": "sha256:af575ea72fbbbfb4cee2a0c7cd2798c7a34a4b8a508c51435f3c9c493adc55b8"
     },
     {
       "id": "roles-certifications-indicators",
@@ -2001,7 +2014,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:3b2a0639bdad017449a66ce3b95283bac939a0635b997e38ae6248321c837963"
+      "evidenceFingerprint": "sha256:c9474d6b9ab347cca28196e41c568b28e87414eabc797fc89a7e01fcd3411b85"
     },
     {
       "id": "shifts-jobs-absences",
@@ -2111,7 +2124,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:08504525b36d90116153f0b93eb37ceeece565357010d1e82d30a7f381299e5a"
+      "evidenceFingerprint": "sha256:25843f3b0a419ffbe0fc65e08478f25a0ad2763054e3f490d13aff4fee21bafe"
     },
     {
       "id": "coverage-open-shifts",
@@ -2162,7 +2175,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:3e905cda98acd9e09d431d9d48292e179b032b5c897459717a2736e336e1ff70"
+      "evidenceFingerprint": "sha256:e4c24dac1a9329397a031658082d63e390156caae4a3cbde84979a98f4b5adba"
     },
     {
       "id": "mobile-schedule",
@@ -2217,7 +2230,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:9410a97fc4c2fee7fddaac03e2dff02fa00928caa9e93c8a7cb0b29122e4d974"
+      "evidenceFingerprint": "sha256:a5db420edd383978e9b400037df00736cc8f2f7929615ba680672a8255e16610"
     },
     {
       "id": "integrations-exports",
@@ -2275,7 +2288,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:3c137caf6ebada85a79d05ade425d791aa2d4d3156e91ccb68ce4e21523a875a"
+      "evidenceFingerprint": "sha256:84d4fe4ddb8f4ec4391467922dd3976bc9e50cb2829274b24fbd1c8fb48493b3"
     }
   ],
   "surfaceExclusions": [
