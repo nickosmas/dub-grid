@@ -26,9 +26,6 @@ export const SESSION_STATUS_HINTS: Record<"active" | "recent" | "stale", string>
   stale: `Not used in over ${RECENT_SESSION_WINDOW_DAYS} days`,
 };
 
-/** Organizations keeping data longer than this are a retention risk. */
-export const RETENTION_RISK_DAYS = 365;
-
 export function oversightScore(flags: readonly RiskFlag[]): number {
   return Math.max(
     0,
@@ -44,8 +41,6 @@ export function oversightScoreHint(flags: readonly RiskFlag[]): string[] {
     ...flags.map((flag) => `${formatClientLabel(flag)}: -${OVERSIGHT_RISK_PENALTIES[flag]}`),
   ];
 }
-
-export const RETENTION_RISK_HINT = `At risk: keeps data longer than ${RETENTION_RISK_DAYS} days`;
 
 interface CoverageAssignment {
   name: string;

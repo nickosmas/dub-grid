@@ -3,7 +3,7 @@ import { fetchAllRowsResult } from "@/lib/db/shared";
 import type { DeletedAccount, UnusedAccount, UnusedAccountKind } from "../deleted-accounts";
 
 const COLUMNS =
-  "user_id, email, first_name, last_name, account_created_at, last_sign_in_at, organizations, team_roles, terminated_at, terminated_reason, deleted_at, deleted_by, reason";
+  "user_id, email, first_name, last_name, account_created_at, last_sign_in_at, organizations, team_roles, terminated_at, terminated_reason, deleted_at, deleted_by, reason, erased_at";
 
 type Row = Record<string, unknown>;
 
@@ -22,6 +22,7 @@ function toDeletedAccount(row: Row): DeletedAccount {
     deletedAt: row.deleted_at as string,
     deletedBy: (row.deleted_by as string | null) ?? null,
     reason: row.reason as string,
+    erasedAt: (row.erased_at as string | null) ?? null,
   };
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import type { DataRequest, DataRequestKind } from "@/features/gridmaster/data-requests";
 import type { BillingPolicy, BillingPolicyOverrides } from "@dubgrid/domain";
 import type { PlatformSuccession, SuccessionAction } from "../succession";
 import type { PlatformTeamAction, PlatformTeamMember } from "@/features/gridmaster/team";
@@ -1097,5 +1098,57 @@ export function createGridmasterOrganizationSetup(
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
     },
     body: JSON.stringify({ action: "createOrganizationSetup", input }),
+  });
+}
+
+const signed = (accessToken: string) => ({ Authorization: `Bearer ${accessToken}` });
+const signedJson = (accessToken: string) => ({
+  "Content-Type": "application/json",
+  ...signed(accessToken),
+});
+
+/** One person's data requests, or every open one. */
+export function fetchDataRequests(userId?: string): Promise<{ requests: DataRequest[] }> {
+  return requestGridmasterJson(`/api/gridmaster/data-requests${userId ? `?userId=${userId}` : ""}`);
+}
+
+export function recordDataRequest(
+  request: { kind: DataRequestKind; userId: string; requestedOn: string },
+  accessToken: string,
+): Promise<{ request: DataRequest }> {
+  return requestGridmasterJson("/api/gridmaster/data-requests", {
+    method: "POST",
+    headers: signedJson(accessToken),
+    body: JSON.stringify(request),
+  });
+}
+
+export function closeDataRequest(
+  id: string,
+  close: { status: "done" } | { status: "refused"; note: string },
+  accessToken: string,
+): Promise<{ success: true }> {
+  return requestGridmasterJson(`/api/gridmaster/data-requests/${id}`, {
+    method: "PATCH",
+    headers: signedJson(accessToken),
+    body: JSON.stringify(close),
+  });
+}
+
+/** Everything held about someone, as the file to send them. */
+export function downloadDataCopy(
+  id: string,
+  accessToken: string,
+): Promise<{ exported_at: string } & Record<string, unknown>> {
+  return requestGridmasterJson(`/api/gridmaster/data-requests/${id}/copy`, {
+    method: "POST",
+    headers: signed(accessToken),
+  });
+}
+
+export function erasePersonData(id: string, accessToken: string): Promise<{ success: true }> {
+  return requestGridmasterJson(`/api/gridmaster/data-requests/${id}/erase`, {
+    method: "POST",
+    headers: signed(accessToken),
   });
 }

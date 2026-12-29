@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import GridmasterComplianceView from "@/components/gridmaster/GridmasterComplianceView";
+import { TestPortal } from "@/components/gridmaster/portal/portal-test-utils";
 import type { GridmasterComplianceSummary } from "@/types";
 
 const stepUpRun = vi.fn();
@@ -19,6 +20,7 @@ vi.mock("@/features/account/client", () => ({
 vi.mock("@/features/gridmaster/client", () => ({
   exportGridmasterAuditLog: (...args: unknown[]) => exportGridmasterAuditLog(...args),
   fetchGridmasterCompliance: () => fetchGridmasterCompliance(),
+  fetchDataRequests: async () => ({ requests: [] }),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -27,11 +29,9 @@ const compliance: GridmasterComplianceSummary = {
   termsAcceptanceCount: 0,
   cookieConsentCount: 0,
   pendingProfileChangeRequestCount: 0,
-  dataRetentionRisk: [],
   gdprEvents: [],
   accountDeletionEvents: [],
   impersonationEvidence: [],
-  orgRetention: [],
 };
 
 const createObjectURL = vi.fn(() => "blob:audit-export");
@@ -44,10 +44,12 @@ async function exportHighRisk() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
-      <GridmasterComplianceView onChooseOrg={vi.fn()} onSelectOrg={vi.fn()} />
+      <TestPortal start={{ page: "compliance" }}>
+        {() => <GridmasterComplianceView onChooseOrg={vi.fn()} />}
+      </TestPortal>
     </QueryClientProvider>,
   );
-  await screen.findByText("How long each organization keeps data");
+  await screen.findByText("Data and deleted accounts");
   fireEvent.click(screen.getByRole("button", { name: "Export high-risk activity" }));
   fireEvent.click(await screen.findByRole("button", { name: "Export" }));
 }

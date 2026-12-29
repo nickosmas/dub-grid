@@ -37,7 +37,7 @@ export function getPersonName(record: GridmasterPersonRecord): string {
   const { deleted } = record;
   if (deleted) {
     const name = [deleted.firstName, deleted.lastName].filter(Boolean).join(" ");
-    return name || deleted.email || "Name erased";
+    return name || deleted.email || "Unnamed person";
   }
   const staff = record.organizations.flatMap((organization) => organization.employees)[0];
   const staffName = staff ? `${staff.firstName} ${staff.lastName}`.trim() : "";

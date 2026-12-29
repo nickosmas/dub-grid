@@ -62,7 +62,7 @@ Each cron is also behind a `platform_feature_flags` kill switch (`cron_expire_re
 | POST   | `/api/auth/track-session`                  | Record per-device session entry                                                                                                                                                                |
 | POST   | `/api/auth/sign-out`                       | Server-side sign-out: local scope writes the revocation marker; `global`/`others` scope requires fresh sensitive-action auth                                                                   |
 | GET    | `/api/auth/data-export`                    | GDPR personal data export (JSON download); requires fresh sensitive-action auth                                                                                                                |
-| POST   | `/api/auth/gdpr-erase`                     | GDPR full data anonymization; requires fresh sensitive-action auth                                                                                                                             |
+| POST   | `/api/auth/gdpr-erase`                     | Delete the account and contact details, history stays; requires fresh sensitive-action auth                                                                                                    |
 | DELETE | `/api/auth/delete-account`                 | Delete the authenticated user's account (super admins only; everyone else requests it); requires fresh sensitive-action auth                                                                   |
 | POST   | `/api/invitations/accept`                  | Accept a pending invitation and complete registration                                                                                                                                          |
 | POST   | `/api/invitations/accept-while-locked-out` | Accept by the link alone for someone the sign-in hook turns away because every organization they belong to has suspended or offboarded them (`accept_invitation_while_locked_out`, 152; F-229) |
@@ -375,14 +375,14 @@ These RPC calls are made from Route Handlers and use the caller's session or the
 
 ### Auth and Session
 
-| RPC                    | Purpose                                           | Auth            |
-| ---------------------- | ------------------------------------------------- | --------------- |
-| `get_my_organizations` | List orgs the caller is a member of               | Authenticated   |
-| `switch_org`           | Change the active org for the current session     | Authenticated   |
-| `start_trial_for_org`  | Start 14-day trial (idempotent, super_admin only) | Authenticated   |
-| `complete_onboarding`  | Mark onboarding complete (idempotent)             | Authenticated   |
-| `force_logout_user`    | Terminate all sessions for a target user          | Gridmaster only |
-| `gdpr_erase_user_data` | Anonymize all personal data for a user            | Service role    |
+| RPC                    | Purpose                                                | Auth            |
+| ---------------------- | ------------------------------------------------------ | --------------- |
+| `get_my_organizations` | List orgs the caller is a member of                    | Authenticated   |
+| `switch_org`           | Change the active org for the current session          | Authenticated   |
+| `start_trial_for_org`  | Start 14-day trial (idempotent, super_admin only)      | Authenticated   |
+| `complete_onboarding`  | Mark onboarding complete (idempotent)                  | Authenticated   |
+| `force_logout_user`    | Terminate all sessions for a target user               | Gridmaster only |
+| `gdpr_erase_user_data` | Delete account data and contact details; history stays | Service role    |
 
 ### Roles and Permissions
 

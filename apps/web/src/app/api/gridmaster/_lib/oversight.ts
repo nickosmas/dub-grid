@@ -8,10 +8,7 @@ import { getPlatformBillingPolicy } from "@/lib/billing-policy";
 import { getRateLimitConfigStatus } from "@/lib/rate-limit";
 import { ORGANIZATION_WITH_BILLING_COLS } from "@/lib/db/shared";
 import { rowToOrganization } from "@/lib/db/mappers";
-import {
-  oversightScore as scoreFromRiskFlags,
-  RETENTION_RISK_DAYS,
-} from "@/features/gridmaster/gridmaster-hints";
+import { oversightScore as scoreFromRiskFlags } from "@/features/gridmaster/gridmaster-hints";
 import {
   countBillableSeats,
   type SeatEmployee,
@@ -146,7 +143,6 @@ export async function loadGridmasterOverview(
       activeImpersonationCount: security.impersonation.activeCount,
       expiredUnendedImpersonationCount: security.impersonation.expiredUnendedCount,
       highRiskAuditCount: security.highRiskAuditEvents.length,
-      dataRetentionRiskCount: compliance.dataRetentionRisk.length,
       gdprEventCount: compliance.gdprEvents.length,
     },
     activitySummary,
@@ -761,13 +757,6 @@ function buildComplianceSummary(
   facts: OversightFacts,
   orgHealth: GridmasterOrgHealthSummary[],
 ): GridmasterComplianceSummary {
-  const dataRetentionRisk = facts.organizations
-    .filter((org) => (org.dataRetentionDays ?? 365) > RETENTION_RISK_DAYS)
-    .map((org) => ({
-      orgId: org.id,
-      orgName: org.name,
-      dataRetentionDays: org.dataRetentionDays ?? 365,
-    }));
   const gdprEvents = facts.auditRows.filter((row: Row) => String(row.action).startsWith("gdpr."));
   const deletionEvents = facts.auditRows.filter((row: Row) => row.action === "account.deleted");
   const pendingProfileChangeRequests = facts.profileChangeRequests.filter(
@@ -778,17 +767,9 @@ function buildComplianceSummary(
     termsAcceptanceCount: facts.termsCount,
     cookieConsentCount: facts.consentCount,
     pendingProfileChangeRequestCount: pendingProfileChangeRequests.length,
-    dataRetentionRisk,
     gdprEvents: gdprEvents.map(mapAuditRow),
     accountDeletionEvents: deletionEvents.map(mapAuditRow),
     impersonationEvidence: facts.impersonationSessions.slice(0, 25).map(mapImpersonationRow),
-    orgRetention: orgHealth.map((org) => ({
-      orgId: org.orgId,
-      orgName: org.orgName,
-      dataRetentionDays:
-        facts.organizations.find((candidate) => candidate.id === org.orgId)?.dataRetentionDays ??
-        365,
-    })),
   };
 }
 

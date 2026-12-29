@@ -60,15 +60,33 @@ export async function fetchAccountNames(db: Db, ids: string[]): Promise<DeletedA
 }
 
 /**
- * Erases who earlier deleted accounts under this email belonged to, once the
- * person asks for their data to be deleted. A terminated account's email stays,
- * because it is what keeps that person blocked.
+ * Saves who an account belonged to, so its history keeps their name. Every
+ * deletion calls it first and deletes nothing when it throws.
  */
-export async function eraseDeletedAccountDetails(db: Db, email: string): Promise<void> {
-  const erased = { first_name: null, last_name: null, erased_at: new Date().toISOString() };
+export async function keepAccountRecord(
+  db: Pick<SupabaseClient, "rpc">,
+  account: { userId: string; actorId: string | null; reason: string },
+): Promise<void> {
+  const { error } = await db.rpc("keep_deleted_account", {
+    p_user_id: account.userId,
+    p_actor_id: account.actorId,
+    p_reason: account.reason,
+  });
+  if (error) throw error;
+}
+
+/**
+ * Clears the email of earlier deleted accounts once their owner asks for their
+ * data to be deleted. Their name stays, because history needs it. A terminated
+ * account's email stays, because it is what keeps that person blocked.
+ */
+export async function eraseDeletedAccountEmail(db: Db, email: string): Promise<void> {
   const address = email.toLowerCase();
-  const names = await db.from("deleted_accounts").update(erased).eq("email", address);
-  if (names.error) throw names.error;
+  const marked = await db
+    .from("deleted_accounts")
+    .update({ erased_at: new Date().toISOString() })
+    .eq("email", address);
+  if (marked.error) throw marked.error;
   const emails = await db
     .from("deleted_accounts")
     .update({ email: null })
