@@ -763,6 +763,8 @@ export async function POST(req: NextRequest) {
           focusAreaIds: data.employee.focusAreaIds,
           requireFocusArea: !hasManagementAccess,
           roleIds: data.employee.roleIds,
+          currentCertificationId: previousRow?.certificationId,
+          current: previousRow ?? undefined,
         });
         if (Object.keys(referenceErrors).length > 0) {
           return buildStaffValidationErrorResponse(referenceErrors);
