@@ -40,6 +40,8 @@ export function MoveEmailSheet({
   canMove,
   isPending,
   error,
+  emailError: refusedEmailError,
+  onEmailChange,
   onDismiss,
   onMove,
 }: {
@@ -52,8 +54,12 @@ export function MoveEmailSheet({
   /** Without it the sheet only says whose email it is to change. */
   canMove: boolean;
   isPending: boolean;
-  /** Why the last move failed, shown above the actions. */
+  /** Why the last move failed when it wasn't the address, shown above the actions. */
   error?: string | null;
+  /** Why the server refused the address itself, shown under the field. */
+  emailError?: string | null;
+  /** The last refusal only holds for the address it was given. */
+  onEmailChange: () => void;
   onDismiss: () => void;
   onMove: (email: string) => Promise<unknown> | void;
 }) {
@@ -73,7 +79,9 @@ export function MoveEmailSheet({
     }
   }
 
-  const emailError = email.trim() ? getRequiredStaffEmailError(email) : null;
+  const emailError = email.trim()
+    ? (getRequiredStaffEmailError(email) ?? refusedEmailError ?? null)
+    : null;
   const guard = useUnsavedChangesGuard({
     isDirty: email.trim().length > 0,
     disabled: isPending,
@@ -137,7 +145,10 @@ export function MoveEmailSheet({
               rowLabel="To"
               value={email}
               onBlur={() => setFocused(false)}
-              onChangeText={setEmail}
+              onChangeText={(value) => {
+                setEmail(value);
+                onEmailChange();
+              }}
               onFocus={() => setFocused(true)}
             />
           </ProfilePanel>

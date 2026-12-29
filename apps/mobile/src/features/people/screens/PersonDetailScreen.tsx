@@ -404,7 +404,10 @@ export default function PersonDetailScreen({
   >({});
   const [isCompactTitleVisible, setIsCompactTitleVisible] = useState(false);
   const [showMoveEmail, setShowMoveEmail] = useState(false);
-  const [moveEmailError, setMoveEmailError] = useState<string | null>(null);
+  const [moveEmailError, setMoveEmailError] = useState<{
+    message: string;
+    field?: "email";
+  } | null>(null);
   const [confirmingMoveBack, setConfirmingMoveBack] = useState(false);
   const [moveBackError, setMoveBackError] = useState<string | null>(null);
   const stepUp = useMobileStepUpAction();
@@ -862,10 +865,17 @@ export default function PersonDetailScreen({
         moveEmailMutation.mutateAsync({ accessToken: actionAccessToken, email }),
       );
     } catch (error) {
+      const emailRefusal =
+        parseMobileContactConflict(error)?.message ?? parseMobileStaffFieldErrors(error)?.email;
       setMoveEmailError(
-        parseMobileContactConflict(error)?.message ??
-          parseMobileStaffFieldErrors(error)?.email ??
-          getClientFriendlyErrorMessage(error, "Couldn't move them to that email. Try again."),
+        emailRefusal
+          ? { message: emailRefusal, field: "email" }
+          : {
+              message: getClientFriendlyErrorMessage(
+                error,
+                "Couldn't move them to that email. Try again.",
+              ),
+            },
       );
       void personQuery.refetch();
     }
@@ -2619,13 +2629,15 @@ export default function PersonDetailScreen({
         visible={showInviteSheet}
       />
       <MoveEmailSheet
-        error={moveEmailError}
+        emailError={moveEmailError?.field === "email" ? moveEmailError.message : null}
+        error={moveEmailError?.field === "email" ? null : moveEmailError?.message}
         hidden={stepUp.active}
         isPending={moveEmailMutation.isPending}
         onDismiss={() => {
           setMoveEmailError(null);
           setShowMoveEmail(false);
         }}
+        onEmailChange={() => setMoveEmailError(null)}
         onMove={moveToNewEmail}
         canMove={canMoveToNewEmail}
         email={person.email ?? ""}

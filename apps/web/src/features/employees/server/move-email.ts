@@ -7,7 +7,12 @@ import { changedElsewhereMessage } from "@dubgrid/domain";
 import { writeInvitationAuditEntry } from "@/lib/audit/invitation";
 import { rowToEmployee } from "@/lib/db/mappers";
 import { EMPLOYEE_COLS } from "@/lib/db/shared";
-import { emailContactConflict, getEmployeeContactConflict } from "@/lib/employee-contact-conflicts";
+import {
+  EMPLOYEE_CONTACT_CONFLICT_CODE,
+  emailContactConflict,
+  getEmployeeContactConflict,
+  type EmployeeContactConflict,
+} from "@/lib/employee-contact-conflicts";
 import logger from "@/lib/logger";
 import {
   apiLimiter,
@@ -177,7 +182,13 @@ export async function moveStaffRecordToNewEmail(
     }
     // Its invite would be refused after the move, leaving them with no way in.
     if (await hasEndedAccessHere(serviceClient, orgId, email)) {
-      return refuse(ENDED_ACCESS_MESSAGE, 409);
+      const refusal: EmployeeContactConflict = {
+        code: EMPLOYEE_CONTACT_CONFLICT_CODE,
+        error: ENDED_ACCESS_MESSAGE,
+        field: "email",
+        message: ENDED_ACCESS_MESSAGE,
+      };
+      return { response: NextResponse.json(refusal, { status: 409 }) };
     }
     if (!(await getInvitationEmailConfig()))
       return { response: createInvitationEmailUnavailableResponse() };
