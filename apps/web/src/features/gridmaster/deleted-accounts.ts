@@ -34,6 +34,8 @@ export interface DeletedAccount {
   deletedAt: string;
   deletedBy: string | null;
   reason: string;
+  /** When their name was erased, at their request. */
+  erasedAt: string | null;
 }
 
 /** The most accounts one request deletes. */

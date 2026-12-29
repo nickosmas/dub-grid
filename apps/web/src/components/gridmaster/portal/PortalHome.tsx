@@ -8,6 +8,7 @@ import { Banner } from "@/components/ui/Banner";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
+  fetchDataRequests,
   fetchGridmasterCompliance,
   fetchGridmasterOverview,
   fetchGridmasterSecurity,
@@ -46,6 +47,14 @@ function useUndeliveredInvitations(enabled = true): number | undefined {
     enabled,
     staleTime: 30_000,
   }).data?.count;
+}
+
+function useOpenDataRequests() {
+  return useQuery({
+    queryKey: queryKeys.gridmaster.dataRequests(null),
+    queryFn: () => fetchDataRequests().then(({ requests }) => requests),
+    staleTime: 30_000,
+  }).data;
 }
 
 /** The activity of an organization that is gone still counts, but there is nothing to open. */
@@ -120,7 +129,7 @@ function Attention({
                     label: "Responsible",
                     from: "md" as const,
                     cell: (task: HomeTask) => {
-                      const holder = holdersOf(task.role, team)[0];
+                      const holder = task.role ? holdersOf(task.role, team)[0] : undefined;
                       return holder ? (
                         <span className="flex items-center gap-2">
                           <PersonAvatar
@@ -220,6 +229,7 @@ function OwnerHome() {
   });
   const jobRuns = useJobProblems();
   const undeliveredInvitations = useUndeliveredInvitations();
+  const dataRequests = useOpenDataRequests();
   const team = teamQuery.data ?? [];
   const data = overview.data;
   const tasks = homeTasks({
@@ -229,6 +239,7 @@ function OwnerHome() {
     down: downServices(health.data),
     jobs: jobRuns.data,
     undeliveredInvitations,
+    dataRequests,
   });
   const organizations = dashboard.data?.organizations;
   const active = organizations?.filter((org) => !org.archivedAt && !org.suspendedAt).length;

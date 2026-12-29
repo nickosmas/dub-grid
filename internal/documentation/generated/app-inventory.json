@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:ca42e41fef9978b57d741614bdee64d53aaf6e59f4743d41bc96eae585d07cbe",
+  "sourceDigest": "sha256:f393626c892f71320b74bc6fb039f448e0c18173161bf870b3141b38c48d6d34",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1503,6 +1503,15 @@
       }
     },
     {
+      "id": "http:GET:/api/gridmaster/data-requests",
+      "method": "GET",
+      "path": "/api/gridmaster/data-requests",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/data-requests/route.ts"
+      }
+    },
+    {
       "id": "http:GET:/api/gridmaster/emails",
       "method": "GET",
       "path": "/api/gridmaster/emails",
@@ -2397,6 +2406,15 @@
       }
     },
     {
+      "id": "http:PATCH:/api/gridmaster/data-requests/[requestId]",
+      "method": "PATCH",
+      "path": "/api/gridmaster/data-requests/[requestId]",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/data-requests/[requestId]/route.ts"
+      }
+    },
+    {
       "id": "http:PATCH:/api/gridmaster/users",
       "method": "PATCH",
       "path": "/api/gridmaster/users",
@@ -2859,6 +2877,33 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/billing-policy/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/data-requests",
+      "method": "POST",
+      "path": "/api/gridmaster/data-requests",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/data-requests/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/data-requests/[requestId]/copy",
+      "method": "POST",
+      "path": "/api/gridmaster/data-requests/[requestId]/copy",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/data-requests/[requestId]/copy/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/data-requests/[requestId]/erase",
+      "method": "POST",
+      "path": "/api/gridmaster/data-requests/[requestId]/erase",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/data-requests/[requestId]/erase/route.ts"
       }
     },
     {
@@ -6287,6 +6332,16 @@
       "source": {
         "path": "supabase/migrations/197_deleted_accounts.sql"
       }
+    },
+    {
+      "id": "migration:198_data_requests.sql",
+      "version": "198",
+      "name": "data_requests",
+      "file": "198_data_requests.sql",
+      "sha256": "81c288be21af09586dbefb1be55c0d4174fe6cbd8887aeba45b766f9ec4cbed4",
+      "source": {
+        "path": "supabase/migrations/198_data_requests.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6384,6 +6439,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/003_rls_policies.sql"
+      }
+    },
+    {
+      "id": "rls:public.data_requests",
+      "schema": "public",
+      "table": "data_requests",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/198_data_requests.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/198_data_requests.sql"
       }
     },
     {

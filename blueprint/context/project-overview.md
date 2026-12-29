@@ -1236,6 +1236,11 @@ one it names.
   names on their history, and Gridmaster keeps the person under Deleted until
   they ask for their data to be deleted. The email is free again, except a
   terminated account's (owner, 2026-12-28, item 73c).
+- Someone who asks for a copy of their data, or for its deletion, is recorded on
+  their Gridmaster page the day they ask, due 30 days later. Owners and
+  Administrators make the copy or delete the data there. Someone still in an
+  organization is offboarded by it first, and a request turned down needs a
+  reason (item 73d).
 - Gridmaster's logs show everything recorded, more than an organization's own
   log ever does: the address and browser, the role of who acted, and every field
   before and after (owner, 2026-12-26).
@@ -1455,7 +1460,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `197`.
+  checksum-locked through `198`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

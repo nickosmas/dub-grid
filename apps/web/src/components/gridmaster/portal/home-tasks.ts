@@ -1,17 +1,20 @@
 import type { PlatformStaffRole } from "@dubgrid/authz";
+import { daysUntilDue, describeDue, type DataRequest } from "@/features/gridmaster/data-requests";
 import type { PlatformTeamMember } from "@/features/gridmaster/team";
 import type { GridmasterOrgHealthSummary } from "@/types";
 import type { BillingProblem } from "./billing-problems";
-import { missingSetup, plural } from "./labels";
+import { missingSetup, plural, todayIso } from "./labels";
 import type { PortalPlace } from "./navigation";
+
+const DATA_REQUEST_URGENT_DAYS = 7;
 
 export interface HomeTask {
   id: string;
   title: string;
   detail: string;
   urgent: boolean;
-  /** Whose job it is, when someone on the team has it. */
-  role: PlatformStaffRole;
+  /** Whose job it is, when someone on the team has it. Null for an Owner's or Administrator's. */
+  role: PlatformStaffRole | null;
   open: { label: string; place: PortalPlace };
 }
 
@@ -23,6 +26,8 @@ export function homeTasks({
   down = [],
   jobs = [],
   undeliveredInvitations = 0,
+  dataRequests = [],
+  today = todayIso(),
 }: {
   organizations?: GridmasterOrgHealthSummary[];
   /** How many organizations keep data past the limit. */
@@ -34,6 +39,9 @@ export function homeTasks({
   jobs?: { label: string; problem: string }[];
   /** Open invitations whose email never arrived. */
   undeliveredInvitations?: number;
+  /** Open requests for a copy of someone's data, or its deletion. */
+  dataRequests?: Pick<DataRequest, "dueOn">[];
+  today?: string;
 }): HomeTask[] {
   const tasks: HomeTask[] = down.map((name) => ({
     id: `down-${name}`,
@@ -61,6 +69,20 @@ export function homeTasks({
       urgent: true,
       role: "support",
       open: { label: "Open emails", place: { page: "emails", view: "not-delivered" } },
+    });
+  }
+  if (dataRequests.length > 0) {
+    const soonest = dataRequests.map(({ dueOn }) => dueOn).sort()[0]!;
+    tasks.push({
+      id: "data-requests",
+      title: `${plural(dataRequests.length, "data request")} to answer`,
+      detail:
+        dataRequests.length === 1
+          ? `${describeDue(soonest, today)}.`
+          : `The first: ${describeDue(soonest, today).toLowerCase()}.`,
+      urgent: daysUntilDue(soonest, today) <= DATA_REQUEST_URGENT_DAYS,
+      role: null,
+      open: { label: "Open compliance", place: { page: "compliance" } },
     });
   }
   for (const problem of billing) {

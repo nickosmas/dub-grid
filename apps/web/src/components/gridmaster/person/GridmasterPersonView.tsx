@@ -40,6 +40,7 @@ import { usePersonSecurityActions } from "./usePersonSecurityActions";
 import { PersonStaffActions } from "./PersonStaffActions";
 import { EmailTable } from "../portal/EmailTable";
 import { PersonConsentCard } from "./PersonConsentCard";
+import { PersonDataRequests } from "./PersonDataRequests";
 import { PersonSection } from "./PersonField";
 import { InvitationHistory, StaffFacts } from "./PersonOrganizationFacts";
 import { PersonOrganizations } from "./PersonOrganizations";
@@ -546,6 +547,14 @@ export default function GridmasterPersonView({
           ))}
 
           {account && can("compliance.read") ? <PersonConsentCard record={record} /> : null}
+          {accountId && can("people.data.manage") ? (
+            <PersonDataRequests
+              userId={accountId}
+              name={name}
+              erased={Boolean(record.deleted?.erasedAt)}
+              onChanged={refresh}
+            />
+          ) : null}
         </div>
       </div>
 
