@@ -1,4 +1,4 @@
-import { checkoutTrialEnd } from "@dubgrid/domain";
+import { PAYMENTS_RETURN_DAYS, checkoutTrialEnd, isLiveSubscriptionStatus } from "@dubgrid/domain";
 import type { OrganizationBillingSummary } from "@/types";
 import { calendarDaysUntil, describeBillingStatus, type BillingTone } from "./trial-status";
 
@@ -400,19 +400,73 @@ function active(summary: Summary, now: Date): Partial<BillingOverview> {
   };
 }
 
+/** A subscription that ended while nobody could pay, open until its deadline. */
+function subscriptionEnded(summary: Summary, now: Date): Partial<BillingOverview> {
+  const locksAt = summary.billingAccess.paymentGraceEndsAt ?? null;
+  const left = locksAt ? Math.max(0, calendarDaysUntil(new Date(locksAt), now)) : null;
+  return {
+    status: { label: "Subscription ended", tone: "danger" },
+    title: "Your subscription has ended.",
+    lead: "Your organization is still open. Start a new subscription to keep it open.",
+    visual:
+      left != null
+        ? {
+            kind: "ring",
+            value: left,
+            total: Math.max(PAYMENTS_RETURN_DAYS, left),
+            unit: left === 1 ? "day" : "days",
+            caption: "Left to subscribe again",
+            tone: "danger",
+          }
+        : { kind: "icon", icon: "card", tone: "danger" },
+    timeline: [
+      ...(summary.canceledAt
+        ? [
+            {
+              key: "ended",
+              label: "Subscription ended",
+              when: formatShortDate(summary.canceledAt),
+              state: "done" as const,
+              alert: true,
+            },
+          ]
+        : []),
+      todayStep(now),
+      ...(locksAt
+        ? [
+            {
+              key: "locks",
+              label: "Organization locks",
+              when: formatShortDate(locksAt),
+              state: "upcoming" as const,
+              alert: true,
+            },
+          ]
+        : []),
+    ],
+    action: { kind: "checkout", label: "Start subscription" },
+  };
+}
+
 function paymentNeeded(summary: Summary, now: Date): Partial<BillingOverview> {
+  if (summary.status && !isLiveSubscriptionStatus(summary.status)) {
+    return subscriptionEnded(summary, now);
+  }
   const due = summary.outstandingPayment;
   const locksAt = summary.billingAccess.paymentGraceEndsAt ?? null;
   const left = locksAt ? Math.max(0, calendarDaysUntil(new Date(locksAt), now)) : null;
-  const failedAt = summary.paymentGraceStartedAt ?? due?.occurredAt ?? null;
+  // The grace start moves when a deadline does, so the invoice's own date wins.
+  const failedAt = due?.occurredAt ?? summary.paymentGraceStartedAt ?? null;
   return {
     status: { label: "Payment needed", tone: "danger" },
     title: due
       ? `Your payment of ${formatMoney(due.amountCents, due.currency)} didn't go through.`
       : "Your latest payment didn't go through.",
-    lead: `The payment provider retries it automatically, and updating your payment method retries it right away.${
-      locksAt ? " If it still isn't paid, your organization locks until it is." : ""
-    }`,
+    lead: `${
+      summary.status === "unpaid"
+        ? "Update your payment method to pay it."
+        : "The payment provider retries it automatically, and updating your payment method retries it right away."
+    }${locksAt ? " If it still isn't paid, your organization locks until it is." : ""}`,
     visual:
       left != null
         ? {

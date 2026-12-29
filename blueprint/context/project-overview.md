@@ -1181,7 +1181,9 @@ one it names.
 - While payments are off, nobody is locked out for a deadline that passed in the
   meantime. A lock from before stands. When payments return, a deadline that
   passed or falls within 7 days moves to 7 days ahead, and its Super Admins are
-  told the date (2026-12-27).
+  told the date (2026-12-27). A subscription Stripe ends or marks unpaid
+  meanwhile gets the same 7 days; one a Gridmaster cancels locks at once
+  (2026-12-28).
 - Every switch says what happens when it is off, and turning one off shows the
   exact words people will read (`feature-outage.ts`, `platform-switches.ts`).
 

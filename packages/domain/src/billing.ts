@@ -73,7 +73,16 @@ export function isLiveSubscriptionStatus(status: string | null | undefined): boo
 /** The stored status for a trial a Gridmaster ended with no grace period. */
 export const TRIAL_EXPIRED_STATUS = "trial_expired";
 
-const LOCKED_STATUSES = new Set(["canceled", "incomplete_expired", "unpaid"]);
+/**
+ * Stored statuses that lock at once, unless the subscription ended while nobody
+ * could pay: a payment grace start is then recorded and counts down first.
+ */
+export const LOCKING_SUBSCRIPTION_STATUSES = ["canceled", "incomplete_expired", "unpaid"] as const;
+const LOCKED_STATUSES = new Set<string>(LOCKING_SUBSCRIPTION_STATUSES);
+
+export function locksSubscription(status: string | null | undefined): boolean {
+  return Boolean(status) && LOCKED_STATUSES.has(status as string);
+}
 
 /** Stored statuses that ask for payment; each starts the payment grace. */
 export const PAYMENT_ATTENTION_STATUSES = ["incomplete", "past_due", "paused"] as const;
@@ -125,6 +134,35 @@ export function deadlineWhenPaymentsReturn(
   return deadline.getTime() < earliest.getTime() ? earliest : null;
 }
 
+export interface EndedSubscriptionGraceInput {
+  /** When Stripe ended it; null for one it only marked unpaid. */
+  endedAt?: string | null;
+  /** The start already recorded, for an organization that was past due. */
+  paymentGraceStartedAt?: string | null;
+  paymentsOffSince?: string | null;
+  paymentGraceDays: number;
+  now?: Date;
+}
+
+/**
+ * The payment grace start to record when a subscription ends, so that one
+ * ending while nobody can pay leaves `PAYMENTS_RETURN_DAYS` to subscribe again.
+ * Null locks the organization at once, as it does whenever payments work.
+ */
+export function endedSubscriptionGraceStart(input: EndedSubscriptionGraceInput): string | null {
+  const now = input.now ?? new Date();
+  const heldByOutage = (deadline: Date) =>
+    deadlineHeldByPaymentsOff(deadline, input.paymentsOffSince);
+  if (!heldByOutage(parseDate(input.endedAt) ?? now)) return null;
+
+  const start = addDays(now, PAYMENTS_RETURN_DAYS - input.paymentGraceDays);
+  const recorded = parseDate(input.paymentGraceStartedAt);
+  if (!recorded) return start.toISOString();
+  // A payment deadline that had passed before the outage had locked it already.
+  if (!heldByOutage(addDays(recorded, input.paymentGraceDays))) return null;
+  return (recorded > start ? recorded : start).toISOString();
+}
+
 export function evaluateOrganizationBillingAccess(input: BillingAccessInput): BillingAccessResult {
   const now = input.now ?? new Date();
   const status = input.subscriptionStatus ?? null;
@@ -169,7 +207,19 @@ export function evaluateOrganizationBillingAccess(input: BillingAccessInput): Bi
     };
   }
 
-  if (status && LOCKED_STATUSES.has(status)) {
+  // Stripe keeps retrying the payment; DubGrid decides when access stops, and
+  // only from a recorded start, so a missing one never locks a late payment.
+  const graceStartedAt = parseDate(input.paymentGraceStartedAt);
+  const paymentGraceEndsAt = graceStartedAt
+    ? addDays(graceStartedAt, input.paymentGraceDays ?? PAYMENT_GRACE_DAYS)
+    : null;
+  const held =
+    paymentGraceEndsAt !== null &&
+    deadlineHeldByPaymentsOff(paymentGraceEndsAt, input.paymentsOffSince);
+  const overdue =
+    !held && paymentGraceEndsAt !== null && now.getTime() >= paymentGraceEndsAt.getTime();
+
+  if (locksSubscription(status) && (paymentGraceEndsAt === null || overdue)) {
     return {
       state: "locked",
       reason: "payment_status",
@@ -205,18 +255,7 @@ export function evaluateOrganizationBillingAccess(input: BillingAccessInput): Bi
     };
   }
 
-  if (needsPaymentAttention(status)) {
-    // Stripe keeps retrying the payment; DubGrid decides when access stops,
-    // and only from a recorded start, so a missing one never locks.
-    const graceStartedAt = parseDate(input.paymentGraceStartedAt);
-    const paymentGraceEndsAt = graceStartedAt
-      ? addDays(graceStartedAt, input.paymentGraceDays ?? PAYMENT_GRACE_DAYS)
-      : null;
-    const held =
-      paymentGraceEndsAt !== null &&
-      deadlineHeldByPaymentsOff(paymentGraceEndsAt, input.paymentsOffSince);
-    const overdue =
-      !held && paymentGraceEndsAt !== null && now.getTime() >= paymentGraceEndsAt.getTime();
+  if (needsPaymentAttention(status) || locksSubscription(status)) {
     return {
       state: overdue ? "locked" : "payment_attention_required",
       reason: overdue ? "payment_grace_expired" : "payment_status",
