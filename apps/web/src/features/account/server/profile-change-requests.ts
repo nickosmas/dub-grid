@@ -16,6 +16,9 @@ import {
 import { fetchLinkedEmployeeForUser } from "@/features/mobile/server";
 import { deleteUserAccountWithCleanup } from "@/features/account/server/account-deletion";
 import { cacheDel, CacheKey } from "@/lib/cache";
+import { mapInBatches } from "@/lib/async-batch";
+import { chunkIds } from "@/features/notifications/server/contact-eligibility";
+import { validateStaffOrgReferences } from "@/lib/staff-validation";
 import { EMPLOYEE_COLS } from "@/lib/db/shared";
 import { rowToEmployee } from "@/lib/db/mappers";
 import logger from "@/lib/logger";
@@ -165,7 +168,7 @@ export async function listOwnProfileChangeRequests(input: {
     .order("created_at", { ascending: false });
 
   if (error) throw error;
-  return ((data ?? []) as Record<string, unknown>[]).map(mapProfileChangeRequest);
+  return mapReadableRequests((data ?? []) as Record<string, unknown>[]);
 }
 
 export async function listAdminProfileChangeRequests(input: {
@@ -193,7 +196,118 @@ export async function listAdminProfileChangeRequests(input: {
 
   const { data, error } = await query;
   if (error) throw error;
-  return ((data ?? []) as Record<string, unknown>[]).map(mapProfileChangeRequest);
+  return withLivePeople(
+    input.serviceClient,
+    input.orgId,
+    mapReadableRequests((data ?? []) as Record<string, unknown>[]),
+  );
+}
+
+/** Leaves out a request whose changes can't be read, so one bad row never empties a list. */
+function mapReadableRequests(rows: Record<string, unknown>[]): ProfileChangeRequestRecord[] {
+  return rows.flatMap((row) => {
+    try {
+      return [mapProfileChangeRequest(row)];
+    } catch (error) {
+      logger.error({ error, requestId: row.id }, "Skipped an unreadable profile change request");
+      return [];
+    }
+  });
+}
+
+/**
+ * Waiting requests with who asked and what they have now read from their own
+ * records, since a request row can carry whatever its sender wrote (F-366). A
+ * decided request keeps what it held when it was answered.
+ */
+async function withLivePeople(
+  serviceClient: SupabaseClient,
+  orgId: string,
+  requests: ProfileChangeRequestRecord[],
+): Promise<ProfileChangeRequestRecord[]> {
+  const askerIds = [
+    ...new Set(
+      requests.flatMap((request) =>
+        request.status === "pending" && request.requesterUserId ? [request.requesterUserId] : [],
+      ),
+    ),
+  ];
+  if (askerIds.length === 0) return requests;
+
+  const chunks = await Promise.all(
+    chunkIds(askerIds).map(async (ids) => {
+      const [employees, profiles] = await Promise.all([
+        orgDb(serviceClient, orgId)
+          .query("employees", (rows) => rows.select(EMPLOYEE_COLS))
+          .in("user_id", ids),
+        serviceClient.from("profiles").select("id, first_name, last_name").in("id", ids),
+      ]);
+      if (employees.error) throw employees.error;
+      if (profiles.error) throw profiles.error;
+      return {
+        employees: ((employees.data ?? []) as unknown as DbEmployee[]).map(rowToEmployee),
+        profiles: (profiles.data ?? []) as {
+          id: string;
+          first_name: string | null;
+          last_name: string | null;
+        }[],
+      };
+    }),
+  );
+  const employeeByUser = new Map(
+    chunks.flatMap((chunk) => chunk.employees).map((employee) => [employee.userId, employee]),
+  );
+  const profileById = new Map(
+    chunks.flatMap((chunk) => chunk.profiles).map((profile) => [profile.id, profile]),
+  );
+
+  // A staff record holds the sign-in email; without one, only the account does.
+  const accountEmails = new Map(
+    await mapInBatches(
+      askerIds.filter((id) => !employeeByUser.has(id)),
+      10,
+      async (id): Promise<[string, string | null]> => {
+        const { data } = await serviceClient.auth.admin.getUserById(id);
+        return [id, data.user?.email ?? null];
+      },
+    ),
+  );
+
+  return requests.map((request) => {
+    if (request.status !== "pending" || !request.requesterUserId) return request;
+    const employee = employeeByUser.get(request.requesterUserId) ?? null;
+    const profile = profileById.get(request.requesterUserId);
+    return {
+      ...request,
+      requesterName:
+        getEmployeeDisplayName(employee) ||
+        [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") ||
+        "A member",
+      requesterEmail: employee?.email || accountEmails.get(request.requesterUserId) || null,
+      currentValues: buildCurrentValues(employee),
+    };
+  });
+}
+
+/** Refuses areas, roles, departments and certifications a direct staff edit would refuse. */
+async function assertValidStaffReferences(
+  serviceClient: SupabaseClient,
+  orgId: string,
+  employee: Employee,
+  changes: ProfileRequestedChanges,
+): Promise<void> {
+  const errors = await validateStaffOrgReferences(serviceClient, orgId, {
+    certificationId: changes.certificationId,
+    currentCertificationId: employee.certificationId,
+    current: employee,
+    departmentIds: changes.departmentIds,
+    focusAreaIds: changes.focusAreaIds,
+    // A new certification can leave them unqualified for the roles they hold.
+    roleIds:
+      changes.roleIds ?? (changes.certificationId !== undefined ? employee.roleIds : undefined),
+  });
+  const message = Object.values(errors)[0];
+  if (message) throw new Error(message);
 }
 
 async function fetchProfileChangeRequestReviewerIds(input: {
@@ -417,6 +531,15 @@ export async function createProfileChangeRequest(input: {
     throw new Error("This account is not linked to a staff profile.");
   }
 
+  if (input.type === "profile_update" && linkedEmployee) {
+    await assertValidStaffReferences(
+      input.serviceClient,
+      input.orgId,
+      linkedEmployee,
+      input.requestedChanges ?? {},
+    );
+  }
+
   const { data: existing, error: existingError } = await orgDb(input.serviceClient, input.orgId)
     .query("profile_change_requests", (rows) => rows.select("id"))
     .eq("requester_user_id", input.user.id)
@@ -527,6 +650,7 @@ async function applyProfileUpdateRequest(input: {
   }
 
   const changes = request.requestedChanges;
+  await assertValidStaffReferences(input.serviceClient, request.orgId, currentEmployee, changes);
   const update: Record<string, unknown> = {
     updated_by: input.actorId,
     updated_at: new Date().toISOString(),

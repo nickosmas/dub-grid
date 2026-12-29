@@ -23,6 +23,7 @@ import {
 import { loadMobilePersonWithAccess } from "@/features/mobile/server/person-access";
 import { createNameMismatchResponseBody, hasCompleteName, namesMatch } from "@/lib/account-linking";
 import logger from "@/lib/logger";
+import { refuseInvitationOverLimit } from "@/features/organization/server/invitation-limits";
 import { canGrantOrgRole, changedElsewhereMessage, getOrgRoleGrantRefusal } from "@dubgrid/domain";
 import { invitationAdminPermissions } from "@/features/organization/server/invitation-permissions";
 
@@ -333,6 +334,8 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
   if (!emailConfig) {
     return createInvitationEmailUnavailableResponse();
   }
+  const overLimit = await refuseInvitationOverLimit(loaded.auth.user.id, parsed.data.email);
+  if (overLimit) return overLimit;
 
   const invitation = await createMobileEmployeeInvitationRow(loaded.auth.serviceClient, {
     orgId: loaded.auth.currentOrg.id,
@@ -456,6 +459,9 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       req,
     });
   }
+
+  const overLimit = await refuseInvitationOverLimit(loaded.auth.user.id, existing.email);
+  if (overLimit) return overLimit;
 
   // Stored first, then sent, and restored if the send fails. Sending first
   // could email a token that a concurrent change then kept from ever being

@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { hasStartedSelfDeletion, SELF_DELETION_RESUME_WINDOW_MS } from "./self-deletion";
+import {
+  hasStartedSelfDeletion,
+  recordSelfDeletionStarted,
+  SELF_DELETION_RESUME_WINDOW_MS,
+  startedSelfDeletionOrgIds,
+} from "./self-deletion";
 
 function clientFinding(rows: unknown[]) {
   const filters: Array<[string, string, unknown]> = [];
@@ -11,6 +16,7 @@ function clientFinding(rows: unknown[]) {
     eq: (column: string, value: unknown) => (filters.push(["eq", column, value]), chain),
     gte: (column: string, value: unknown) => (filters.push(["gte", column, value]), chain),
     limit: async () => ({ data: rows, error: null }),
+    not: async () => ({ data: rows, error: null }),
   };
   return { client: { from: () => chain } as never, filters };
 }
@@ -40,5 +46,26 @@ describe("hasStartedSelfDeletion", () => {
     const { client } = clientFinding([]);
 
     await expect(hasStartedSelfDeletion(client, "user-1", "gdpr")).resolves.toBe(false);
+  });
+});
+
+describe("the organizations a self-deletion began in", () => {
+  it("records one entry per organization, or one with none", async () => {
+    const insert = vi.fn(async () => ({ error: null }));
+    const client = { from: () => ({ insert }) } as never;
+    const input = { userId: "user-1", email: "a@b.c", kind: "account" as const };
+
+    await recordSelfDeletionStarted(client, { ...input, orgIds: ["org-1", "org-2"] });
+    expect(insert).toHaveBeenLastCalledWith([
+      expect.objectContaining({ org_id: "org-1", action: "account.deletion_started" }),
+      expect.objectContaining({ org_id: "org-2", action: "account.deletion_started" }),
+    ]);
+    await recordSelfDeletionStarted(client, { ...input, orgIds: [] });
+    expect(insert).toHaveBeenLastCalledWith([expect.objectContaining({ org_id: null })]);
+  });
+
+  it("reads each organization back once", async () => {
+    const { client } = clientFinding([{ org_id: "org-1" }, { org_id: "org-1" }]);
+    await expect(startedSelfDeletionOrgIds(client, "user-1")).resolves.toEqual(["org-1"]);
   });
 });

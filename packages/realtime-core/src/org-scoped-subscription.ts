@@ -28,6 +28,9 @@ export interface OrgScopedRealtimeOptions<Table extends string> extends Realtime
   skipEvent?: (table: Table, payload: RealtimeChangePayload) => boolean;
 }
 
+/** A publish reaches everyone at once, so their refetches are spread over this long (F-330). */
+const PUBLISH_SPREAD_MS = 2_000;
+
 /**
  * Composes `subscribeToTableChanges` and `createDebouncedTableFlusher` into
  * the "an organization's tables, debounced, with reconnect" shape every
@@ -38,6 +41,7 @@ export function subscribeOrgScopedRealtime<Table extends string>(
 ): () => void {
   const flusher = createDebouncedTableFlusher<Table>(options.debounceMs, options.onFlush, {
     maxWaitMs: options.maxWaitMs,
+    extraDelayMs: (table) => (table === "publish_history" ? Math.random() * PUBLISH_SPREAD_MS : 0),
   });
   const markChanged = (table: Table, payload: RealtimeChangePayload) => {
     if (options.skipEvent?.(table, payload)) return;

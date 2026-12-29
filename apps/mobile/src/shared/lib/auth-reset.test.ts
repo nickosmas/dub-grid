@@ -5,6 +5,7 @@ const signOutMobileSessions = vi.fn();
 const loadStoredPushDevice = vi.fn();
 const getSession = vi.fn();
 const signOut = vi.fn();
+const refreshSession = vi.fn();
 const replaceAuthSession = vi.fn();
 const routerReplace = vi.fn();
 const queryClientClear = vi.fn();
@@ -43,16 +44,39 @@ vi.mock("./supabase", () => ({
     auth: {
       getSession: (...args: unknown[]) => getSession(...args),
       signOut: (...args: unknown[]) => signOut(...args),
+      refreshSession: (...args: unknown[]) => refreshSession(...args),
     },
   }),
 }));
 
+const savePendingSignOut = vi.fn();
+vi.mock("./pending-sign-out-store", () => ({
+  savePendingSignOut: (...args: unknown[]) => savePendingSignOut(...args),
+}));
+vi.mock("./pending-sign-out", () => ({
+  isUnansweredRequest: (error: unknown) => !(error instanceof ApiResponseError),
+}));
+
+const loadStoredSession = vi.fn();
+const removeStoredSession = vi.fn();
+vi.mock("./stored-session", () => ({
+  loadStoredSession: () => loadStoredSession(),
+  removeStoredSession: () => removeStoredSession(),
+}));
+
+const stopPushOnDevice = vi.fn();
+vi.mock("../../features/notifications/lib/push-permission", () => ({
+  stopPushOnDevice: () => stopPushOnDevice(),
+}));
+
+import { ApiResponseError } from "@dubgrid/api-client";
 import {
   disablePushForCurrentDevice,
   handleExpiredMobileSession,
   handleRejectedMobileToken,
 } from "./auth-reset";
 
+const STORED_SESSION = { access_token: "token-123", refresh_token: "refresh" };
 const DEVICE = { expoPushToken: "ExponentPushToken[abc]", platform: "ios" as const };
 
 describe("auth-reset", () => {
@@ -64,6 +88,10 @@ describe("auth-reset", () => {
     signOut.mockResolvedValue({ error: null });
     signOutMobileSessions.mockResolvedValue({ success: true });
     clearSavedStepUpPassword.mockResolvedValue(undefined);
+    loadStoredSession.mockResolvedValue(STORED_SESSION);
+    removeStoredSession.mockResolvedValue(undefined);
+    savePendingSignOut.mockResolvedValue(undefined);
+    stopPushOnDevice.mockResolvedValue(undefined);
   });
 
   describe("disablePushForCurrentDevice", () => {
@@ -102,7 +130,8 @@ describe("auth-reset", () => {
     it("swallows a failing revoke so it can never block sign-out", async () => {
       disablePushToken.mockRejectedValue(new Error("offline"));
 
-      await expect(disablePushForCurrentDevice()).resolves.toBeUndefined();
+      await expect(disablePushForCurrentDevice()).resolves.toBe(false);
+      expect(stopPushOnDevice).toHaveBeenCalled();
     });
   });
 
@@ -119,9 +148,8 @@ describe("auth-reset", () => {
 
     it("forgets the password saved behind biometrics, whoever signed out", async () => {
       await handleExpiredMobileSession();
-      await handleExpiredMobileSession({ skipSignOut: true });
 
-      expect(clearSavedStepUpPassword).toHaveBeenCalledTimes(2);
+      expect(clearSavedStepUpPassword).toHaveBeenCalledTimes(1);
     });
 
     it("records the revocation in DubGrid before the device drops its token", async () => {
@@ -142,15 +170,37 @@ describe("auth-reset", () => {
       expect(routerReplace).toHaveBeenCalledWith("/(auth)/login");
     });
 
-    // `skipSignOut` callers have already signed out, so the token is dead by
-    // now — they revoke push themselves, before signing out.
-    it("skips both sign-out and push revocation when the caller owns them", async () => {
-      await handleExpiredMobileSession({ skipSignOut: true });
+    it("keeps a sign-out the server never heard of, to send later", async () => {
+      disablePushToken.mockRejectedValue(new Error("offline"));
+      signOutMobileSessions.mockRejectedValue(new Error("offline"));
 
-      expect(signOut).not.toHaveBeenCalled();
-      expect(disablePushToken).not.toHaveBeenCalled();
-      expect(queryClientClear).toHaveBeenCalled();
-      expect(routerReplace).toHaveBeenCalledWith("/(auth)/login");
+      await handleExpiredMobileSession();
+
+      expect(savePendingSignOut).toHaveBeenCalledWith(STORED_SESSION, DEVICE);
+      expect(removeStoredSession.mock.invocationCallOrder[0]).toBeLessThan(
+        signOut.mock.invocationCallOrder[0]!,
+      );
+      expect(replaceAuthSession).toHaveBeenCalledWith(null);
+    });
+
+    it("keeps it too when the expired token couldn't be renewed", async () => {
+      getSession.mockResolvedValue({
+        data: { session: null },
+        error: { name: "AuthRetryableFetchError" },
+      });
+
+      await handleExpiredMobileSession();
+
+      expect(savePendingSignOut).toHaveBeenCalledWith(STORED_SESSION, DEVICE);
+    });
+
+    it("keeps nothing once the server answered, a refusal included", async () => {
+      disablePushToken.mockRejectedValue(new ApiResponseError("no", 401, null));
+
+      await handleExpiredMobileSession();
+
+      expect(savePendingSignOut).not.toHaveBeenCalled();
+      expect(removeStoredSession).not.toHaveBeenCalled();
     });
 
     it("de-dupes concurrent resets into a single teardown", async () => {
@@ -245,6 +295,39 @@ describe("auth-reset", () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+
+    describe("on a phone whose clock runs slow (F-363)", () => {
+      const EXPIRES_AT = 1_800_000_000;
+      const token = `h.${Buffer.from(JSON.stringify({ sub: "u", exp: EXPIRES_AT })).toString("base64url")}.s`;
+      const serverDate = (secondsAfterExpiry: number) =>
+        new Date((EXPIRES_AT + secondsAfterExpiry) * 1000).toUTCString();
+
+      beforeEach(() => {
+        getSession.mockResolvedValue({ data: { session: { access_token: token } } });
+      });
+
+      it("renews a token the server's clock has expired", async () => {
+        refreshSession.mockResolvedValue({ data: { session: {} }, error: null });
+        await handleRejectedMobileToken(token, serverDate(60));
+        expect(refreshSession).toHaveBeenCalledTimes(1);
+        expect(queryClientClear).not.toHaveBeenCalled();
+      });
+
+      it("signs out when the session itself can't be renewed", async () => {
+        refreshSession.mockResolvedValue({
+          data: { session: null },
+          error: { name: "AuthApiError" },
+        });
+        await handleRejectedMobileToken(token, serverDate(60));
+        expect(queryClientClear).toHaveBeenCalled();
+      });
+
+      it("signs out, without renewing, when a token still in date is refused", async () => {
+        await handleRejectedMobileToken(token, serverDate(-60));
+        expect(refreshSession).not.toHaveBeenCalled();
+        expect(queryClientClear).toHaveBeenCalled();
+      });
     });
 
     it("tears down when the rejected token is the live one", async () => {

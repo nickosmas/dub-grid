@@ -32,6 +32,7 @@ import type { SegmentCompatibilityMaps } from "@/lib/shift-job-segments";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { formatDateKey } from "@/lib/utils";
 import { readOrganizationViewCookie } from "@/lib/organization-view-cookie";
+import { CELL_SAVE_TIMEOUT_MS, fetchScheduleSave, PERIOD_SAVE_TIMEOUT_MS } from "./save-timeout";
 
 export interface ScheduleActorNamesResponse {
   names: Record<string, string>;
@@ -51,7 +52,10 @@ export class OptimisticLockError extends Error {
 }
 
 async function requestScheduleJson<T>(input: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(input, init);
+  return readScheduleJson(await fetch(input, init));
+}
+
+async function readScheduleJson<T>(response: Response): Promise<T> {
   const contentType = response.headers.get("content-type") ?? "";
   const body = contentType.includes("application/json")
     ? ((await response.json()) as Record<string, unknown>)
@@ -629,12 +633,32 @@ export function saveRecurringShifts(
   }).then(() => undefined);
 }
 
-function requestScheduleManage<T>(body: Record<string, unknown>): Promise<T> {
-  return requestScheduleJson("/api/schedule/manage", {
+/** Actions that change a whole period or series rather than a few cells. */
+const PERIOD_SAVE_ACTIONS = new Set<unknown>([
+  "applyRecurringSchedules",
+  "createShiftSeries",
+  "deleteShiftSeries",
+  "importPreviousSchedule",
+  "rescheduleShiftSeries",
+  "updateSeriesAllShifts",
+]);
+
+function postScheduleManage(body: Record<string, unknown>): Promise<Response> {
+  const init = {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-  });
+  };
+  if (/^(fetch|get)[A-Z]/.test(String(body.action))) return fetch("/api/schedule/manage", init);
+  return fetchScheduleSave(
+    "/api/schedule/manage",
+    init,
+    PERIOD_SAVE_ACTIONS.has(body.action) ? PERIOD_SAVE_TIMEOUT_MS : CELL_SAVE_TIMEOUT_MS,
+  );
+}
+
+async function requestScheduleManage<T>(body: Record<string, unknown>): Promise<T> {
+  return readScheduleJson(await postScheduleManage(body));
 }
 
 export function fetchShifts(
@@ -714,11 +738,7 @@ export function updateScheduleLastViewed(orgId: string): Promise<void> {
 async function requestManageWithLockTyped<T extends Record<string, unknown>>(
   body: Record<string, unknown>,
 ): Promise<T> {
-  const response = await fetch("/api/schedule/manage", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  const response = await postScheduleManage(body);
   const payload = (await response.json().catch(() => null)) as
     | (T & {
         error?: string;
@@ -786,6 +806,8 @@ export function upsertShift(
   echo?: CellEcho,
   /** Replacing the cell's shift rather than editing it, as a paste does. */
   clearNotes?: boolean,
+  /** The day was empty when it was filled, so a shift there now is a conflict. */
+  expectEmpty?: boolean,
 ): Promise<EchoedCells | null> {
   return requestManageWithEcho({
     action: "upsertShift",
@@ -796,6 +818,7 @@ export function upsertShift(
     expectedVersion,
     echo: serializeEcho(echo),
     clearNotes,
+    expectEmpty,
   });
 }
 
@@ -804,6 +827,7 @@ export type UpsertShiftBatchItem = {
   date: string;
   input: ScheduleCellInput;
   expectedVersion?: number;
+  expectEmpty?: boolean;
 };
 
 /**
@@ -1082,8 +1106,8 @@ export function createShiftSeries(
   _options?: { onProgress?: (progress: number) => void },
   /** Skip days that already hold a shift, except `originDate`, the day being repeated. */
   overwrite?: { keepExisting: boolean; originDate: string },
-): Promise<ShiftSeries> {
-  return requestScheduleManage<{ series: ShiftSeries }>({
+): Promise<{ series: ShiftSeries; daysAway: number }> {
+  return requestScheduleManage<{ series: ShiftSeries; daysAway: number }>({
     action: "createShiftSeries",
     orgId,
     employeeId,
@@ -1096,7 +1120,7 @@ export function createShiftSeries(
     maxOccurrences,
     keepExisting: overwrite?.keepExisting,
     originDate: overwrite?.originDate,
-  }).then((data) => data.series);
+  });
 }
 
 export function fetchShiftSeriesPattern(
@@ -1114,8 +1138,8 @@ export function rescheduleShiftSeries(
   seriesId: string,
   orgId: string,
   pattern: ShiftSeriesReschedule,
-): Promise<{ removedCount: number }> {
-  return requestScheduleManage<{ removedCount: number }>({
+): Promise<{ removedCount: number; daysAway: number }> {
+  return requestScheduleManage<{ removedCount: number; daysAway: number }>({
     action: "rescheduleShiftSeries",
     orgId,
     seriesId,
@@ -1195,16 +1219,20 @@ export async function publishSchedule(
   startDate: Date,
   endDate: Date,
 ): Promise<{ summary: DraftBreakdown; discardedPastChanges: number }> {
-  const response = await fetch("/api/shifts/publish", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      orgId,
-      // See applyRecurringSchedules above — must format in local tz.
-      startDate: formatDateKey(startDate),
-      endDate: formatDateKey(endDate),
-    }),
-  });
+  const response = await fetchScheduleSave(
+    "/api/shifts/publish",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orgId,
+        // See applyRecurringSchedules above: must format in local tz.
+        startDate: formatDateKey(startDate),
+        endDate: formatDateKey(endDate),
+      }),
+    },
+    PERIOD_SAVE_TIMEOUT_MS,
+  );
   const body = (await response.json().catch(() => null)) as {
     summary?: DraftBreakdown;
     discardedPastChanges?: number;
@@ -1224,16 +1252,20 @@ export async function discardScheduleDrafts(
   startDate: string,
   endDate: string,
 ): Promise<DraftBreakdown> {
-  const response = await fetch("/api/shifts/discard", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      orgId,
-      scope: userId ? "mine" : "all",
-      startDate,
-      endDate,
-    }),
-  });
+  const response = await fetchScheduleSave(
+    "/api/shifts/discard",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orgId,
+        scope: userId ? "mine" : "all",
+        startDate,
+        endDate,
+      }),
+    },
+    PERIOD_SAVE_TIMEOUT_MS,
+  );
   const body = (await response.json().catch(() => null)) as {
     summary?: DraftBreakdown;
     error?: string;

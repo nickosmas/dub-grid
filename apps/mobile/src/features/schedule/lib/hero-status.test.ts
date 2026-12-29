@@ -33,6 +33,14 @@ describe("getHeroStatus", () => {
   it("keeps an overnight shift live after its start", () => {
     expect(getHeroStatus({ ...base, start: "23:00", end: "07:00", now: "23:30" })).toBe("active");
   });
+
+  it("keeps last night's shift live until its end, and no longer", () => {
+    const night = { ...base, date: "2026-11-30", start: "23:00", end: "07:00" };
+    expect(getHeroStatus({ ...night, now: "03:00" })).toBe("active");
+    expect(getHeroStatus({ ...night, now: "07:00" })).toBe("scheduled");
+    expect(getHeroStatus({ ...night, date: "2026-11-29", now: "03:00" })).toBe("scheduled");
+    expect(getHeroStatus({ ...night, end: "00:00", now: "00:00" })).toBe("scheduled");
+  });
 });
 
 describe("heroStatusLabel", () => {

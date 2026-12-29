@@ -116,4 +116,28 @@ describe("createDebouncedTableFlusher", () => {
       expect(onFlush).not.toHaveBeenCalled();
     });
   });
+
+  it.each([{ maxWaitMs: undefined }, { maxWaitMs: 1500 }])(
+    "holds a burst back by the extra delay one of its tables asks for (%o)",
+    ({ maxWaitMs }) => {
+      const onFlush = vi.fn();
+      const flusher = createDebouncedTableFlusher<"schedule_cells" | "publish_history">(
+        150,
+        onFlush,
+        { maxWaitMs, extraDelayMs: (table) => (table === "publish_history" ? 1_000 : 0) },
+      );
+
+      flusher.markChanged("schedule_cells");
+      flusher.markChanged("publish_history");
+      flusher.markChanged("schedule_cells");
+      vi.advanceTimersByTime(1_100);
+      expect(onFlush).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(100);
+      expect(onFlush).toHaveBeenCalledExactlyOnceWith(["schedule_cells", "publish_history"]);
+
+      flusher.markChanged("schedule_cells");
+      vi.advanceTimersByTime(150);
+      expect(onFlush).toHaveBeenCalledTimes(2);
+    },
+  );
 });

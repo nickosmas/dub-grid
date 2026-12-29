@@ -6,6 +6,7 @@ import {
   EmployeeContactLookupError,
 } from "@/features/employees/server/contact-conflicts";
 import logger from "@/lib/logger";
+import { refuseContactCheckOverLimit } from "@/features/organization/server/invitation-limits";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,9 @@ const bodySchema = z.object({
 export async function POST(req: NextRequest) {
   const auth = await requireMobileAuth(req);
   if ("response" in auth) return auth.response;
+
+  const overLimit = await refuseContactCheckOverLimit(auth.user.id);
+  if (overLimit) return overLimit;
 
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {

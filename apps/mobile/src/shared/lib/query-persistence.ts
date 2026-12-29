@@ -14,7 +14,7 @@ import { queryClient } from "./query-client";
  * and signing out or switching organization removes the stored copy.
  */
 const PERSISTED_CACHE_KEY = "dubgrid-query-cache";
-const PERSISTED_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+export const PERSISTED_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 // Bump when a persisted response's shape changes within one app version.
 const PERSISTED_CACHE_SCHEMA = 1;
 
@@ -44,6 +44,13 @@ export function shouldPersistQuery(query: Pick<Query, "queryKey" | "state">): bo
   }
 }
 
+let cacheRestored: Promise<void> = Promise.resolve();
+
+/** Resolves once this launch's stored queries are back in the cache, or abandoned. */
+export function whenQueryCacheRestored(): Promise<void> {
+  return cacheRestored;
+}
+
 /** Restores the stored queries, then keeps them saved; resolves once restored or abandoned. */
 export function startQueryPersistence(): Promise<void> {
   const [, restored] = persistQueryClient({
@@ -53,7 +60,8 @@ export function startQueryPersistence(): Promise<void> {
     buster: `${Constants.expoConfig?.version ?? "dev"}:${PERSISTED_CACHE_SCHEMA}`,
     dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
   });
-  return restored.catch(() => undefined);
+  cacheRestored = restored.catch(() => undefined);
+  return cacheRestored;
 }
 
 /** Forgets every query, on screen and on the device. */

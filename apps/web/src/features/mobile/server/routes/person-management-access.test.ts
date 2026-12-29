@@ -50,6 +50,11 @@ vi.mock("@/features/mobile/server/invitation-email", async () => {
   };
 });
 
+const refuseInvitationOverLimit = vi.fn();
+vi.mock("@/features/organization/server/invitation-limits", () => ({
+  refuseInvitationOverLimit: (...args: unknown[]) => refuseInvitationOverLimit(...args),
+}));
+
 vi.mock("@/lib/logger", () => ({ default: { warn: vi.fn(), error: loggerError } }));
 
 const EMPLOYEE_ID = "11111111-1111-4111-8111-111111111111";
@@ -120,6 +125,7 @@ function makeContext() {
 describe("mobile person management-access route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    refuseInvitationOverLimit.mockResolvedValue(null);
     mockAuth();
     getInvitationEmailConfig.mockReturnValue({ apiKey: "key", from: "DubGrid <a@b.c>" });
     sendInvitationEmail.mockResolvedValue(undefined);
@@ -414,6 +420,23 @@ describe("mobile person management-access route", () => {
         kind: "new",
       }),
     );
+  });
+
+  it("stops at the invitation limit, changing nothing and emailing nobody (F-360)", async () => {
+    refuseInvitationOverLimit.mockResolvedValue(
+      Response.json({ error: "Slow down" }, { status: 429 }),
+    );
+
+    const { PUT } = await import("./person-management-access");
+    const response = await PUT(
+      makeRequest({ orgRole: "admin", managementDepartmentIds: [9] }),
+      makeContext(),
+    );
+
+    expect(response.status).toBe(429);
+    expect(refuseInvitationOverLimit).toHaveBeenCalledWith(expect.any(String), "mina@example.com");
+    expect(createMobileEmployeeInvitationRow).not.toHaveBeenCalled();
+    expect(sendInvitationEmail).not.toHaveBeenCalled();
   });
 
   // Otherwise a failed send leaves a row that puts someone on the roster who

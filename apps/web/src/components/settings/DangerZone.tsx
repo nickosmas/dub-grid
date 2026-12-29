@@ -15,7 +15,7 @@ import { useStepUpAction } from "@/hooks/useStepUpAction";
 import { requireCredentialAssurance } from "@/features/account/client";
 
 interface DangerZoneProps {
-  organization: Organization;
+  organization: Pick<Organization, "id" | "name">;
 }
 
 export default function DangerZone({ organization }: DangerZoneProps) {

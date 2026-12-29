@@ -63,15 +63,13 @@ function createQueryClient(
       if (table === "employees") {
         return {
           select: () => ({
-            eq: async () => ({
-              data: [
+            eq: () =>
+              onePage([
                 { status: "active", archived_at: null, user_id: "linked-user" },
                 { status: "active", archived_at: null, user_id: null },
                 { status: "inactive", archived_at: null, user_id: null },
                 { status: "removed", archived_at: "2026-09-01T00:00:00Z", user_id: "removed-user" },
-              ],
-              error: null,
-            }),
+              ]),
           }),
         };
       }
@@ -79,14 +77,12 @@ function createQueryClient(
         return {
           select: () => ({
             eq: () => ({
-              is: async () => ({
-                data: [
+              is: () =>
+                onePage([
                   { user_id: "linked-user" },
                   { user_id: "manager-user" },
                   { user_id: "removed-user" },
-                ],
-                error: null,
-              }),
+                ]),
             }),
           }),
         };
@@ -153,6 +149,10 @@ function createQueryClient(
 }
 
 let internalProfiles: Array<{ id: string }> = [];
+
+function onePage(data: unknown[]) {
+  return { order: () => ({ range: async () => ({ data, error: null }) }) };
+}
 
 describe("loadOrganizationBillingSummary", () => {
   beforeEach(() => {

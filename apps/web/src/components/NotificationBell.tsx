@@ -90,6 +90,8 @@ export default function NotificationBell({
     data: notifications = [],
     isFetching: refreshing,
     isLoading: loading,
+    isError: failed,
+    refetch,
   } = useQuery<Notification[]>({
     queryKey: userId
       ? queryKeys.notifications.recent(userId, orgId)
@@ -156,7 +158,7 @@ export default function NotificationBell({
       return;
     }
     // Waits for this opening's own fetch, so the dots are the current ones.
-    if (refreshing || markedThisOpening.current) return;
+    if (refreshing || failed || markedThisOpening.current) return;
     markedThisOpening.current = true;
     const unread = notifications.filter((n) => !n.readAt).map((n) => n.id);
     setFreshIds(new Set(unread));
@@ -166,7 +168,7 @@ export default function NotificationBell({
       .catch(() => {
         // The count stays until the next opening; nothing to show here.
       });
-  }, [open, refreshing, notifications, unreadCount, invalidateAll]);
+  }, [open, refreshing, failed, notifications, unreadCount, invalidateAll]);
 
   const bellLabel = unreadCount > 0 ? `Alerts (${unreadCount} new)` : "Alerts";
 
@@ -303,6 +305,22 @@ export default function NotificationBell({
                 size="inline"
                 title="Alerts aren't available in a view-only session"
                 description="Each person's alerts are private to them."
+                style={{ margin: 12 }}
+              />
+            ) : failed && notifications.length === 0 ? (
+              <EmptyState
+                size="inline"
+                title="Couldn't load your alerts"
+                description="Check your connection, then try again."
+                action={
+                  <Button
+                    type="button"
+                    className="dg-btn dg-btn-secondary"
+                    onClick={() => void refetch()}
+                  >
+                    Try again
+                  </Button>
+                }
                 style={{ margin: 12 }}
               />
             ) : notifications.length === 0 ? (

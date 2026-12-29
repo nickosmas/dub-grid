@@ -1,3 +1,4 @@
+import { chunkIds } from "@/features/notifications/server/contact-eligibility";
 import { orgDb } from "@/lib/db/org-db";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -36,16 +37,22 @@ export async function loadRequestsWorkLimits(
 ): Promise<Map<string, NamedRequestWorkLimitPerson[]>> {
   const result = new Map<string, NamedRequestWorkLimitPerson[]>(requestIds.map((id) => [id, []]));
   if (requestIds.length === 0) return result;
-  const { data: requests, error } = await orgDb(serviceClient, orgId)
-    .query("shift_requests", (rows) =>
-      rows.select(
-        "id, type, status, requester_emp_id, requester_shift_date, requester_state, target_emp_id, target_shift_date, target_state",
-      ),
-    )
-    .eq("status", "pending_approval")
-    .in("id", [...requestIds]);
-  if (error) throw error;
-  if (!requests || requests.length === 0) return result;
+  const requestChunks = await Promise.all(
+    chunkIds([...requestIds]).map(async (ids) => {
+      const { data, error } = await orgDb(serviceClient, orgId)
+        .query("shift_requests", (rows) =>
+          rows.select(
+            "id, type, status, requester_emp_id, requester_shift_date, requester_state, target_emp_id, target_shift_date, target_state",
+          ),
+        )
+        .eq("status", "pending_approval")
+        .in("id", ids);
+      if (error) throw error;
+      return data ?? [];
+    }),
+  );
+  const requests = requestChunks.flat();
+  if (requests.length === 0) return result;
 
   const { assignments, shiftCategories } = await fetchAssignmentContext(serviceClient, orgId);
   const lookups = {
@@ -84,7 +91,7 @@ export async function loadRequestsWorkLimits(
   const people = [...rangeByPerson.keys()];
   if (people.length === 0) return result;
 
-  const [rowsByPerson, { data: employees, error: employeesError }] = await Promise.all([
+  const [rowsByPerson, employeeChunks] = await Promise.all([
     Promise.all(
       people.map((employeeId) => {
         const range = rangeByPerson.get(employeeId)!;
@@ -96,11 +103,17 @@ export async function loadRequestsWorkLimits(
         });
       }),
     ),
-    orgDb(serviceClient, orgId)
-      .query("employees", (rows) => rows.select("id, first_name, last_name, avatar_color"))
-      .in("id", people),
+    Promise.all(
+      chunkIds(people).map(async (ids) => {
+        const { data, error } = await orgDb(serviceClient, orgId)
+          .query("employees", (rows) => rows.select("id, first_name, last_name, avatar_color"))
+          .in("id", ids);
+        if (error) throw error;
+        return data ?? [];
+      }),
+    ),
   ]);
-  if (employeesError) throw employeesError;
+  const employees = employeeChunks.flat();
 
   const publishedDays = new Map<string, { shifts: number; hours: number }>();
   for (const row of rowsByPerson.flat()) {
@@ -111,7 +124,7 @@ export async function loadRequestsWorkLimits(
     });
   }
   const staff = new Map(
-    (employees ?? []).map((person) => [
+    employees.map((person) => [
       person.id as string,
       {
         name: `${person.first_name ?? ""} ${person.last_name ?? ""}`.trim(),

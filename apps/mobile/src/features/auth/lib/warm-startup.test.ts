@@ -92,6 +92,14 @@ describe("warmStartup", () => {
     expect(clearQueryCache).not.toHaveBeenCalled();
   });
 
+  it("clears the stored cache when the server refused the session", async () => {
+    getSession.mockResolvedValue({ data: { session: null }, error: { name: "AuthApiError" } });
+
+    warmStartup();
+
+    await vi.waitFor(() => expect(clearQueryCache).toHaveBeenCalledTimes(1));
+  });
+
   it("asks for nothing when no one is signed in", async () => {
     getSession.mockResolvedValue({ data: { session: null } });
     getStoredValue.mockResolvedValue(null);

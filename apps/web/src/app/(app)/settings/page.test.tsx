@@ -119,6 +119,11 @@ vi.mock("@/components/settings/SettingsPage", () => ({
   default: () => <div>Settings content</div>,
 }));
 
+vi.mock("@/components/settings/DangerZone", () => ({
+  default: ({ organization }: { organization: { name: string } }) => (
+    <div>Delete {organization.name}</div>
+  ),
+}));
 vi.mock("@/components/settings/BillingSettings", () => ({
   default: ({ organization }: { organization: { id: string } }) => (
     <div>Billing recovery for {organization.id}</div>
@@ -249,6 +254,8 @@ describe("SettingsRoute", () => {
     renderSettingsRoute();
 
     expect(await screen.findByText("Billing recovery for org-1")).toBeInTheDocument();
+    // The way out with their data stays open (F-353).
+    expect(await screen.findByText("Delete Acme")).toBeInTheDocument();
     expect(screen.queryByText("Settings content")).not.toBeInTheDocument();
     await waitFor(() => {
       expect(useOrganizationData).toHaveBeenCalledWith({

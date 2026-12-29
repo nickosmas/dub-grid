@@ -306,6 +306,8 @@ export function ProfilePage() {
                     employee={employee}
                     shifts={periodShiftsQuery.data}
                     loading={periodShiftsQuery.isPending}
+                    failed={periodShiftsQuery.isError && !periodShiftsQuery.data}
+                    onRetry={() => void periodShiftsQuery.refetch()}
                     range={period.range}
                     timeZone={org?.timezone ?? null}
                     today={today}

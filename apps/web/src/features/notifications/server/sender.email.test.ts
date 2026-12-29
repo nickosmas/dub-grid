@@ -11,6 +11,7 @@ const state = {
   dedupeHits: 0,
   orgName: null as string | null,
   prefs: null as Record<string, { in_app?: boolean; email?: boolean }> | null,
+  prefsError: null as { message: string } | null,
   profile: { platform_role: "none", deactivated_at: null, terminated_at: null } as Record<
     string,
     unknown
@@ -53,6 +54,7 @@ function resolve(table: string, ops: Op[]) {
     };
   }
   if (table === "notification_preferences") {
+    if (state.prefsError) return { data: null, error: state.prefsError };
     return { data: state.prefs ? { prefs: state.prefs } : null, error: null };
   }
   if (table === "organizations") {
@@ -315,6 +317,30 @@ describe("sendNotification email", () => {
     expect(security).toContain("Security alerts are always on");
     expect(security).not.toContain("manage your notification preferences");
     expect(billing).toContain("manage your notification preferences");
+  });
+
+  it("sends no email but a security one when the person's preferences can't be read", async () => {
+    state.prefsError = { message: "denied" };
+    try {
+      await sendNotification(
+        "user-1",
+        "org-1",
+        "billing_payment_failed" as never,
+        "Swap",
+        "A swap.",
+      );
+      expect(sendResendEmail).not.toHaveBeenCalled();
+      await sendNotification(
+        "user-1",
+        "org-1",
+        "security_password_changed" as never,
+        "Password changed",
+        "Your password changed.",
+      );
+      expect(sendResendEmail).toHaveBeenCalledTimes(1);
+    } finally {
+      state.prefsError = null;
+    }
   });
 
   it("still honors an email preference for other categories", async () => {

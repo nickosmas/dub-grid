@@ -22,6 +22,7 @@ import {
 } from "../lib/session-presence-report";
 import { queryClient } from "../lib/query-client";
 import { clearQueryCache } from "../lib/query-persistence";
+import { loadSessionWithSavedSchedule } from "../lib/saved-schedule-session";
 import { getSupabaseClient } from "../lib/supabase";
 import { forgetInvitedFirstName } from "../../features/onboarding/lib/invited-first-name";
 import { forgetNotificationsStepDecisions } from "../../features/notifications/lib/notifications-step-decision";
@@ -52,6 +53,7 @@ export function replaceAuthSession(session: Session | null): boolean {
 }
 
 const LOCAL_SIGN_OUT_TIMEOUT_MS = 5_000;
+const SAVED_SCHEDULE_TIMEOUT_MS = 1_000;
 
 const STALE_SESSION_CODES = new Set([
   "refresh_token_not_found",
@@ -229,17 +231,27 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
           if (isMounted && generation === restoreGeneration) apply();
           resolve();
         };
-        const sessionRestoreTimeout = setTimeout(() => {
-          settle(() => {
-            finishSessionRestore();
-            authEntryRecorder.cancel("warm_restore");
-            setValue((currentValue) => ({
-              ...currentValue,
-              isLoading: false,
-              restoreError: true,
-            }));
-          });
-        }, SESSION_RESTORE_TIMEOUT_MS);
+        const settleUnreachable = () => {
+          void Promise.race([
+            loadSessionWithSavedSchedule().catch(() => null),
+            new Promise<null>((done) => setTimeout(() => done(null), SAVED_SCHEDULE_TIMEOUT_MS)),
+          ]).then((savedSession) =>
+            settle(() => {
+              finishSessionRestore();
+              authEntryRecorder.cancel("warm_restore");
+              if (savedSession) {
+                writeSession(savedSession);
+                return;
+              }
+              setValue((currentValue) => ({
+                ...currentValue,
+                isLoading: false,
+                restoreError: true,
+              }));
+            }),
+          );
+        };
+        const sessionRestoreTimeout = setTimeout(settleUnreachable, SESSION_RESTORE_TIMEOUT_MS);
         cancelRestore = () => {
           if (settled) return;
           settled = true;
@@ -248,12 +260,17 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
           resolve();
         };
 
-        const settleFailure = (error: unknown) =>
+        const settleFailure = (error: unknown) => {
+          if (error instanceof Error && error.name === "AuthRetryableFetchError") {
+            settleUnreachable();
+            return;
+          }
           settle(() => {
             finishSessionRestore();
             authEntryRecorder.cancel("warm_restore");
             if (shouldClearLocalAuthForRestoreError(error)) {
               void clearStoredSession();
+              clearQueryCache();
               writeSession(null);
               return;
             }
@@ -263,6 +280,7 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
               restoreError: true,
             }));
           });
+        };
 
         // A refresh that fails resolves with its error and no session, while
         // the session itself is still stored.

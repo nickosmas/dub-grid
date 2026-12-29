@@ -20,7 +20,7 @@ describe("buildScheduleCsv", () => {
       { focusAreaColumn: "Wings", focusAreaNameById: new Map([[10, "East Wing"]]) },
     );
     expect(csv.split("\r\n")).toEqual([
-      "Employee,Wings,Mon 5/4",
+      "\uFEFFEmployee,Wings,Mon 5/4",
       '"Member, Rosa",East Wing,Day Shift · West Wing',
     ]);
   });

@@ -141,7 +141,8 @@ describe("GET /api/cron/prune-notifications", () => {
     const response = await GET(request());
 
     expect(await response.json()).toMatchObject({ alerts: 503 });
-    expect(deleted.map((batch) => batch.length)).toEqual([500, 3]);
+    // Each batch in short lists: a longer one is refused as too long a URL (F-329).
+    expect(deleted.map((batch) => batch.length)).toEqual([150, 150, 150, 50, 3]);
   });
 
   it("answers 500 when a lookup fails", async () => {

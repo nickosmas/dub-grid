@@ -100,10 +100,15 @@ export function computeOrganizationSetupStatus({
   orgRoles,
   departments,
   isSandbox = false,
+  finishedOnce = false,
 }: Pick<
   OrganizationData,
   "focusAreas" | "shiftCategories" | "jobs" | "certifications" | "orgRoles" | "departments"
-> & { isSandbox?: boolean }): SetupStatus {
+> & {
+  isSandbox?: boolean;
+  /** A Super Admin finished onboarding, so nothing archived since reopens setup. */
+  finishedOnce?: boolean;
+}): SetupStatus {
   const scheduledDepartmentIds = new Set(
     departments
       .filter((department) => department.type === "scheduled" && !department.archivedAt)
@@ -136,9 +141,8 @@ export function computeOrganizationSetupStatus({
       const hasDepartmentPlacement = departmentIds.some((id) => scheduledDepartmentIds.has(id));
       const hasFocusAreaPlacement = focusAreaIds.some((id) => activeFocusAreaIds.has(id));
       const shiftIds = job.applicableShiftIds ?? [];
-      const shiftsAreInScope =
-        shiftIds.length > 0 &&
-        shiftIds.every((id) => activeShifts.some((shift) => shift.id === id));
+      // Archiving a shift leaves its id on the job, so one active shift is enough.
+      const shiftsAreInScope = shiftIds.some((id) => activeShifts.some((shift) => shift.id === id));
 
       return (hasDepartmentPlacement || hasFocusAreaPlacement) && shiftsAreInScope;
     });
@@ -149,6 +153,7 @@ export function computeOrganizationSetupStatus({
     // person can't finish the real organization's setup from there.
     isComplete:
       isSandbox ||
+      finishedOnce ||
       (focusAreasPlaced &&
         scheduleDefinitionsReady &&
         certifications.length > 0 &&
@@ -472,6 +477,7 @@ export function useOrganizationData(options?: UseOrganizationDataOptions): Organ
     }
   }, [bootstrapQuery.error]);
 
+  const setupFinishedOnce = bootstrap?.entryGate?.adminOnboardingCompleted === true;
   const setupStatus = useMemo(
     () =>
       computeOrganizationSetupStatus({
@@ -482,8 +488,18 @@ export function useOrganizationData(options?: UseOrganizationDataOptions): Organ
         orgRoles,
         departments,
         isSandbox: org?.workspaceKind === "sandbox",
+        finishedOnce: setupFinishedOnce,
       }),
-    [certifications, departments, focusAreas, jobs, org?.workspaceKind, orgRoles, shiftCategories],
+    [
+      certifications,
+      departments,
+      focusAreas,
+      jobs,
+      org?.workspaceKind,
+      orgRoles,
+      setupFinishedOnce,
+      shiftCategories,
+    ],
   );
 
   const setOrg = useCallback(

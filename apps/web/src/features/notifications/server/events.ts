@@ -6,6 +6,7 @@ import {
   managerNoteOf,
 } from "@dubgrid/domain";
 import { getServiceClient } from "@/lib/supabase-service";
+import { isTransientDbError, withDeliveryRetries } from "@/lib/delivery-retry";
 import { listPermissionChanges, summarizePermissionChanges } from "@/lib/permission-labels";
 import { formatOrganizationRoleLabel } from "@/lib/client-facing";
 import logger from "@/lib/logger";
@@ -25,6 +26,7 @@ import {
   expiredAlerts,
   targetDecisionIntro,
 } from "./request-outcome";
+import { chunkIds } from "./contact-eligibility";
 import { sendNotification } from "./sender";
 import type { NotificationType } from "@/types";
 import type { NotificationEmailDetail } from "@/emails/NotificationEmail";
@@ -119,6 +121,13 @@ export type NotificationEvent =
       removedUserId: string;
     }
   | {
+      action: "member_deleted_account";
+      orgId: string;
+      /** Read before the deletion: nothing can look it up afterwards. */
+      name: string;
+      stillActiveStaff: boolean;
+    }
+  | {
       action: "admin_permissions_changed";
       orgId: string;
       targetUserId: string;
@@ -130,6 +139,12 @@ export type NotificationEvent =
       action: "employee_created";
       orgId: string;
       empId: string;
+    }
+  | {
+      /** Several people added at once, told as one alert. */
+      action: "employees_created";
+      orgId: string;
+      empIds: string[];
     }
   | {
       action: "employee_status_changed";
@@ -246,18 +261,37 @@ export type NotificationEvent =
       removedDepartmentNames: string[];
     };
 
+/**
+ * A read that decides who is told. It fails the alert rather than answering
+ * nobody, so the failure is logged and a scheduled job can send it later.
+ */
+async function readForAlert<T>(
+  query: () => PromiseLike<{ data: T; error?: { code?: string | null } | null }>,
+): Promise<T> {
+  const { data, error } = await withDeliveryRetries(
+    async () => await query(),
+    ({ value, error }) => error !== undefined || isTransientDbError(value?.error),
+  );
+  if (error) throw error;
+  return data;
+}
+
 async function getAdminsWithPermission(orgId: string, permission: string): Promise<string[]> {
   const db = getServiceClient();
 
-  const [{ data: superAdmins }, { data: admins }] = await Promise.all([
-    orgDb(db, orgId)
-      .query("organization_memberships", (rows) => rows.select("user_id"))
-      .eq("org_role", "super_admin")
-      .is("archived_at", null),
-    orgDb(db, orgId)
-      .query("organization_memberships", (rows) => rows.select("user_id, admin_permissions"))
-      .eq("org_role", "admin")
-      .is("archived_at", null),
+  const [superAdmins, admins] = await Promise.all([
+    readForAlert(() =>
+      orgDb(db, orgId)
+        .query("organization_memberships", (rows) => rows.select("user_id"))
+        .eq("org_role", "super_admin")
+        .is("archived_at", null),
+    ),
+    readForAlert(() =>
+      orgDb(db, orgId)
+        .query("organization_memberships", (rows) => rows.select("user_id, admin_permissions"))
+        .eq("org_role", "admin")
+        .is("archived_at", null),
+    ),
   ]);
 
   const ids = new Set<string>();
@@ -294,10 +328,11 @@ async function getRequestInfo(
   absenceTypeId: number | null;
   expiresAt: string | null;
 }> {
-  const { data } = await orgDb(getServiceClient(), orgId)
-    .query("shift_requests", (rows) =>
-      rows.select(
-        `status,
+  const data = await readForAlert(() =>
+    orgDb(getServiceClient(), orgId)
+      .query("shift_requests", (rows) =>
+        rows.select(
+          `status,
        type,
        parent_request_id,
        requester_shift_date,
@@ -308,10 +343,11 @@ async function getRequestInfo(
        expires_at,
        requester:employees!shift_requests_requester_emp_id_fkey(user_id, first_name, last_name),
        target:employees!shift_requests_target_emp_id_fkey(user_id, first_name, last_name)`,
-      ),
-    )
-    .eq("id", requestId)
-    .single();
+        ),
+      )
+      .eq("id", requestId)
+      .maybeSingle(),
+  );
 
   const requester = normalizeEmployeeRelation(data?.requester);
   const target = normalizeEmployeeRelation(data?.target);
@@ -420,19 +456,22 @@ function capitalize(value: string): string {
 export const SUSPENDED_ALERT_BODY = "They can't sign in. Their shifts stay on the schedule.";
 
 async function getOrgSuperAdmins(orgId: string): Promise<string[]> {
-  const db = getServiceClient();
-  const { data } = await orgDb(db, orgId)
-    .query("organization_memberships", (rows) => rows.select("user_id"))
-    .eq("org_role", "super_admin")
-    .is("archived_at", null);
+  const data = await readForAlert(() =>
+    orgDb(getServiceClient(), orgId)
+      .query("organization_memberships", (rows) => rows.select("user_id"))
+      .eq("org_role", "super_admin")
+      .is("archived_at", null),
+  );
   return (data ?? []).map((row) => row.user_id as string).filter(Boolean);
 }
 
 async function getEmployeeUserId(orgId: string, empId: string): Promise<string | null> {
-  const { data } = await orgDb(getServiceClient(), orgId)
-    .query("employees", (rows) => rows.select("user_id"))
-    .eq("id", empId)
-    .maybeSingle();
+  const data = await readForAlert(() =>
+    orgDb(getServiceClient(), orgId)
+      .query("employees", (rows) => rows.select("user_id"))
+      .eq("id", empId)
+      .maybeSingle(),
+  );
   return (data?.user_id as string | null) ?? null;
 }
 
@@ -1381,6 +1420,31 @@ async function dispatchNotificationEventInternal(
       return;
     }
 
+    // Sent as `membership_removed`: installed apps accept a closed list of types.
+    case "member_deleted_account": {
+      const [orgName, superAdmins] = await Promise.all([
+        getOrgName(event.orgId),
+        getOrgSuperAdmins(event.orgId),
+      ]);
+      const body = `${event.name} deleted their account and can no longer sign in to ${orgName}.`;
+      const next = "Their staff record is still active. Offboard them if they've left.";
+      await Promise.all(
+        superAdmins
+          .filter((userId) => userId !== actorUserId)
+          .map((userId) =>
+            sendNotification(
+              userId,
+              event.orgId,
+              "membership_removed" as NotificationType,
+              "Account deleted",
+              event.stillActiveStaff ? `${body} ${next}` : body,
+              { removedUserId: actorUserId },
+            ),
+          ),
+      );
+      return;
+    }
+
     case "admin_permissions_changed": {
       if (event.targetUserId === actorUserId) return;
       // Spell out what moved. "Your permissions were updated" tells the reader
@@ -1445,6 +1509,64 @@ async function dispatchNotificationEventInternal(
           ),
         ),
       );
+      return;
+    }
+
+    case "employees_created": {
+      const { orgId, empIds } = event;
+      if (empIds.length === 1) {
+        await dispatchNotificationEventInternal(actorUserId, {
+          action: "employee_created",
+          orgId,
+          empId: empIds[0],
+        });
+        return;
+      }
+      const [orgName, addedByName, superAdmins, pages] = await Promise.all([
+        getOrgName(orgId),
+        getActorName(actorUserId),
+        getOrgSuperAdmins(orgId),
+        Promise.all(
+          chunkIds(empIds).map((ids) =>
+            readForAlert(() =>
+              orgDb(getServiceClient(), orgId)
+                .query("employees", (rows) => rows.select("id, user_id, first_name, last_name"))
+                .in("id", ids)
+                .order("seniority"),
+            ),
+          ),
+        ),
+      ]);
+      const people = pages.flatMap((page) => page ?? []);
+      const names = people.map((row) => `${row.first_name ?? ""} ${row.last_name ?? ""}`.trim());
+      await Promise.all([
+        ...superAdmins
+          .filter((userId) => userId !== actorUserId)
+          .map((userId) =>
+            sendNotification(
+              userId,
+              orgId,
+              "employee_created",
+              "Staff members added",
+              `${addedByName} added ${joinBriefly(names)} to ${orgName}.`,
+              { count: people.length },
+              { email: { details: [{ label: "Added", value: names.join(", ") }] } },
+            ),
+          ),
+        ...people
+          .filter((row) => row.user_id && row.user_id !== actorUserId)
+          .map((row) =>
+            sendNotification(
+              row.user_id as string,
+              orgId,
+              "employee_created",
+              "You were added to an organization",
+              `${addedByName} added you to ${orgName}.`,
+              { empId: row.id },
+              { email: { action: OWN_PROFILE } },
+            ),
+          ),
+      ]);
       return;
     }
 
@@ -1646,11 +1768,15 @@ async function dispatchNotificationEventInternal(
       const orgName = await getOrgName(event.orgId);
       const superAdmins = await getOrgSuperAdmins(event.orgId);
       // Dedupe on stripeInvoiceId — Stripe retries webhooks, and we don't
-      // want one failed invoice to produce N alerts per super_admin.
+      // want one failed invoice to produce N alerts per super_admin. Nothing
+      // sends this one later, so an unread guard lets it go out.
       const alreadySent = await hasExistingNotification(event.orgId, {
         type: "billing_payment_failed",
         metadataKey: "stripeInvoiceId",
         metadataValue: event.stripeInvoiceId,
+      }).catch((error: unknown) => {
+        logger.error({ error, orgId: event.orgId }, "Couldn't check for an earlier payment alert");
+        return false;
       });
       if (alreadySent) return;
       const [timeZone, paymentDeadline] = await Promise.all([
@@ -1814,15 +1940,21 @@ async function dispatchNotificationEventInternal(
     case "shift_request_expired": {
       const requestInfo = await getRequestInfo(event.orgId, event.requestId);
       const { requesterUserId, targetUserId, targetName, hasTarget } = requestInfo;
-      // Dedupe — the cron may re-run; once a row exists for this request the
-      // sweeper won't re-fire because it filters on status='expired' already,
-      // but keep this guard so a transient SQL error mid-run can't double-fire.
-      const alreadySent = await hasExistingNotification(event.orgId, {
-        type: "shift_request_expired",
-        metadataKey: "requestId",
-        metadataValue: event.requestId,
-      });
-      if (alreadySent) return;
+      // The sweeper names a recently expired request on several runs, so an
+      // alert that failed goes out on the next one.
+      const needsTelling = async (userId: string | null): Promise<boolean> =>
+        userId !== null &&
+        !(await hasExistingNotification(event.orgId, {
+          type: "shift_request_expired",
+          metadataKey: "requestId",
+          metadataValue: event.requestId,
+          userId,
+        }));
+      const [tellRequester, tellTarget] = await Promise.all([
+        needsTelling(requesterUserId),
+        needsTelling(targetUserId),
+      ]);
+      if (!tellRequester && !tellTarget) return;
       const alerts = expiredAlerts({
         ...requestInfo,
         requestType: event.requestType,
@@ -1835,7 +1967,7 @@ async function dispatchNotificationEventInternal(
         action: "view_request",
         tab: "mine",
       } as const;
-      if (requesterUserId) {
+      if (requesterUserId && tellRequester) {
         await sendNotification(
           requesterUserId,
           event.orgId,
@@ -1846,7 +1978,7 @@ async function dispatchNotificationEventInternal(
           { email: { details: requestEmailDetails(facts, { viewer: "requester" }) } },
         );
       }
-      if (alerts.target && targetUserId && targetUserId !== requesterUserId) {
+      if (alerts.target && targetUserId && tellTarget && targetUserId !== requesterUserId) {
         await sendNotification(
           targetUserId,
           event.orgId,
@@ -2035,15 +2167,18 @@ async function hasExistingNotification(
     type: (typeof REPEAT_GUARD_NOTIFICATION_TYPES)[number];
     metadataKey: string;
     metadataValue: string;
+    /** Only this person's; one of two people told doesn't stop the other's. */
+    userId?: string;
   },
 ): Promise<boolean> {
-  const db = getServiceClient();
-  const { data } = await db
-    .from("notifications")
-    .select("id")
-    .eq("org_id", orgId)
-    .eq("type", input.type)
-    .eq(`metadata->>${input.metadataKey}`, input.metadataValue)
-    .limit(1);
+  const data = await readForAlert(() => {
+    const sent = getServiceClient()
+      .from("notifications")
+      .select("id")
+      .eq("org_id", orgId)
+      .eq("type", input.type)
+      .eq(`metadata->>${input.metadataKey}`, input.metadataValue);
+    return (input.userId ? sent.eq("user_id", input.userId) : sent).limit(1);
+  });
   return (data ?? []).length > 0;
 }

@@ -5,6 +5,8 @@ const dispatchNotificationEvent = vi.fn();
 const shiftRequestsSelect = vi.fn();
 const shiftRequestsUpdate = vi.fn();
 const invitationsSelect = vi.fn();
+const recentlyExpiredSelect = vi.fn();
+const noteJobProblem = vi.hoisted(() => vi.fn());
 const invitationCalls: Array<[string, unknown[]]> = [];
 let archivedOrgRows: Array<{ id: string }> = [];
 const selectedById = new Map<string, unknown>();
@@ -23,6 +25,13 @@ vi.mock("@/lib/supabase-service", () => ({
       if (table === "shift_requests") {
         const myIndex = fromCallIndex++;
         const builder: Record<string, unknown> = {};
+        let readsExpired = false;
+        builder.eq = vi.fn(() => {
+          readsExpired = true;
+          return builder;
+        });
+        builder.gt = vi.fn(() => builder);
+        builder.order = vi.fn(() => builder);
         builder.select = vi.fn(() => builder);
         builder.update = vi.fn(() => ({
           eq: (_orgColumn: string, orgId: string) => ({
@@ -34,6 +43,7 @@ vi.mock("@/lib/supabase-service", () => ({
         builder.lt = vi.fn(() => builder);
         builder.in = vi.fn(() => builder);
         builder.limit = vi.fn(async () => {
+          if (readsExpired) return recentlyExpiredSelect();
           const result = myIndex === 0 ? await shiftRequestsSelect() : { data: [] };
           for (const row of (result.data ?? []) as Array<{ id: string }>) {
             selectedById.set(row.id, row);
@@ -63,6 +73,11 @@ vi.mock("@/lib/supabase-service", () => ({
       return { select: vi.fn(), update: vi.fn() };
     },
   }),
+}));
+
+vi.mock("@/features/gridmaster/server/job-runs", () => ({
+  noteJobProblem,
+  recordedJob: (_key: string, handler: unknown) => handler,
 }));
 
 vi.mock("@/lib/logger", () => ({
@@ -100,6 +115,7 @@ describe("GET /api/cron/expire-requests", () => {
       error: null,
     }));
     invitationsSelect.mockResolvedValue({ data: [], error: null });
+    recentlyExpiredSelect.mockResolvedValue({ data: [], error: null });
   });
 
   it("rejects requests without the bearer token", async () => {
@@ -180,6 +196,22 @@ describe("GET /api/cron/expire-requests", () => {
     );
   });
 
+  it("marks a long list in chunks, so the id filter stays inside a URL", async () => {
+    shiftRequestsSelect.mockResolvedValueOnce({
+      data: Array.from({ length: 400 }, (_, i) => ({
+        id: `req-${i}`,
+        org_id: "org-1",
+        type: "pickup",
+      })),
+      error: null,
+    });
+
+    const res = await GET(makeReq({ authorization: `Bearer ${SECRET}` }));
+
+    await expect(res.json()).resolves.toMatchObject({ shiftRequestsExpired: 400 });
+    expect(shiftRequestsUpdate.mock.calls.map(([ids]) => ids.length)).toEqual([150, 150, 100]);
+  });
+
   it("dispatches invitation_expired for stale invitations", async () => {
     invitationsSelect.mockResolvedValueOnce({
       data: [{ id: "inv-x", org_id: "org-1", email: "alex@example.com" }],
@@ -234,6 +266,38 @@ describe("GET /api/cron/expire-requests", () => {
       "expire-requests-cron",
       expect.objectContaining({ requestId: "req-a" }),
     );
+  });
+
+  it("tries again for a request that expired on an earlier run, but not one closed early", async () => {
+    const lapsed = { org_id: "org-1", type: "swap", expires_at: "2026-12-28T10:00:00Z" };
+    recentlyExpiredSelect.mockResolvedValue({
+      data: [
+        { ...lapsed, id: "req-untold", resolved_at: "2026-12-28T10:00:00Z" },
+        { ...lapsed, id: "req-suspended", resolved_at: "2026-12-27T09:00:00Z" },
+      ],
+      error: null,
+    });
+
+    await GET(makeReq({ authorization: `Bearer ${SECRET}` }));
+
+    expect(dispatchNotificationEvent).toHaveBeenCalledTimes(1);
+    expect(dispatchNotificationEvent).toHaveBeenCalledWith(
+      "expire-requests-cron",
+      expect.objectContaining({ requestId: "req-untold" }),
+    );
+    expect(noteJobProblem).not.toHaveBeenCalled();
+  });
+
+  it("marks the run as having a problem when an alert doesn't send", async () => {
+    shiftRequestsSelect.mockResolvedValueOnce({
+      data: [{ id: "req-a", org_id: "org-1", type: "pickup" }],
+      error: null,
+    });
+    dispatchNotificationEvent.mockResolvedValue({ success: false });
+
+    await GET(makeReq({ authorization: `Bearer ${SECRET}` }));
+
+    expect(noteJobProblem).toHaveBeenCalledTimes(1);
   });
 
   it("skips shift_requests with unknown types (defensive)", async () => {

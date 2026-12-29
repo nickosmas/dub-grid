@@ -289,6 +289,22 @@ describe("PUT /api/organizations/settings", () => {
     expect(auditInsert).not.toHaveBeenCalled();
   });
 
+  it.each([{ dataRetentionDays: 30 }, { featureOverrides: { reports: true } }])(
+    "refuses DubGrid's own field %o from an organization's Super Admin",
+    async (field) => {
+      const response = await PUT(
+        makeRequest({
+          orgId: "11111111-1111-4111-8111-111111111111",
+          expectedUpdatedAt: "2026-04-15T18:00:00.000000+00:00",
+          ...field,
+        }),
+      );
+
+      expect(response.status).toBe(403);
+      expect(organizationUpdate).not.toHaveBeenCalled();
+    },
+  );
+
   it("persists changed fields and records an audit entry for successful guarded saves", async () => {
     const currentRow = makeOrganizationRow("2026-04-15T18:00:00.000000+00:00");
     const updatedRow = makeOrganizationRow("2026-04-15T18:10:00.000000+00:00", {
@@ -703,6 +719,8 @@ describe("PUT /api/organizations/settings", () => {
   });
 
   it("records a dedicated runtime controls audit event when feature overrides change", async () => {
+    membershipMaybeSingle.mockResolvedValue({ data: null, error: null });
+    profileMaybeSingle.mockResolvedValue({ data: { platform_role: "gridmaster" }, error: null });
     const currentRow = makeOrganizationRow("2026-04-15T18:00:00.000000+00:00", {
       feature_overrides: {},
     });

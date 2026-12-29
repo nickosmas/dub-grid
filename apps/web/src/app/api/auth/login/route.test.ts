@@ -384,6 +384,20 @@ describe("POST /api/auth/login", () => {
     expect(body.error).toBe("DubGrid is unavailable right now. Try again.");
   });
 
+  it("says it is busy, not that the password is wrong, when Auth is rate limiting (F-325)", async () => {
+    signInWithPassword.mockResolvedValueOnce({
+      data: null,
+      error: { message: "Request rate limit reached", status: 429 },
+    });
+
+    const res = await POST(makeRequest("acme.localhost"));
+
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toBe(
+      "DubGrid is busy right now. Wait a minute and try again.",
+    );
+  });
+
   it("answers Access suspended before asking a two-factor user for a code (F-228)", async () => {
     signInWithPassword.mockResolvedValueOnce({
       data: {

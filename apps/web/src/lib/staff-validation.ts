@@ -54,6 +54,16 @@ type StaffReferenceValidationInput = {
    * not read as "holds none" when checking a role's certification requirement.
    */
   currentCertificationId?: number | null;
+  /**
+   * What the person already holds. Archiving a role, department or schedule area
+   * leaves it on its holders, so only what an edit adds has to be active (F-306).
+   */
+  current?: {
+    focusAreaIds?: number[] | null;
+    roleIds?: number[] | null;
+    departmentIds?: number[] | null;
+    deptAdminIds?: number[] | null;
+  };
   requireFocusArea?: boolean;
 };
 
@@ -181,6 +191,11 @@ async function fetchActiveIds(
   return new Set((data ?? []).map((row) => row.id as number));
 }
 
+/** The ids an edit adds, which are the only ones that must still be active. */
+function addedIds(ids: number[], held: number[] | null | undefined): number[] {
+  return ids.filter((id) => !held?.includes(id));
+}
+
 export async function validateStaffOrgReferences(
   serviceClient: SupabaseClient,
   orgId: string,
@@ -200,8 +215,13 @@ export async function validateStaffOrgReferences(
 
   if (focusAreaIds) {
     checks.push(
-      fetchActiveIds(serviceClient, "focus_areas", orgId, focusAreaIds).then((validIds) => {
-        if (validIds.size !== focusAreaIds.length) {
+      fetchActiveIds(
+        serviceClient,
+        "focus_areas",
+        orgId,
+        addedIds(focusAreaIds, input.current?.focusAreaIds),
+      ).then((validIds) => {
+        if (addedIds(focusAreaIds, input.current?.focusAreaIds).length !== validIds.size) {
           fieldErrors.focusAreaIds = "One of these was removed. Refresh and choose again.";
         }
       }),
@@ -220,7 +240,8 @@ export async function validateStaffOrgReferences(
         if (error) throw error;
 
         const roles = data ?? [];
-        if (roles.length !== roleIds.length) {
+        const activeRoleIds = new Set(roles.map((role) => role.id as number));
+        if (addedIds(roleIds, input.current?.roleIds).some((id) => !activeRoleIds.has(id))) {
           fieldErrors.roleIds = "One of these was removed. Refresh and choose again.";
           return;
         }
@@ -284,15 +305,20 @@ export async function validateStaffOrgReferences(
 
   if (departmentIds) {
     checks.push(
-      fetchActiveIds(serviceClient, "departments", orgId, departmentIds).then((validIds) => {
-        if (validIds.size !== departmentIds.length) {
+      fetchActiveIds(
+        serviceClient,
+        "departments",
+        orgId,
+        addedIds(departmentIds, input.current?.departmentIds),
+      ).then((validIds) => {
+        if (addedIds(departmentIds, input.current?.departmentIds).length !== validIds.size) {
           fieldErrors.departmentIds = "One of these was removed. Refresh and choose again.";
         }
       }),
     );
   }
 
-  if (input.certificationId != null) {
+  if (input.certificationId != null && input.certificationId !== input.currentCertificationId) {
     checks.push(
       fetchActiveIds(serviceClient, "certifications", orgId, [input.certificationId]).then(
         (validIds) => {
@@ -309,8 +335,13 @@ export async function validateStaffOrgReferences(
       fieldErrors.deptAdminIds = "Department admins must belong to the selected departments";
     } else {
       checks.push(
-        fetchActiveIds(serviceClient, "departments", orgId, deptAdminIds).then((validIds) => {
-          if (validIds.size !== deptAdminIds.length) {
+        fetchActiveIds(
+          serviceClient,
+          "departments",
+          orgId,
+          addedIds(deptAdminIds, input.current?.deptAdminIds),
+        ).then((validIds) => {
+          if (addedIds(deptAdminIds, input.current?.deptAdminIds).length !== validIds.size) {
             fieldErrors.deptAdminIds = "One of these was removed. Refresh and choose again.";
           }
         }),

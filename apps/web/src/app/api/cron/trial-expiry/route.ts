@@ -55,7 +55,7 @@ function hasLiveSubscription(org: Record<string, unknown>): boolean {
 }
 
 // Runs daily via the vercel.json crons block. Three passes:
-//   1. Trial entering its reminder window → billing_trial_ending_soon
+//   1. Trial inside its reminder window → billing_trial_ending_soon, once
 //   2. Trial already expired, no active subscription → billing_trial_expired,
 //      and billing_access_locked once its grace has run out
 //   3. Payment grace run out → billing_access_locked
@@ -94,7 +94,7 @@ async function run(req: NextRequest) {
     latestWindowEnd.getUTCDate() + BILLING_POLICY_LIMITS.trialReminderDays.max + 1,
   );
 
-  // ── Pass 1: trials entering their reminder window today (UTC) ──────────
+  // ── Pass 1: trials inside their reminder window ────────────────────────
   // Each organization's window is its own (the platform default or its
   // override), the same window the Settings reminder uses, so fetch every
   // trial that could be in one and pick per organization.
@@ -121,17 +121,17 @@ async function run(req: NextRequest) {
     const trialEndsAt = org.trial_ends_at as string | null;
     if (!trialEndsAt || hasLiveSubscription(org)) continue;
     const { values } = resolveBillingPolicy(platformPolicy, billingPolicyOverridesFromRow(org));
-    const windowStart = new Date(startOfToday);
-    windowStart.setUTCDate(windowStart.getUTCDate() + values.trialReminderDays);
-    const windowEnd = new Date(windowStart);
-    windowEnd.setUTCDate(windowEnd.getUTCDate() + 1);
+    const windowEnd = new Date(startOfToday);
+    windowEnd.setUTCDate(windowEnd.getUTCDate() + values.trialReminderDays + 1);
     const endsAt = Date.parse(trialEndsAt);
-    if (endsAt < windowStart.getTime() || endsAt >= windowEnd.getTime()) continue;
+    // The whole window, not only its first day, so a skipped run is made up the
+    // next day; the period key stops a second reminder.
+    if (endsAt <= now.getTime() || endsAt >= windowEnd.getTime()) continue;
     await dispatchNotificationEvent("trial-expiry-cron", {
       action: "billing_trial_ending_soon",
       orgId: org.id as string,
       trialEndsAt,
-      periodKey: windowStart.toISOString().slice(0, 10), // YYYY-MM-DD bucket
+      periodKey: new Date(endsAt).toISOString().slice(0, 10), // the day it ends, in UTC
     });
     endingDispatched += 1;
   }
