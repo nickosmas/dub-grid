@@ -231,7 +231,7 @@ describe("GET /api/cron/expire-requests", () => {
     );
   });
 
-  it("reads only invitations that lapsed in the last six hours, oldest first", async () => {
+  it("reads only invitations that lapsed in the last two days, oldest first", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-11-13T12:00:00.000Z"));
     try {
@@ -241,7 +241,7 @@ describe("GET /api/cron/expire-requests", () => {
       vi.useRealTimers();
     }
     expect(invitationCalls).toContainEqual(["lt", ["expires_at", "2026-11-13T12:00:00.000Z"]]);
-    expect(invitationCalls).toContainEqual(["gt", ["expires_at", "2026-11-13T06:00:00.000Z"]]);
+    expect(invitationCalls).toContainEqual(["gt", ["expires_at", "2026-11-11T12:00:00.000Z"]]);
     expect(invitationCalls).toContainEqual(["order", ["expires_at", { ascending: true }]]);
   });
 

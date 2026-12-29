@@ -38,7 +38,7 @@ async function fetchReceipts(ids: string[]): Promise<Record<string, ExpoPushOutc
 }
 
 /**
- * Hourly, from the cron-expire-requests workflow (F-273). Reads Expo's
+ * Runs hourly via the vercel.json crons block (F-273). Reads Expo's
  * receipt for each push ticket old enough to have one, stops sending to the
  * devices it says are gone, and drops tickets once read or past Expo's day.
  */

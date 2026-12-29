@@ -1,10 +1,10 @@
-# Hourly sweeper for expired shift requests and invitations, and the push
+# Backup sweeper for expired shift requests and invitations, and the push
 # receipt check (/api/cron/push-receipts, F-273).
 #
-# This used to be a Vercel cron (apps/web/vercel.json), but Vercel's Hobby plan
-# caps crons at once/day, so the hourly schedule failed every deployment. The
-# route itself is unchanged — this just calls it on the hourly cadence it needs.
-# The other (daily) crons stay in vercel.json since Hobby allows those.
+# Vercel runs both every hour (apps/web/vercel.json). GitHub starts scheduled
+# runs hours late, so this is only the backup: it keeps the work going, and
+# reports the missed hours, if Vercel's schedule ever stops. A repeat run finds
+# nothing new to do.
 #
 # NOTE: GitHub Actions `schedule` triggers only fire from the default branch
 # (main), so this starts running once merged to main — not from dev/PR branches.
@@ -22,7 +22,7 @@ name: Cron — Expire Requests
 
 on:
   schedule:
-    - cron: "0 * * * *" # top of every hour (UTC)
+    - cron: "37 */6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -34,7 +34,7 @@ concurrency:
 
 jobs:
   ping:
-    name: Ping hourly cron endpoints
+    name: Ping cron endpoints
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

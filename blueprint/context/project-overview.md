@@ -1503,10 +1503,10 @@ Main mobile surfaces:
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.
-- **Background jobs:** a GitHub Action hourly expires stale requests and
-  invitations and reads push receipts, disabling devices Expo reports gone
-  (F-273); Vercel runs the six daily jobs above. They require
-  `CRON_SECRET`.
+- **Background jobs:** Vercel hourly expires stale requests and invitations
+  and reads push receipts, disabling devices Expo reports gone (F-273), and
+  runs the six daily jobs above. A GitHub Action repeats the hourly two every
+  six hours as a backup. They require `CRON_SECRET`.
 - **Health:** `GET /api/health`.
 - **Feature controls:** Gridmasters turn a fixed list of features and jobs on
   and off through the platform UI.

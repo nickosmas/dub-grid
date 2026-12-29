@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:7a612bef38ff1e76ebfc5bcdbd057cd6459880f32b1f5d83fd4c402ed5885b16",
+  "sourceDigest": "sha256:136c987e379789de8fd5079453a79183f139fd5f205395e0982717353396f773",
   "webRoutes": [
     {
       "id": "web:/",
@@ -9174,7 +9174,7 @@
     {
       "id": "schedule:github:cron-expire-requests:1",
       "provider": "github-actions",
-      "schedule": "0 * * * *",
+      "schedule": "37 */6 * * *",
       "target": {
         "kind": "workflow",
         "workflow": ".github/workflows/cron-expire-requests.yml"
@@ -9224,6 +9224,19 @@
       }
     },
     {
+      "id": "schedule:vercel:/api/cron/expire-requests",
+      "provider": "vercel",
+      "schedule": "7 * * * *",
+      "target": {
+        "kind": "http",
+        "path": "/api/cron/expire-requests"
+      },
+      "category": "product",
+      "source": {
+        "path": "apps/web/vercel.json"
+      }
+    },
+    {
       "id": "schedule:vercel:/api/cron/prune-notifications",
       "provider": "vercel",
       "schedule": "0 10 * * *",
@@ -9243,6 +9256,19 @@
       "target": {
         "kind": "http",
         "path": "/api/cron/purge-archived-organizations"
+      },
+      "category": "product",
+      "source": {
+        "path": "apps/web/vercel.json"
+      }
+    },
+    {
+      "id": "schedule:vercel:/api/cron/push-receipts",
+      "provider": "vercel",
+      "schedule": "12 * * * *",
+      "target": {
+        "kind": "http",
+        "path": "/api/cron/push-receipts"
       },
       "category": "product",
       "source": {
