@@ -57,6 +57,8 @@ import {
   dashboardRecentChangesQueryOptions,
   dashboardShiftsQueryOptions,
   dashboardStaffingNeedsQueryOptions,
+  combineShiftMaps,
+  dashboardKey,
   dashboardWindows,
   isDashboardScheduler,
   loadDashboardPeriod,
@@ -71,6 +73,7 @@ import TeamSections from "./team/TeamSections";
 import { coverageCounts } from "./team/teamModel";
 import { describeHomeTeamFigure } from "./home/homeCardModel";
 import { EmptyState } from "@/components/EmptyState";
+import { Button } from "@/components/Button";
 import DashboardChecklist from "./DashboardChecklist";
 import ProgressBar from "@/components/ProgressBar";
 import DashboardLoading, { dashboardFrameStyles } from "./DashboardLoading";
@@ -83,15 +86,6 @@ const NO_SHIFTS: ShiftMap = {};
 const NO_RANGES: { startDate: string; endDate: string }[] = [];
 const NO_PUBLISHES: PublishHistoryEntryWithName[] = [];
 const NO_CHANGES = new Map<string, PublishChange>();
-
-/** The windows' shifts as one map; a far period and today's lookahead load apart. */
-function combineShiftMaps(results: readonly { data?: ShiftMap; isPending: boolean }[]) {
-  const isPending = results.some((result) => result.isPending);
-  if (results.length === 1) return { data: results[0].data, isPending };
-  const loaded = results.filter((result) => result.data);
-  if (loaded.length === 0) return { data: undefined, isPending };
-  return { data: Object.assign({}, ...loaded.map((result) => result.data)) as ShiftMap, isPending };
-}
 
 function combineChangeMaps(results: readonly { data?: Map<string, PublishChange> }[]) {
   if (results.length === 1) return { data: results[0].data };
@@ -475,6 +469,11 @@ export default function DashboardView({
     publishedRangesQuery.isPending ||
     (canReadPublishHistory && publishHistoryQuery.isPending);
 
+  // Without them an empty page would say nobody is scheduled (F-305).
+  const scheduleFailed =
+    shiftsQuery.hasFailed ||
+    (publishedRangesQuery.isError && publishedRangesQuery.data === undefined);
+
   // Shift requests
   const currentEmpId = useMemo(() => {
     const selfId = selfUserId(authUser?.id);
@@ -850,6 +849,30 @@ export default function DashboardView({
       <div style={frame.page}>
         <div style={contentStyle}>
           <DashboardLoading isMobile={isMobile} isTablet={isTablet} />
+        </div>
+      </div>
+    );
+  }
+
+  if (scheduleFailed) {
+    return (
+      <div style={frame.page}>
+        <div style={contentStyle}>
+          <EmptyState
+            heading="Couldn't load your schedule"
+            description="Check your connection and try again."
+            action={
+              <Button
+                type="button"
+                className="dg-btn dg-btn-secondary"
+                onClick={() =>
+                  void queryClient.refetchQueries({ queryKey: dashboardKey(orgId), type: "active" })
+                }
+              >
+                Try again
+              </Button>
+            }
+          />
         </div>
       </div>
     );

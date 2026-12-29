@@ -11,7 +11,7 @@ import { requireAuthenticatedUser } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { fetchAssignmentIdByPairMap } from "@/app/api/shared/schedule";
 import { rowToRecurringShift } from "@/lib/db/mappers";
-import { RECURRING_SHIFT_COLS } from "@/lib/db/shared";
+import { RECURRING_SHIFT_COLS, fetchAllRows } from "@/lib/db/shared";
 import { API_ERRORS, DEFAULT_ERROR_FALLBACK } from "@dubgrid/client-errors";
 import type { AuditAction, AuditResourceType } from "@/lib/audit";
 import logger from "@/lib/logger";
@@ -243,28 +243,27 @@ export async function POST(req: NextRequest) {
           return auth.response;
         }
 
-        let query = orgDb(auth.serviceClient, auth.orgId)
-          .query("recurring_shifts", (rows) => rows.select(RECURRING_SHIFT_COLS))
-          .order("day_of_week")
-          .order("effective_from", { ascending: false });
-        if (!data.includeArchived) {
-          query = query.is("archived_at", null);
-        }
-        if (data.employeeId) {
-          query = query.eq("emp_id", data.employeeId);
-        }
-
-        const { data: rows, error } = await query;
-        if (error) {
-          throw error;
-        }
+        const rows = await fetchAllRows<DbRecurringShift>((from, to) => {
+          let query = orgDb(auth.serviceClient, auth.orgId)
+            .query("recurring_shifts", (rows) => rows.select(RECURRING_SHIFT_COLS))
+            .order("day_of_week")
+            .order("effective_from", { ascending: false })
+            .order("id");
+          if (!data.includeArchived) {
+            query = query.is("archived_at", null);
+          }
+          if (data.employeeId) {
+            query = query.eq("emp_id", data.employeeId);
+          }
+          return query.range(from, to);
+        });
 
         const assignmentLabelMap = new Map<number, string>(data.assignmentLabels ?? []);
         const absenceTypeMap = new Map<number, string>(data.absenceTypeLabels ?? []);
         const assignmentIdByPair = await fetchAssignmentIdByPairMap(auth.serviceClient, data.orgId);
 
         return NextResponse.json({
-          rows: ((rows ?? []) as DbRecurringShift[]).map((row) =>
+          rows: rows.map((row) =>
             rowToRecurringShift(
               row,
               assignmentLabelMap,

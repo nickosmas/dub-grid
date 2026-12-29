@@ -1168,12 +1168,13 @@ async function fetchAssignmentDefinitionsForOrg(orgId: string, includeArchived =
 
 async function loadActiveRecurringStateDependencies(orgId: string) {
   const serviceClient = getServiceClient();
-  const { data, error } = await orgDb(serviceClient, orgId)
-    .query("recurring_shifts", (rows) => rows.select("id, state"))
-    .is("archived_at", null);
-
-  if (error) throw error;
-  return (data ?? []) as Array<{ id: string; state: ScheduleCellState }>;
+  return fetchAllRows<RecurringStateRow>((from, to) =>
+    orgDb(serviceClient, orgId)
+      .query("recurring_shifts", (rows) => rows.select("id, state"))
+      .is("archived_at", null)
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
 }
 
 // One server-side count instead of every cell with its snapshots and
@@ -1203,11 +1204,12 @@ type RecurringStateRow = { id: string; state: ScheduleCellState };
 
 async function loadAllRecurringStates(orgId: string): Promise<RecurringStateRow[]> {
   const serviceClient = getServiceClient();
-  const { data, error } = await orgDb(serviceClient, orgId).query("recurring_shifts", (rows) =>
-    rows.select("id, state"),
+  return fetchAllRows<RecurringStateRow>((from, to) =>
+    orgDb(serviceClient, orgId)
+      .query("recurring_shifts", (rows) => rows.select("id, state"))
+      .order("id", { ascending: true })
+      .range(from, to),
   );
-  if (error) throw error;
-  return (data ?? []) as RecurringStateRow[];
 }
 
 // Segments and snapshots carry org_id, so "is this referenced anywhere,

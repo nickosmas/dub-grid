@@ -1,5 +1,6 @@
 import { notePublishChangeStateSchema, type ScheduleCellState } from "@dubgrid/contracts";
 import { orgDb } from "@/lib/db/org-db";
+import { fetchAllRows } from "@/lib/db/shared";
 import { buildPermissionContext, scheduleViewerVisibility } from "@dubgrid/authz";
 import {
   cellStateToChangeDay,
@@ -11,6 +12,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AdminPermissions, OrganizationRole } from "@/types";
 import { isNoOpPublishChange, isNotePublishChangeRow } from "@/lib/db/publish-history";
 import logger from "@/lib/logger";
+import { chunkIds } from "./contact-eligibility";
 import { sendNotificationsToMany, type BulkNotification } from "./sender";
 import {
   buildNoteChangeAlert,
@@ -54,13 +56,15 @@ export async function notifyPublishedShiftChanges(input: {
 }): Promise<void> {
   const { serviceClient, orgId, publishHistoryId, actorId } = input;
   try {
-    const { data: changeRows, error: changeError } = await orgDb(serviceClient, orgId)
-      .query("schedule_publish_changes", (rows) =>
-        rows.select("emp_id, date, kind, from_state, to_state"),
-      )
-      .eq("publish_history_id", publishHistoryId);
-    if (changeError) throw changeError;
-    const rows = (changeRows ?? []) as ChangeRow[];
+    const rows = await fetchAllRows<ChangeRow>((from, to) =>
+      orgDb(serviceClient, orgId)
+        .query("schedule_publish_changes", (rows) =>
+          rows.select("id, emp_id, date, kind, from_state, to_state"),
+        )
+        .eq("publish_history_id", publishHistoryId)
+        .order("id", { ascending: true })
+        .range(from, to),
+    );
     const noteRows = rows.filter(isNotePublishChangeRow).flatMap((row) => {
       const note = readChangedNote(row);
       return note ? [note] : [];
@@ -79,44 +83,53 @@ export async function notifyPublishedShiftChanges(input: {
     const empIds = [
       ...new Set([...cellRows.map((row) => row.emp_id), ...noteRows.map((note) => note.empId)]),
     ];
-    const [{ data: employees, error: employeeError }, { data: org, error: orgError }] =
-      await Promise.all([
-        orgDb(serviceClient, orgId)
-          .query("employees", (rows) => rows.select("id, user_id"))
-          .in("id", empIds),
-        serviceClient
-          .from("organizations")
-          .select("staff_see_shift_changes")
-          .eq("id", orgId)
-          .maybeSingle(),
-      ]);
-    if (employeeError) throw employeeError;
+    const [employees, { data: org, error: orgError }] = await Promise.all([
+      Promise.all(
+        chunkIds(empIds).map(async (ids) => {
+          const { data, error } = await orgDb(serviceClient, orgId)
+            .query("employees", (rows) => rows.select("id, user_id"))
+            .in("id", ids);
+          if (error) throw error;
+          return (data ?? []) as { id: string; user_id: string | null }[];
+        }),
+      ).then((pages) => pages.flat()),
+      serviceClient
+        .from("organizations")
+        .select("staff_see_shift_changes")
+        .eq("id", orgId)
+        .maybeSingle(),
+    ]);
     if (orgError) throw orgError;
 
     const userByEmp = new Map<string, string>();
-    for (const row of (employees ?? []) as { id: string; user_id: string | null }[]) {
+    for (const row of employees) {
       if (row.user_id && row.user_id !== actorId) userByEmp.set(row.id, row.user_id);
     }
     if (userByEmp.size === 0) return;
 
     const userIds = [...new Set(userByEmp.values())];
-    const [resolvers, { data: memberships, error: membershipError }] = await Promise.all([
+    const [resolvers, memberships] = await Promise.all([
       input.loadResolvers(),
-      orgDb(serviceClient, orgId)
-        .query("organization_memberships", (rows) =>
-          rows.select("user_id, org_role, admin_permissions"),
-        )
-        .in("user_id", userIds)
-        .is("archived_at", null),
+      Promise.all(
+        chunkIds(userIds).map(async (ids) => {
+          const { data, error } = await orgDb(serviceClient, orgId)
+            .query("organization_memberships", (rows) =>
+              rows.select("user_id, org_role, admin_permissions"),
+            )
+            .in("user_id", ids)
+            .is("archived_at", null);
+          if (error) throw error;
+          return (data ?? []) as {
+            user_id: string;
+            org_role: OrganizationRole | null;
+            admin_permissions: AdminPermissions | null;
+          }[];
+        }),
+      ).then((pages) => pages.flat()),
     ]);
-    if (membershipError) throw membershipError;
 
     const showDetailsFor = new Map<string, boolean>();
-    for (const row of (memberships ?? []) as {
-      user_id: string;
-      org_role: OrganizationRole | null;
-      admin_permissions: AdminPermissions | null;
-    }[]) {
+    for (const row of memberships) {
       const permissions = buildPermissionContext(
         row.org_role ?? "user",
         orgId,
