@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:1714de4cf65f6f049c64cd79965ce17d752e9430e8cff03f1742dc05c2e6b996",
+  "sourceDigest": "sha256:502295a027a230ab9264c5074119c8508adfd5c8069c5a34b253f25736368319",
   "webRoutes": [
     {
       "id": "web:/",
@@ -9855,6 +9855,16 @@
       "workspacePath": "apps/web",
       "name": "start",
       "command": "next start --hostname 0.0.0.0",
+      "source": {
+        "path": "apps/web/package.json"
+      }
+    },
+    {
+      "id": "script:@dubgrid/web:team:backdrops",
+      "package": "@dubgrid/web",
+      "workspacePath": "apps/web",
+      "name": "team:backdrops",
+      "command": "npx tsx scripts/generate-team-backdrops.ts",
       "source": {
         "path": "apps/web/package.json"
       }

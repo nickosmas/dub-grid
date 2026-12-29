@@ -172,6 +172,16 @@ export default function CookiePolicyPage() {
                 </tr>
                 <tr>
                   <td style={tableCell}>
+                    <code>dg-sign-in-background</code>
+                  </td>
+                  <td style={tableCell}>
+                    Remembers which background the DubGrid team&apos;s sign-in page showed last, so
+                    the next one is different. Set only for the DubGrid team.
+                  </td>
+                  <td style={tableCell}>Session</td>
+                </tr>
+                <tr>
+                  <td style={tableCell}>
                     <code>dg-theme</code>
                   </td>
                   <td style={tableCell}>
