@@ -44,7 +44,7 @@ import { formatClientErrorMessage } from "@/lib/client-facing";
 import { queryKeys } from "@/lib/query-keys";
 import type { Organization } from "@/types";
 import { formatDay, formatMoment } from "../person/person-format";
-import { missingSetup, plural, sentence } from "./labels";
+import { describeSetup, missingSetup, plural, sentence } from "./labels";
 import { usePortal } from "./navigation";
 import {
   FactRow,
@@ -132,8 +132,15 @@ function Snapshot({ orgId }: { orgId: string }) {
   const { supportSnapshot: snapshot, setup, riskFlags, oversightScore } = health.data;
   return (
     <PortalCard title="Status">
-      <FactRow label="Setup" tone={setup.isComplete ? "neutral" : "warning"}>
-        {setup.isComplete ? "Complete" : missingSetup(setup)}
+      <FactRow label="Setup" tone={setup.progress ? "warning" : "neutral"}>
+        {setup.progress
+          ? [
+              describeSetup(setup.progress),
+              setup.missing.length > 1 ? `${missingSetup(setup)}.` : null,
+            ]
+              .filter(Boolean)
+              .join(" ")
+          : "Complete"}
       </FactRow>
       <FactRow label="Risks" tone={riskFlags.length > 0 ? "warning" : "neutral"}>
         <Hint content={oversightScoreHint(riskFlags).map(hint)}>

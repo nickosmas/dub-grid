@@ -1640,5 +1640,5 @@
         organizations or all of them.
   - [x] 73g. **Problem finder** - records that don't add up, such as an
         organization with no Super Admin or seats that don't match Stripe.
-  - [ ] 73h. **Setup progress** - the step each new organization is on, and for
+  - [x] 73h. **Setup progress** - the step each new organization is on, and for
         how long.

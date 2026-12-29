@@ -9,13 +9,15 @@ const organizations = (setupComplete: boolean) =>
       orgId: "o-1",
       orgName: "Calm Haven",
       status: "active",
-      setup: { isComplete: setupComplete, missing: ["scheduleDefinitions"] },
+      setup: {
+        progress: setupComplete ? null : { step: "staff", since: "2026-12-01T18:00:00Z" },
+      },
     },
     {
       orgId: "o-2",
       orgName: "Gone",
       status: "archived",
-      setup: { isComplete: false, missing: ["scheduleDefinitions"] },
+      setup: { progress: { step: "staff", since: "2026-12-01T18:00:00Z" } },
     },
   ] as unknown as GridmasterOrgHealthSummary[];
 

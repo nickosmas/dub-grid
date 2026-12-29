@@ -8,7 +8,7 @@ import {
 import type { PlatformTeamMember } from "@/features/gridmaster/team";
 import type { GridmasterOrgHealthSummary } from "@/types";
 import type { BillingProblem } from "./billing-problems";
-import { missingSetup, plural, todayIso } from "./labels";
+import { describeSetup, plural, todayIso } from "./labels";
 import type { PortalPlace } from "./navigation";
 
 const DATA_REQUEST_URGENT_DAYS = 7;
@@ -194,11 +194,11 @@ export function homeTasks({
     });
   }
   for (const org of organizations) {
-    if (org.status !== "active" || org.setup.isComplete) continue;
+    if (org.status !== "active" || !org.setup.progress) continue;
     tasks.push({
       id: `setup-${org.orgId}`,
       title: `${org.orgName} is not fully set up`,
-      detail: `${missingSetup(org.setup)}.`,
+      detail: describeSetup(org.setup.progress),
       urgent: false,
       role: "operations",
       open: {

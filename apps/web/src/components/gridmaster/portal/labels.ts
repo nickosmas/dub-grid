@@ -1,4 +1,5 @@
 import type { PlatformOrganizationSummary } from "@/features/gridmaster/organization-summary";
+import { SETUP_STEP_LABELS, type SetupProgress } from "@/features/gridmaster/setup-progress";
 import type { GridmasterOrgHealthSummary } from "@/types";
 
 export const ORGANIZATION_STATE_LABELS: Record<PlatformOrganizationSummary["state"], string> = {
@@ -28,6 +29,11 @@ const SETUP_LABELS: Record<GridmasterOrgHealthSummary["setup"]["missing"][number
 /** What an organization still has to set up: "Missing schedule areas, roles". */
 export function missingSetup(setup: GridmasterOrgHealthSummary["setup"]): string {
   return `Missing ${setup.missing.map((item) => SETUP_LABELS[item]).join(", ")}`;
+}
+
+/** "No staff added. Last progress 12 days ago." */
+export function describeSetup(progress: SetupProgress, now?: Date): string {
+  return `${SETUP_STEP_LABELS[progress.step]}. Last progress ${daysAgo(progress.since, now).toLowerCase()}.`;
 }
 
 const DAY_MS = 86_400_000;

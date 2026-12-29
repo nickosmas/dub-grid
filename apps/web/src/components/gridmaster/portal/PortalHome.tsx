@@ -248,11 +248,12 @@ function OwnerHome() {
   const jobRuns = useJobProblems();
   const undeliveredInvitations = useUndeliveredInvitations();
   const dataRequests = useOpenDataRequests();
+  const organizationsHealth = useOrganizationsHealth(true);
   const found = useProblems();
   const team = teamQuery.data ?? [];
   const data = overview.data;
   const tasks = homeTasks({
-    organizations: data?.orgRisk.riskiestOrganizations,
+    organizations: organizationsHealth.data,
     overRetention: data?.complianceAlerts.dataRetentionRiskCount,
     billing: billingProblems(billing.data),
     down: downServices(health.data),
@@ -629,7 +630,7 @@ function OperationsHome() {
           figure("Active organizations", (org) => org.status === "active", "active"),
           figure(
             "Setup not finished",
-            (org) => org.status !== "archived" && !org.setup.isComplete,
+            (org) => org.status !== "archived" && org.setup.progress !== null,
             "setup",
           ),
           figure("Suspended", (org) => org.status === "suspended", "suspended"),
