@@ -5,6 +5,7 @@ import {
 } from "../../notifications/lib/request-sent-signal";
 import {
   buildRequestSearchSuggestions,
+  canCancelShiftRequest,
   compareBySoonestShift,
   DEFAULT_ORGANIZATION_LABELS,
   describeShiftRequest,
@@ -730,8 +731,10 @@ export default function RequestsScreen({
     const confirmation = shownConfirmation;
     if (!confirmation?.takesNote) return "";
     const request = findRequest(confirmation.requestId);
-    return request ? describeShiftRequestNoteRecipients(request) : "the staff involved";
-  }, [shownConfirmation, findRequest]);
+    return request
+      ? describeShiftRequestNoteRecipients(request, linkedEmployeeId)
+      : "the staff involved";
+  }, [shownConfirmation, findRequest, linkedEmployeeId]);
 
   const openShifts = requestsQuery.data?.openShifts ?? [];
   const availabilityScheduleEntries = availabilityScheduleQuery.data?.entries ?? [];
@@ -1967,12 +1970,7 @@ export function buildRequestActions(
     onAction,
   }: RequestActionContext & { canApprove: boolean },
 ): RequestCardAction[] {
-  // The requester withdraws their own request; a manager may also withdraw
-  // one still waiting on its recipient, since nothing else can move it.
-  const canCancel =
-    (isOwnShiftRequest(request, linkedEmployeeId) &&
-      (request.status === "open" || request.status === "pending_approval")) ||
-    (canApprove && isAwaitingRecipient(request));
+  const canCancel = canCancelShiftRequest(request, { employeeId: linkedEmployeeId, canApprove });
   const canClaim =
     Boolean(linkedEmployeeId) &&
     request.type === "pickup" &&
@@ -1983,7 +1981,11 @@ export function buildRequestActions(
     Boolean(linkedEmployeeId) &&
     request.targetEmpId === linkedEmployeeId &&
     request.status === "open";
-  const canResolve = canApprove && request.status === "pending_approval";
+  // Nobody decides their own.
+  const canResolve =
+    canApprove &&
+    request.status === "pending_approval" &&
+    !isOwnShiftRequest(request, linkedEmployeeId);
   const action = (
     body: RequestActionBody,
     label: string,

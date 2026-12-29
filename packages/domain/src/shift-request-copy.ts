@@ -206,15 +206,21 @@ export function describeShiftRequestPill(
 
 /**
  * Who reads a manager's note: the requester, and on a swap or claimed pickup
- * the other person too. First names only, so it fits a field placeholder.
+ * the other person too, but never the manager writing it. First names only, so
+ * it fits a field placeholder.
  */
 export function describeShiftRequestNoteRecipients(
-  request: Pick<ShiftRequestCopyInput, "requesterName" | "targetName">,
+  request: Pick<
+    ShiftRequestCopyInput,
+    "requesterEmpId" | "requesterName" | "targetEmpId" | "targetName"
+  >,
+  viewerEmpId: string | null,
 ): string {
-  const first = (name: string) => name.trim().split(/\s+/)[0] ?? name;
-  return request.targetName
-    ? `${first(request.requesterName)} and ${first(request.targetName)}`
-    : first(request.requesterName);
+  const { requesterEmpId, requesterName, targetEmpId, targetName } = request;
+  if (!targetName) return firstName(requesterName);
+  if (viewerEmpId != null && viewerEmpId === targetEmpId) return firstName(requesterName);
+  if (viewerEmpId != null && viewerEmpId === requesterEmpId) return firstName(targetName);
+  return `${firstName(requesterName)} and ${firstName(targetName)}`;
 }
 
 export type ShiftRequestQueueInput = Pick<ShiftRequestCopyInput, "type" | "targetEmpId"> & {
@@ -227,6 +233,22 @@ export type ShiftRequestQueueInput = Pick<ShiftRequestCopyInput, "type" | "targe
  */
 export function isAwaitingRecipient(request: ShiftRequestQueueInput): boolean {
   return request.status === "open" && request.targetEmpId != null;
+}
+
+/**
+ * Whoever asked can withdraw their request. A manager can withdraw one still
+ * waiting on a teammate, but not on themself: they answer it.
+ */
+export function canCancelShiftRequest(
+  request: ShiftRequestQueueInput & { requesterEmpId: string; parentRequestId?: string | null },
+  viewer: { employeeId: string | null; canApprove: boolean },
+): boolean {
+  if (isOwnShiftRequest(request, viewer.employeeId)) {
+    return request.status === "open" || request.status === "pending_approval";
+  }
+  return (
+    viewer.canApprove && isAwaitingRecipient(request) && request.targetEmpId !== viewer.employeeId
+  );
 }
 
 function firstName(name: string): string {

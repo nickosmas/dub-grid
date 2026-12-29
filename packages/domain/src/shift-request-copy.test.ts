@@ -10,6 +10,7 @@ import {
   describeShiftRequest,
   shiftRequestViewerName,
   describeShiftRequestWaitingOn,
+  canCancelShiftRequest,
   describeShiftRequestNoteRecipients,
   describeShiftRequestPill,
   describeShiftRequestSubmitted,
@@ -184,8 +185,40 @@ describe("describeShiftRequestPill", () => {
 
 describe("describeShiftRequestNoteRecipients", () => {
   it("names both people on a swap and only the requester otherwise", () => {
-    expect(describeShiftRequestNoteRecipients(swap)).toBe("Laura and Jane");
-    expect(describeShiftRequestNoteRecipients({ ...swap, targetName: null })).toBe("Laura");
+    expect(describeShiftRequestNoteRecipients(swap, null)).toBe("Laura and Jane");
+    expect(describeShiftRequestNoteRecipients(swap, "manager-1")).toBe("Laura and Jane");
+    expect(describeShiftRequestNoteRecipients({ ...swap, targetName: null }, null)).toBe("Laura");
+  });
+
+  it("never names the manager writing the note", () => {
+    expect(describeShiftRequestNoteRecipients(swap, swap.targetEmpId)).toBe("Laura");
+    expect(describeShiftRequestNoteRecipients(swap, swap.requesterEmpId)).toBe("Jane");
+  });
+});
+
+describe("canCancelShiftRequest", () => {
+  const waiting = { ...swap, status: "open" as const };
+  const pending = { ...swap, status: "pending_approval" as const };
+  const viewer = (employeeId: string | null, canApprove: boolean) => ({ employeeId, canApprove });
+
+  it("lets whoever asked withdraw it until it is decided", () => {
+    expect(canCancelShiftRequest(waiting, viewer(swap.requesterEmpId, false))).toBe(true);
+    expect(canCancelShiftRequest(pending, viewer(swap.requesterEmpId, true))).toBe(true);
+    expect(
+      canCancelShiftRequest({ ...swap, status: "approved" }, viewer(swap.requesterEmpId, true)),
+    ).toBe(false);
+  });
+
+  it("lets a manager withdraw one a teammate hasn't answered", () => {
+    expect(canCancelShiftRequest(waiting, viewer("manager-1", true))).toBe(true);
+    expect(canCancelShiftRequest(waiting, viewer(null, true))).toBe(true);
+    expect(canCancelShiftRequest(pending, viewer("manager-1", true))).toBe(false);
+    expect(canCancelShiftRequest(waiting, viewer("emp-9", false))).toBe(false);
+  });
+
+  it("leaves the person asked to answer it, a manager included", () => {
+    expect(canCancelShiftRequest(waiting, viewer(swap.targetEmpId, true))).toBe(false);
+    expect(canCancelShiftRequest(waiting, viewer(swap.targetEmpId, false))).toBe(false);
   });
 });
 

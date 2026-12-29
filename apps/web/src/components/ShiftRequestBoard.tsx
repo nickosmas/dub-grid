@@ -65,6 +65,7 @@ import {
 } from "@/lib/shift-request-rows";
 import {
   buildRequestSearchSuggestions,
+  canCancelShiftRequest,
   compareBySoonestShift,
   describeAcceptApproval,
   describeClaimApproval,
@@ -74,7 +75,6 @@ import {
   describeShiftRequestNoteRecipients,
   describeShiftRequestPill,
   formatShiftRequestStatusLabel,
-  isAwaitingRecipient,
   isOwnShiftRequest,
   SHIFT_REQUEST_DECLINE_MESSAGE,
   managerNoteOf,
@@ -810,7 +810,7 @@ export default function ShiftRequestBoard({
   // One optional note per decision, sent with whichever of approve, reject or
   // a manager's cancel is confirmed; it reaches both people on the request.
   function renderNoteField(req: ShiftRequest) {
-    const notePlaceholder = `Note to ${describeShiftRequestNoteRecipients(req)} (optional)`;
+    const notePlaceholder = `Note to ${describeShiftRequestNoteRecipients(req, currentEmpId)} (optional)`;
     return (
       <textarea
         key="resolve-note"
@@ -1172,15 +1172,10 @@ export default function ShiftRequestBoard({
       );
     }
 
-    // Cancel: the requester withdraws their own open or pending request; a
-    // manager may also withdraw one still waiting on its recipient, since
-    // nothing else can move it. Either way, cancelling over the recipient's
-    // head gets the caution.
-    const awaitingRecipient = isAwaitingRecipient(req);
-    const canCancelOwn =
-      isOwnRequest && (req.status === "open" || req.status === "pending_approval");
-    const managerCancel = !canCancelOwn && canApprove && awaitingRecipient;
-    if (canCancelOwn || managerCancel) {
+    // Cancel: a manager's, over the recipient's head, takes a note and gets
+    // the caution.
+    if (canCancelShiftRequest(req, { employeeId: currentEmpId, canApprove })) {
+      const managerCancel = !isOwnRequest;
       if (managerCancel) actions.push(renderNoteField(req));
       const cancelNote = managerCancel ? resolveNotes[req.id]?.trim() || undefined : undefined;
       actions.push(

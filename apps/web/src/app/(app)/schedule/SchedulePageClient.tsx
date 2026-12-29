@@ -5173,7 +5173,7 @@ function SchedulerContent({
             canApprove: canApproveShiftRequests,
           }),
         notePlaceholder: request
-          ? `Note to ${describeShiftRequestNoteRecipients(request)} (optional)`
+          ? `Note to ${describeShiftRequestNoteRecipients(request, currentEmpId)} (optional)`
           : "Note (optional)",
       };
     });
