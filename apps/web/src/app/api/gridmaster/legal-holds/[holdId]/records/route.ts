@@ -40,7 +40,8 @@ export async function POST(req: NextRequest, context: { params: Promise<{ holdId
     const records = await buildHoldRecords(db, subject);
     // Recorded before the file leaves, so nobody downloads one without a trace.
     await logLegalHold(req, auth.user, db, "downloaded", subject);
-    return new Response(records, {
+    // Streamed, because the host refuses a large body sent in one piece.
+    return new Response(new Blob([records]).stream(), {
       headers: {
         "Content-Type": "application/zip",
         "Content-Disposition": `attachment; filename="dubgrid-legal-hold-${new Date().toISOString().slice(0, 10)}.zip"`,
