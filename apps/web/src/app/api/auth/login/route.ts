@@ -14,8 +14,12 @@ import {
 import {
   checkRateLimit,
   loginIpLimiter,
+  loginAccountKey,
+  loginAccountLimiter,
+  loginKey,
   loginLimiter,
   loginSurgeLimiter,
+  noteLoginLock,
   peekRateLimit,
 } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
@@ -485,9 +489,10 @@ export async function POST(req: NextRequest) {
   const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   const limits = await timer.time("ratelimit", () =>
     Promise.all([
-      checkRateLimit(loginLimiter, `login:email:${emailHash}`),
+      checkRateLimit(loginLimiter, loginKey(emailHash, clientIp)),
       checkRateLimit(loginIpLimiter, `login:ip:${clientIp}`),
       peekRateLimit(loginSurgeLimiter, "login:global"),
+      peekRateLimit(loginAccountLimiter, loginAccountKey(emailHash)),
     ]),
   );
 
@@ -506,6 +511,7 @@ export async function POST(req: NextRequest) {
 
   const limited = limits.filter((limit) => limit.limited);
   if (limited.length > 0) {
+    if (limits[0].limited) after(() => noteLoginLock(emailHash, clientIp));
     const retryAfter = Math.max(1, ...limited.map((limit) => retryAfterSeconds(limit.reset)));
     logger.warn(
       { emailHash, path: "/api/auth/login", limitCount: limited.length },
@@ -527,7 +533,12 @@ export async function POST(req: NextRequest) {
       { status: 429, headers: { "Retry-After": String(retryAfter) } },
     );
   }
-  after(() => checkRateLimit(loginSurgeLimiter, "login:global"));
+  after(() =>
+    Promise.all([
+      checkRateLimit(loginSurgeLimiter, "login:global"),
+      checkRateLimit(loginAccountLimiter, loginAccountKey(emailHash)),
+    ]),
+  );
 
   // ── Authenticate via Supabase ─────────────────────────────────────
   const supabaseUrl = getSupabaseUrl();

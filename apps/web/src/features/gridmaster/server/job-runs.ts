@@ -157,8 +157,9 @@ async function recordMissedRuns(
 }
 
 /**
- * Looks at every other job after one has run. The daily jobs and the hourly
- * ones are started by different services, so each notices when the other stops.
+ * Looks at every other job after one has run. Vercel starts them all, and a
+ * GitHub workflow runs the hourly ones a few times a day, so each service
+ * notices when the other stops.
  */
 export async function checkJobs(
   db: SupabaseClient,

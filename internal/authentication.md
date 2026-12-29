@@ -346,18 +346,19 @@ The `/api/auth/start-trial` route additionally verifies the caller's claim is
 
 All public-facing API routes are rate-limited via Upstash Redis (`apps/web/src/lib/rate-limit.ts`):
 
-| Limiter                 | Window    | Key                 | Applied To                                                                              |
-| ----------------------- | --------- | ------------------- | --------------------------------------------------------------------------------------- |
-| `apiLimiter`            | 10 / 10s  | user id (or IP)     | general protected mutations (org settings/access/role-change, etc.)                     |
-| `inviteLimiter`         | 100 / 1h  | user id (per-actor) | `/api/organizations/invitations/create`                                                 |
-| `emailTargetLimiter`    | 5 / 1h    | `hashEmail(target)` | layered onto invite + gridmaster password-reset so one actor can't email-bomb one inbox |
-| `demoLimiter`           | 3 / 1h    | IP                  | `/api/request-demo`                                                                     |
-| `passwordResetLimiter`  | 5 / 15m   | `hashEmail(email)`  | recovery requests (web + mobile) and gridmaster password reset, per target address      |
-| `loginLimiter`          | 15 / 15m  | `hashEmail(email)`  | login (app-level brute-force protection; `LOGIN_EMAIL_LIMIT_PER_15_MIN`)                |
-| `loginIpLimiter`        | 120 / 1m  | source IP           | login burst ceiling for shared-office users (`LOGIN_IP_LIMIT_PER_MINUTE`)               |
-| `loginSurgeLimiter`     | 500 / 10s | global              | login load shedding during sign-in spikes (`LOGIN_GLOBAL_LIMIT_PER_10_SECONDS`)         |
-| `recoverySurgeLimiter`  | 100 / 10s | global              | recovery-email abuse and provider protection                                            |
-| `scheduleReviewLimiter` | 60 / 10s  | user id             | publish/discard review dialogs                                                          |
+| Limiter                 | Window    | Key                  | Applied To                                                                                 |
+| ----------------------- | --------- | -------------------- | ------------------------------------------------------------------------------------------ |
+| `apiLimiter`            | 10 / 10s  | user id (or IP)      | general protected mutations (org settings/access/role-change, etc.)                        |
+| `inviteLimiter`         | 100 / 1h  | user id (per-actor)  | `/api/organizations/invitations/create`                                                    |
+| `emailTargetLimiter`    | 5 / 1h    | `hashEmail(target)`  | layered onto invite + gridmaster password-reset so one actor can't email-bomb one inbox    |
+| `demoLimiter`           | 3 / 1h    | IP                   | `/api/request-demo`                                                                        |
+| `passwordResetLimiter`  | 5 / 15m   | `hashEmail(email)`   | recovery requests (web + mobile) and gridmaster password reset, per target address         |
+| `loginLimiter`          | 15 / 15m  | email hash + network | login (app-level brute-force protection; `LOGIN_EMAIL_LIMIT_PER_15_MIN`)                   |
+| `loginAccountLimiter`   | 60 / 15m  | `hashEmail(email)`   | login from every network together; four times `loginLimiter`, spent only by what it admits |
+| `loginIpLimiter`        | 120 / 1m  | source IP            | login burst ceiling for shared-office users (`LOGIN_IP_LIMIT_PER_MINUTE`)                  |
+| `loginSurgeLimiter`     | 500 / 10s | global               | login load shedding during sign-in spikes (`LOGIN_GLOBAL_LIMIT_PER_10_SECONDS`)            |
+| `recoverySurgeLimiter`  | 100 / 10s | global               | recovery-email abuse and provider protection                                               |
+| `scheduleReviewLimiter` | 60 / 10s  | user id              | publish/discard review dialogs                                                             |
 
 `checkRateLimit` **fails closed** in production (returns a `misconfigured` flag so callers
 respond 503) when Upstash Redis is unconfigured or unreachable; in development it allows
@@ -618,10 +619,10 @@ closed most of it; this section records where each item stands.
 
 #### Failed Login Attempt Tracking & Account Lockout: Rate-limit based
 
-| Property | Detail                                                                                                                                                                                                                                                                                                                             |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status   | **Done as rate limiting.** Login is bounded per email (`loginLimiter`, 15/15m), per source IP (`loginIpLimiter`, 120/min), and globally (`loginSurgeLimiter`, 500/10s), all failing closed in production; failures return a generic 401 and every throttle is security-audited. Recovery requests carry the same three dimensions. |
-| Not done | There is no persistent per-account lockout with an email-based unlock. The sliding windows expire on their own, which was judged sufficient for a care-facility user base that shares office IPs.                                                                                                                                  |
+| Property | Detail                                                                                                                                                                                                                                                                                                                                                                                                    |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status   | **Done as rate limiting.** Login is bounded per email and network (`loginLimiter`, 15/15m), per email across networks (`loginAccountLimiter`, 60/15m), per source IP (`loginIpLimiter`, 120/min), and globally (`loginSurgeLimiter`, 500/10s), all failing closed in production; failures return a generic 401 and every throttle is security-audited. Recovery requests carry the same three dimensions. |
+| Not done | There is no persistent per-account lockout with an email-based unlock. The sliding windows expire on their own, which was judged sufficient for a care-facility user base that shares office IPs.                                                                                                                                                                                                         |
 
 #### IP Allowlisting for Gridmaster: Not done
 

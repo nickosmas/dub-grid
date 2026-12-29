@@ -11,6 +11,7 @@ const refreshSession = vi.fn();
 const serviceFrom = vi.fn();
 const isPlatformTeamAccount = vi.fn();
 const deleteEndedSessionSandboxes = vi.fn();
+const noteLoginLock = vi.fn();
 const after = vi.fn((task: () => unknown) => {
   void task();
 });
@@ -22,6 +23,10 @@ vi.mock("next/server", async (importOriginal) => ({
 
 vi.mock("@/lib/rate-limit", () => ({
   loginLimiter: {},
+  loginAccountLimiter: {},
+  loginAccountKey: (hash: string) => `login:account:${hash}`,
+  loginKey: (hash: string, ip: string) => `login:email:${hash}:${ip}`,
+  noteLoginLock: (...args: unknown[]) => noteLoginLock(...args),
   loginIpLimiter: {},
   loginSurgeLimiter: {},
   checkRateLimit: (...args: unknown[]) => checkRateLimit(...args),
@@ -242,6 +247,34 @@ describe("POST /api/auth/login", () => {
     });
     expect((await POST(makeRequest("acme.localhost"))).status).toBe(401);
     expect(globalSpends()).toBe(1);
+  });
+
+  it("counts wrong passwords by email and network, so one network can't lock everyone out (F-371)", async () => {
+    const spent = () =>
+      checkRateLimit.mock.calls.filter((call) => String(call[1]).startsWith("login:account:"));
+
+    checkRateLimit.mockResolvedValueOnce({ limited: true, reset: Date.now() + 1000 });
+    expect((await POST(makeRequest("acme.localhost"))).status).toBe(429);
+    expect(checkRateLimit.mock.calls[0]![1]).toMatch(/^login:email:[0-9a-f]{64}:.+/);
+    expect(spent()).toHaveLength(0);
+    expect(noteLoginLock).toHaveBeenCalledOnce();
+
+    signInWithPassword.mockResolvedValueOnce({
+      data: null,
+      error: { message: "Invalid login credentials", status: 400 },
+    });
+    expect((await POST(makeRequest("acme.localhost"))).status).toBe(401);
+    expect(spent()).toHaveLength(1);
+  });
+
+  it("stops guessing spread over many networks", async () => {
+    peekRateLimit.mockImplementation(async (...args: unknown[]) => ({
+      limited: String(args[1]).startsWith("login:account:"),
+      misconfigured: false,
+    }));
+    expect((await POST(makeRequest("acme.localhost"))).status).toBe(429);
+    expect(signInWithPassword).not.toHaveBeenCalled();
+    expect(noteLoginLock).not.toHaveBeenCalled();
   });
 
   it("returns a generic 401 on invalid credentials", async () => {

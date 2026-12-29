@@ -2,6 +2,14 @@
   "regions": ["pdx1"],
   "crons": [
     {
+      "path": "/api/cron/expire-requests",
+      "schedule": "7 * * * *"
+    },
+    {
+      "path": "/api/cron/push-receipts",
+      "schedule": "12 * * * *"
+    },
+    {
       "path": "/api/cron/trial-expiry",
       "schedule": "0 14 * * *"
     },

@@ -26,6 +26,10 @@ vi.mock("@/lib/rate-limit", () => ({
   peekRateLimit,
   loginIpLimiter: {},
   loginLimiter: {},
+  loginAccountLimiter: {},
+  loginAccountKey: (hash: string) => `login:account:${hash}`,
+  loginKey: (hash: string, ip: string) => `login:email:${hash}:${ip}`,
+  noteLoginLock: vi.fn(),
   loginSurgeLimiter: {},
 }));
 
