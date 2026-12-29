@@ -9,13 +9,15 @@ const organizations = (setupComplete: boolean) =>
       orgId: "o-1",
       orgName: "Calm Haven",
       status: "active",
-      setup: { isComplete: setupComplete, missing: ["scheduleDefinitions"] },
+      setup: {
+        progress: setupComplete ? null : { step: "staff", since: "2026-12-01T18:00:00Z" },
+      },
     },
     {
       orgId: "o-2",
       orgName: "Gone",
       status: "archived",
-      setup: { isComplete: false, missing: ["scheduleDefinitions"] },
+      setup: { progress: { step: "staff", since: "2026-12-01T18:00:00Z" } },
     },
   ] as unknown as GridmasterOrgHealthSummary[];
 
@@ -52,6 +54,32 @@ describe("the Owner's to-do list", () => {
     ] as unknown as PlatformTeamMember[];
     expect(holdersOf("billing", team).map((member) => member.id)).toEqual(["b"]);
     expect(holdersOf("support", team)).toEqual([]);
+  });
+
+  it("says what doesn't add up, and opens the one person it is about", () => {
+    const people = [
+      { userId: "u-1", name: "Ana Ruiz" },
+      { userId: "u-2", name: "Ben Cole" },
+      { userId: "u-3", name: "Cy Dee" },
+    ];
+    const about = { orgId: "o-1", orgName: "Calm Haven", kind: "archived_can_sign_in" as const };
+    const [one] = homeTasks({ problems: [{ ...about, people: people.slice(0, 1) }] });
+    expect(one).toMatchObject({
+      title: "Ana Ruiz left Calm Haven but can still sign in",
+      role: "security",
+      open: { place: { page: "person", target: { kind: "user", userId: "u-1" }, orgId: "o-1" } },
+    });
+    const [several] = homeTasks({ problems: [{ ...about, people }] });
+    expect(several).toMatchObject({
+      title: "Ana Ruiz and 2 others left Calm Haven but can still sign in",
+      open: { place: { page: "people", orgId: "o-1" } },
+    });
+    const [seats] = homeTasks({
+      problems: [
+        { ...about, kind: "stripe_differs", people: [], seats: { recorded: 5, stripe: 1 } },
+      ],
+    });
+    expect(seats?.detail).toBe("1 seat in Stripe, 5 seats in DubGrid. Sync its billing.");
   });
 
   it("names the data request due first, urgent within a week", () => {

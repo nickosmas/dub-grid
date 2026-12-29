@@ -1,6 +1,7 @@
 "use client";
 
 import type { FollowUp, NoteAbout, NoteInput, NotesPage } from "@/features/gridmaster/notes";
+import type { ProblemsReport } from "@/features/gridmaster/problems";
 import type { MessageInput, PlatformMessage } from "@/features/gridmaster/messages";
 import type { DataRequest, DataRequestKind } from "@/features/gridmaster/data-requests";
 import type { BillingPolicy, BillingPolicyOverrides } from "@dubgrid/domain";
@@ -1199,4 +1200,8 @@ export function stopMessage(id: string, accessToken: string): Promise<{ success:
     method: "DELETE",
     headers: signed(accessToken),
   });
+}
+
+export function fetchProblems(): Promise<ProblemsReport> {
+  return requestGridmasterJson("/api/gridmaster/problems");
 }

@@ -1177,6 +1177,8 @@ export interface GridmasterOrgHealthSummary {
   setup: {
     isComplete: boolean;
     missing: Array<"focusAreas" | "scheduleDefinitions" | "certifications" | "orgRoles">;
+    /** The step it is on up to its first published schedule, or null once it is running. */
+    progress: import("@/features/gridmaster/setup-progress").SetupProgress | null;
   };
   supportSnapshot: {
     userCount: number;

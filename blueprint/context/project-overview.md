@@ -1270,6 +1270,14 @@ apps/web` draws the files.
   Admins, through a day they pick. Closing it lasts as an outage strip's does.
   The phone app doesn't show it, and neither does Practice Mode or View as a
   User (item 73f).
+- Home finds records that contradict each other and says how to fix each: an
+  organization with no Super Admin who can sign in, someone who left but can
+  still sign in, someone active whose access is gone, and seats or subscriptions
+  that differ from Stripe. Each goes to the role whose job it is (item 73g).
+- An organization is being set up until its first published schedule. Gridmaster
+  names the one step it waits on (a Super Admin joining, their first sign-in,
+  schedule areas, shifts and jobs, certifications, roles, staff, the first
+  publish) and how long ago anything last moved (item 73h).
 - Gridmaster's logs show everything recorded, more than an organization's own
   log ever does: the address and browser, the role of who acted, and every field
   before and after (owner, 2026-12-26).

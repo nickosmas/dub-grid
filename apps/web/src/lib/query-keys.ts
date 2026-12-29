@@ -169,6 +169,7 @@ export const queryKeys = {
     org: (orgId: string) => ["gm", "org", orgId] as const,
     platformFlags: () => ["gm", "platform-flags"] as const,
     messages: () => ["gm", "messages"] as const,
+    problems: () => ["gm", "problems"] as const,
     emails: () => ["gm", "emails"] as const,
     emailList: (page: number, filters: string) => ["gm", "emails", page, filters] as const,
     undeliveredInvitations: () => ["gm", "emails", "undelivered-invitations"] as const,
