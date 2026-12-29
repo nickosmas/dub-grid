@@ -29,11 +29,9 @@ const compliance: GridmasterComplianceSummary = {
   termsAcceptanceCount: 0,
   cookieConsentCount: 0,
   pendingProfileChangeRequestCount: 0,
-  dataRetentionRisk: [],
   gdprEvents: [],
   accountDeletionEvents: [],
   impersonationEvidence: [],
-  orgRetention: [],
 };
 
 const createObjectURL = vi.fn(() => "blob:audit-export");
@@ -47,11 +45,11 @@ async function exportHighRisk() {
   render(
     <QueryClientProvider client={queryClient}>
       <TestPortal start={{ page: "compliance" }}>
-        {() => <GridmasterComplianceView onChooseOrg={vi.fn()} onSelectOrg={vi.fn()} />}
+        {() => <GridmasterComplianceView onChooseOrg={vi.fn()} />}
       </TestPortal>
     </QueryClientProvider>,
   );
-  await screen.findByText("How long each organization keeps data");
+  await screen.findByText("Data and deleted accounts");
   fireEvent.click(screen.getByRole("button", { name: "Export high-risk activity" }));
   fireEvent.click(await screen.findByRole("button", { name: "Export" }));
 }

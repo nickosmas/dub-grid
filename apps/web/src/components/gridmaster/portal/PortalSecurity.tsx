@@ -26,15 +26,7 @@ export default function PortalSecurity({ place }: { place: SecurityPlace }) {
   const { orgId } = place;
   const choose = (next: string | undefined) => switchTo({ ...place, orgId: next });
   if (place.page === "compliance") {
-    return (
-      <GridmasterComplianceView
-        orgId={orgId}
-        onChooseOrg={choose}
-        onSelectOrg={
-          can("organizations.read") ? (id) => go({ page: "organization", orgId: id }) : undefined
-        }
-      />
-    );
+    return <GridmasterComplianceView orgId={orgId} onChooseOrg={choose} />;
   }
   const beside = (one: string) => (list: ReactNode, query: OrganizationCountsQuery | null) => (
     <CountedByOrganization orgId={orgId} onChange={choose} query={query} noun={[one]}>

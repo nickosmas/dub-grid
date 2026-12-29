@@ -9,7 +9,6 @@ import { PersonAvatar } from "@/components/ui/person-avatar";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
   fetchDataRequests,
-  fetchGridmasterCompliance,
   fetchGridmasterOverview,
   fetchGridmasterSecurity,
   fetchPlatformTeam,
@@ -234,7 +233,6 @@ function OwnerHome() {
   const data = overview.data;
   const tasks = homeTasks({
     organizations: data?.orgRisk.riskiestOrganizations,
-    overRetention: data?.complianceAlerts.dataRetentionRiskCount,
     billing: billingProblems(billing.data),
     down: downServices(health.data),
     jobs: jobRuns.data,
@@ -375,11 +373,6 @@ function OwnerHome() {
                       label: "High-risk changes",
                       value: data.complianceAlerts.highRiskAuditCount,
                       onOpen: () => go({ page: "activity", highRisk: true }),
-                    },
-                    {
-                      label: "Keeping data past the limit",
-                      value: data.complianceAlerts.dataRetentionRiskCount,
-                      onOpen: () => go({ page: "compliance" }),
                     },
                     {
                       label: "Data requests",
@@ -539,16 +532,11 @@ function SecurityHome() {
     queryFn: fetchGridmasterSecurity,
     staleTime: 30_000,
   });
-  const compliance = useQuery({
-    queryKey: queryKeys.gridmaster.compliance(),
-    queryFn: fetchGridmasterCompliance,
-    staleTime: 30_000,
-  });
   const data = security.data;
   const missing = security.error ? null : undefined;
   return (
     <>
-      <Failure error={security.error ?? compliance.error} />
+      <Failure error={security.error} />
       <KeyFigures
         items={[
           {
@@ -571,10 +559,6 @@ function SecurityHome() {
             value: count(data?.mobileDeviceSummary.active) ?? missing,
           },
         ]}
-      />
-      <Attention
-        tasks={homeTasks({ overRetention: compliance.data?.dataRetentionRisk.length })}
-        loading={compliance.isLoading}
       />
       <Columns>
         <ActivityChart />
