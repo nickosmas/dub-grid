@@ -24,10 +24,10 @@ describe("background jobs", () => {
     expect(used.sort()).toEqual(switches.sort());
   });
 
-  it("gives an hourly job 14 hours and a daily one a day and four hours", () => {
+  it("gives an hourly job four hours and a daily one a day and four hours", () => {
     const last = "2026-12-28T10:00:00.000Z";
     const job = (every: "hour" | "day") => ({ key: "a", label: "A", every, switchKey: null });
-    expect(jobDueBy(job("hour"), last).toISOString()).toBe("2026-12-29T00:00:00.000Z");
+    expect(jobDueBy(job("hour"), last).toISOString()).toBe("2026-12-28T14:00:00.000Z");
     expect(jobDueBy(job("day"), last).toISOString()).toBe("2026-12-29T14:00:00.000Z");
   });
 

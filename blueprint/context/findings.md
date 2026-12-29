@@ -1635,7 +1635,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** GitHub's run history, Dec 21 to 28. Expiry alerts arrive late, invitations that lapsed over 6 hours before a run send none, and the Owners get false "never started" alerts. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** A reliable trigger, a 48 hour invitation lookback, and an allowed gap that fits it.
-**Resolution:** Fixed 2026-12-29: GitHub is asked at 17 and 47 past, away from its busiest minute; alerts look back 48 hours; and the alarm waits 14 hours, past the longest gap seen (11). An hourly Vercel job was not used: the free plan refuses it and fails every deployment.
+**Resolution:** Fixed 2026-12-29: Vercel runs both hourly jobs (the owner confirmed the Pro plan, which allows it), GitHub repeats them every six hours as a backup, and alerts look back 48 hours. The alarm keeps its 4 hours, which now fits the schedule.
 **Second pass 2026-12-28:** reproduced with the real job code over 7 simulated days: 26 false or late alerts, to Owners and Engineering only. 18 were for the job that was about to start next in the same run. Requests lose nothing, since every action checks the expiry itself; only their alerts are late.
 
 ### F-315 [P2] closed - The calendar feed shows a day and night double as one wrong event

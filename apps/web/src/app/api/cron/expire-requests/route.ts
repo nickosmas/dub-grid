@@ -26,8 +26,7 @@ export const maxDuration = 60;
 // Auth: Vercel cron sends `Authorization: Bearer ${CRON_SECRET}`.
 
 const BATCH_LIMIT = 500;
-// GitHub Actions starts this up to 11 hours late; two days covers a day without
-// a run, and dedupe makes repeats free.
+// The run is hourly; two days covers an outage, and dedupe makes repeats free.
 const ALERT_LOOKBACK_MS = 48 * 60 * 60 * 1000;
 
 interface ExpiredRequest {
