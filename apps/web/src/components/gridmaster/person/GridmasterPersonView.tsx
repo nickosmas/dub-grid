@@ -578,7 +578,8 @@ export default function GridmasterPersonView({
                   can("people.record.manage") ? (
                     <PersonStaffActions
                       employee={employee}
-                      organizationName={organization.org.name}
+                      organization={organization}
+                      canInvite={can("organizations.manage")}
                       otherOrganizationNames={belongsTo
                         .filter(({ org }) => org.id !== organization.org.id)
                         .map(({ org }) => org.name)}
