@@ -1160,6 +1160,10 @@ one it names.
   picture by the same access, so nobody sees a button or page they don't have;
   where a manager's screen differs, a User gets their own version of it. A
   picture never cuts through words, an icon or a button (`crops.test.ts`).
+  A phone's screen shows whole. A button that shrinks to an icon shows both ways,
+  its words first, and marks that come in several colors all show. What a
+  picture's key says must be exactly true of it. The heading on screen is marked
+  under On this page, quieter than the page's title (owner, 2026-12-29).
 - The pictures always follow the app by themselves (owner, 2026-12-27). A change
   to a screen that reaches `dev` has them taken again, their edges and numbers
   measured from the app's own words, and merged once every check is green

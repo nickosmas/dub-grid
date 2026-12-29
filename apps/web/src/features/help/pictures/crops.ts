@@ -10,8 +10,6 @@ interface Measured {
   corner?: number[];
   /** Each numbered part, or null once the app no longer has it. */
   points?: Record<string, number[] | null>;
-  /** The screen goes on past the picture, which then ends with its ground. */
-  goesOn?: boolean;
 }
 
 interface HelpPicture {
@@ -24,13 +22,18 @@ interface HelpPicture {
   widest?: number;
   /** What to notice, a line for each part the picture numbers. */
   key?: Record<string, string>;
+  /** What the picture shows, in a few words under it. */
+  caption?: string;
+  /** The same parts as they look elsewhere, by the picture's name in `crops.json`. */
+  other?: { of: string; name: string; caption: string };
 }
 
 const PAGE_WIDTH = 640;
 const WINDOW_WIDTH = 400;
 /** Tall windows, so the key beside one starts in view. */
 const PANEL_WIDTH = 340;
-const PHONE: Box = [0, 0, 468, 745];
+/** The whole phone, down to its tab bar. */
+const PHONE: Box = [0, 0, 468, 984];
 
 const MEASURED: Record<"guides" | "help", Record<string, Record<string, Measured>>> = {
   guides: guideCrops,
@@ -47,12 +50,25 @@ const help = (of: string, more: Partial<HelpPicture> = {}): HelpPicture => ({
   of,
   ...more,
 });
-const phone = (of: string): HelpPicture => ({ from: "phone", of, widest: 260 });
+const phone = (of: string, caption: string): HelpPicture => ({
+  from: "phone",
+  of,
+  widest: 260,
+  caption,
+});
 
 /** Every picture the Help page can show, and what its key says. */
 export const HELP_PICTURES = {
   schedule: guide("built", { named: "builtNames" }),
-  openShifts: guide("schedule", { named: "scheduleNames" }),
+  openShifts: guide("schedule", {
+    named: "scheduleNames",
+    widest: PAGE_WIDTH,
+    key: {
+      open: "Open Shifts: shifts that still need someone.",
+      staffed: "Green: enough people are scheduled.",
+      short: "Red: more people are needed.",
+    },
+  }),
   gridParts: guide("schedule", {
     named: "scheduleNames",
     widest: PAGE_WIDTH,
@@ -60,17 +76,42 @@ export const HELP_PICTURES = {
       open: "Open Shifts: shifts that still need someone.",
       person: "A person's row, one day in each column.",
       shift: "A shift.",
-      request: "A shift with a request waiting.",
+      request: "A folded corner: a request is waiting.",
       absence: "An absence, always striped. Days in a row are one bar.",
-      counts: "How many are scheduled. Red means short.",
+      counts: "How many are scheduled, out of how many are needed.",
     },
   }),
-  requestMarks: guide("schedule", {
-    named: "scheduleNames",
-    widest: 260,
+  requestMarks: help("requestMarks", {
+    named: "requestMarksNames",
+    widest: PAGE_WIDTH,
     key: {
-      manager: "An amber corner: a manager has to decide.",
-      claimer: "Dashed: the shift this person would get.",
+      claimed: "An open shift someone has claimed.",
+      teammate: "Gray corner: a teammate has to answer.",
+      manager: "Amber corner: a manager has to decide.",
+      claimer: "Dashed outline: the shift this person would get.",
+    },
+  }),
+  draftMarks: help("draftMarks", {
+    named: "draftMarksNames",
+    widest: PAGE_WIDTH,
+    key: {
+      changed: "Changed: staff still see the shift as it was.",
+      added: "New: staff can't see it yet.",
+      author: "A name: someone else made this draft.",
+      removed: "Removed: it comes off when you publish.",
+    },
+  }),
+  publishedMarks: help("publishedMarks", {
+    named: "publishedMarksNames",
+    widest: PAGE_WIDTH,
+    key: {
+      changed: "Changed: different from the last publish.",
+      added: "Green ring: a new shift.",
+      givenAway: "Given away: a teammate took it.",
+      removed: "Removed: taken off.",
+      pickedUp: "Picked up: taken from a teammate.",
+      swapped: "Swapped: traded with a teammate.",
+      calledOff: "Called off: this person can't work it.",
     },
   }),
   toolbarDates: guide("schedule", {
@@ -80,14 +121,25 @@ export const HELP_PICTURES = {
       view: "Choose Day, 1 Week, 2 Weeks or Month.",
     },
   }),
-  toolbarTools: guide("schedule", {
+  toolbarTools: guide("toolbarWide", {
     key: {
-      builder: "Schedule Builder.",
+      builder: "Schedule Builder, with how many shifts are short.",
       requests: "Shift requests, with how many need you.",
       tools: "More tools, such as Print and Bulk Delete.",
     },
+    caption: "On a wide window",
+    other: { of: "schedule", name: "toolbarIcons", caption: "On a smaller window" },
   }),
-  month: guide("monthView"),
+  month: guide("monthView", {
+    widest: PAGE_WIDTH,
+    key: {
+      count: "How many work each shift, by schedule area.",
+      absent: "How many people are absent.",
+      short: "How many more people the day needs.",
+      draft: "The day has changes that aren't published.",
+      request: "A request waits on that day.",
+    },
+  }),
   dayParts: guide("dayView", {
     widest: PAGE_WIDTH,
     key: {
@@ -97,7 +149,15 @@ export const HELP_PICTURES = {
       add: "Ask for more staff that day.",
     },
   }),
-  memberDay: help("memberDay", { widest: PAGE_WIDTH }),
+  memberDay: help("memberDay", {
+    widest: PAGE_WIDTH,
+    key: {
+      working: "How many people work that day, and how many more it needs.",
+      shift: "A shift, from when it starts to when it ends.",
+      open: "An open shift.",
+      claim: "Ask to work it.",
+    },
+  }),
   dayChoices: guide("day", {
     widest: PANEL_WIDTH,
     key: {
@@ -239,7 +299,14 @@ export const HELP_PICTURES = {
       discard: "Discard them. The published schedule stays.",
     },
   }),
-  recurring: help("recurring", { widest: PAGE_WIDTH }),
+  recurring: help("recurring", {
+    widest: PAGE_WIDTH,
+    key: {
+      day: "A day of someone's regular week. Select it to change it.",
+      preference: "The shifts and jobs they prefer.",
+      find: "Find someone by name.",
+    },
+  }),
   recurringDay: help("recurringDay", {
     key: {
       work: "Work for that day of the week.",
@@ -290,7 +357,11 @@ export const HELP_PICTURES = {
   }),
   home: guide("home", {
     widest: PAGE_WIDTH,
-    key: { week: "Your hours and your days.", shift: "Your next shift, in full." },
+    key: {
+      week: "Your hours and your days.",
+      shift: "The shift you're on, or your next one.",
+      open: "Open shifts you could work.",
+    },
   }),
   reports: guide("reports", {
     widest: PAGE_WIDTH,
@@ -316,7 +387,7 @@ export const HELP_PICTURES = {
   people: guide("people", {
     widest: PAGE_WIDTH,
     key: {
-      tabs: "Switch between the directory, recurring shifts and more.",
+      tabs: "Choose a status, or All for everyone.",
       search: "Find someone by name.",
       add: "Add someone.",
     },
@@ -338,7 +409,17 @@ export const HELP_PICTURES = {
       revoke: "Stop the link from working.",
     },
   }),
-  addStaff: guide("addStaff", { widest: PAGE_WIDTH }),
+  addStaff: guide("addOne", {
+    widest: PAGE_WIDTH,
+    key: {
+      name: "Their first and last name.",
+      email: "Where to send the invitation.",
+      invite: "Tick it to invite them now, and choose their access role.",
+      areas: "Where they work. Choose at least one.",
+      another: "Add someone else at the same time.",
+      add: "Add them, and send the invitation.",
+    },
+  }),
   importStaff: help("importStaff", {
     widest: PAGE_WIDTH,
     key: {
@@ -347,9 +428,29 @@ export const HELP_PICTURES = {
       template: "Start from a file with the right columns.",
     },
   }),
-  invite: guide("invite"),
-  status: guide("status"),
-  access: help("access", { widest: WINDOW_WIDTH }),
+  invite: guide("invite", {
+    key: {
+      invite: "Tick it, and they're emailed an invitation when you save.",
+      role: "The access role they'll have.",
+    },
+  }),
+  status: guide("statusWindow", {
+    widest: PANEL_WIDTH,
+    key: {
+      choice: "The new status.",
+      reason: "Why, if you want to say. Only managers see it.",
+      dates: "When it starts and when they're back.",
+      changes: "What happens when you confirm.",
+      confirm: "Make the change.",
+    },
+  }),
+  access: help("access", {
+    widest: WINDOW_WIDTH,
+    key: {
+      role: "User, Admin or Super Admin.",
+      permissions: "Choose what this Admin can see and change.",
+    },
+  }),
   permissions: help("permissions", {
     widest: PAGE_WIDTH,
     key: { view: "They can see it.", edit: "They can change it." },
@@ -358,8 +459,25 @@ export const HELP_PICTURES = {
     widest: PAGE_WIDTH,
     key: { tabs: "Your details, alerts and security.", email: "The email you sign in with." },
   }),
-  security: help("security", { widest: PAGE_WIDTH }),
+  security: help("security", {
+    widest: PAGE_WIDTH,
+    key: {
+      password: "Set a new password.",
+      twoFactor: "Ask for a code from your phone when you sign in.",
+      device: "A device you're signed in on.",
+      signOut: "Sign out that device.",
+    },
+  }),
   calendar: help("calendar", { widest: PAGE_WIDTH }),
+  calendarLinks: help("calendarLinks", {
+    widest: PAGE_WIDTH,
+    key: {
+      apps: "Add your shifts to one of these.",
+      link: "Copy the link for any other calendar app.",
+      off: "Stop sharing your shifts with calendar apps.",
+      replace: "Make a new link. The old one stops working.",
+    },
+  }),
   privacy: help("privacy", {
     widest: PAGE_WIDTH,
     key: {
@@ -383,6 +501,10 @@ export const HELP_PICTURES = {
       forgot: "Set a new password.",
       other: "Go to another organization.",
     },
+  }),
+  loginForgot: help("login", {
+    widest: PANEL_WIDTH,
+    key: { forgot: "Start here if you can't sign in." },
   }),
   forgotPassword: help("forgotPassword", {
     widest: PANEL_WIDTH,
@@ -495,11 +617,14 @@ export const HELP_PICTURES = {
       seats: "How many people take a seat now.",
     },
   }),
-  phoneHome: phone("home"),
-  phoneChanges: phone("chg"),
-  phoneRequests: phone("requests"),
-  phoneRequest: phone("request"),
-  phoneReceipt: phone("receipt"),
+  phoneHome: phone("home", "Home, with your week"),
+  phoneChanges: phone("chg", "What changed, day by day"),
+  phoneRequests: phone("requests", "The Requests tab"),
+  phoneClaim: phone("claim", "Taking an open shift"),
+  phoneRequest: phone("request", "A swap waiting for your answer"),
+  phoneApprove: phone("approve", "A request waiting for your approval"),
+  phonePast: phone("past", "Past requests"),
+  phoneReceipt: phone("receipt", "A past request, step by step"),
 } satisfies Record<string, HelpPicture>;
 
 export type HelpPictureName = keyof typeof HELP_PICTURES;
@@ -511,8 +636,10 @@ export interface HelpShot {
   crop: Box;
   corner?: Box;
   widest: number;
-  goesOn: boolean;
-  parts: { line: string; box: Box }[];
+  caption?: string;
+  parts: { line: string; box: Box; number: number }[];
+  /** The same parts as they look elsewhere. */
+  other?: HelpShot;
 }
 
 /** Top to bottom, and across what stands on one line. */
@@ -520,27 +647,43 @@ const inReadingOrder = (a: { box: Box }, b: { box: Box }) =>
   Math.abs(a.box[1] - b.box[1]) > 8 ? a.box[1] - b.box[1] : a.box[0] - b.box[0];
 
 export function helpShot(name: HelpPictureName, hasNames = false): HelpShot {
-  const { from, of: codes, named, widest, key = {} }: HelpPicture = HELP_PICTURES[name];
-  const of = (hasNames && named) || codes;
+  const picture: HelpPicture = HELP_PICTURES[name];
+  const { from, named, widest, key = {}, caption, other } = picture;
+  const of = (hasNames && named) || picture.of;
   if (from === "phone") {
-    return { from, of, crop: PHONE, widest: widest ?? PHONE[2], goesOn: true, parts: [] };
+    return { from, of, crop: PHONE, widest: widest ?? PHONE[2], caption, parts: [] };
   }
-  const { crop, corner, points = {}, goesOn = false } = MEASURED[from][of][name];
+  const { crop, corner, points = {} } = MEASURED[from][of][name];
+  // A part the app dropped leaves the picture, and its line leaves the key.
+  const parts = Object.entries(key)
+    .flatMap(([id, line]) => {
+      const box = points[id];
+      return box ? [{ id, line, box: box as Box }] : [];
+    })
+    .sort(inReadingOrder)
+    .map((part, index) => ({ ...part, number: index + 1 }));
+  const elsewhere = other && MEASURED[from][other.of][other.name];
   return {
     from,
     of,
     crop: crop as Box,
     corner: corner as Box | undefined,
     widest: widest ?? Math.min(crop[2], WINDOW_WIDTH),
-    goesOn,
-    // A part the app dropped leaves the picture, and its line leaves the key.
-    parts: Object.entries(key)
-      .flatMap(([id, line]) => {
-        const box = points[id];
-        return box ? [{ line, box: box as Box }] : [];
-      })
-      .sort(inReadingOrder),
+    caption,
+    parts,
+    ...(other &&
+      elsewhere && {
+        other: {
+          from,
+          of: other.of,
+          crop: elsewhere.crop as Box,
+          widest: elsewhere.crop[2],
+          caption: other.caption,
+          parts: parts.flatMap((part) => {
+            const box = elsewhere.points?.[part.id];
+            return box ? [{ ...part, box: box as Box }] : [];
+          }),
+        },
+      }),
   };
 }
-
-export const hasKey = (name: HelpPictureName) => "key" in HELP_PICTURES[name];

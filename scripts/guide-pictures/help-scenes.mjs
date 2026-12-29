@@ -2,35 +2,16 @@ import {
   cell,
   DAY_SHIFT,
   EVENING_SHIFT,
-  organization,
   ORG_ID,
   people,
   SKILLED_NURSING,
   STAFF_JOB,
 } from "../landing-pictures/web/willow-creek.mjs";
 import { changeSide, logEntries, saveDraft } from "../landing-pictures/web/scenes.mjs";
-import { managerScene, ownScene, peopleScene, PERSON } from "./scenes.mjs";
+import { managerScene, organization, ownScene, peopleScene, PERSON } from "./scenes.mjs";
 
 const CREATED = "2026-12-01T18:00:00Z";
 
-const listed = (template, rows) =>
-  rows.map(([id, name, abbr], index) => ({ ...template, id, name, abbr, sortOrder: index }));
-
-/** Everyday qualifications, on the ids the invented people already hold. */
-const QUALIFICATIONS = {
-  certifications: listed(organization.certifications[0], [
-    [59, "Registered Nurse", "RN"],
-    [60, "Licensed Practical Nurse", "LPN"],
-    [61, "Certified Nursing Assistant", "CNA"],
-    [62, "Medication Aide", "MA"],
-  ]),
-  orgRoles: listed(organization.orgRoles[0], [
-    [59, "Charge Nurse", "CN"],
-    [63, "Supervisor", "Supv"],
-    [64, "Mentor", "Mentor"],
-    [65, "Nurse", "Nurse"],
-  ]),
-};
 const indicatorTypes = [
   ["New admission", "#2563EB"],
   ["Training", "#16A34A"],
@@ -155,7 +136,15 @@ export function accountScene(userId) {
       "/notifications/search": { notifications: ALERTS, nextCursor: null, facets: null },
       "/account/sessions": SESSIONS,
       "/account/notification-preferences": { prefs: null },
-      "/account/calendar-subscription": { active: false, createdAt: null, lastAccessedAt: null },
+      "/account/calendar-subscription": (request) =>
+        request.method() === "GET"
+          ? { active: false, createdAt: null, lastAccessedAt: null }
+          : {
+              active: true,
+              createdAt: "2026-12-22T22:40:00Z",
+              lastAccessedAt: null,
+              feedUrl: "https://willowcreek.example/calendar/private-link.ics",
+            },
     },
   };
 }
@@ -208,7 +197,6 @@ export function setupScene() {
         shiftCategories: organization.shiftCategories.filter(
           ({ focusAreaId }) => focusAreaId !== 52,
         ),
-        ...QUALIFICATIONS,
         indicatorTypes,
         coverageRequirements,
       },
@@ -227,7 +215,6 @@ export function schedulingScene(userId) {
       ...scene.answers,
       "/organization/bootstrap": {
         ...scene.answers["/organization/bootstrap"],
-        ...QUALIFICATIONS,
         indicatorTypes,
       },
       "manage:upsertShifts": (sent) => saveDraft(cells, userId, sent),
@@ -247,17 +234,9 @@ export const invitationScene = () => ({
   },
 });
 
-const qualified = (scene) => ({
-  ...scene,
-  answers: {
-    ...scene.answers,
-    "/organization/bootstrap": { ...organization, ...QUALIFICATIONS },
-  },
-});
-
 /** The People list, where the person the pictures open is an Admin. */
 export function directoryScene() {
-  const scene = qualified(peopleScene());
+  const scene = peopleScene();
   const { directory } = scene.answers["organization/directory"];
   const asAdmin = (person) =>
     person.employeeId === PERSON.id
@@ -278,7 +257,7 @@ export function directoryScene() {
 
 /** Someone who has been invited and hasn't joined yet. */
 export function invitedScene() {
-  const scene = qualified(peopleScene());
+  const scene = peopleScene();
   const { directory } = scene.answers["organization/directory"];
   const asInvited = (person) =>
     person.employeeId === PERSON.id

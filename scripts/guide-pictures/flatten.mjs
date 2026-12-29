@@ -119,6 +119,9 @@ export function flatten([X, Y, W, H], rootSelector) {
     return lines.filter((line) => line.text.trim());
   }
 
+  const capitalized = (text) =>
+    text.replace(/(^|\s)(\p{L})/gu, (_, space, letter) => space + letter.toUpperCase());
+
   function putText(z, element, style, line, clip, fade) {
     const seen = meet(clip, line);
     if (seen.r <= seen.l || seen.b <= seen.t) return;
@@ -133,7 +136,10 @@ export function flatten([X, Y, W, H], rootSelector) {
         : []),
       ...fade,
     ];
-    const text = style.textTransform === "uppercase" ? line.text.toUpperCase() : line.text;
+    const text =
+      { uppercase: line.text.toUpperCase(), capitalize: capitalized(line.text) }[
+        style.textTransform
+      ] ?? line.text;
     put(z, element, { ...line, r: isCut ? clip.r : line.r + 2 }, clip, css, escape(text));
   }
 
@@ -233,7 +239,13 @@ export function flatten([X, Y, W, H], rootSelector) {
     }
     if (isVisible && isSeen) {
       const css = boxStyle(style);
-      if (css.length) put(z, element, box, clip, [...css, ...fade]);
+      // Words marked across two lines are two boxes, not one around both lines.
+      const lines = style.display === "inline" ? [...element.getClientRects()] : [];
+      const boxes =
+        lines.length > 1
+          ? lines.map(({ left, top, right, bottom }) => ({ l: left, t: top, r: right, b: bottom }))
+          : [box];
+      if (css.length) for (const each of boxes) put(z, element, each, clip, [...css, ...fade]);
       putPseudo(z, element, style, box, clip, fade);
       if (element.matches("input,textarea")) putField(z, element, style, box, clip, fade);
     }

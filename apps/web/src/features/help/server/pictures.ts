@@ -53,7 +53,10 @@ export const SECTION_PICTURES: Record<string, Record<string, Option[]>> = {
   "features/schedule-grid": {
     "reading-the-grid": show("gridParts"),
     "what-a-day-shows/You see folds": show("requestMarks"),
-    "choosing-what-you-see": [showIf(schedulers, "toolbarDates", "toolbarTools")],
+    "choosing-what-you-see": [
+      showIf(schedulers, "toolbarDates", "toolbarTools"),
+      ...show("toolbarDates"),
+    ],
     "day-view/See who": [showIf(schedulers, "dayParts"), ...show("memberDay")],
     "month-view/See how many": [showIf(schedulers, "month")],
     "add-a-shift/Select Save": show("dayChoices"),
@@ -81,9 +84,10 @@ export const SECTION_PICTURES: Record<string, Record<string, Option[]>> = {
     "adding-open-shifts/Select Add": [showIf(schedulers, "addOpen")],
   },
   "features/draft-publish": {
-    drafts: [showIf(schedulers, "schedule")],
+    "how-a-draft-looks": [showIf(schedulers, "draftMarks")],
     "the-draft-banner/A Draft changes": [showIf(publishers, "draft")],
     "publish-the-schedule/Publishing covers": [showIf(publishers, "publishWindow")],
+    "see-what-changed-after-a-publish/Hover over": [showIf(publishers, "publishedMarks")],
     "discarding-drafts/Select Discard my": [showIf(publishers, "discardWindow")],
   },
   "features/recurring-shifts": {
@@ -96,7 +100,10 @@ export const SECTION_PICTURES: Record<string, Record<string, Option[]>> = {
     "offer-a-shift-or-call-off/Choose Offer": show("offerParts"),
     "swap-a-shift/Pick the teammate": show("tradeParts"),
     "requests-on-the-web/Open Schedule": [showIf(approvers, "requestParts"), ...show("asked")],
-    "requests-in-the-app/Approve and": show("phoneRequests", "phoneRequest", "phoneReceipt"),
+    "requests-in-the-app/Approve and": [
+      showIf(approvers, "phoneApprove", "phonePast", "phoneReceipt"),
+      ...show("phoneRequests", "phoneRequest", "phoneReceipt"),
+    ],
     "requests-on-the-schedule/The mark goes": show("requestMarks"),
   },
   "features/dashboard": { "your-period": show("home"), "in-the-dubgrid-app": show("phoneHome") },
@@ -112,7 +119,8 @@ export const SECTION_PICTURES: Record<string, Record<string, Option[]>> = {
   "features/mobile-schedule": {
     "your-week-on-home": show("phoneHome"),
     "when-your-schedule-changes": show("phoneChanges"),
-    "open-shifts-and-request-feedback": show("phoneRequests", "phoneRequest"),
+    "open-shifts-and-request-feedback/To take": show("phoneRequests", "phoneClaim"),
+    "open-shifts-and-request-feedback/To approve": [showIf(approvers, "phoneApprove")],
   },
   "staff/roster": {
     "the-directory": DIRECTORY,
@@ -137,7 +145,7 @@ export const SECTION_PICTURES: Record<string, Record<string, Option[]>> = {
   },
   "account/security-and-sessions": {
     "": show("security"),
-    "reset-it-on-the-web/Enter your authenticator": show("login", "forgotPassword"),
+    "reset-it-on-the-web/Enter your authenticator": show("loginForgot", "forgotPassword"),
   },
   "account/notification-privacy-and-data-controls": {
     "alerts-on-the-web/Email limit": show("alertSettings"),
@@ -176,7 +184,7 @@ export const SECTION_PICTURES: Record<string, Record<string, Option[]>> = {
   "reference/admin-permissions": { "on-the-web/Select Save": show("permissions") },
   "reference/billing": { "subscribing/Complete checkout": show("billing") },
   "reference/integrations-and-exports": {
-    "add-it-on-the-web/Select Apple": show("calendar"),
+    "add-it-on-the-web/Select Apple": show("calendarLinks"),
     "printing-the-schedule/Select Preview": [showIf(schedulers, "print")],
   },
 };

@@ -5170,6 +5170,13 @@ const SectionBlock = memo(function SectionBlock({
                                   });
                                   const deletedCrossFocusWingRadius =
                                     SINGLE_SHIFT_PILL_RADIUS - (isDraftDelete ? 2 : 1);
+                                  // A shift given away is what the person asked for, so
+                                  // it reads gray, as it does on a day that keeps others.
+                                  const isGivenAway =
+                                    !isDraftDelete && approvalOutcome?.label === "Given away";
+                                  const deletedInk = isGivenAway
+                                    ? "var(--dg-color-text-secondary)"
+                                    : "var(--dg-color-danger-dark)";
                                   const deletedPill = (
                                     <div
                                       data-shift-pill="deleted"
@@ -5186,31 +5193,33 @@ const SectionBlock = memo(function SectionBlock({
                                                 "var(--dg-color-danger-bg)",
                                                 "var(--dg-color-danger-dark)",
                                               )
-                                            : "var(--dg-color-danger-bg)",
+                                            : isGivenAway
+                                              ? "var(--dg-color-bg-secondary)"
+                                              : "var(--dg-color-danger-bg)",
                                         border: isDraftDelete
                                           ? "2px dashed var(--dg-color-danger-dark)"
-                                          : "1px solid var(--dg-color-danger-border)",
+                                          : `1px solid ${isGivenAway ? "var(--dg-color-border)" : "var(--dg-color-danger-border)"}`,
                                         borderRadius: "var(--dg-radius-md)",
                                         ...(isDraftDelete
                                           ? {}
                                           : {
                                               boxShadow: getPublishDiffRing(
-                                                "deleted",
-                                                "var(--dg-color-danger-dark)",
+                                                isGivenAway ? "given" : "deleted",
+                                                deletedInk,
                                               ),
                                             }),
                                         display: "flex",
                                         flexDirection: "column",
                                         alignItems: "center",
                                         justifyContent: "center",
-                                        color: "var(--dg-color-danger-dark)",
+                                        color: deletedInk,
                                         overflow: "visible",
                                       }}
                                     >
                                       <GridDiffBadge
                                         badge={{
                                           source: isDraftDelete ? "draft" : "publish",
-                                          kind: "deleted",
+                                          kind: isGivenAway ? "given" : "deleted",
                                           text: "Removed",
                                           label:
                                             !isDraftDelete && approvalOutcome
@@ -5262,6 +5271,7 @@ const SectionBlock = memo(function SectionBlock({
                                           ...gridFitLine("var(--dg-fs-title)"),
                                           fontWeight: 600,
                                           lineHeight: 1,
+                                          textDecoration: "line-through",
                                         }}
                                       >
                                         {deletedLabel}
