@@ -106,9 +106,10 @@ export default function ScheduleRules({
     organizationCalloffVisibility,
   ]);
 
+  // Only a changed rule resets the form. Another section's save keeps edits made here.
   useEffect(() => {
     resetForm();
-  }, [resetForm, organization.coverageRuleConfig, organization.updatedAt]);
+  }, [resetForm]);
 
   const hasEdits =
     enforceConflictPrevention !== organization.enforceConflictPrevention ||

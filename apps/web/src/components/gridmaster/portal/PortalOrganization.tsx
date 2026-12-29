@@ -15,6 +15,7 @@ import { BillingTab } from "@/components/gridmaster/organization-detail/BillingT
 import { ConfigTab } from "@/components/gridmaster/organization-detail/ConfigTab";
 import { EmployeesTab } from "@/components/gridmaster/organization-detail/EmployeesTab";
 import { InvitationsTab } from "@/components/gridmaster/organization-detail/InvitationsTab";
+import { SettingsTab } from "@/components/gridmaster/organization-detail/SettingsTab";
 import { OverviewTab } from "@/components/gridmaster/organization-detail/OverviewTab";
 import { UsersTab } from "@/components/gridmaster/organization-detail/UsersTab";
 import { fetchEmployees } from "@/features/employees/client";
@@ -233,7 +234,7 @@ export default function PortalOrganization({
   const configuration = useQuery({
     queryKey: queryKeys.gridmaster.orgConfig(orgId),
     queryFn: () => fetchOrganizationConfiguration(orgId),
-    enabled: current === "configuration",
+    enabled: current === "configuration" || current === "settings",
     staleTime: 30_000,
   });
 
@@ -294,7 +295,9 @@ export default function PortalOrganization({
     );
   }
 
-  const tabQuery = { staff, accounts, invitations, configuration }[current as "staff"];
+  const tabQuery = { staff, accounts, invitations, configuration, settings: configuration }[
+    current as "staff"
+  ];
   const firstSuperAdmin = detail.data?.firstSuperAdmin;
 
   return (
@@ -412,6 +415,16 @@ export default function PortalOrganization({
           )
         ) : null}
         {current === "billing" ? <BillingTab orgId={orgId} /> : null}
+        {current === "settings" && configuration.data && organization ? (
+          <SettingsTab
+            key={orgId}
+            organization={organization}
+            absenceTypes={configuration.data.absenceTypes}
+            shiftCategories={configuration.data.shiftCategories}
+            jobs={configuration.data.jobs}
+            onOrgUpdated={handleUpdated}
+          />
+        ) : null}
         {current === "configuration" && configuration.data && organization ? (
           <ConfigTab {...configuration.data} organization={organization} />
         ) : null}

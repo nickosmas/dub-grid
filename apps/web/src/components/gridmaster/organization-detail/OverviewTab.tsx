@@ -1,9 +1,6 @@
 import { useNavigationGuard } from "@/components/NavigationGuardProvider";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import CustomSelect from "@/components/CustomSelect";
 import { Button } from "@/components/Button";
-import { Hint } from "@/components/ui/hint";
-import { hint } from "@/components/ui/hint.types";
 import OrganizationChangeReviewModal from "@/components/organization/OrganizationChangeReviewModal";
 import OrganizationLocationFields from "@/components/organization/OrganizationLocationFields";
 import { usePortal } from "@/components/gridmaster/portal/navigation";
@@ -35,10 +32,6 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
 import { changedElsewhereMessage, DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
-
-// The organization's own Schedule Rules name this setting "Block overlapping shifts".
-const CONFLICT_PREVENTION_HINT =
-  "Blocks overlapping shifts on the same day. Schedule Rules calls it Block overlapping shifts";
 
 // Overview tab for the gridmaster OrganizationDetail view.
 
@@ -72,10 +65,6 @@ export function OverviewTab({
   const [editRoleLabel, setEditRoleLabel] = useState(organization.roleLabel);
   const [saving, setSaving] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [editShiftDisplayMode, setEditShiftDisplayMode] = useState(organization.shiftDisplayMode);
-  const [editEnforceConflictPrevention, setEditEnforceConflictPrevention] = useState(
-    organization.enforceConflictPrevention,
-  );
   const [editDataRetentionDays, setEditDataRetentionDays] = useState(
     organization.dataRetentionDays ?? 365,
   );
@@ -105,8 +94,6 @@ export function OverviewTab({
       focusAreaLabel: editFocusAreaLabel.trim() || DEFAULT_ORGANIZATION_LABELS.focusArea,
       certificationLabel: editCertLabel.trim() || DEFAULT_ORGANIZATION_LABELS.certification,
       roleLabel: editRoleLabel.trim() || DEFAULT_ORGANIZATION_LABELS.role,
-      shiftDisplayMode: editShiftDisplayMode,
-      enforceConflictPrevention: editEnforceConflictPrevention,
       dataRetentionDays: editDataRetentionDays,
     };
     return updated;
@@ -119,12 +106,10 @@ export function OverviewTab({
     editAddressState,
     editCertLabel,
     editDataRetentionDays,
-    editEnforceConflictPrevention,
     editFocusAreaLabel,
     editName,
     editPhone,
     editRoleLabel,
-    editShiftDisplayMode,
     editTimezone,
     organization,
   ]);
@@ -153,8 +138,6 @@ export function OverviewTab({
     setEditFocusAreaLabel(organization.focusAreaLabel);
     setEditCertLabel(organization.certificationLabel);
     setEditRoleLabel(organization.roleLabel);
-    setEditShiftDisplayMode(organization.shiftDisplayMode);
-    setEditEnforceConflictPrevention(organization.enforceConflictPrevention);
     setEditDataRetentionDays(organization.dataRetentionDays ?? 365);
     setReviewOpen(false);
   }
@@ -194,8 +177,6 @@ export function OverviewTab({
           focusAreaLabel: nextOrganization.focusAreaLabel,
           certificationLabel: nextOrganization.certificationLabel,
           roleLabel: nextOrganization.roleLabel,
-          shiftDisplayMode: nextOrganization.shiftDisplayMode,
-          enforceConflictPrevention: nextOrganization.enforceConflictPrevention,
           dataRetentionDays: nextOrganization.dataRetentionDays,
         },
       });
@@ -354,33 +335,6 @@ export function OverviewTab({
                     gap: 16,
                   }}
                 >
-                  <div>
-                    <label style={labelStyle}>Shift display</label>
-                    <CustomSelect
-                      value={editShiftDisplayMode}
-                      options={[
-                        { value: "code", label: "Abbreviations" },
-                        { value: "name", label: "Full names" },
-                      ]}
-                      onChange={(val) => setEditShiftDisplayMode(val as "code" | "name")}
-                    />
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, paddingTop: 22 }}>
-                    <input
-                      type="checkbox"
-                      id="editConflictPrevention"
-                      checked={editEnforceConflictPrevention}
-                      onChange={(e) => setEditEnforceConflictPrevention(e.target.checked)}
-                    />
-                    <Hint content={hint(CONFLICT_PREVENTION_HINT)}>
-                      <label
-                        htmlFor="editConflictPrevention"
-                        style={{ ...labelStyle, marginBottom: 0, cursor: "pointer" }}
-                      >
-                        Block overlapping shifts
-                      </label>
-                    </Hint>
-                  </div>
                   <div>
                     <label style={labelStyle} htmlFor="editDataRetentionDays">
                       Data retention (days)
