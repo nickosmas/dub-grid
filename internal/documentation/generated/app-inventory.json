@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:aaefdb13dec8771babdeea38434234e73ef4bc31a8ac74562c7fa07eb82d5ddd",
+  "sourceDigest": "sha256:b3c4efc9330fc84c43472a16ee751bb503bdee319684c907e1850e5ce104f4a7",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6286,6 +6286,16 @@
       "sha256": "78f9090a1151c9222d4c361d8b57f62c5aa24f553ae5515ab6c889cb1ae742d5",
       "source": {
         "path": "supabase/migrations/197_deleted_accounts.sql"
+      }
+    },
+    {
+      "id": "migration:198_archived_departments_and_publish_time.sql",
+      "version": "198",
+      "name": "archived_departments_and_publish_time",
+      "file": "198_archived_departments_and_publish_time.sql",
+      "sha256": "94db9718adb9af45913298449fa9cfc4214f1b2e5328f1973c947cb2d6e4801a",
+      "source": {
+        "path": "supabase/migrations/198_archived_departments_and_publish_time.sql"
       }
     }
   ],
