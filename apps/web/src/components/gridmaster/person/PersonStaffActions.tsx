@@ -252,7 +252,7 @@ export function PersonStaffActions({
               {copyFor(statusChange).message ? <span>{copyFor(statusChange).message}</span> : null}
               {statusChange !== "activate" ? (
                 <textarea
-                  className="dg-input w-full resize-y"
+                  className="dg-input dg-input-multiline mt-0! resize-y"
                   aria-label="Status note"
                   placeholder="Note (optional)"
                   value={statusNote}
@@ -324,7 +324,7 @@ export function PersonStaffActions({
                 />
               )}
               <textarea
-                className="dg-input resize-y"
+                className="dg-input dg-input-multiline mt-0! resize-y"
                 aria-label="Contact notes"
                 placeholder="Contact notes"
                 value={draft.contactNotes}

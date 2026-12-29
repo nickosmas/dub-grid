@@ -571,7 +571,7 @@ export function OverviewTab({
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               <span>All its members are blocked from using the app.</span>
               <textarea
-                className="dg-input"
+                className="dg-input dg-input-multiline mt-0! resize-y"
                 placeholder="Reason for suspension (required)"
                 value={suspendReason}
                 onChange={(e) => setSuspendReason(e.target.value)}
