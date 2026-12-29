@@ -660,7 +660,8 @@ function buildSectionHeaderText(section: JobSection): { title: string; descripti
   };
 }
 
-function DefaultShiftCard({
+/** Exported for Gridmaster, which sets the same rule from an organization's Settings tab. */
+export function DefaultShiftCard({
   toggle,
   children,
 }: {
@@ -722,7 +723,7 @@ function requireJobPoints(usage: ShiftWithoutJobUsage | null): React.ReactNode[]
   return points;
 }
 
-function DefaultShiftToggle({
+export function DefaultShiftToggle({
   organization,
   onOrganizationSave,
   disabled,

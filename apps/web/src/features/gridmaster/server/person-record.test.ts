@@ -311,7 +311,7 @@ function fixtures(): Record<string, Row[]> {
       { id: ORG_B, name: "Birch Court", slug: "birch", workspace_kind: "real" },
     ],
     departments: [
-      { id: 3, org_id: ORG_A, name: "Nursing" },
+      { id: 3, org_id: ORG_A, name: "Nursing", type: "management", archived_at: null },
       { id: 4, org_id: ORG_B, name: "Kitchen" },
     ],
     focus_areas: [
@@ -442,6 +442,7 @@ describe("buildPersonRecordForUser", () => {
       roles: { 8: "Charge" },
       certifications: {},
       order: { departments: [3], focusAreas: [7, 6, 5] },
+      administrativeTeams: [{ id: 3, name: "Nursing" }],
     });
     // Only what's still in use can be given to someone, in the organization's order.
     expect(calm?.choices.focusAreas.map((area) => area.name)).toEqual(["Annex", "East Wing"]);
