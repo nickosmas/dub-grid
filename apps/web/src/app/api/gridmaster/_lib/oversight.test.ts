@@ -206,7 +206,11 @@ describe("gridmaster organization health facts", () => {
 
     await loadGridmasterOrgHealth(client);
 
-    expect(filters).toEqual([["workspace_kind", "real"]]);
+    // Once for the organizations and once for whether each has published.
+    expect(filters).toEqual([
+      ["workspace_kind", "real"],
+      ["workspace_kind", "real"],
+    ]);
   });
 
   it("excludes archived memberships from user and active-session counts", async () => {
