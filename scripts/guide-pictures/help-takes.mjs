@@ -6,11 +6,7 @@ export const MARGIN = 20;
 /** From a heading down to the end of what follows it, or as far as `height`. */
 export async function takeBelow(page, take, name, { from, to, height = Infinity }) {
   const [left, top, width] = await boxOf(page, from);
-  const [, lastTop, lastWidth, lastHeight] = await page
-    .locator(to)
-    .last()
-    .boundingBox()
-    .then((box) => [box.x, box.y, box.width, box.height]);
+  const [, lastTop, lastWidth, lastHeight] = await boxOf(page, to, { last: true });
   await take(name, {
     crop: [
       left - MARGIN,
