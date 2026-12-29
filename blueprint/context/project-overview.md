@@ -1191,6 +1191,12 @@ one it names.
   collapses to icons, Home as a dashboard and every list a table that sorts,
   searches and filters. Every role has the menu and a Home of its own, and every
   page has an address.
+- Gridmaster's pages before sign-in and after sign-out keep their one card, over
+  one of four backgrounds drawn for a control room (a schedule board, a network,
+  instruments, panels). A different one is picked at random after each sign-in,
+  sign-out and refresh, and it stays put partway through signing in. Pages inside
+  the console stay plain (owner, 2026-12-28). `npm run team:backdrops -w
+apps/web` draws the files.
 - Gridmaster reads by organization (owner, 2026-12-28): anything that changes a
   person in one organization names that organization, and organizations are never
   listed one after another. Wherever their data is shown, a searchable list of
