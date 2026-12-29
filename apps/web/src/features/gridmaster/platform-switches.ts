@@ -1,18 +1,24 @@
 import { PAYMENTS_RETURN_DAYS } from "@dubgrid/domain";
+import { ACCOUNTS_DELETED_A_DAY } from "./deleted-accounts";
 import { OUTAGE_REASONS, outageMessage } from "@/lib/feature-outage";
 
 /**
  * Every switch the code checks, in the order the Gridmaster page lists them.
  * One with no row yet is on: `isFeatureEnabled` reads a missing key that way,
- * and turning it off is what creates the row.
+ * and turning it off is what creates the row. One that `startsOff` is the reverse.
  */
 export interface PlatformSwitch {
   key: string;
   kind: "feature" | "job";
   label: string;
+  /**
+   * Off until someone turns it on, for a job whose work can't be undone.
+   * Reading it with `isSwitchedOn` keeps it off when the switches can't be read.
+   */
+  startsOff?: true;
   /** What happens while it is off. */
   whenOff: string;
-  /** What turning it back on does, when that is more than coming back. */
+  /** What turning it on does, when that is more than coming back. */
   whenOn?: string;
   /** What the people it affects are told, exactly as they read it. */
   notice?: { audience: string; message: string };
@@ -115,6 +121,14 @@ export const PLATFORM_SWITCHES: readonly PlatformSwitch[] = [
     whenOff: "Archived organizations are kept past their 90 days instead of being deleted.",
   },
   {
+    key: "cron_unused_accounts",
+    kind: "job",
+    label: "Unused Account Deletion",
+    startsOff: true,
+    whenOff: "Unused accounts stay until someone deletes them by hand.",
+    whenOn: `Accounts nobody can use are deleted once they are due, up to ${ACCOUNTS_DELETED_A_DAY} a day. This can't be undone. Each person is emailed, and their history stays. Check who is due first: open People, then Other accounts.`,
+  },
+  {
     key: "cron_sandbox_cleanup",
     kind: "job",
     label: "Practice Mode Cleanup",
@@ -126,8 +140,18 @@ export const PLATFORM_SWITCHES: readonly PlatformSwitch[] = [
     label: "Old Alert Cleanup",
     whenOff: "Read alerts are kept past 180 days and email records past 90. Customers see nothing.",
   },
+  {
+    key: "cron_remove_old_details",
+    kind: "job",
+    label: "Old Personal Detail Removal",
+    whenOff:
+      "IP addresses, browsers and DubGrid team details stay in old records past their limits. Our Privacy Policy promises customers 12 months, so don't leave this off.",
+  },
 ];
 
 export function platformSwitch(key: string): PlatformSwitch | undefined {
   return PLATFORM_SWITCHES.find((entry) => entry.key === key);
 }
+
+/** How a switch reads before anyone has changed it. */
+export const startsOn = (key: string): boolean => !platformSwitch(key)?.startsOff;

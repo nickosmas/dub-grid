@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:a7479582b7228d0884f643ac2b8bfa63fe24541d74113e79e4cd4d3fc563b3e9",
+  "sourceDigest": "sha256:12eb1c1d5774caf43c8d908ca4a84a6a95e25e4005094fd8a489e4671f6c2dbd",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1074,6 +1074,15 @@
       }
     },
     {
+      "id": "http:DELETE:/api/gridmaster/legal-holds/[holdId]",
+      "method": "DELETE",
+      "path": "/api/gridmaster/legal-holds/[holdId]",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/legal-holds/[holdId]/route.ts"
+      }
+    },
+    {
       "id": "http:DELETE:/api/gridmaster/messages/[messageId]",
       "method": "DELETE",
       "path": "/api/gridmaster/messages/[messageId]",
@@ -1332,6 +1341,15 @@
       }
     },
     {
+      "id": "http:GET:/api/cron/delete-unused-accounts",
+      "method": "GET",
+      "path": "/api/cron/delete-unused-accounts",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/cron/delete-unused-accounts/route.ts"
+      }
+    },
+    {
       "id": "http:GET:/api/cron/expire-requests",
       "method": "GET",
       "path": "/api/cron/expire-requests",
@@ -1365,6 +1383,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/cron/push-receipts/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/cron/remove-old-details",
+      "method": "GET",
+      "path": "/api/cron/remove-old-details",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/cron/remove-old-details/route.ts"
       }
     },
     {
@@ -1572,6 +1599,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/jobs/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/gridmaster/legal-holds",
+      "method": "GET",
+      "path": "/api/gridmaster/legal-holds",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/legal-holds/route.ts"
       }
     },
     {
@@ -2985,6 +3021,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/impersonation/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/legal-holds",
+      "method": "POST",
+      "path": "/api/gridmaster/legal-holds",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/legal-holds/route.ts"
       }
     },
     {
@@ -6491,6 +6536,26 @@
       "source": {
         "path": "supabase/migrations/203_expired_requests_and_tighter_reads.sql"
       }
+    },
+    {
+      "id": "migration:204_record_retention_and_legal_holds.sql",
+      "version": "204",
+      "name": "record_retention_and_legal_holds",
+      "file": "204_record_retention_and_legal_holds.sql",
+      "sha256": "96389462741403cb13ff91f31094a38c9fdd43cc1391e7ce06fe0b07bd71bbf1",
+      "source": {
+        "path": "supabase/migrations/204_record_retention_and_legal_holds.sql"
+      }
+    },
+    {
+      "id": "migration:205_legal_holds_keep_messages.sql",
+      "version": "205",
+      "name": "legal_holds_keep_messages",
+      "file": "205_legal_holds_keep_messages.sql",
+      "sha256": "a86b08e427c3160ebcbced5cc9332946b6fb41fc30f72c62afde31a452441286",
+      "source": {
+        "path": "supabase/migrations/205_legal_holds_keep_messages.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6768,6 +6833,30 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/003_rls_policies.sql"
+      }
+    },
+    {
+      "id": "rls:public.legal_hold_records",
+      "schema": "public",
+      "table": "legal_hold_records",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/205_legal_holds_keep_messages.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/205_legal_holds_keep_messages.sql"
+      }
+    },
+    {
+      "id": "rls:public.legal_holds",
+      "schema": "public",
+      "table": "legal_holds",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/204_record_retention_and_legal_holds.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/204_record_retention_and_legal_holds.sql"
       }
     },
     {
@@ -9165,7 +9254,7 @@
     {
       "id": "schedule:github:cron-expire-requests:1",
       "provider": "github-actions",
-      "schedule": "0 * * * *",
+      "schedule": "37 */6 * * *",
       "target": {
         "kind": "workflow",
         "workflow": ".github/workflows/cron-expire-requests.yml"
@@ -9202,6 +9291,32 @@
       }
     },
     {
+      "id": "schedule:vercel:/api/cron/delete-unused-accounts",
+      "provider": "vercel",
+      "schedule": "30 9 * * *",
+      "target": {
+        "kind": "http",
+        "path": "/api/cron/delete-unused-accounts"
+      },
+      "category": "product",
+      "source": {
+        "path": "apps/web/vercel.json"
+      }
+    },
+    {
+      "id": "schedule:vercel:/api/cron/expire-requests",
+      "provider": "vercel",
+      "schedule": "7 * * * *",
+      "target": {
+        "kind": "http",
+        "path": "/api/cron/expire-requests"
+      },
+      "category": "product",
+      "source": {
+        "path": "apps/web/vercel.json"
+      }
+    },
+    {
       "id": "schedule:vercel:/api/cron/prune-notifications",
       "provider": "vercel",
       "schedule": "0 10 * * *",
@@ -9221,6 +9336,32 @@
       "target": {
         "kind": "http",
         "path": "/api/cron/purge-archived-organizations"
+      },
+      "category": "product",
+      "source": {
+        "path": "apps/web/vercel.json"
+      }
+    },
+    {
+      "id": "schedule:vercel:/api/cron/push-receipts",
+      "provider": "vercel",
+      "schedule": "12 * * * *",
+      "target": {
+        "kind": "http",
+        "path": "/api/cron/push-receipts"
+      },
+      "category": "product",
+      "source": {
+        "path": "apps/web/vercel.json"
+      }
+    },
+    {
+      "id": "schedule:vercel:/api/cron/remove-old-details",
+      "provider": "vercel",
+      "schedule": "30 10 * * *",
+      "target": {
+        "kind": "http",
+        "path": "/api/cron/remove-old-details"
       },
       "category": "product",
       "source": {

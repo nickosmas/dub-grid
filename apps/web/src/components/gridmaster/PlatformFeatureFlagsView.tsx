@@ -4,7 +4,11 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { fetchPlatformFeatureFlags, updatePlatformFeatureFlag } from "@/features/gridmaster/client";
-import { PLATFORM_SWITCHES, type PlatformSwitch } from "@/features/gridmaster/platform-switches";
+import {
+  PLATFORM_SWITCHES,
+  startsOn,
+  type PlatformSwitch,
+} from "@/features/gridmaster/platform-switches";
 import { Switch } from "@/components/ui/switch";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Banner } from "@/components/ui/Banner";
@@ -31,7 +35,7 @@ export default function PlatformFeatureFlagsView() {
     queryFn: fetchPlatformFeatureFlags,
   });
   const flags = new Map((flagsQuery.data?.flags ?? []).map((flag) => [flag.key, flag]));
-  const isOn = (key: string) => flags.get(key)?.enabled ?? true;
+  const isOn = (key: string) => flags.get(key)?.enabled ?? startsOn(key);
 
   const mutation = useMutation({
     mutationFn: (input: Parameters<typeof updatePlatformFeatureFlag>[0]) =>
@@ -54,7 +58,8 @@ export default function PlatformFeatureFlagsView() {
       disabled={
         mutation.isPending ||
         // Turning billing off for everyone is an Owner's decision.
-        (entry.key === "stripe" && isOn(entry.key) && !can("billing.switch"))
+        (entry.key === "stripe" && isOn(entry.key) && !can("billing.switch")) ||
+        (entry.startsOff && !isOn(entry.key) && !can("people.delete"))
       }
       ariaLabel={`${entry.label}. When it is off: ${entry.whenOff}`}
       onChange={() => setPending(entry)}
@@ -130,7 +135,7 @@ export default function PlatformFeatureFlagsView() {
             )
           }
           confirmLabel={turningOff ? "Turn it off" : "Turn it on"}
-          variant={turningOff ? "danger" : "info"}
+          variant={turningOff !== Boolean(pending.startsOff) ? "danger" : "info"}
           isLoading={mutation.isPending}
           onConfirm={() =>
             mutation
@@ -152,7 +157,10 @@ export default function PlatformFeatureFlagsView() {
 function TurningOff({ entry }: { entry: PlatformSwitch }) {
   return (
     <div className="flex flex-col gap-4">
-      <p className="m-0">{entry.whenOff} This affects every organization right away.</p>
+      <p className="m-0">
+        {entry.whenOff}
+        {entry.startsOff ? null : " This affects every organization right away."}
+      </p>
       {entry.notice ? (
         <section className="flex flex-col gap-2" aria-label={entry.notice.audience}>
           <h3 className="m-0 text-[length:var(--dg-fs-body-sm)] font-semibold text-[var(--dg-color-text-primary)]">

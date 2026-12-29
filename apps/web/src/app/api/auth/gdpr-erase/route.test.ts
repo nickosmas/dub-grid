@@ -8,6 +8,13 @@ const getServiceClient = vi.fn();
 const canManageProfileChangeRequests = vi.fn();
 const canDeleteAccountDirectly = vi.fn();
 
+const holds = vi.hoisted(() => ({ people: [] as string[], organizations: [] as string[] }));
+vi.mock("@/lib/db/legal-holds", () => ({
+  ACCOUNT_KEPT_MESSAGE: "kept",
+  isAccountHeld: async (_db: unknown, id: string) => holds.people.includes(id),
+  readHeldAccounts: async () => new Set(holds.people),
+  readHeldOrganizations: async () => holds.organizations,
+}));
 vi.mock("@/lib/csrf", () => ({
   validateCsrfOrigin: (req: NextRequest) => validateCsrfOrigin(req),
 }));
@@ -45,6 +52,8 @@ vi.mock("@/features/account/server/account-deletion", () => ({
 
 describe("POST /api/auth/gdpr-erase", () => {
   beforeEach(() => {
+    holds.people = [];
+    holds.organizations = [];
     vi.clearAllMocks();
     validateCsrfOrigin.mockReturnValue(null);
     forbidIfSandboxCookie.mockReturnValue(null);
@@ -199,6 +208,19 @@ describe("POST /api/auth/gdpr-erase", () => {
       expect(response.status).toBe(500);
       expect(rejectDeletedAccountTokens).not.toHaveBeenCalled();
       expect(scheduleAccountDeletedNotice).not.toHaveBeenCalled();
+    });
+
+    it("erases nothing while their records are on a legal hold", async () => {
+      holds.people = [USER_ID];
+      canDeleteAccountDirectly.mockResolvedValue(true);
+      const { client, rpc } = buildClient({ erasureStarted: false });
+      getServiceClient.mockReturnValue(client);
+
+      const { POST } = await import("./route");
+      const response = await POST(erase());
+
+      expect(response.status).toBe(409);
+      expect(rpc).not.toHaveBeenCalled();
     });
 
     it("still refuses someone without permission who never began an erasure", async () => {

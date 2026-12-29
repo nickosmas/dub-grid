@@ -14,7 +14,7 @@ import { ButtonLoading } from "@/components/ButtonSpinner";
 import Modal from "@/components/Modal";
 import { useUnsavedChangesPrompt } from "@/components/ui/use-unsaved-changes-prompt";
 import { requireCredentialAssurance } from "@/features/account/client";
-import { moveEmployeeToNewEmail } from "@/features/employees/client";
+import { EmployeeContactConflictError, moveEmployeeToNewEmail } from "@/features/employees/client";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { cn } from "@/lib/utils";
@@ -47,12 +47,15 @@ export function MoveEmailDialog({
 }: MoveEmailDialogProps) {
   const stepUp = useStepUpAction();
   const formId = useId();
+  const emailErrorId = useId();
   const emailRef = useRef<HTMLInputElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [email, setEmail] = useState("");
   const [saving, setSaving] = useState(false);
-  const emailError = email.trim() ? getRequiredStaffEmailError(email) : null;
+  // Holds only for the address the server refused, so editing it clears this.
+  const [refusedEmailError, setRefusedEmailError] = useState<string | null>(null);
+  const emailError = email.trim() ? (getRequiredStaffEmailError(email) ?? refusedEmailError) : null;
   const { requestClose, unsavedChangesDialog } = useUnsavedChangesPrompt({
     hasUnsavedChanges: email.trim().length > 0,
     onDiscard: onClose,
@@ -80,6 +83,10 @@ export function MoveEmailDialog({
         onClose();
       });
     } catch (err) {
+      if (err instanceof EmployeeContactConflictError) {
+        setRefusedEmailError(err.message);
+        return;
+      }
       toast.error(formatClientErrorMessage(err, "Couldn't move them to that email. Try again."));
     } finally {
       setSaving(false);
@@ -173,17 +180,25 @@ export function MoveEmailDialog({
                           type="email"
                           aria-label="New email"
                           aria-invalid={emailError ? true : undefined}
+                          aria-describedby={emailError ? emailErrorId : undefined}
                           placeholder="New email"
                           autoComplete="off"
                           value={email}
                           disabled={saving}
-                          onChange={(event) => setEmail(event.target.value)}
+                          onChange={(event) => {
+                            setEmail(event.target.value);
+                            setRefusedEmailError(null);
+                          }}
                           className="h-full w-full border-0 bg-transparent p-0 pr-3.5 text-[var(--dg-color-text-primary)] outline-none placeholder:text-[var(--dg-color-text-subtle)]"
                         />
                       </dd>
                     </div>
                   </dl>
-                  {emailError ? <p className="dg-form-error">{emailError}</p> : null}
+                  {emailError ? (
+                    <p id={emailErrorId} role="alert" className="dg-form-error">
+                      {emailError}
+                    </p>
+                  ) : null}
                 </div>
                 <h3 className="m-0 text-[length:var(--dg-fs-body-sm)] font-semibold text-[var(--dg-color-text-primary)]">
                   {MOVE_EMAIL_STEPS_TITLE}

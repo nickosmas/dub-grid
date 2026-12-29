@@ -168,6 +168,12 @@ function noteSubject(d: AuditDetails, ctx: AuditContext): string {
   return d.text("organizationName") ?? who(d, ctx, "someone", "them");
 }
 
+/** The log doesn't name a teammate a hold is about, since they could read it. */
+function holdSubject(d: AuditDetails, ctx: AuditContext): string {
+  if (d.bool("onTeam")) return "someone on the DubGrid team";
+  return who(d, ctx, "an organization", "them");
+}
+
 function dataRequested(d: AuditDetails): string {
   return d.text("kind") === "erase" ? "deletion of their data" : "a copy of their data";
 }
@@ -739,6 +745,7 @@ const ACCOUNT_DELETION_REASONS: Record<string, string> = {
   self_deleted: "They deleted it themselves",
   user_requested: "They asked for it to be deleted",
   gridmaster_deleted: "DubGrid support deleted it",
+  unused: "Nobody could use it",
 };
 
 const EMPLOYEE_SOURCES: Record<string, string> = {
@@ -2421,6 +2428,20 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     category: "data",
     severity: "warning",
     headline: (d, ctx) => `Downloaded a copy of ${whose(d, ctx, "someone", "their ")}data`,
+    details: () => [],
+  },
+  "legal_hold.started": {
+    audience: "platform",
+    category: "data",
+    severity: "warning",
+    headline: (d, ctx) => `Started a legal hold on ${holdSubject(d, ctx)}`,
+    details: () => [],
+  },
+  "legal_hold.ended": {
+    audience: "platform",
+    category: "data",
+    severity: "warning",
+    headline: (d, ctx) => `Ended the legal hold on ${holdSubject(d, ctx)}`,
     details: () => [],
   },
   "account.deletion_started": {

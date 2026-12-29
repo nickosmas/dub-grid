@@ -17,11 +17,14 @@ const REASON_ID = "delete-accounts-reason";
 export function DeleteAccounts({
   chosen,
   terminated,
+  automatic,
   onDone,
 }: {
   chosen: string[];
   /** The list holds terminated accounts, whose emails stay blocked. */
   terminated: boolean;
+  /** Accounts that are due go by themselves. Terminated ones never do. */
+  automatic: boolean;
   onDone: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -34,10 +37,15 @@ export function DeleteAccounts({
   async function handleDelete() {
     const done = await action.run(
       (accessToken) => deleteUnusedAccounts(chosen, reason.trim(), accessToken),
-      ({ deleted, inUse, failed }) => {
+      ({ deleted, inUse, onHold, failed }) => {
         if (inUse.length > 0) {
           toast.warning(
             `${plural(inUse.length, "account")} can be used again, so we kept ${inUse.length === 1 ? "it" : "them"}.`,
+          );
+        }
+        if (onHold.length > 0) {
+          toast.warning(
+            `${plural(onHold.length, "account")} on a legal hold, so we kept ${onHold.length === 1 ? "it" : "them"}.`,
           );
         }
         if (failed.length > 0) {
@@ -62,7 +70,9 @@ export function DeleteAccounts({
           ? `Select up to ${DELETE_ACCOUNTS_LIMIT} accounts at a time.`
           : chosen.length > 0
             ? `${accounts} selected`
-            : "Nothing is deleted automatically yet. Select accounts to delete them."}
+            : automatic && !terminated
+              ? "Accounts are deleted automatically once they are due. Select any to delete them now."
+              : "Nothing here is deleted automatically. Select accounts to delete them."}
       </p>
       {chosen.length > 0 ? (
         <Button

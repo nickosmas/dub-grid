@@ -1,4 +1,5 @@
 import type { AuditRow } from "./enrich";
+import { DUBGRID_ACTOR_ID } from "./support-access";
 import { splitActivityRuns, type GroupableActivity } from "./grouping";
 
 export const GROUPED_FETCH_CHUNK = 500;
@@ -12,7 +13,12 @@ function runsOf(rows: AuditRow[]): IndexedActivity[][] {
     rows.map((row, index) => ({
       index,
       action: String(row.action ?? ""),
-      actorId: typeof row.actor_id === "string" ? row.actor_id : null,
+      actorId:
+        typeof row.actor_id === "string"
+          ? row.actor_id
+          : row.by_dubgrid === true
+            ? DUBGRID_ACTOR_ID
+            : null,
       orgId: typeof row.org_id === "string" ? row.org_id : null,
       createdAt: String(row.created_at ?? ""),
     })),

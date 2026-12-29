@@ -12,6 +12,7 @@ import { getServiceClient } from "@/lib/supabase-service";
 import { writeGridmasterAuditLog } from "@/app/api/gridmaster/_lib/audit";
 import { scheduleImpersonationNotice } from "@/app/api/gridmaster/_lib/impersonation-notice";
 import { resolveActors } from "@/features/gridmaster/server/person-record";
+import { UNNAMED_TEAM_MEMBER } from "@/features/gridmaster/team";
 import logger from "@/lib/logger";
 import type { ImpersonationHistoryEntry } from "@/types";
 
@@ -87,12 +88,14 @@ async function loadOrganizationHistory(
   const rows = sessions.data ?? [];
   const emails = await resolveActors(
     service,
-    rows.flatMap((row) => [row.gridmaster_id as string, row.target_user_id as string]),
+    rows.flatMap((row) => [row.gridmaster_id, row.target_user_id]).filter(Boolean) as string[],
   );
   return rows.map((row) => ({
     sessionId: row.session_id as string,
-    gridmasterId: row.gridmaster_id as string,
-    gridmasterEmail: emails[row.gridmaster_id as string] ?? "Unknown account",
+    gridmasterId: row.gridmaster_id as string | null,
+    gridmasterEmail: row.gridmaster_id
+      ? (emails[row.gridmaster_id as string] ?? "Unknown account")
+      : UNNAMED_TEAM_MEMBER,
     targetUserId: row.target_user_id as string,
     targetEmail: emails[row.target_user_id as string] ?? "Unknown account",
     targetOrgId: orgId,
@@ -158,10 +161,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       entries: (data ?? []).map((row: Record<string, unknown>) => ({
         sessionId: row.session_id as string,
-        gridmasterId: row.gridmaster_id as string,
-        gridmasterEmail: row.gridmaster_email as string,
+        gridmasterId: row.gridmaster_id as string | null,
+        gridmasterEmail: row.gridmaster_id
+          ? ((row.gridmaster_email as string | null) ?? "Unknown account")
+          : UNNAMED_TEAM_MEMBER,
         targetUserId: row.target_user_id as string,
-        targetEmail: row.target_email as string,
+        targetEmail: (row.target_email as string | null) ?? "Unknown account",
         targetOrgId: row.target_org_id as string,
         targetOrgName: (row.target_org_name as string | null) ?? null,
         justification: (row.justification as string | null) ?? "",

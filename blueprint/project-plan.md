@@ -355,9 +355,10 @@ does.
   any release rather than trusting a recorded number. Feature flags are
   created via the Gridmaster UI; a new switch is one INSERT in a forward
   migration plus a call site.
-- **Background jobs:** `cron-expire-requests.yml` GitHub Action (hourly)
-  expires stale shift requests and invitations; the five Vercel crons run
-  daily. All need `CRON_SECRET`.
+- **Background jobs:** Vercel runs `expire-requests` and `push-receipts`
+  hourly and the other crons daily; the `cron-expire-requests.yml` GitHub
+  Action repeats the hourly two every six hours as a backup. All need
+  `CRON_SECRET`.
 - **Env vars and health check:** `internal/secrets-rotation.md` lists every
   variable with its rotation procedure; `GET /api/health` is the health check.
 - **Domain notes:** not captured during adoption.

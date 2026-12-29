@@ -1240,8 +1240,10 @@ apps/web` draws the files.
   `sendResendEmail` (item 73b).
 - An account nobody can use is due for deletion: 30 days after it was made if the
   person never joined, 90 days after they left their last organization or the
-  team. Nothing is deleted automatically until the owner has checked the list and
-  turned it on; until then an Owner or Administrator deletes by hand, with a
+  team. A daily job deletes those that are due, up to 20 a day, only while an Owner
+  or Administrator has turned it on; it starts off, and stays off when the
+  switches can't be read. It never deletes a terminated account or one with an
+  open data request (item 73i). Either role can also delete by hand, with a
   reason. A record is saved first, so organizations keep their past staff and the
   names on their history, and Gridmaster keeps the person under Deleted. The
   email is free again, except a terminated account's (owner, 2026-12-28, item
@@ -1254,6 +1256,23 @@ apps/web` draws the files.
   it used, and the person's email, phone and contact notes. The Terms and the
   Privacy Policy say so. An organization's history goes only when the
   organization itself is deleted.
+- The one change ever made to a log entry (owner, 2026-12-29, item 73j,
+  migration 204): its IP address and browser go after 12 months. A customer's
+  name, email, action and time stay for good. Seven years on, who on the DubGrid
+  team did something goes from log entries and visits, with what they typed and
+  their address, and the entry stays, credited to the team ("DubGrid Support").
+  What a team member's sign-ins recorded goes after 12 months, and their role
+  records 7 years after the role ended. Only `remove_due_personal_details` does
+  this, run daily, with the periods fixed inside it.
+- A legal hold keeps all of a person's or an organization's records while a case
+  or investigation is open, and stops their account or organization being
+  deleted. Owners and Administrators start and end one on the person's or
+  organization's page, with a reason; Compliance lists those open. Nobody sees or
+  ends one on themself, and one on a teammate takes someone above them. Customers
+  are never told: deleting says only to contact support. Alerts and email records
+  deleted while a hold covers them are copied to `legal_hold_records`, which only
+  the server reads, until the hold ends (migration 205). The originals still go on
+  time, so nothing left in a list gives the hold away.
 - Someone who asks for a copy of their data, or for its deletion, is recorded on
   their Gridmaster page the day they ask, due 30 days later. Owners and
   Administrators make the copy or delete the data there. Someone still in an
@@ -1492,19 +1511,20 @@ Main mobile surfaces:
 
 - **Web host:** Vercel. `apps/web/vercel.json` pins the region and the daily
   trial-expiry, sandbox-cleanup, return-from-away,
-  purge-archived-organizations and prune-notifications jobs.
+  purge-archived-organizations, delete-unused-accounts, prune-notifications and
+  remove-old-details jobs.
 - **Build and start:** `npm run build` and `npm run start`; the root production
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `203`.
+  checksum-locked through `205`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.
-- **Background jobs:** a GitHub Action hourly expires stale requests and
-  invitations and reads push receipts, disabling devices Expo reports gone
-  (F-273); Vercel runs the five daily jobs above. They require
-  `CRON_SECRET`.
+- **Background jobs:** Vercel hourly expires stale requests and invitations
+  and reads push receipts, disabling devices Expo reports gone (F-273), and
+  runs the seven daily jobs above. A GitHub Action repeats the hourly two every
+  six hours as a backup. They require `CRON_SECRET`.
 - **Health:** `GET /api/health`.
 - **Feature controls:** Gridmasters turn a fixed list of features and jobs on
   and off through the platform UI.

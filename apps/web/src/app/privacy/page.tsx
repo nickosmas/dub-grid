@@ -309,9 +309,11 @@ export default function PrivacyPolicyPage() {
             are deleted after 180 days, and records of the emails we sent you after 90 days; unread
             alerts stay until you read them. When an organization is deleted, we keep its data for
             90 days so it can be restored, then delete it, together with the accounts of people who
-            belong to no other organization. Copies in our database backups expire within 7 days
-            after that. We may retain data for a limited period where needed for security, legal
-            obligations, or dispute resolution.
+            belong to no other organization. We may also delete an account that nobody can use: 30
+            days after it was created if the person never joined an organization, or 90 days after
+            they left their last one. We email the person when this happens. Copies in our database
+            backups expire within 7 days after that. We may retain data for a limited period where
+            needed for security, legal obligations, or dispute resolution.
           </p>
           <p
             style={{
@@ -324,11 +326,25 @@ export default function PrivacyPolicyPage() {
             <strong>Historical records stay as they are.</strong> Past schedules, shift requests,
             staff records, and activity logs keep the names of the people in them after an account
             or someone&apos;s personal data is deleted, so each organization has an accurate record
-            of who worked and who made each change. Activity logs also keep the email, IP address,
-            and browser recorded with an action. We keep your name, the organizations you belonged
-            to, and your roles and dates so these records still say who you are, and your email
-            until you ask us to delete your data. If we closed your account for breaking our Terms,
-            we keep the email so it can&apos;t be used again.
+            of who worked and who made each change. Activity logs also keep the email recorded with
+            an action. The IP address and browser recorded with it are removed after 12 months. We
+            keep your name, the organizations you belonged to, and your roles and dates so these
+            records still say who you are, and your email until you ask us to delete your data. If
+            we closed your account for breaking our Terms, we keep the email so it can&apos;t be
+            used again.
+          </p>
+          <p
+            style={{
+              fontSize: "var(--dg-fs-body)",
+              lineHeight: 1.7,
+              color: "var(--dg-color-text-secondary)",
+              marginTop: "12px",
+            }}
+          >
+            <strong>Two exceptions.</strong> Records needed for an open legal case or investigation
+            are kept until it ends, even past these limits or after a request to delete them. The
+            names of DubGrid&apos;s own staff are removed from our records after 7 years. What they
+            did, and when, stays.
           </p>
           <p
             style={{

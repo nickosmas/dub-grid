@@ -24,6 +24,10 @@ const INDEPENDENTLY_AUTHENTICATED_ROUTES: Record<string, string> = {
   "apps/web/src/app/api/cron/prune-notifications/route.ts":
     "CRON_SECRET authenticates this system job.",
   "apps/web/src/app/api/cron/push-receipts/route.ts": "CRON_SECRET authenticates this system job.",
+  "apps/web/src/app/api/cron/delete-unused-accounts/route.ts":
+    "CRON_SECRET authenticates this system job.",
+  "apps/web/src/app/api/cron/remove-old-details/route.ts":
+    "CRON_SECRET authenticates this system job.",
   "apps/web/src/app/api/cron/purge-archived-organizations/route.ts":
     "CRON_SECRET authenticates this system job.",
   "apps/web/src/app/api/cron/sandbox-cleanup/route.ts":
@@ -85,6 +89,8 @@ const DELEGATED_SERVICE_HELPERS: Record<string, string> = {
   "apps/web/src/lib/platform-impact.ts":
     "Runs after a Gridmaster route has admitted the caller; counts and records only that caller's own changes.",
   "apps/web/src/app/api/employees/shared.ts": "Central live employee-management authorization.",
+  "apps/web/src/app/api/gridmaster/_lib/legal-holds.ts":
+    "the legal hold routes authorize the caller before anything is logged",
   "apps/web/src/app/api/gridmaster/_lib/notes.ts":
     "the private notes routes authorize the caller before anything is logged",
   "apps/web/src/app/api/gridmaster/_lib/audit.ts":

@@ -143,10 +143,12 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
     ],
   },
   // Off reaches every organization at once; turning one back on never waits.
+  // A job that starts off is the reverse, and only who may delete an account starts it.
   "apps/web/src/app/api/gridmaster/platform-flags/route.ts": {
     policy: "conditional-sensitive",
     assertions: [
-      /if \(!enabled\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;/,
+      /if \(known\.startsOff && enabled\) \{\s*const refusal = refusePlatformAction\(auth, "people\.delete"\);\s*if \(refusal\) return refusal;/,
+      /if \(enabled === Boolean\(known\.startsOff\)\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;/,
     ],
   },
   "apps/web/src/app/api/gridmaster/organizations/manage/route.ts": {
@@ -294,6 +296,18 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
       /\brefuseErasure\s*\([\s\S]*?\berasePerson\s*\(/,
     ],
   },
+  "apps/web/src/app/api/gridmaster/legal-holds/route.ts": {
+    policy: "sensitive",
+    assertions: [
+      /\brequirePlatformPermission\s*\([\s\S]*?\brequireSensitiveActionAuth\s*\([\s\S]*?\bmayHandleHold\s*\([\s\S]*?\bstartLegalHold\s*\(/,
+    ],
+  },
+  "apps/web/src/app/api/gridmaster/legal-holds/[holdId]/route.ts": {
+    policy: "sensitive",
+    assertions: [
+      /\brequirePlatformPermission\s*\([\s\S]*?\brequireSensitiveActionAuth\s*\([\s\S]*?\bmayHandleHold\s*\([\s\S]*?\bendLegalHold\s*\(/,
+    ],
+  },
   "apps/web/src/app/api/gridmaster/users/delete/route.ts": {
     policy: "sensitive",
     assertions: [
@@ -400,6 +414,16 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
     policy: "sensitive",
     assertions: [
       /\brequirePlatformPermission\s*\([\s\S]*?\brequireSensitiveActionAuth\s*\([\s\S]*?\bbuildOrganizationArchive\s*\([\s\S]*?\bwriteGridmasterAuditLog\s*\(/,
+    ],
+  },
+  // Deletes accounts nobody can use, only once someone turned it on (73i). Each
+  // is checked again right before it goes; only the cron secret reaches it.
+  "apps/web/src/app/api/cron/delete-unused-accounts/route.ts": {
+    policy: "authorized-target-revocation",
+    assertions: [
+      /if \(!bearerMatchesSecret\(req\.headers\.get\("authorization"\), secret\)\)/,
+      /if \(!\(await isSwitchedOn\("cron_unused_accounts"\)\)\) \{\s*return/,
+      /if \(!account \|\| !isDue\(account, started\)\) continue;\s*await deleteUserAccountWithCleanup\(/,
     ],
   },
   // Deletes organizations archived 90 days ago and the accounts they leave

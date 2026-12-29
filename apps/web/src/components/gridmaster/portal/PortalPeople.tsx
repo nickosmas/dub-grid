@@ -441,6 +441,7 @@ export default function PortalPeople({
                 key={group}
                 chosen={[...chosen]}
                 terminated={group === "terminated"}
+                automatic={accounts.data?.deletesUnused ?? false}
                 onDone={() => setPicked({ ids: new Set() })}
               />
             ) : null}

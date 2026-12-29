@@ -264,7 +264,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:f9655a1e2308ca7fc81652d8719be0c83dedc1ec5a79e7fe6fef2dc3d152b7da"
+      "evidenceFingerprint": "sha256:a8fef7a0006f9dfe7a6148cee8f09470cd46718826f753418e7cb621977d02b9"
     },
     {
       "id": "onboarding",
@@ -710,7 +710,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:7daba6fea82abdfe4e38e445eff44f701c8173934e009184f01e0b296e111b20"
+      "evidenceFingerprint": "sha256:71729f94c26800ee0764fefbcee5e2c058e8f192c39428d1aca088fa25570337"
     },
     {
       "id": "dashboard",
@@ -937,7 +937,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:a902e5385357526b703b7a4cc96ff1d061009f2fbd5e685ec9f65f0f8ce09e46"
+      "evidenceFingerprint": "sha256:23f3c5490c7c1a38597748d870b0623cd35cf1f1d4e883c2b0afc627b6146b2d"
     },
     {
       "id": "invitations",
@@ -1000,7 +1000,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:5e02eec3227730ec7da03ca6b1795155af91c42a1a467560903b9567d6f1ac8d"
+      "evidenceFingerprint": "sha256:4866ca5a5edc94f505d12c428919c8fe423f2168ccc4cac7be32cf0a11ae7c5d"
     },
     {
       "id": "organization",
@@ -1483,7 +1483,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:07d0985bff8cee7536bc3a96287e913bb2ba58dc2b84f92707cccef52e180c15"
+      "evidenceFingerprint": "sha256:9d26aa9787c3c862010366c30f9b8f57823dbba5831f32621303eec9ac234dd0"
     },
     {
       "id": "reports",
@@ -1635,7 +1635,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:d8d5e6fd25c05af17044ebfe0645586ca89179b4fe87b61deec01f67fb3fc740"
+      "evidenceFingerprint": "sha256:0b4d73a2265ce7add5858d85021f2d048d67a64054efa0fb18874be59a518835"
     },
     {
       "id": "security-sessions",
@@ -1774,7 +1774,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:0b7fd3477c455ee8325cf6fe7f8afc97b637992914736d48e60ea12a80a592d3"
+      "evidenceFingerprint": "sha256:239d0ff61df720f4be2f1ee185d2d0129d9efbe8a3a620422d4d20f7985c13f7"
     },
     {
       "id": "schedule-rules-display",
@@ -1948,7 +1948,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:0f4550416b944a8443975465fcb6c149395641988ecdb368cbc2144f0b34b49c"
+      "evidenceFingerprint": "sha256:cd443a315abbf21e6836b643ed920016d4713e764b8193e50480aaae120efa73"
     },
     {
       "id": "departments-focus-areas",

@@ -2,6 +2,14 @@
   "regions": ["pdx1"],
   "crons": [
     {
+      "path": "/api/cron/expire-requests",
+      "schedule": "7 * * * *"
+    },
+    {
+      "path": "/api/cron/push-receipts",
+      "schedule": "12 * * * *"
+    },
+    {
       "path": "/api/cron/trial-expiry",
       "schedule": "0 14 * * *"
     },
@@ -18,8 +26,16 @@
       "schedule": "0 9 * * *"
     },
     {
+      "path": "/api/cron/delete-unused-accounts",
+      "schedule": "30 9 * * *"
+    },
+    {
       "path": "/api/cron/prune-notifications",
       "schedule": "0 10 * * *"
+    },
+    {
+      "path": "/api/cron/remove-old-details",
+      "schedule": "30 10 * * *"
     }
   ]
 }

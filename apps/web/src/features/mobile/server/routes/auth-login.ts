@@ -15,8 +15,12 @@ import {
 import {
   checkRateLimit,
   loginIpLimiter,
+  loginAccountKey,
+  loginAccountLimiter,
+  loginKey,
   loginLimiter,
   loginSurgeLimiter,
+  noteLoginLock,
   peekRateLimit,
 } from "@/lib/rate-limit";
 import { formatClientErrorMessage } from "@/lib/client-facing";
@@ -150,9 +154,10 @@ async function handlePOST(req: NextRequest, timer: Timer) {
   ]);
   const limits = await timer.time("rate_limit", () =>
     Promise.all([
-      checkRateLimit(loginLimiter, `login:email:${emailHash}`),
+      checkRateLimit(loginLimiter, loginKey(emailHash, sourceIp)),
       checkRateLimit(loginIpLimiter, `login:ip:${sourceIp}`),
       peekRateLimit(loginSurgeLimiter, "login:global"),
+      peekRateLimit(loginAccountLimiter, loginAccountKey(emailHash)),
     ]),
   );
 
@@ -168,6 +173,7 @@ async function handlePOST(req: NextRequest, timer: Timer) {
 
   const limited = limits.filter((limit) => limit.limited);
   if (limited.length > 0) {
+    if (limits[0].limited) after(() => noteLoginLock(emailHash, sourceIp));
     const retryAfter = Math.max(
       1,
       ...limited.map((limit) => (limit.reset ? Math.ceil((limit.reset - Date.now()) / 1000) : 60)),
@@ -186,7 +192,12 @@ async function handlePOST(req: NextRequest, timer: Timer) {
       { status: 429, headers: { "Retry-After": String(retryAfter) } },
     );
   }
-  after(() => checkRateLimit(loginSurgeLimiter, "login:global"));
+  after(() =>
+    Promise.all([
+      checkRateLimit(loginSurgeLimiter, "login:global"),
+      checkRateLimit(loginAccountLimiter, loginAccountKey(emailHash)),
+    ]),
+  );
 
   const supabaseUrl = getSupabaseUrl();
   const anonKey = getSupabasePublishableKey();

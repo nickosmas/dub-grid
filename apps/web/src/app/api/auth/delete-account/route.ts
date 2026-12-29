@@ -11,6 +11,7 @@ import {
 import { scheduleAccountDeletedNotice } from "@/features/account/server/account-deleted-notice";
 import { forgetEmail } from "@/features/account/server/forget-email";
 import { keepAccountRecord } from "@/lib/db/deleted-accounts";
+import { ACCOUNT_KEPT_MESSAGE, isAccountHeld } from "@/lib/db/legal-holds";
 import { rejectDeletedAccountTokens } from "@/features/account/server/account-deletion";
 import { readAccountOrganizations } from "@/features/employees/server/only-super-admin";
 import { dispatchNotificationEventAfterResponse } from "@/features/notifications/server/after-response";
@@ -107,6 +108,10 @@ export async function DELETE(req: NextRequest) {
         { error: "Gridmaster accounts cannot be self-deleted. Contact support." },
         { status: 403 },
       );
+    }
+
+    if (await isAccountHeld(serviceClient, userId)) {
+      return NextResponse.json({ error: ACCOUNT_KEPT_MESSAGE }, { status: 409 });
     }
 
     const account = await readAccountOrganizations(serviceClient, userId);

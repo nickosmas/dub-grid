@@ -8,6 +8,8 @@ export interface PlatformJob {
   every: "hour" | "day";
   /** The switch that turns it off, or null for a job that is always on. */
   switchKey: string | null;
+  /** When a job added later was first due to exist, so it isn't missed before its first run. */
+  since?: string;
 }
 
 export const PLATFORM_JOBS = [
@@ -36,6 +38,13 @@ export const PLATFORM_JOBS = [
     switchKey: "cron_purge_archived_orgs",
   },
   {
+    key: "delete-unused-accounts",
+    label: "Unused Account Deletion",
+    every: "day",
+    switchKey: "cron_unused_accounts",
+    since: "2026-12-31T00:00:00Z",
+  },
+  {
     key: "sandbox-cleanup",
     label: "Practice Mode Cleanup",
     every: "day",
@@ -47,12 +56,19 @@ export const PLATFORM_JOBS = [
     every: "day",
     switchKey: "cron_prune_notifications",
   },
+  {
+    key: "remove-old-details",
+    label: "Old Personal Detail Removal",
+    every: "day",
+    switchKey: "cron_remove_old_details",
+    since: "2026-12-31T00:00:00Z",
+  },
   { key: "push-receipts", label: "Phone Alert Delivery Check", every: "hour", switchKey: null },
 ] as const satisfies readonly PlatformJob[];
 
 export type PlatformJobKey = (typeof PLATFORM_JOBS)[number]["key"];
 
-/** GitHub often starts an hourly job late or skips one, so it gets several hours. */
+/** Several missed hours in a row, so one late or dropped run alarms nobody. */
 const ALLOWED_GAP_MS = { hour: 4 * HOUR_MS, day: 28 * HOUR_MS } as const;
 
 /** When a job counts as missed, given when it last started. */
