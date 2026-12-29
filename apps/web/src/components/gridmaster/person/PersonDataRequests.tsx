@@ -217,8 +217,8 @@ export function PersonDataRequests({
         message="This can't be undone."
         summary={{
           points: [
-            "Their account, name, email and phone are gone for good.",
-            "Their past shifts stay on schedules under “Deleted User”.",
+            "Their account, email, phone and contact notes are gone for good.",
+            "Their name stays on past schedules, requests and activity logs.",
             "We email them that the account was deleted.",
           ],
         }}

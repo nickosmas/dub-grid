@@ -17,7 +17,6 @@ import {
 import { requireCredentialAssurance } from "@/features/account/client";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
 import { Button } from "@/components/Button";
-import { RETENTION_RISK_DAYS, RETENTION_RISK_HINT } from "@/features/gridmaster/gridmaster-hints";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import type { OrganizationCounts } from "@/features/gridmaster/organization-summary";
 import { queryKeys } from "@/lib/query-keys";
@@ -35,30 +34,7 @@ import { useOrganizationNamer } from "./portal/usePortalData";
 import { Banner } from "@/components/ui/Banner";
 import type { GridmasterComplianceSummary } from "@/types";
 
-type Retention = GridmasterComplianceSummary["orgRetention"][number];
 type ComplianceEvent = GridmasterComplianceSummary["gdprEvents"][number];
-
-const RETENTION: TableColumn<Retention>[] = [
-  {
-    id: "name",
-    label: "Organization",
-    cell: (org) => (
-      <CellText
-        title={org.orgName}
-        detail={org.dataRetentionDays > RETENTION_RISK_DAYS ? RETENTION_RISK_HINT : undefined}
-      />
-    ),
-    sortBy: (org) => org.orgName,
-  },
-  {
-    id: "days",
-    label: "Keeps data for",
-    cell: (org) => plural(org.dataRetentionDays, "day"),
-    sortBy: (org) => org.dataRetentionDays,
-    startsDescending: true,
-    align: "right",
-  },
-];
 
 const OPEN_REQUESTS: TableColumn<DataRequest>[] = [
   {
@@ -123,13 +99,10 @@ const eventColumns = (nameOf: (orgId: string | null) => string): TableColumn<Com
 export default function GridmasterComplianceView({
   orgId,
   onChooseOrg,
-  onSelectOrg,
 }: {
   /** One organization's records, or everyone's. */
   orgId?: string;
   onChooseOrg: (orgId: string | undefined) => void;
-  /** Absent for a role that can't open organizations. */
-  onSelectOrg?: (orgId: string) => void;
 }) {
   const { go, can } = usePortal();
   const handlesRequests = can("people.data.manage");
@@ -191,7 +164,6 @@ export default function GridmasterComplianceView({
   for (const { orgId: id } of everyEvent) {
     if (id) counts.byOrganization[id] = (counts.byOrganization[id] ?? 0) + 1;
   }
-  const retention = compliance?.orgRetention.find((org) => org.orgId === orgId);
   const eventsShown = eventColumns(nameOf).filter(({ id }) => !orgId || id !== "organization");
 
   return (
@@ -234,63 +206,23 @@ export default function GridmasterComplianceView({
             ]}
           />
         )}
-        {orgId ? (
-          retention ? (
-            <PortalCard>
-              <FactRow
-                label="Keeps data for"
-                tone={retention.dataRetentionDays > RETENTION_RISK_DAYS ? "warning" : "neutral"}
-                actions={
-                  onSelectOrg ? (
-                    <Button
-                      className="dg-btn dg-btn-secondary dg-btn-sm"
-                      onClick={() => onSelectOrg(orgId)}
-                    >
-                      Open organization
-                    </Button>
-                  ) : null
-                }
-              >
-                {plural(retention.dataRetentionDays, "day")}
-              </FactRow>
-            </PortalCard>
-          ) : null
-        ) : (
-          <>
-            {handlesRequests ? (
-              <PortalSection title="Open data requests">
-                <PortalTable
-                  label="Open data requests"
-                  one="request"
-                  columns={OPEN_REQUESTS}
-                  rows={requestsQuery.data ?? []}
-                  rowKey={(request) => request.id}
-                  onOpen={(request) => () =>
-                    go({ page: "person", target: { kind: "user", userId: request.userId } })
-                  }
-                  loading={requestsQuery.isLoading}
-                  startSort={{ id: "due", direction: "asc" }}
-                  empty={requestsQuery.error ? "Couldn't load data requests" : "No open requests"}
-                />
-              </PortalSection>
-            ) : null}
-            <PortalSection title="How long each organization keeps data">
-              <PortalTable
-                label="Data retention"
-                one="organization"
-                columns={RETENTION}
-                rows={compliance?.orgRetention ?? []}
-                rowKey={(org) => org.orgId}
-                onOpen={(org) => (onSelectOrg ? () => onSelectOrg(org.orgId) : null)}
-                loading={!compliance && !complianceQuery.error}
-                startSort={{ id: "days", direction: "desc" }}
-                searchLabel="Organization"
-                searchOf={(org) => [org.orgName]}
-                empty="No organizations"
-              />
-            </PortalSection>
-          </>
-        )}
+        {handlesRequests && !orgId ? (
+          <PortalSection title="Open data requests">
+            <PortalTable
+              label="Open data requests"
+              one="request"
+              columns={OPEN_REQUESTS}
+              rows={requestsQuery.data ?? []}
+              rowKey={(request) => request.id}
+              onOpen={(request) => () =>
+                go({ page: "person", target: { kind: "user", userId: request.userId } })
+              }
+              loading={requestsQuery.isLoading}
+              startSort={{ id: "due", direction: "asc" }}
+              empty={requestsQuery.error ? "Couldn't load data requests" : "No open requests"}
+            />
+          </PortalSection>
+        ) : null}
         <PortalSection title="Data and deleted accounts" detail="Last 30 days">
           <PortalTable
             label="Data and deleted accounts"

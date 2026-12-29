@@ -19,7 +19,7 @@ const pStyle = {
 
 const sectionStyle = { marginBottom: "32px" } as const;
 
-export const TERMS_LAST_UPDATED = "October 2026";
+export const TERMS_LAST_UPDATED = "December 2026";
 
 export default function TermsContent() {
   return (
@@ -175,6 +175,15 @@ export default function TermsContent() {
           , which are incorporated into these Terms. If you send us feedback or suggestions, you
           grant us a perpetual, royalty-free license to use them without restriction.
         </p>
+        <p style={{ ...pStyle, marginTop: "16px" }}>
+          <strong>Historical records.</strong> Schedules, shift requests, past staff records, and
+          activity logs are your organization&apos;s record of what happened and who did it. They
+          name the people involved, and the Service shows those names to people who have access to
+          the records. You agree that these records, including your name in them, stay complete and
+          unchanged after your account is closed or your personal data is deleted. They are kept for
+          as long as your organization uses the Service, and then deleted with its data as described
+          in the Privacy Policy. This does not limit any deletion the law requires.
+        </p>
       </section>
 
       <section style={sectionStyle}>
@@ -245,8 +254,9 @@ export default function TermsContent() {
           access, for violation of these Terms, for non-payment (if applicable), or for any other
           reason we deem necessary. Your organization&apos;s administrators may revoke your access
           or change your role at any time. Upon termination, your right to use the Service ceases.
-          Provisions that by their nature should survive (including intellectual property,
-          disclaimers, limitation of liability, and governing law) will survive termination.
+          Provisions that by their nature should survive (including historical records, intellectual
+          property, disclaimers, limitation of liability, and governing law) will survive
+          termination.
         </p>
       </section>
 

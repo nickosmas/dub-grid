@@ -305,17 +305,30 @@ export default function PrivacyPolicyPage() {
           >
             We retain your account and profile data for as long as your account is active and as
             needed to provide the Service. Organization data, employee rosters, shifts, and notes
-            are retained while the organization uses the Service. Organizations can configure a
-            retention period for archived records (365 days by default). Alerts you have read or
-            archived are deleted after 180 days, and records of the emails we sent you after 90
-            days; unread alerts stay until you read them. When an organization is deleted, we keep
-            its data for 90 days so it can be restored, then delete it, together with the accounts
-            of people who belong to no other organization. Copies in our database backups expire
-            within 7 days after that. When we delete an account that is no longer used, we keep its
-            name, email, organizations, and activity history, so organizations still have an
-            accurate record of past staff and changes. We keep these until you ask us to delete
-            them. We may retain data for a limited period where needed for security, legal
+            are retained while the organization uses the Service. Alerts you have read or archived
+            are deleted after 180 days, and records of the emails we sent you after 90 days; unread
+            alerts stay until you read them. When an organization is deleted, we keep its data for
+            90 days so it can be restored, then delete it, together with the accounts of people who
+            belong to no other organization. Copies in our database backups expire within 7 days
+            after that. We may retain data for a limited period where needed for security, legal
             obligations, or dispute resolution.
+          </p>
+          <p
+            style={{
+              fontSize: "var(--dg-fs-body)",
+              lineHeight: 1.7,
+              color: "var(--dg-color-text-secondary)",
+              marginTop: "12px",
+            }}
+          >
+            <strong>Historical records stay as they are.</strong> Past schedules, shift requests,
+            staff records, and activity logs keep the names of the people in them after an account
+            or someone&apos;s personal data is deleted, so each organization has an accurate record
+            of who worked and who made each change. Activity logs also keep the email, IP address,
+            and browser recorded with an action. We keep your name, the organizations you belonged
+            to, and your roles and dates so these records still say who you are, and your email
+            until you ask us to delete your data. If we closed your account for breaking our Terms,
+            we keep the email so it can&apos;t be used again.
           </p>
           <p
             style={{
@@ -327,9 +340,10 @@ export default function PrivacyPolicyPage() {
           >
             You can request a copy of your personal data or its deletion at any time. For a copy,
             email support@dubgrid.com and we will send it to you. Account deletion removes your
-            profile, memberships, sessions, preferences, and consent records. It either deletes or
-            anonymizes the personal data associated with your account, subject to records we must
-            keep by law. See Your California Privacy Rights below for how to make a request.
+            profile, memberships, sessions, preferences, and consent records. If you ask us to
+            delete your personal data, we also remove your email, phone number, and contact notes
+            from past staff records. Historical records stay as described above. See Your California
+            Privacy Rights below for how to make a request.
           </p>
         </section>
 
@@ -435,8 +449,8 @@ export default function PrivacyPolicyPage() {
               <strong>Correct</strong> inaccurate personal information.
             </li>
             <li style={{ marginBottom: "8px" }}>
-              <strong>Delete</strong> your personal information, subject to records we must retain
-              by law.
+              <strong>Delete</strong> your personal information, except the historical records
+              described in Data Retention and records we must retain by law.
             </li>
             <li style={{ marginBottom: "8px" }}>
               <strong>Opt out</strong> of any sale or sharing of personal information (not

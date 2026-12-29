@@ -68,7 +68,6 @@ const GM_COLUMN_WIDTHS: Record<string, number> = {
   "Period End": 112,
   Phone: 130,
   "Platform role": 120,
-  "Retention days": 120,
   Role: 120,
   Seats: 76,
   Sent: 100,

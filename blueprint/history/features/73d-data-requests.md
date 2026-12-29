@@ -15,10 +15,15 @@ Shipped 2026-12-28. Migration 198.
   download is logged before the file is sent. DubGrid emails it by hand, then
   marks it sent.
 - **Deletion**: refused for the team, for someone still in an organization, and
-  while their copy is still to be sent. It erases what `gdpr_erase_user_data`
-  covers, deletes the account, then clears an earlier deleted account
-  (`erase_deleted_account`), the emails sent to them and the name on the request.
-  Each step can run again, so one that fails stays open. A terminated person's
-  email is kept, because it is what blocks them.
-- Past shifts stay on schedules under "Deleted User". Older activity log entries
-  that name the person in their details are not rewritten.
+  while their copy is still to be sent. It saves who they were, deletes the
+  account and what only it used, and clears their email, phone and contact notes
+  from past staff records and any earlier deleted account
+  (`erase_deleted_account`). Each step can run again, so one that fails stays
+  open. A terminated person's email is kept, because it is what blocks them.
+- **History is never altered** (owner, 2026-12-28). `gdpr_erase_user_data` used to
+  rename people "Deleted User" and blank the activity log and role history; now
+  their name and every log entry stay. Someone who deletes their own account
+  keeps their name on history too. The Terms and Privacy Policy say so.
+- `purge_expired_data`, which nothing ran, would have deleted past staff,
+  schedules and logs by age. It is gone, with the "Data retention" setting that
+  only it used.

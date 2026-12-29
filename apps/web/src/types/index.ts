@@ -1234,7 +1234,6 @@ export interface GridmasterOverview {
     activeImpersonationCount: number;
     expiredUnendedImpersonationCount: number;
     highRiskAuditCount: number;
-    dataRetentionRiskCount: number;
     gdprEventCount: number;
   };
   activitySummary: GridmasterPlatformActivitySummary;
@@ -1315,19 +1314,9 @@ export interface GridmasterComplianceSummary {
   termsAcceptanceCount: number;
   cookieConsentCount: number;
   pendingProfileChangeRequestCount: number;
-  dataRetentionRisk: Array<{
-    orgId: string;
-    orgName: string;
-    dataRetentionDays: number;
-  }>;
   gdprEvents: GridmasterAuditEventSummary[];
   accountDeletionEvents: GridmasterAuditEventSummary[];
   impersonationEvidence: GridmasterImpersonationSummary[];
-  orgRetention: Array<{
-    orgId: string;
-    orgName: string;
-    dataRetentionDays: number;
-  }>;
 }
 
 export interface GridmasterAuditExportResult {

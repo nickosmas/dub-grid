@@ -99,7 +99,6 @@ function problemTask(problem: PlatformProblem): HomeTask {
 /** Everything these facts say someone should do, most pressing first. */
 export function homeTasks({
   organizations = [],
-  overRetention = 0,
   billing = [],
   down = [],
   jobs = [],
@@ -111,7 +110,6 @@ export function homeTasks({
 }: {
   organizations?: GridmasterOrgHealthSummary[];
   /** How many organizations keep data past the limit. */
-  overRetention?: number;
   billing?: BillingProblem[];
   /** What the health check says is not responding. */
   down?: string[];
@@ -205,16 +203,6 @@ export function homeTasks({
         label: "Open organization",
         place: { page: "organization", orgId: org.orgId, tab: "configuration" },
       },
-    });
-  }
-  if (overRetention > 0) {
-    tasks.push({
-      id: "retention",
-      title: `${plural(overRetention, "organization")} ${overRetention === 1 ? "keeps" : "keep"} data past the limit`,
-      detail: "The limit is 365 days.",
-      urgent: false,
-      role: "security",
-      open: { label: "Open compliance", place: { page: "compliance" } },
     });
   }
   return tasks.sort((left, right) => Number(right.urgent) - Number(left.urgent));
