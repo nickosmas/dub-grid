@@ -3,6 +3,7 @@ import ConsentRecordSync from "@/components/ConsentRecordSync";
 import QueryProvider from "@/components/QueryProvider";
 import AppChrome from "@/components/AppChrome";
 import { TeamHostProvider } from "@/components/auth/TeamHostProvider";
+import { nextTeamBackdrop, TEAM_BACKDROP_COOKIE } from "@/components/auth/team-backdrop";
 import { parseHost } from "@/lib/subdomain";
 import SignInPrefetch from "@/components/SignInPrefetch";
 import PostHogProvider from "@/components/PostHogProvider";
@@ -98,6 +99,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const initialFeatureFlags =
     verifiedUserId && clientFlags ? { flags: clientFlags, readAt: Date.now() } : undefined;
   const teamHost = parseHost((await headers()).get("host") ?? "").subdomain === "gridmaster";
+  const lastBackdrop = teamHost ? (await cookies()).get(TEAM_BACKDROP_COOKIE)?.value : undefined;
   const timing = timer.header();
   if (timing) logger.info({ timing }, "app layout timing");
 
@@ -115,7 +117,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               had downloaded and hydrated. The gate now owns a tight boundary
               around only the part that reads them. */}
           <SignInPrefetch />
-          <TeamHostProvider value={teamHost}>
+          <TeamHostProvider value={teamHost} backdrop={nextTeamBackdrop(lastBackdrop)}>
             <AppChrome>{children}</AppChrome>
           </TeamHostProvider>
         </QueryProvider>

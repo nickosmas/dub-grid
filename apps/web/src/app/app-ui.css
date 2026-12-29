@@ -4424,7 +4424,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   line-height: 1.5;
   color: var(--dg-color-text-muted);
 }
-/* ── Gridmaster's sign-in: the form on the left, the mark on the right ── */
+/* ── Gridmaster's sign-in: one card over one of four backgrounds ── */
 .dg-auth-team {
   /* The shared auth classes read these; without them they draw the centered card. */
   --dg-auth-align: left;
@@ -4447,14 +4447,85 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   );
   --dg-auth-link-ink: var(--dg-color-link);
   --dg-auth-link-line: none;
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
   display: flex;
   flex-direction: column;
   align-items: center;
   min-height: 100dvh;
   padding: 32px clamp(16px, 5vw, 40px) 28px;
-  background: var(--dg-color-bg);
+  background: var(--dg-team-ground);
+}
+.dg-auth-team[data-backdrop="schedule"] {
+  --dg-team-ground: #f6f8fd;
+  --dg-team-wide: url("/team-sign-in/schedule-light-wide.svg");
+  --dg-team-narrow: url("/team-sign-in/schedule-light-narrow.svg");
+}
+.dark .dg-auth-team[data-backdrop="schedule"] {
+  --dg-team-ground: #050b18;
+  --dg-team-wide: url("/team-sign-in/schedule-dark-wide.svg");
+  --dg-team-narrow: url("/team-sign-in/schedule-dark-narrow.svg");
+}
+.dg-auth-team[data-backdrop="network"] {
+  --dg-team-ground: #f6f8fd;
+  --dg-team-wide: url("/team-sign-in/network-light-wide.svg");
+  --dg-team-narrow: url("/team-sign-in/network-light-narrow.svg");
+}
+.dark .dg-auth-team[data-backdrop="network"] {
+  --dg-team-ground: #050b18;
+  --dg-team-wide: url("/team-sign-in/network-dark-wide.svg");
+  --dg-team-narrow: url("/team-sign-in/network-dark-narrow.svg");
+}
+.dg-auth-team[data-backdrop="instruments"] {
+  --dg-team-ground: #f5f8fd;
+  --dg-team-wide: url("/team-sign-in/instruments-light-wide.svg");
+  --dg-team-narrow: url("/team-sign-in/instruments-light-narrow.svg");
+}
+.dark .dg-auth-team[data-backdrop="instruments"] {
+  --dg-team-ground: #040a16;
+  --dg-team-wide: url("/team-sign-in/instruments-dark-wide.svg");
+  --dg-team-narrow: url("/team-sign-in/instruments-dark-narrow.svg");
+}
+.dg-auth-team[data-backdrop="panels"] {
+  --dg-team-ground: #eef3fd;
+  --dg-team-wide: url("/team-sign-in/panels-light-wide.svg");
+  --dg-team-narrow: url("/team-sign-in/panels-light-narrow.svg");
+}
+.dark .dg-auth-team[data-backdrop="panels"] {
+  --dg-team-ground: #060d1f;
+  --dg-team-wide: url("/team-sign-in/panels-dark-wide.svg");
+  --dg-team-narrow: url("/team-sign-in/panels-dark-narrow.svg");
+}
+/* Its middle is clear, and it never shrinks so far that the art reaches the words. */
+.dg-auth-team::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--dg-team-wide) center / max(100vw, 160vh, 1200px) auto no-repeat;
+  pointer-events: none;
+}
+@media (max-width: 767px) {
+  .dg-auth-team::before {
+    display: none;
+  }
+  /* Ends at the logo, so a long form never runs over it. */
+  .dg-auth-team__brand::before {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    z-index: -1;
+    width: 100vw;
+    aspect-ratio: 480 / 640;
+    background: var(--dg-team-narrow) center / cover no-repeat;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
 }
 .dg-auth-team__brand {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
