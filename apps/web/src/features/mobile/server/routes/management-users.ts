@@ -109,6 +109,8 @@ export async function POST(req: NextRequest) {
   try {
     await sendInvitationEmail({
       config: emailConfig,
+      orgId: auth.currentOrg.id,
+      invitationId: invitation.id,
       token: invitation.token,
       email: invitation.email,
       orgName: auth.currentOrg.name || "your organization",

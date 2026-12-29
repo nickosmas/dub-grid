@@ -62,6 +62,7 @@ function scheduleNotice(
       await sendResendEmail({
         apiKey: config.apiKey,
         from: config.from,
+        orgId,
         to: email,
         subject: sanitizeHeaderValue(notice.subject(orgName)),
         html: await render(createElement(notice.template, { orgName, logoUrl: emailBaseUrl() })),

@@ -5,6 +5,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
+import { forgetEmailDeliveries } from "@/lib/email-deliveries";
 import { revokeAllUserSessions } from "@/lib/auth/revocation";
 import { scheduleAccountDeletedNotice } from "./account-deleted-notice";
 
@@ -132,6 +133,12 @@ export async function deleteUserAccountWithCleanup({
   await runCleanupStep("terms_acceptances", () =>
     Promise.resolve(serviceClient.from("terms_acceptances").delete().eq("user_id", userId)),
   );
+
+  if (targetEmail) {
+    await runCleanupStep("email_deliveries", () =>
+      forgetEmailDeliveries(serviceClient, targetEmail),
+    );
+  }
 
   try {
     await serviceClient.from("audit_log").insert({

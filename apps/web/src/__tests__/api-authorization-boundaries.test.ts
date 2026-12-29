@@ -44,6 +44,7 @@ const PUBLIC_OR_SYSTEM_ROUTE_ALLOWLIST: Record<string, string> = {
     "Invite-only registration uses the live invitation token, CSRF protection, and rate limits.",
   "apps/web/src/app/api/request-demo/route.ts":
     "Public lead form with CSRF protection and rate limits.",
+  "apps/web/src/app/api/resend/webhook/route.ts": "Resend signs the raw webhook payload.",
   "apps/web/src/app/api/stripe/webhook/route.ts": "Stripe signs the raw webhook payload.",
   "apps/web/src/app/api/team-invitation/route.ts":
     "The live team invitation token is the credential; CSRF and rate limits apply.",

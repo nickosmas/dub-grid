@@ -1227,6 +1227,11 @@ one it names.
   Engineering once, and Features and jobs keeps 90 days of runs. A step that
   fails inside a job calls `noteJobProblem`, so a run never reads as worked when
   part of it didn't (item 73a).
+- Every email the app sends is recorded with what became of it: sent, delayed,
+  delivered, failed, bounced, blocked or marked as spam. Support and Operations see it under
+  Email, by organization, and an open invitation can be sent again from there.
+  A sender passes `orgId`, and `invitationId` for an invitation, to
+  `sendResendEmail` (item 73b).
 - Gridmaster's logs show everything recorded, more than an organization's own
   log ever does: the address and browser, the role of who acted, and every field
   before and after (owner, 2026-12-26).
@@ -1446,7 +1451,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `195`.
+  checksum-locked through `196`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

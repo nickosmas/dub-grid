@@ -66,6 +66,7 @@ async function sendImpersonationNotice(notice: ImpersonationNotice): Promise<voi
   await sendResendEmail({
     apiKey: config.apiKey,
     from: config.from,
+    orgId: notice.targetOrgId,
     to,
     subject: sanitizeHeaderValue(impersonationNoticeSubject(ended, orgName)),
     html: await render(

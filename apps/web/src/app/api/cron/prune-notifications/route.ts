@@ -88,7 +88,12 @@ async function run(req: NextRequest) {
   try {
     const alerts = await prune(db, "alerts", now);
     const emails = await prune(db, "emails", now);
-    return NextResponse.json({ ok: true, alerts, emails });
+    const { count, error } = await db
+      .from("email_deliveries")
+      .delete({ count: "exact" })
+      .lt("sent_at", new Date(now - EMAIL_RECORD_RETENTION_DAYS * DAY_MS).toISOString());
+    if (error) throw error;
+    return NextResponse.json({ ok: true, alerts, emails, deliveries: count ?? 0 });
   } catch (error) {
     Sentry.captureException(error, { extra: { context: "prune-notifications" } });
     logger.error({ error }, "prune-notifications: failed");

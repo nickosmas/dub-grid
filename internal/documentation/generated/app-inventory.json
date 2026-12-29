@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:a4b21d7f42147e6624d6a3b6a727584aa213f99b6e4627795f2a24e71f3a2958",
+  "sourceDigest": "sha256:891ce33ba9e80b4189d0b655a1514148f2eb810bc9bd6c8517349362a80e2907",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1500,6 +1500,24 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/dashboard/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/gridmaster/emails",
+      "method": "GET",
+      "path": "/api/gridmaster/emails",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/emails/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/gridmaster/emails/undelivered-invitations",
+      "method": "GET",
+      "path": "/api/gridmaster/emails/undelivered-invitations",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/emails/undelivered-invitations/route.ts"
       }
     },
     {
@@ -3408,6 +3426,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/request-demo/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/resend/webhook",
+      "method": "POST",
+      "path": "/api/resend/webhook",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/resend/webhook/route.ts"
       }
     },
     {
@@ -6222,6 +6249,16 @@
       "source": {
         "path": "supabase/migrations/195_platform_job_runs.sql"
       }
+    },
+    {
+      "id": "migration:196_email_deliveries.sql",
+      "version": "196",
+      "name": "email_deliveries",
+      "file": "196_email_deliveries.sql",
+      "sha256": "de3a50ea91456b49f3c1a496503768e620aadc02ce7209333bd7980f4f6e09cc",
+      "source": {
+        "path": "supabase/migrations/196_email_deliveries.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6343,6 +6380,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/003_rls_policies.sql"
+      }
+    },
+    {
+      "id": "rls:public.email_deliveries",
+      "schema": "public",
+      "table": "email_deliveries",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/196_email_deliveries.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/196_email_deliveries.sql"
       }
     },
     {
@@ -8324,6 +8373,24 @@
       "usages": [],
       "exampleFiles": [
         ".env.example",
+        "apps/web/.env.example"
+      ]
+    },
+    {
+      "id": "env:RESEND_WEBHOOK_SECRET",
+      "name": "RESEND_WEBHOOK_SECRET",
+      "scopes": [
+        "web-server"
+      ],
+      "declaration": "conditional",
+      "exposure": "secret",
+      "declarations": [
+        {
+          "path": "apps/web/src/lib/env.server.ts"
+        }
+      ],
+      "usages": [],
+      "exampleFiles": [
         "apps/web/.env.example"
       ]
     },

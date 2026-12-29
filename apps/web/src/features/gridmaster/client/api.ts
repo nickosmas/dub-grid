@@ -29,6 +29,7 @@ import type {
   PlatformFeatureFlag,
   PlatformUser,
 } from "@/types";
+import type { EmailResult, GridmasterEmailPage } from "../emails";
 import type { PlatformJobRun, PlatformJobStatus } from "../platform-jobs";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import type { ActivityListItem } from "@/lib/audit/grouping";
@@ -231,7 +232,8 @@ export type OrganizationCountsQuery =
     }
   | { of: "sessions"; platform?: "web" | "ios" | "android" | "unknown" }
   | { of: "impersonation" }
-  | { of: "views" };
+  | { of: "views" }
+  | { of: "emails"; result?: EmailResult; search?: string };
 
 export function fetchOrganizationCounts(
   query: OrganizationCountsQuery,
@@ -576,6 +578,28 @@ export function fetchPlatformFeatureFlags(): Promise<{ flags: PlatformFeatureFla
 }
 
 /** The last run of every background job. */
+export interface GridmasterEmailsQuery {
+  orgId?: string;
+  noOrg?: boolean;
+  result?: EmailResult;
+  search?: string;
+  /** One person's, by the address their account signs in with. */
+  userId?: string;
+  page?: number;
+}
+
+export function fetchGridmasterEmails(query: GridmasterEmailsQuery): Promise<GridmasterEmailPage> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value) params.set(key, String(value));
+  }
+  return requestGridmasterJson(`/api/gridmaster/emails?${params}`);
+}
+
+export function fetchUndeliveredInvitations(): Promise<{ count: number }> {
+  return requestGridmasterJson("/api/gridmaster/emails/undelivered-invitations");
+}
+
 export function fetchPlatformJobs(): Promise<{ jobs: PlatformJobStatus[] }> {
   return requestGridmasterJson("/api/gridmaster/jobs");
 }

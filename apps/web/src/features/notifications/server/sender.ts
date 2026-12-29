@@ -566,6 +566,7 @@ async function sendAlertEmail(
       subject: context?.subjectPrefix ? `${context.subjectPrefix}: ${title}` : title,
       html,
       idempotencyKey: randomUUID(),
+      orgId,
     });
 
     // Recorded for the throttle, read and archived so it never surfaces in

@@ -38,6 +38,7 @@ import { PersonNotificationsCard } from "./PersonNotificationsCard";
 import { PersonSessionsCard } from "./PersonSessionsCard";
 import { usePersonSecurityActions } from "./usePersonSecurityActions";
 import { PersonStaffActions } from "./PersonStaffActions";
+import { EmailTable } from "../portal/EmailTable";
 import { PersonConsentCard } from "./PersonConsentCard";
 import { PersonSection } from "./PersonField";
 import { InvitationHistory, StaffFacts } from "./PersonOrganizationFacts";
@@ -621,7 +622,16 @@ export default function GridmasterPersonView({
             </PortalCard>
           )
         ) : null}
-        {current === "notifications" ? <PersonNotificationsCard record={record} /> : null}
+        {current === "notifications" ? (
+          <>
+            <PersonNotificationsCard record={record} />
+            {account && can("invitations.manage") ? (
+              <PersonSection title="Emails">
+                <EmailTable query={{ userId: account.userId }} only="person" />
+              </PersonSection>
+            ) : null}
+          </>
+        ) : null}
         {current === "devices" ? (
           <>
             <PersonSessionsCard

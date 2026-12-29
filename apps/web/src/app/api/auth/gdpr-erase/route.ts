@@ -10,6 +10,7 @@ import {
 import { scheduleAccountDeletedNotice } from "@/features/account/server/account-deleted-notice";
 import { rejectDeletedAccountTokens } from "@/features/account/server/account-deletion";
 import { forbidIfSandboxCookie, requireSensitiveActionAuth } from "@/lib/api-auth";
+import { forgetEmailDeliveries } from "@/lib/email-deliveries";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
 import { API_ERRORS } from "@dubgrid/client-errors";
@@ -145,6 +146,16 @@ export async function POST(req: NextRequest) {
       );
     }
     await rejectDeletedAccountTokens(userId, "gdpr-erase-token-revocation");
+    if (user.email) {
+      try {
+        const { error } = await forgetEmailDeliveries(serviceClient, user.email);
+        if (error) throw error;
+      } catch (error) {
+        // The account is already gone, and these records go by themselves after 90 days.
+        Sentry.captureException(error, { extra: { userId, context: "gdpr-erase-email-records" } });
+        logger.error({ error, userId }, "GDPR erasure left email delivery records");
+      }
+    }
     scheduleAccountDeletedNotice(user.email);
 
     try {

@@ -26,6 +26,7 @@ const COUNTS_UNDER: Record<OrganizationCountsQuery["of"], readonly string[]> = {
   sessions: queryKeys.gridmaster.security(),
   impersonation: queryKeys.gridmaster.impersonation(),
   views: queryKeys.gridmaster.impersonation(),
+  emails: queryKeys.gridmaster.emails(),
 };
 
 /** How many rows a list holds for each organization, or null while its filters can't be counted. */

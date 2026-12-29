@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/feature-flags", () => ({ isFeatureEnabled: async () => true }));
 
+const noteEmailSend = vi.hoisted(() => vi.fn(async (_event: object) => undefined));
+vi.mock("@/lib/email-deliveries", () => ({ noteEmailSend }));
+
 import { sendResendEmail } from "./resend";
 
 const email = {
@@ -64,6 +67,32 @@ describe("sendResendEmail", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect((fetchMock.mock.calls[0]![1] as RequestInit).headers).not.toHaveProperty(
       "Idempotency-Key",
+    );
+  });
+
+  it("records what it sent, and who it was about", async () => {
+    answers(200);
+    await sendResendEmail({ ...email, orgId: "org-1", invitationId: "invitation-1" });
+    expect(noteEmailSend).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        providerId: "email-1",
+        recipient: "person@example.com",
+        status: "sent",
+        orgId: "org-1",
+        invitationId: "invitation-1",
+      }),
+    );
+  });
+
+  it("records an email Resend refused, with the reason", async () => {
+    answers(422);
+    await expect(sendResendEmail(email)).rejects.toThrow();
+    expect(noteEmailSend).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        providerId: null,
+        status: "failed",
+        problem: "Resend refused it (422): failed",
+      }),
     );
   });
 });
