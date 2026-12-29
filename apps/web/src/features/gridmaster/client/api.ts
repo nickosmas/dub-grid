@@ -1187,6 +1187,24 @@ export function endLegalHold(id: string, accessToken: string): Promise<{ success
   });
 }
 
+/** The records an open legal hold keeps, as a ZIP. */
+export async function downloadHoldRecords(id: string, accessToken: string): Promise<Blob> {
+  const response = await fetch(resolveClientUrl(`/api/gridmaster/legal-holds/${id}/records`), {
+    method: "POST",
+    headers: signed(accessToken),
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw Object.assign(
+      new Error(
+        formatClientErrorMessage(body?.error, "Couldn't prepare those records. Try again."),
+      ),
+      { status: response.status, code: body?.code, method: body?.method },
+    );
+  }
+  return response.blob();
+}
+
 export function fetchNotes(about: NoteAbout): Promise<NotesPage> {
   return requestGridmasterJson(`/api/gridmaster/notes?${new URLSearchParams({ ...about })}`);
 }

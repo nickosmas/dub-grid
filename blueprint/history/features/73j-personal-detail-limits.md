@@ -31,3 +31,17 @@ a held organization deleting their own account. The original still goes, since a
 old alert left in someone's list would tell them about the hold. Ending the last
 hold on a copy deletes it. Email records also name the account they went to, so
 changing an email doesn't lose what was sent to the old address.
+
+## Follow-up: notes and a download (2026-12-29, migration 206)
+
+The owner asked for everything a legal hold needs. Two things were missing.
+
+- A private team note could be edited or deleted during a hold. Triggers now copy
+  each earlier version to `legal_hold_records`, for a note about the held person or
+  organization and one the held person wrote. The edit still goes through, because
+  refusing it would tell a teammate about the hold.
+- Nothing gave the records out. Download records on the Legal hold card makes one ZIP
+  of what is in place and what the hold kept (`buildHoldRecords`). It needs
+  `people.data.manage`, fresh proof and the right to handle that hold, counts toward
+  the hourly limit on high-impact changes, and is logged without naming a teammate.
+  A read that fails makes no file.
