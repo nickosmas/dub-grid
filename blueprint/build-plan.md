@@ -1632,7 +1632,7 @@
         record is saved first, organizations keep their past employees and the
         names on their history, and the automatic run only lists accounts until
         the owner turns deletion on.
-  - [ ] 73d. **Data requests** - a person's data copied or erased from their
+  - [x] 73d. **Data requests** - a person's data copied or erased from their
         page, with the date it is due.
   - [ ] 73e. **Notes and follow-ups** on an organization or a person, with who
         has it and a date.

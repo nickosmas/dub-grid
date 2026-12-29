@@ -28,6 +28,15 @@ describe("public legal-policy copy", () => {
     expect(cookiePolicy.replace(/\s+/g, " ")).toContain("Set only once you choose an appearance.");
   });
 
+  it("says historical records keep names after a deletion, and nothing that contradicts it", () => {
+    const flat = (page: string) => page.replace(/\s+/g, " ");
+    expect(flat(terms)).toContain(
+      "stay complete and unchanged after your account is closed or your personal data is deleted",
+    );
+    expect(flat(privacyPolicy)).toContain("Historical records stay as they are.");
+    expect(flat(privacyPolicy)).not.toMatch(/anonymizes|retention period for archived records/);
+  });
+
   it("does not promise unverified retention, infrastructure, or historical practices", () => {
     expect(privacyPolicy).not.toContain("encrypted in transit and at rest");
     expect(privacyPolicy).not.toContain("before being purged");

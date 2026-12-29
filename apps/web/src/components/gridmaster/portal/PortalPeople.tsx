@@ -111,7 +111,7 @@ export function deletedRow(account: DeletedAccount): PersonRow {
     name:
       [account.firstName, account.lastName].filter(Boolean).join(" ") ||
       account.email ||
-      "Name erased",
+      "Unnamed person",
     email: account.email,
     organization: null,
     group: "deleted",

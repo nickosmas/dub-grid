@@ -283,6 +283,7 @@ describe.runIf(dbReachable)("caller_org_id / caller_org_role SQL layer", () => {
       "audit_log_private",
       "billing_invoice_events",
       "calendar_feed_tokens",
+      "data_requests",
       "day_staffing_needs",
       "deleted_accounts",
       "email_deliveries",
