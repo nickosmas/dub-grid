@@ -101,8 +101,9 @@ export function findAccessProblems({
         !blockedUserIds.has(row.user_id) &&
         !suspended.has(key(row)),
     );
-    // Before its first Super Admin signs in an organization is only being set up.
-    if (!superAdmin && org.trial_started_at) {
+    // Until its first Super Admin has joined or signed in, it is only being set up.
+    const started = org.trial_started_at !== null || members.some((row) => row.org_id === org.id);
+    if (!superAdmin && started) {
       problems.push({ kind: "no_super_admin", orgId: org.id, orgName: org.name, people: [] });
     }
     add(

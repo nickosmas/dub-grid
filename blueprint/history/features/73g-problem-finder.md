@@ -7,8 +7,7 @@ Shipped 2026-12-28. No migration.
   that may (`people.lookup`, `billing.read`). `findAccessProblems` and
   `findStripeProblems` hold the rules.
 - No Super Admin: none who can sign in. A suspended or blocked one doesn't count.
-  An organization whose first Super Admin never signed in is being set up, so it
-  isn't listed.
+  An organization nobody has joined yet is being set up, so it isn't listed.
 - Left but can still sign in: every staff record they have there is archived, and
   their membership isn't.
 - Active but can't sign in: linked to an account whose membership is gone or that

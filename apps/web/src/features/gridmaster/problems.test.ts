@@ -4,6 +4,7 @@ import {
   findStripeProblems,
   type ProblemEmployee,
   type ProblemMember,
+  type ProblemOrganization,
 } from "./problems";
 
 const org = { id: "o-1", name: "Harbor House", trial_started_at: "2026-01-01" };
@@ -26,7 +27,7 @@ const find = (
   members: ProblemMember[],
   employees: ProblemEmployee[],
   blocked: string[] = [],
-  organizations = [org],
+  organizations: ProblemOrganization[] = [org],
 ) =>
   findAccessProblems({
     organizations,
@@ -50,7 +51,10 @@ describe("who can sign in, against who should", () => {
   });
 
   it("leaves an organization that is still being set up alone", () => {
-    expect(find([], [], [], [{ ...org, trial_started_at: null as never }])).toEqual([]);
+    const unstarted = [{ ...org, trial_started_at: null }];
+    expect(find([], [], [], unstarted)).toEqual([]);
+    // Older organizations have no start date, but people in them.
+    expect(find([member("ana")], [], [], unstarted)).toEqual([["no_super_admin"]]);
   });
 
   it("finds someone who left but can still sign in, unless they came back", () => {
