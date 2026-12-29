@@ -23,6 +23,7 @@ const client = vi.hoisted(() => {
     "fetchGridmasterUsers",
     "fetchOrganizationViewHistory",
     "fetchPlatformFeatureFlags",
+    "fetchPlatformJobs",
     "fetchPlatformOrganizations",
     "fetchPlatformTeam",
     "searchGridmasterStaff",
@@ -67,7 +68,7 @@ describe("Home", () => {
     ],
     ["operations", ["fetchGridmasterOrgHealth"]],
     ["billing", ["fetchGridmasterBilling", "fetchGridmasterBillingHistory"]],
-    ["engineering", ["fetchPlatformFeatureFlags"]],
+    ["engineering", ["fetchPlatformFeatureFlags", "fetchPlatformJobs"]],
   ] as const)("asks only for what %s may read", (role, expected) => {
     renderHome([role]);
     expect(screen.getByRole("heading", { level: 1, name: "Home" })).toBeInTheDocument();

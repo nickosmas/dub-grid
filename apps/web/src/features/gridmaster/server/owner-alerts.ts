@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { PlatformStaffRole } from "@dubgrid/authz";
 import logger from "@/lib/logger";
 import { titleCase } from "@/lib/audit/details";
 
@@ -79,30 +80,62 @@ function titleFor(action: string): string {
 }
 
 type OwnerNotice = {
-  type: "security_team_changed" | "platform_weekly_summary";
+  type: "security_team_changed" | "platform_weekly_summary" | "platform_job_problem";
   title: string;
   message: string;
   metadata?: Record<string, unknown>;
   email?: { intro?: string; details?: { label: string; value: string }[]; closing?: string };
 };
 
-/** Tells every active Owner, by alert and by email. */
-export async function notifyOwners(
-  serviceClient: SupabaseClient,
+async function sendToAccounts(
+  userIds: readonly string[],
   { type, title, message, metadata = {}, email }: OwnerNotice,
 ): Promise<void> {
   // Loaded only when something is sent: every audited route imports this file.
   const { sendNotification } = await import("@/features/notifications/server/sender");
+  await Promise.all(
+    [...new Set(userIds)].map((userId) =>
+      sendNotification(userId, null, type, title, message, metadata, { email }),
+    ),
+  );
+}
+
+async function activeOwnerIds(serviceClient: SupabaseClient): Promise<string[]> {
   const { data, error } = await serviceClient
     .from("platform_leads")
     .select("user_id, account:profiles!platform_leads_user_id_fkey!inner(deactivated_at)")
     .eq("role", "owner")
     .is("account.deactivated_at", null);
   if (error) throw error;
-  await Promise.all(
-    (data ?? []).map((owner) =>
-      sendNotification(owner.user_id, null, type, title, message, metadata, { email }),
-    ),
+  return (data ?? []).map((owner) => owner.user_id as string);
+}
+
+/** Tells every active Owner, by alert and by email. */
+export async function notifyOwners(
+  serviceClient: SupabaseClient,
+  notice: OwnerNotice,
+): Promise<void> {
+  await sendToAccounts(await activeOwnerIds(serviceClient), notice);
+}
+
+/** Tells every active Owner and everyone active in the role whose work it is. */
+export async function notifyPlatformTeam(
+  serviceClient: SupabaseClient,
+  role: PlatformStaffRole,
+  notice: OwnerNotice,
+): Promise<void> {
+  const { data, error } = await serviceClient
+    .from("platform_role_assignments")
+    .select(
+      "user_id, account:profiles!platform_role_assignments_user_id_fkey!inner(deactivated_at)",
+    )
+    .eq("role", role)
+    .is("revoked_at", null)
+    .is("account.deactivated_at", null);
+  if (error) throw error;
+  await sendToAccounts(
+    [...(await activeOwnerIds(serviceClient)), ...(data ?? []).map((row) => row.user_id as string)],
+    notice,
   );
 }
 

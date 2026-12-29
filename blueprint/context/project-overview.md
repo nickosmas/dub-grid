@@ -30,8 +30,8 @@ organization staff, managers, and platform operators.
 
 ## Features
 
-Items appear in build-plan order. Every item has shipped except 40, which
-is in progress.
+Items appear in build-plan order. Every item has shipped except 40 and
+73, which are in progress.
 
 - **1** - Multi-tenant organizations with subdomain isolation and organization-specific settings.
 - **2** - Four-tier RBAC with per-person Admin permissions.
@@ -104,6 +104,7 @@ is in progress.
 - **69** - Gridmaster roles: the Owner runs everything, an Administrator everything customers need, and Support, Security, Operations, Billing and Engineering each get one portal page for their job.
 - **70** - What only the DubGrid team may know has tables of its own that only the server reads: the private half of the activity log, and who the Owners and Administrators are.
 - **71** - Gridmaster is a console: a side menu, a dashboard for each role and sortable tables, with every page at its own address and sign-in pages of its own.
+- **73** (in progress) - Gridmaster finds problems first: job history, email delivery, account cleanup, data requests, notes, messages to customers, a problem finder and setup progress.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -444,6 +445,10 @@ one it names.
   publish's days, departments), a line stops at three, and a shift change
   that opens to Before and After shows no line; the email keeps every item
   (2026-12-05).
+- Publishing a schedule note added to or removed from someone's shift alerts
+  them, with a push, naming the note and its day; it joins the alert about
+  their shifts when those changed too, never a second one. Saving a note
+  before publishing alerts nobody (owner, 2026-12-28).
 - The bell counts what's new and clears when opened. Nothing counts pending
   work: Dashboard on web carries no count (owner, 2026-12-14, replacing
   63c's count beside Dashboard), and tab bar items never carry a count
@@ -1218,6 +1223,10 @@ one it names.
   Owner seven days after asking if no Owner refuses. The last resort is
   `internal/operations/owner-recovery.md`. Email about anything less urgent
   waits for Monday's summary.
+- A background job that fails, stops partway or never starts tells the Owners and
+  Engineering once, and Features and jobs keeps 90 days of runs. A step that
+  fails inside a job calls `noteJobProblem`, so a run never reads as worked when
+  part of it didn't (item 73a).
 - Gridmaster's logs show everything recorded, more than an organization's own
   log ever does: the address and browser, the role of who acted, and every field
   before and after (owner, 2026-12-26).
@@ -1437,7 +1446,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `194`.
+  checksum-locked through `195`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.
