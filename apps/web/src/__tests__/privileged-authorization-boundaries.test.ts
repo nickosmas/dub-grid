@@ -83,6 +83,8 @@ const DELEGATED_SERVICE_HELPERS: Record<string, string> = {
   "apps/web/src/lib/platform-impact.ts":
     "Runs after a Gridmaster route has admitted the caller; counts and records only that caller's own changes.",
   "apps/web/src/app/api/employees/shared.ts": "Central live employee-management authorization.",
+  "apps/web/src/app/api/gridmaster/_lib/notes.ts":
+    "the private notes routes authorize the caller before anything is logged",
   "apps/web/src/app/api/gridmaster/_lib/audit.ts":
     "Called only after Gridmaster route authorization.",
   "apps/web/src/app/api/gridmaster/_lib/impersonation-notice.ts":

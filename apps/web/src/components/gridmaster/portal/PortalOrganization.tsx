@@ -57,6 +57,7 @@ import {
   PortalLoadingRows,
 } from "./PortalCard";
 import { useBillingSummary } from "./PortalBilling";
+import { PortalNotes } from "./PortalNotes";
 import { OrganizationState } from "./PortalOrganizations";
 import { useRemember } from "./recent";
 import {
@@ -378,6 +379,7 @@ export default function PortalOrganization({
             </PortalCard>
           )
         ) : null}
+        {current === "overview" || onlyBilling(access) ? <PortalNotes about={{ orgId }} /> : null}
         {current === "staff" && staff.data ? (
           <div className="flex flex-col gap-3">
             {organization ? (

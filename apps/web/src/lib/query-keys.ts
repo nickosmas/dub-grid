@@ -171,6 +171,9 @@ export const queryKeys = {
     emails: () => ["gm", "emails"] as const,
     emailList: (page: number, filters: string) => ["gm", "emails", page, filters] as const,
     undeliveredInvitations: () => ["gm", "emails", "undelivered-invitations"] as const,
+    notesAll: () => ["gm", "notes"] as const,
+    notes: (about: { orgId: string } | { userId: string } | "mine") =>
+      ["gm", "notes", about] as const,
     dataRequestsAll: () => ["gm", "data-requests"] as const,
     dataRequests: (userId: string | null) => ["gm", "data-requests", userId ?? "open"] as const,
     platformJobs: () => ["gm", "platform-jobs"] as const,
