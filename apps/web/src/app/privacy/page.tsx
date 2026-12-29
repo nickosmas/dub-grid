@@ -311,8 +311,11 @@ export default function PrivacyPolicyPage() {
             days; unread alerts stay until you read them. When an organization is deleted, we keep
             its data for 90 days so it can be restored, then delete it, together with the accounts
             of people who belong to no other organization. Copies in our database backups expire
-            within 7 days after that. We may retain data for a limited period where needed for
-            security, legal obligations, or dispute resolution.
+            within 7 days after that. When we delete an account that is no longer used, we keep its
+            name, email, organizations, and activity history, so organizations still have an
+            accurate record of past staff and changes. We keep these until you ask us to delete
+            them. We may retain data for a limited period where needed for security, legal
+            obligations, or dispute resolution.
           </p>
           <p
             style={{

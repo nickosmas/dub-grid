@@ -13,7 +13,13 @@ import type {
 
 export type OrganizationsView = "all" | "active" | "at-risk" | "setup" | "suspended" | "archived";
 /** Accounts that aren't in an organization, by how that came about. */
-export const PEOPLE_GROUPS = ["left", "never-joined", "former-team", "terminated"] as const;
+export const PEOPLE_GROUPS = [
+  "left",
+  "never-joined",
+  "former-team",
+  "terminated",
+  "deleted",
+] as const;
 export type PeopleGroup = (typeof PEOPLE_GROUPS)[number];
 export type PeopleView = "all" | "admins" | "never" | "blocked";
 export type SessionsView = "all" | "active" | "stale";

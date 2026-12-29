@@ -370,6 +370,42 @@ function fakeClient(tables = fixtures(), authError: unknown = null, emailsError:
   } as unknown as SupabaseClient;
 }
 
+describe("someone whose account was deleted", () => {
+  const GONE = "66666666-6666-4666-8666-666666666666";
+  const kept = {
+    user_id: GONE,
+    email: "gia@example.com",
+    first_name: "Gia",
+    last_name: "Gone",
+    organizations: [{ orgId: ORG_A, orgName: "Calm Haven", orgRole: "user", employeeId: STAFF_A }],
+    team_roles: [],
+    deleted_at: "2026-12-01T00:00:00.000Z",
+    deleted_by: ADMIN,
+    reason: "Left in March",
+  };
+
+  it("keeps their page, with the staff record and who deleted the account", async () => {
+    const tables = { ...fixtures(), deleted_accounts: [kept] };
+    const person = await buildPersonRecordForUser(fakeClient(tables), GONE, ["owner"]);
+
+    expect(person?.account).toBeNull();
+    expect(person?.deleted).toMatchObject({ firstName: "Gia", reason: "Left in March" });
+    expect(person?.organizations.map(({ org }) => org.id)).toEqual([ORG_A]);
+    expect(person?.organizations[0]?.employees.map(({ id }) => id)).toEqual([STAFF_A]);
+    expect(person?.actors[ADMIN]).toBe("admin@example.com");
+  });
+
+  it("is linked from the account they came back with", async () => {
+    const tables = {
+      ...fixtures(),
+      deleted_accounts: [{ ...kept, email: "ada@example.com" }],
+    };
+    const person = await buildPersonRecordForUser(fakeClient(tables), USER, ["owner"]);
+    expect(person?.deleted).toBeNull();
+    expect(person?.earlierAccounts).toEqual([{ userId: GONE, deletedAt: kept.deleted_at }]);
+  });
+});
+
 describe("buildPersonRecordForUser", () => {
   beforeEach(() => {
     readLoginLock.mockResolvedValue({ locked: true, resetsAt: "2026-09-26T12:15:00.000Z" });

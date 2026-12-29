@@ -108,7 +108,7 @@ export function ViewAppButton({
                 <SpanTabs aria-label="View as" value={role} onChange={setRole} items={ROLES} />
               )}
               <textarea
-                className="dg-input min-h-[76px]"
+                className="dg-input dg-input-multiline mt-0! resize-y"
                 aria-label="Reason"
                 placeholder="Reason"
                 maxLength={500}

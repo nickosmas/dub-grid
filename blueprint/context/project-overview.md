@@ -1232,6 +1232,14 @@ one it names.
   Email, by organization, and an open invitation can be sent again from there.
   A sender passes `orgId`, and `invitationId` for an invitation, to
   `sendResendEmail` (item 73b).
+- An account nobody can use is due for deletion: 30 days after it was made if the
+  person never joined, 90 days after they left their last organization or the
+  team. Nothing is deleted automatically until the owner has checked the list and
+  turned it on; until then an Owner or Administrator deletes by hand, with a
+  reason. A record is saved first, so organizations keep their past staff and the
+  names on their history, and Gridmaster keeps the person under Deleted until
+  they ask for their data to be deleted. The email is free again, except a
+  terminated account's (owner, 2026-12-28, item 73c).
 - Gridmaster's logs show everything recorded, more than an organization's own
   log ever does: the address and browser, the role of who acted, and every field
   before and after (owner, 2026-12-26).
@@ -1451,7 +1459,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `196`.
+  checksum-locked through `197`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

@@ -114,6 +114,8 @@ function invitationRecord(overrides: Partial<Invitation>): Invitation {
 
 function linkedRecord(overrides: Partial<GridmasterPersonRecord> = {}): GridmasterPersonRecord {
   return {
+    deleted: null,
+    earlierAccounts: [],
     account: {
       userId: USER,
       email: "ada@example.com",

@@ -8,6 +8,7 @@ import {
   recordSelfDeletionStarted,
 } from "@/features/account/server/self-deletion";
 import { scheduleAccountDeletedNotice } from "@/features/account/server/account-deleted-notice";
+import { forgetEmail } from "@/features/account/server/forget-email";
 import { rejectDeletedAccountTokens } from "@/features/account/server/account-deletion";
 import { forbidIfSandboxCookie, requireSensitiveActionAuth } from "@/lib/api-auth";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
@@ -217,6 +218,7 @@ export async function DELETE(req: NextRequest) {
       );
     }
     await rejectDeletedAccountTokens(userId, "self-deletion-token-revocation");
+    await forgetEmail(serviceClient, user.email, "self-deletion");
     scheduleAccountDeletedNotice(user.email);
 
     try {

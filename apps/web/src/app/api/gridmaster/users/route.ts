@@ -13,6 +13,7 @@ import logger from "@/lib/logger";
 import { writeGridmasterAuditLog } from "@/app/api/gridmaster/_lib/audit";
 import { endUserSessions } from "@/lib/auth/revocation";
 import { loadAccountOrigins } from "@/features/gridmaster/server/account-origins";
+import { readUnusedAccounts } from "@/features/gridmaster/server/deleted-accounts";
 import { loadPersonTarget } from "@/features/gridmaster/server/person-target";
 import type { PlatformRole, OrganizationRole } from "@dubgrid/domain";
 import { fetchAllRowsResult } from "@/lib/db/shared";
@@ -161,10 +162,13 @@ export async function GET(req: NextRequest) {
     const { current: membershipsByUser, past: pastByUser } = groupMemberships(
       (membershipsResult.data ?? []) as MembershipRow[],
     );
-    const origins = await loadAccountOrigins(
-      serviceClient,
-      users.filter(({ id }) => !membershipsByUser.has(id) && !pastByUser.has(id)),
-    );
+    const [origins, unused] = await Promise.all([
+      loadAccountOrigins(
+        serviceClient,
+        users.filter(({ id }) => !membershipsByUser.has(id) && !pastByUser.has(id)),
+      ),
+      readUnusedAccounts(serviceClient),
+    ]);
     const profileByUser = new Map(
       ((profilesResult.data ?? []) as Record<string, unknown>[]).map((row) => [row.id, row]),
     );
@@ -190,6 +194,7 @@ export async function GET(req: NextRequest) {
         memberships: membershipsByUser.get(user.id) ?? [],
         pastMemberships: pastByUser.get(user.id) ?? [],
         ...origins.get(user.id),
+        unused: unused.get(user.id) ?? null,
         activeSessionCount: seesSessions ? (activeSessionsByUser.get(user.id) ?? 0) : 0,
         mobileDeviceCount: seesSessions ? (mobileDevicesByUser.get(user.id) ?? 0) : 0,
         lastForceLogoutAt: seesSessions ? (lastForceLogoutByUser.get(user.id) ?? null) : null,

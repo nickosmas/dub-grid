@@ -139,6 +139,7 @@ export const queryKeys = {
     // Under the organizations, so a new or renamed one refreshes it too.
     organizationNames: () => ["gm", "organizations", "names"] as const,
     allUsers: () => ["gm", "users"] as const,
+    deletedAccounts: () => ["gm", "users", "deleted"] as const,
     accounts: () => ["gm", "accounts"] as const,
     team: () => ["gm", "team"] as const,
     // Under the team, so a change to the team refreshes it too.

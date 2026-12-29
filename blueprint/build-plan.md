@@ -1628,7 +1628,7 @@
         when one fails or never starts.
   - [x] 73b. **Email delivery** - whether each email was delivered, bounced or
         blocked, and Resend beside it.
-  - [ ] 73c. **Account cleanup** - no account lingers that nobody can use. The
+  - [x] 73c. **Account cleanup** - no account lingers that nobody can use. The
         record is saved first, organizations keep their past employees and the
         names on their history, and the automatic run only lists accounts until
         the owner turns deletion on.

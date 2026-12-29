@@ -40,6 +40,7 @@ const PERMISSION_HOLDERS = {
   "people.access.manage": ["security"],
   "people.history.read": ["security"],
   "people.terminate": [],
+  "people.delete": [],
   "people.hide": [],
   "impersonation.view": ["support"],
   "impersonation.change": [],

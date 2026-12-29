@@ -158,6 +158,7 @@ describe("GET /api/gridmaster/impersonation", () => {
       const chain: Record<string, unknown> = {
         select: () => chain,
         order: () => chain,
+        in: async () => ({ data: [], error: null }),
         eq: (...args: unknown[]) => (filters.push([table, ...args]), chain),
         range: async (...args: unknown[]) => (
           filters.push([table, ...args]),

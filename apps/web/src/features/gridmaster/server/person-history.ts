@@ -1,3 +1,4 @@
+import { readDeletedAccount } from "./deleted-accounts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { enrichAuditRows, type AuditRow, type EnrichedAuditEntry } from "@/lib/audit/enrich";
 import { isHashKey } from "@/lib/audit/full-record";
@@ -221,7 +222,18 @@ export async function loadPersonHistory(
     ]);
     if (profileResult.error) throw profileResult.error;
     employees = realSubjects(rowsOrThrow(employeeResult) as unknown as EmployeeSubjectRow[]);
-    if (!profileResult.data && employees.length === 0) return null;
+    if (!profileResult.data && employees.length === 0) {
+      const deleted = await readDeletedAccount(client, accountId);
+      if (!deleted) return null;
+      const employeeIds = deleted.organizations.flatMap(({ employeeId }) => employeeId ?? []);
+      if (employeeIds.length > 0) {
+        const kept = await client
+          .from("employees")
+          .select(EMPLOYEE_SUBJECT_COLUMNS)
+          .in("id", employeeIds);
+        employees = realSubjects(rowsOrThrow(kept) as unknown as EmployeeSubjectRow[]);
+      }
+    }
     // A Gridmaster's own account is not a person page target (43b).
     if (lead) return null;
     userId = accountId;
