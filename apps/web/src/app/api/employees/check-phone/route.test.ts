@@ -56,6 +56,13 @@ beforeEach(() => {
 });
 
 describe("POST /api/employees/check-phone", () => {
+  it("lets DubGrid support, who may edit staff records, check one", async () => {
+    canManageEmployees.mockResolvedValue(false);
+    const { POST } = await importRoute();
+    await POST(makeRequest({ phone: "(415) 555-0199", orgId: ORG_ID }));
+    expect(canManageEmployees.mock.calls[0]?.[4]).toBe("people.record.manage");
+  });
+
   it("rejects a cross-origin request before authentication", async () => {
     const { POST } = await importRoute();
     const req = makeRequest({ phone: "(415) 555-0199", orgId: ORG_ID });

@@ -84,6 +84,8 @@ interface AddEmployeeModalProps {
   canGrantElevatedRoles?: boolean;
   /** Return the add's promise so the button shows it working. */
   onAdd: (employees: NewEmployeeData[], invites: NewStaffInvite[]) => void | Promise<unknown>;
+  /** Named in Gridmaster, where the organization isn't the viewer's own. */
+  organizationName?: string;
   onClose: () => void;
 }
 
@@ -94,6 +96,7 @@ export default function AddEmployeeModal({
   certificationLabel = "Certification",
   canGrantElevatedRoles = false,
   onAdd,
+  organizationName,
   onClose,
 }: AddEmployeeModalProps) {
   const roleOptions = inviteRoleOptions(canGrantElevatedRoles);
@@ -284,7 +287,7 @@ export default function AddEmployeeModal({
   return (
     <>
       <Modal
-        title="Add staff members"
+        title={organizationName ? `Add staff members to ${organizationName}` : "Add staff members"}
         onClose={onClose}
         onRequestClose={requestClose}
         style={{

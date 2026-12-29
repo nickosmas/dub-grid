@@ -166,6 +166,9 @@ function linkedRecord(overrides: Partial<GridmasterPersonRecord> = {}): Gridmast
     organizations: [
       {
         org: { id: ORG, name: "Calm Haven", slug: "calmhaven" },
+        timeZone: "America/Los_Angeles",
+        absenceTypes: [],
+        choices: { focusAreas: [], certifications: [], roles: [] },
         terminology: {
           focusAreaLabel: "Wings",
           certificationLabel: "Skill Levels",

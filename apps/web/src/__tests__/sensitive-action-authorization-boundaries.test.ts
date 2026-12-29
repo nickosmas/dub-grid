@@ -372,7 +372,7 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
   "apps/web/src/app/api/organizations/app-only-user/route.ts": {
     policy: "conditional-sensitive",
     assertions: [
-      /if \(scopeChanged && \(await isGridmasterActor\(serviceClient, user\.id\)\)\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\.update\(membershipUpdate\)/,
+      /if \(scopeChanged && \(await readLivePlatformAccess\(serviceClient, user\.id\)\)\.length > 0\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\.update\(membershipUpdate\)/,
     ],
   },
   "apps/web/src/app/api/organizations/role-change/route.ts": {
