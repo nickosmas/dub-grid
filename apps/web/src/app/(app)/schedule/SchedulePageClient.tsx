@@ -8755,7 +8755,10 @@ function SchedulerContent({
     return {
       personName: (employeeId: string) =>
         employeeId === currentEmpId ? "You" : (employeeNameById.get(employeeId) ?? "Someone"),
-      personAvatar: (employeeId: string) => personById.get(employeeId) ?? { id: employeeId },
+      personAvatar: (employeeId: string) => ({
+        ...(personById.get(employeeId) ?? { id: employeeId }),
+        fullName: employeeNameById.get(employeeId),
+      }),
     };
   }, [currentEmpId, employeeDirectory, employeeNameById]);
   // Counted only while the Publish dialog is open, on the schedule as the publish leaves it.
@@ -9430,7 +9433,10 @@ function SchedulerContent({
     if (!text) return undefined;
     const personById = new Map(employeeDirectory.map((employee) => [employee.id, employee]));
     return {
-      personAvatar: (employeeId: string) => personById.get(employeeId) ?? { id: employeeId },
+      personAvatar: (employeeId: string) => ({
+        ...(personById.get(employeeId) ?? { id: employeeId }),
+        fullName: employeeNameById.get(employeeId),
+      }),
       personName: (employeeId: string) =>
         employeeId === currentEmpId ? "You" : (text.personName(employeeId) ?? "Someone"),
       formatDate: text.formatDate,
@@ -9439,7 +9445,14 @@ function SchedulerContent({
       dayOffName:
         resolveDayOffAbsenceType(org?.coverageRuleConfig, absenceTypes)?.absenceType.name ?? null,
     };
-  }, [absenceTypes, coverageSuggestions, currentEmpId, employeeDirectory, org?.coverageRuleConfig]);
+  }, [
+    absenceTypes,
+    coverageSuggestions,
+    currentEmpId,
+    employeeDirectory,
+    employeeNameById,
+    org?.coverageRuleConfig,
+  ]);
 
   // The plan behind the preview, which Apply reuses while nothing it read has changed.
   const previewPlanRef = useRef<{
