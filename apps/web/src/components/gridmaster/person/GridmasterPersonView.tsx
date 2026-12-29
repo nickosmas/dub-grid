@@ -784,7 +784,7 @@ export default function GridmasterPersonView({
           message={
             <div className="flex flex-col gap-3">
               <textarea
-                className="dg-input resize-y"
+                className="dg-input dg-input-multiline mt-0! resize-y"
                 aria-label="Termination reason"
                 placeholder="Reason (required, recorded in the audit log)"
                 value={terminateReason}
@@ -964,7 +964,7 @@ export default function GridmasterPersonView({
                 The authenticator app is removed. Use this only after confirming who they are.
               </span>
               <textarea
-                className="dg-input resize-y"
+                className="dg-input dg-input-multiline mt-0! resize-y"
                 aria-label="Reset reason"
                 placeholder="Reason (required, recorded in the audit log)"
                 value={resetReason}
@@ -1007,7 +1007,7 @@ export default function GridmasterPersonView({
           message={
             <div className="flex flex-col gap-3">
               <textarea
-                className="dg-input resize-y"
+                className="dg-input dg-input-multiline mt-0! resize-y"
                 aria-label="Reason for the change"
                 placeholder="Reason (required, recorded in the audit log)"
                 value={internalReason}
