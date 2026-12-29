@@ -107,19 +107,18 @@ describe("erasing someone", () => {
     forgetEmail.mockResolvedValue({ failed: false });
   });
 
-  it("erases, deletes the account, then blanks and closes the request", async () => {
+  it("saves who they were, deletes the account, then closes the request with their name", async () => {
     const { db, steps, updates } = fakeDb({});
     expect(await erasePerson(db, request, "gm-1")).toEqual({ incomplete: false });
-    expect(steps).toEqual(["gdpr_erase_user_data", "delete account", "erase_deleted_account"]);
+    expect(steps).toEqual([
+      "keep_deleted_account",
+      "gdpr_erase_user_data",
+      "delete account",
+      "erase_deleted_account",
+    ]);
     expect(notice).toHaveBeenCalledWith("ash@example.com");
-    expect(updates[0]).toEqual({ name: null, email: null });
+    expect(updates[0]).toEqual({ email: null });
     expect(updates[1]).toMatchObject({ status: "done", closed_by: "gm-1" });
-  });
-
-  it("saves a terminated person's record before anything else, so they stay blocked", async () => {
-    const { db, steps } = fakeDb({ profiles: { terminated_at: "2026-11-01T00:00:00Z" } });
-    await erasePerson(db, request, "gm-1");
-    expect(steps[0]).toBe("keep_deleted_account");
   });
 
   it("finishes for an account that is already gone, with no second email", async () => {

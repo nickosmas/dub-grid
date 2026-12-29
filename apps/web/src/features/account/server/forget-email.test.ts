@@ -33,15 +33,16 @@ function fakeClient(failing?: string) {
 describe("forgetEmail", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("erases earlier deleted accounts, and keeps only a terminated one's email", async () => {
+  it("clears the email of earlier deleted accounts, but no name and no terminated one's", async () => {
     const { client, calls } = fakeClient();
     expect(await forgetEmail(client, "Gia@Example.com", "test")).toEqual({ failed: false });
 
     const kept = calls.filter(({ table }) => table === "deleted_accounts");
     expect(kept[0]).toMatchObject({
-      change: { first_name: null, last_name: null, erased_at: expect.any(String) },
+      change: { erased_at: expect.any(String) },
       filters: [["email", "gia@example.com"]],
     });
+    expect(Object.keys(kept[0]!.change as object)).toEqual(["erased_at"]);
     expect(kept[1]).toMatchObject({
       change: { email: null },
       filters: [

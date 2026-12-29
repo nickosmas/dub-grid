@@ -1237,9 +1237,17 @@ one it names.
   team. Nothing is deleted automatically until the owner has checked the list and
   turned it on; until then an Owner or Administrator deletes by hand, with a
   reason. A record is saved first, so organizations keep their past staff and the
-  names on their history, and Gridmaster keeps the person under Deleted until
-  they ask for their data to be deleted. The email is free again, except a
-  terminated account's (owner, 2026-12-28, item 73c).
+  names on their history, and Gridmaster keeps the person under Deleted. The
+  email is free again, except a terminated account's (owner, 2026-12-28, item
+  73c).
+- Historical records are never altered (owner, 2026-12-28). Schedules, requests,
+  past staff records and activity logs keep the names in them after an account,
+  or all of someone's data, is deleted, and the app may show those names. Every
+  deletion saves who the person was first (`keepAccountRecord`), and nothing
+  deletes history by age. What a data deletion removes is the account, what only
+  it used, and the person's email, phone and contact notes. The Terms and the
+  Privacy Policy say so. An organization's history goes only when the
+  organization itself is deleted.
 - Someone who asks for a copy of their data, or for its deletion, is recorded on
   their Gridmaster page the day they ask, due 30 days later. Owners and
   Administrators make the copy or delete the data there. Someone still in an

@@ -21,7 +21,7 @@ export interface DeletedAccountOrganization {
 /** What is kept of an account after it is deleted. */
 export interface DeletedAccount {
   userId: string;
-  /** Null once the person asked for their data to be erased. */
+  /** Null once the person asked for their data to be deleted. */
   email: string | null;
   firstName: string | null;
   lastName: string | null;
@@ -34,7 +34,7 @@ export interface DeletedAccount {
   deletedAt: string;
   deletedBy: string | null;
   reason: string;
-  /** When their name was erased, at their request. */
+  /** When their contact details were deleted, at their request. */
   erasedAt: string | null;
 }
 

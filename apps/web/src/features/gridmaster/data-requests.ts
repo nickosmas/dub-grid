@@ -6,7 +6,7 @@ export interface DataRequest {
   id: string;
   kind: DataRequestKind;
   userId: string;
-  /** Null once their data is erased. */
+  /** The email is null once their data is deleted. The name stays. */
   name: string | null;
   email: string | null;
   requestedOn: string;

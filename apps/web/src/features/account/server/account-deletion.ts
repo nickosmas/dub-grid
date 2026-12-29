@@ -1,4 +1,5 @@
 import { isPlatformTeamAccount } from "@/lib/platform-team";
+import { keepAccountRecord } from "@/lib/db/deleted-accounts";
 import { orgDb } from "@/lib/db/org-db";
 import "server-only";
 
@@ -9,14 +10,33 @@ import { revokeAllUserSessions } from "@/lib/auth/revocation";
 import { forgetEmail } from "./forget-email";
 import { scheduleAccountDeletedNotice } from "./account-deleted-notice";
 
-/**
- * Deletions that keep a record of who the person was, so an organization still
- * sees who published and approved. Someone who asked to be deleted keeps none.
- */
-const KEPT_REASONS: Partial<Record<DeleteUserAccountInput["reason"], string>> = {
+/** Kept with the record of who they were, which every deletion saves. */
+const KEPT_REASONS: Record<DeleteUserAccountInput["reason"], string> = {
+  self_service: "Deleted their own account",
+  admin_approved_request: "Asked for their account to be deleted",
   super_admin_deleted: "Deleted by their organization",
+  organization_purged: "Their organization was deleted",
   gridmaster_deleted: "Not in use",
 };
+
+/** Deletions someone else decided, which keep the person's email with the record. */
+const KEEPS_EMAIL: ReadonlySet<DeleteUserAccountInput["reason"]> = new Set([
+  "super_admin_deleted",
+  "gridmaster_deleted",
+]);
+
+/** Whether an organization that still exists has this person in its history. */
+async function isInSomeHistory(db: SupabaseClient, userId: string): Promise<boolean> {
+  // eslint-disable-next-line design/no-raw-tenant-query -- a person's memberships in every organization
+  const { data, error } = await db
+    .from("organization_memberships")
+    .select("org_id, organizations!inner(workspace_kind)")
+    .eq("organizations.workspace_kind", "real")
+    .eq("user_id", userId)
+    .limit(1);
+  if (error) throw error;
+  return (data ?? []).length > 0;
+}
 
 export interface DeleteUserAccountInput {
   serviceClient: SupabaseClient;
@@ -99,15 +119,14 @@ export async function deleteUserAccountWithCleanup({
     }
   }
 
-  const keptReason = KEPT_REASONS[reason];
-  if (keptReason) {
-    // Nothing is deleted unless the record is saved.
-    const { error: keepError } = await serviceClient.rpc("keep_deleted_account", {
-      p_user_id: userId,
-      p_actor_id: actorId,
-      p_reason: explanation ?? keptReason,
+  // A deleted organization's history went with it, so only history elsewhere
+  // still needs the name.
+  if (reason !== "organization_purged" || (await isInSomeHistory(serviceClient, userId))) {
+    await keepAccountRecord(serviceClient, {
+      userId,
+      actorId,
+      reason: explanation ?? KEPT_REASONS[reason],
     });
-    if (keepError) throw keepError;
   }
 
   const { error: deleteError } = await serviceClient.auth.admin.deleteUser(userId);
@@ -162,7 +181,7 @@ export async function deleteUserAccountWithCleanup({
     Promise.resolve(serviceClient.from("terms_acceptances").delete().eq("user_id", userId)),
   );
 
-  if (!keptReason) {
+  if (!KEEPS_EMAIL.has(reason)) {
     const { failed } = await forgetEmail(serviceClient, targetEmail, "account-deletion");
     if (failed) cleanupFailures.push("records_under_email");
   }
