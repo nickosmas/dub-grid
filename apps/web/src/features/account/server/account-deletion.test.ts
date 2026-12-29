@@ -28,13 +28,14 @@ const USER_ID = "22222222-2222-4222-8222-222222222222";
 
 // Every table read or write resolves empty, which is a member of no
 // organization: nothing blocks the deletion.
-function makeClient(deleteError: unknown = null) {
+function makeClient(deleteError: unknown = null, memberships: unknown[] = []) {
   const chain: Record<string, unknown> = {};
-  for (const method of ["select", "eq", "is", "delete", "update", "insert"]) {
+  for (const method of ["select", "eq", "is", "delete", "update", "insert", "limit"]) {
     chain[method] = vi.fn(() => chain);
   }
   chain.maybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
-  chain.then = (resolve: (value: unknown) => unknown) => resolve({ data: [], error: null });
+  chain.then = (resolve: (value: unknown) => unknown) =>
+    resolve({ data: memberships, error: null });
   const deleteUser = vi.fn().mockResolvedValue({ error: deleteError });
   const rpc = vi.fn(async (_name: string, _args: object) => ({ error: null as unknown }));
   const client = {
@@ -52,7 +53,7 @@ function makeClient(deleteError: unknown = null) {
 
 function run(
   client: SupabaseClient,
-  reason: "admin_approved_request" | "super_admin_deleted" = "admin_approved_request",
+  reason: Parameters<typeof deleteUserAccountWithCleanup>[0]["reason"] = "admin_approved_request",
 ) {
   return deleteUserAccountWithCleanup({
     serviceClient: client,
@@ -132,9 +133,24 @@ describe("deleteUserAccountWithCleanup", () => {
     expect(failing.deleteUser).not.toHaveBeenCalled();
   });
 
-  it("keeps nothing of someone who asked to be deleted", async () => {
-    const { client, rpc } = makeClient();
-    await run(client);
-    expect(rpc).not.toHaveBeenCalled();
+  it("keeps the name of someone who asked to be deleted, for the history they are in", async () => {
+    for (const reason of ["admin_approved_request", "self_service"] as const) {
+      const { client, rpc } = makeClient();
+      await run(client, reason);
+      expect(rpc).toHaveBeenCalledExactlyOnceWith("keep_deleted_account", expect.anything());
+    }
+  });
+
+  it("keeps someone from a deleted organization only when another one still has them", async () => {
+    const nowhere = makeClient();
+    await run(nowhere.client, "organization_purged");
+    expect(nowhere.rpc).not.toHaveBeenCalled();
+
+    const elsewhere = makeClient(null, [{ org_id: "org-2", org_role: "user" }]);
+    await run(elsewhere.client, "organization_purged");
+    expect(elsewhere.rpc).toHaveBeenCalledExactlyOnceWith(
+      "keep_deleted_account",
+      expect.anything(),
+    );
   });
 });

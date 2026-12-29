@@ -46,3 +46,8 @@ export function daysAgo(value: string | null, now: Date = new Date()): string {
 export function timeOf(value: string | null | undefined): number | null {
   return value ? Date.parse(value) : null;
 }
+
+/** Today where the viewer is, as YYYY-MM-DD. */
+export function todayIso(): string {
+  return new Date().toLocaleDateString("en-CA");
+}

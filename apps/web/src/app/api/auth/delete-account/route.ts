@@ -10,6 +10,7 @@ import {
 } from "@/features/account/server/self-deletion";
 import { scheduleAccountDeletedNotice } from "@/features/account/server/account-deleted-notice";
 import { forgetEmail } from "@/features/account/server/forget-email";
+import { keepAccountRecord } from "@/lib/db/deleted-accounts";
 import { rejectDeletedAccountTokens } from "@/features/account/server/account-deletion";
 import { readAccountOrganizations } from "@/features/employees/server/only-super-admin";
 import { dispatchNotificationEventAfterResponse } from "@/features/notifications/server/after-response";
@@ -26,7 +27,8 @@ const DELETE_ACCOUNT_AUDIT_ACTION = "account.deleted";
 
 /**
  * DELETE /api/auth/delete-account
- * Permanently deletes the authenticated user's account and all related data.
+ * Permanently deletes the authenticated user's account. Their name stays on the
+ * history of the organizations they were in.
  * Body: { confirmation: "DELETE MY ACCOUNT" }
  */
 export async function DELETE(req: NextRequest) {
@@ -162,6 +164,11 @@ export async function DELETE(req: NextRequest) {
     }
 
     try {
+      await keepAccountRecord(serviceClient, {
+        userId,
+        actorId: userId,
+        reason: "Deleted their own account",
+      });
       await runCleanupStep("organization_memberships", () =>
         Promise.resolve(
           serviceClient.from("organization_memberships").delete().eq("user_id", userId),

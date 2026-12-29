@@ -1237,9 +1237,22 @@ one it names.
   team. Nothing is deleted automatically until the owner has checked the list and
   turned it on; until then an Owner or Administrator deletes by hand, with a
   reason. A record is saved first, so organizations keep their past staff and the
-  names on their history, and Gridmaster keeps the person under Deleted until
-  they ask for their data to be deleted. The email is free again, except a
-  terminated account's (owner, 2026-12-28, item 73c).
+  names on their history, and Gridmaster keeps the person under Deleted. The
+  email is free again, except a terminated account's (owner, 2026-12-28, item
+  73c).
+- Historical records are never altered (owner, 2026-12-28). Schedules, requests,
+  past staff records and activity logs keep the names in them after an account,
+  or all of someone's data, is deleted, and the app may show those names. Every
+  deletion saves who the person was first (`keepAccountRecord`), and nothing
+  deletes history by age. What a data deletion removes is the account, what only
+  it used, and the person's email, phone and contact notes. The Terms and the
+  Privacy Policy say so. An organization's history goes only when the
+  organization itself is deleted.
+- Someone who asks for a copy of their data, or for its deletion, is recorded on
+  their Gridmaster page the day they ask, due 30 days later. Owners and
+  Administrators make the copy or delete the data there. Someone still in an
+  organization is offboarded by it first, and a request turned down needs a
+  reason (item 73d).
 - Gridmaster's logs show everything recorded, more than an organization's own
   log ever does: the address and browser, the role of who acted, and every field
   before and after (owner, 2026-12-26).
@@ -1459,7 +1472,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `200`.
+  checksum-locked through `201`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

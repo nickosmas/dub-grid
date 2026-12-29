@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 /**
- * Migration 199 against the seeded local database: repeats, taking shifts next
+ * Migration 200 against the seeded local database: repeats, taking shifts next
  * to a night shift, publish history, request privacy and live messages. Each
  * case rolls back. Skipped when the local Postgres is unreachable.
  */
@@ -129,7 +129,7 @@ afterAll(async () => {
   await db.end().catch(() => undefined);
 });
 
-describe.runIf(reachable)("migration 199 (live DB)", () => {
+describe.runIf(reachable)("migration 200 (live DB)", () => {
   beforeEach(async () => {
     await db.query("BEGIN");
     await db.query(`DELETE FROM public.schedule_cells WHERE emp_id = ANY ($1::uuid[])`, [

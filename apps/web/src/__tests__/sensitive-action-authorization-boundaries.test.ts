@@ -274,6 +274,22 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
       /reinstate_user_account/,
     ],
   },
+  "apps/web/src/app/api/gridmaster/data-requests/[requestId]/copy/route.ts": {
+    policy: "sensitive",
+    assertions: [
+      /\brequirePlatformPermission\s*\(/,
+      /\brequireSensitiveActionAuth\s*\(/,
+      /writeGridmasterAuditLog\([\s\S]*?\breturn dataCopyResponse\s*\(/,
+    ],
+  },
+  "apps/web/src/app/api/gridmaster/data-requests/[requestId]/erase/route.ts": {
+    policy: "sensitive",
+    assertions: [
+      /\brequirePlatformPermission\s*\(/,
+      /\brequireSensitiveActionAuth\s*\(/,
+      /\brefuseErasure\s*\([\s\S]*?\berasePerson\s*\(/,
+    ],
+  },
   "apps/web/src/app/api/gridmaster/users/delete/route.ts": {
     policy: "sensitive",
     assertions: [

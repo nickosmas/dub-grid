@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:c1af9d0f14049bc1c9b1936911eb288ebb7066792b3b2718432b76593134e270",
+  "sourceDigest": "sha256:6d674004c4529e3dd026f9f77761cd89a3c53b8e8eb5d09534f302d6d03f4a52",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1503,6 +1503,15 @@
       }
     },
     {
+      "id": "http:GET:/api/gridmaster/data-requests",
+      "method": "GET",
+      "path": "/api/gridmaster/data-requests",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/data-requests/route.ts"
+      }
+    },
+    {
       "id": "http:GET:/api/gridmaster/emails",
       "method": "GET",
       "path": "/api/gridmaster/emails",
@@ -2397,6 +2406,15 @@
       }
     },
     {
+      "id": "http:PATCH:/api/gridmaster/data-requests/[requestId]",
+      "method": "PATCH",
+      "path": "/api/gridmaster/data-requests/[requestId]",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/data-requests/[requestId]/route.ts"
+      }
+    },
+    {
       "id": "http:PATCH:/api/gridmaster/users",
       "method": "PATCH",
       "path": "/api/gridmaster/users",
@@ -2859,6 +2877,33 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/billing-policy/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/data-requests",
+      "method": "POST",
+      "path": "/api/gridmaster/data-requests",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/data-requests/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/data-requests/[requestId]/copy",
+      "method": "POST",
+      "path": "/api/gridmaster/data-requests/[requestId]/copy",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/data-requests/[requestId]/copy/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/data-requests/[requestId]/erase",
+      "method": "POST",
+      "path": "/api/gridmaster/data-requests/[requestId]/erase",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/data-requests/[requestId]/erase/route.ts"
       }
     },
     {
@@ -6289,33 +6334,43 @@
       }
     },
     {
-      "id": "migration:198_archived_departments_and_publish_time.sql",
+      "id": "migration:198_data_requests.sql",
       "version": "198",
-      "name": "archived_departments_and_publish_time",
-      "file": "198_archived_departments_and_publish_time.sql",
-      "sha256": "94db9718adb9af45913298449fa9cfc4214f1b2e5328f1973c947cb2d6e4801a",
+      "name": "data_requests",
+      "file": "198_data_requests.sql",
+      "sha256": "14680cf5db3f25b6238deb41c59ef7d4fb3e9555bad4add0bb3b20ad3e415ea4",
       "source": {
-        "path": "supabase/migrations/198_archived_departments_and_publish_time.sql"
+        "path": "supabase/migrations/198_data_requests.sql"
       }
     },
     {
-      "id": "migration:199_repeats_requests_and_live_messages.sql",
+      "id": "migration:199_archived_departments_and_publish_time.sql",
       "version": "199",
-      "name": "repeats_requests_and_live_messages",
-      "file": "199_repeats_requests_and_live_messages.sql",
-      "sha256": "200c6167566e179c024a70749faf81081b22856cf3dfec60bb930f8647a6fde8",
+      "name": "archived_departments_and_publish_time",
+      "file": "199_archived_departments_and_publish_time.sql",
+      "sha256": "c49af53e811f3e5019ac4d409d3ea3c1b248061e215e4444a479ae0489bbcb1e",
       "source": {
-        "path": "supabase/migrations/199_repeats_requests_and_live_messages.sql"
+        "path": "supabase/migrations/199_archived_departments_and_publish_time.sql"
       }
     },
     {
-      "id": "migration:200_expired_requests_and_tighter_reads.sql",
+      "id": "migration:200_repeats_requests_and_live_messages.sql",
       "version": "200",
-      "name": "expired_requests_and_tighter_reads",
-      "file": "200_expired_requests_and_tighter_reads.sql",
-      "sha256": "c27e57763c176b9d72160abdb0acd80c323373d0f06a6777699d0b0c88eee44d",
+      "name": "repeats_requests_and_live_messages",
+      "file": "200_repeats_requests_and_live_messages.sql",
+      "sha256": "1231d26ce67d32b4607e4f2cd2193897d9f710ec99bd65ad7c5f04ec776d6dd7",
       "source": {
-        "path": "supabase/migrations/200_expired_requests_and_tighter_reads.sql"
+        "path": "supabase/migrations/200_repeats_requests_and_live_messages.sql"
+      }
+    },
+    {
+      "id": "migration:201_expired_requests_and_tighter_reads.sql",
+      "version": "201",
+      "name": "expired_requests_and_tighter_reads",
+      "file": "201_expired_requests_and_tighter_reads.sql",
+      "sha256": "871cae08eb4883e041dc59326b145936a5552d3326b242f6cf8f5a15746a7ae4",
+      "source": {
+        "path": "supabase/migrations/201_expired_requests_and_tighter_reads.sql"
       }
     }
   ],
@@ -6414,6 +6469,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/003_rls_policies.sql"
+      }
+    },
+    {
+      "id": "rls:public.data_requests",
+      "schema": "public",
+      "table": "data_requests",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/198_data_requests.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/198_data_requests.sql"
       }
     },
     {

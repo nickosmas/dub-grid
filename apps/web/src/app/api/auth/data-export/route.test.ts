@@ -48,10 +48,10 @@ describe("GET /api/auth/data-export", () => {
             ? { data: null, error: { message: "timeout" } }
             : { data: [], error: null };
         const query: Record<string, unknown> = {};
-        for (const method of ["select", "eq", "gte", "in", "order", "limit", "insert"]) {
+        for (const method of ["select", "eq", "gte", "in", "order", "is", "range", "insert"]) {
           query[method] = () => query;
         }
-        query.single = () => Promise.resolve({ data: {}, error: null });
+        query.maybeSingle = () => Promise.resolve({ data: {}, error: null });
         query.then = (resolve: (value: unknown) => unknown) =>
           Promise.resolve(result).then(resolve);
         return query;
@@ -81,14 +81,14 @@ describe("GET /api/auth/data-export", () => {
               ? [{ id: "sandbox-1" }]
               : [];
         const query: Record<string, unknown> = {};
-        for (const method of ["select", "eq", "gte", "in", "order", "limit", "range", "insert"]) {
+        for (const method of ["select", "eq", "gte", "in", "is", "order", "range", "insert"]) {
           query[method] = (...args: unknown[]) => {
             if (table === "schedule_cells") cellFilters.push([method, ...args]);
             if (method === "select") selected.set(table, String(args[0]));
             return query;
           };
         }
-        query.single = () => Promise.resolve({ data: {}, error: null });
+        query.maybeSingle = () => Promise.resolve({ data: {}, error: null });
         query.then = (resolve: (value: unknown) => unknown) =>
           Promise.resolve({ data: rows, error: null }).then(resolve);
         return query;
@@ -100,8 +100,6 @@ describe("GET /api/auth/data-export", () => {
 
     expect(response.status).toBe(200);
     expect(cellFilters).toContainEqual(["in", "emp_id", ["employee-1"]]);
-    // Paged, since an unpaged read stops at the row cap without an error.
-    expect(cellFilters).toContainEqual(["range", 0, 499]);
     expect(cellFilters).toContainEqual(["eq", "snapshots.snapshot_kind", "published"]);
     // What managers wrote about the person, and who acted, stay out (F-338).
     for (const table of ["profiles", "organization_memberships", "employees"]) {

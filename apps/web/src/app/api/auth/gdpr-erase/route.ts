@@ -12,6 +12,7 @@ import { rejectDeletedAccountTokens } from "@/features/account/server/account-de
 import { readAccountOrganizations } from "@/features/employees/server/only-super-admin";
 import { forbidIfSandboxCookie, requireSensitiveActionAuth } from "@/lib/api-auth";
 import { forgetEmail } from "@/features/account/server/forget-email";
+import { keepAccountRecord } from "@/lib/db/deleted-accounts";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
 import { API_ERRORS } from "@dubgrid/client-errors";
@@ -22,7 +23,8 @@ const GDPR_ERASE_AUDIT_ACTION = "gdpr.erased";
 
 /**
  * POST /api/auth/gdpr-erase
- * GDPR Right-to-Erasure: anonymizes all user PII and deletes auth user.
+ * Deletes the account, what only it used and how to contact the person. Their
+ * name stays on the history of the organizations they were in.
  * Body: { confirmation: "ERASE MY DATA" }
  */
 export async function POST(req: NextRequest) {
@@ -106,6 +108,11 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    await keepAccountRecord(serviceClient, {
+      userId,
+      actorId: userId,
+      reason: "Asked for their data to be deleted",
+    });
     // Idempotent, so a resumed erasure simply runs it again.
     const { data: result, error: rpcError } = await serviceClient.rpc("gdpr_erase_user_data", {
       p_user_id: userId,

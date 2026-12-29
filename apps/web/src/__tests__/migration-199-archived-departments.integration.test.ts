@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 /**
- * Migration 198: an archived department stays on the people who hold it, and a
+ * Migration 199: an archived department stays on the people who hold it, and a
  * publish may run past the API's own statement timeout (F-306, F-310). Runs in
  * a transaction that rolls back.
  *
@@ -30,7 +30,7 @@ async function connect(): Promise<Client | null> {
 
 const db = await connect();
 
-describe.skipIf(!db)("migration 198", () => {
+describe.skipIf(!db)("migration 199", () => {
   let empId: string;
   let archivedId: string;
   let otherArchivedId: string;
@@ -38,7 +38,7 @@ describe.skipIf(!db)("migration 198", () => {
   beforeAll(async () => {
     await db!.query("BEGIN");
     await db!.query(
-      readFileSync(migrationPath("198_archived_departments_and_publish_time.sql"), "utf8"),
+      readFileSync(migrationPath("199_archived_departments_and_publish_time.sql"), "utf8"),
     );
     const { rows } = await db!.query<{ id: string; org_id: string }>(
       `SELECT employee.id, employee.org_id
@@ -57,8 +57,8 @@ describe.skipIf(!db)("migration 198", () => {
           [rows[0]!.org_id, name],
         )
       ).rows[0]!.id;
-    archivedId = await add("Migration 198 held");
-    otherArchivedId = await add("Migration 198 other");
+    archivedId = await add("Migration 199 held");
+    otherArchivedId = await add("Migration 199 other");
     await db!.query(
       `UPDATE public.employees SET department_ids = ARRAY[$2]::bigint[] WHERE id = $1`,
       [empId, archivedId],
