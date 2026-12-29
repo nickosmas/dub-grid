@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:e3bf85eb21ed59a182c0a193958e98fdd4787aa3d776a5da1f27da49f5b57f03",
+  "sourceDigest": "sha256:c1af9d0f14049bc1c9b1936911eb288ebb7066792b3b2718432b76593134e270",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6306,6 +6306,16 @@
       "sha256": "200c6167566e179c024a70749faf81081b22856cf3dfec60bb930f8647a6fde8",
       "source": {
         "path": "supabase/migrations/199_repeats_requests_and_live_messages.sql"
+      }
+    },
+    {
+      "id": "migration:200_expired_requests_and_tighter_reads.sql",
+      "version": "200",
+      "name": "expired_requests_and_tighter_reads",
+      "file": "200_expired_requests_and_tighter_reads.sql",
+      "sha256": "c27e57763c176b9d72160abdb0acd80c323373d0f06a6777699d0b0c88eee44d",
+      "source": {
+        "path": "supabase/migrations/200_expired_requests_and_tighter_reads.sql"
       }
     }
   ],

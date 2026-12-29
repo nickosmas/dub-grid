@@ -1,5 +1,6 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { auditOrigin } from "@/lib/audit/origin";
+import { writeAuditLog } from "@/lib/audit/write";
 import { z } from "zod";
 import { requireOrgPermissions } from "@/app/api/shared/permissions";
 import { fetchShiftChangeResolvers } from "@/app/api/shared/schedule";
@@ -157,7 +158,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    await serviceClient.from("audit_log").insert({
+    await writeAuditLog(serviceClient, {
       ...(await auditOrigin()),
       org_id: orgId,
       actor_id: user.id,

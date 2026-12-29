@@ -7,6 +7,7 @@ import {
   splitSegmentTimes,
 } from "@dubgrid/schedule-core";
 import { computeShiftDurationHours } from "@/lib/dashboard-stats";
+import { buildCsv } from "@/lib/csv";
 import type { AbsenceType, AssignmentDefinition, ShiftCategory, ShiftMap } from "@/types";
 
 export type ShiftRecordState = "draft" | "published" | "corrected";
@@ -158,10 +159,6 @@ export function shiftRecordStateLabel(record: ShiftRecord): string {
       : "Draft: changed";
 }
 
-function csvField(value: string): string {
-  return /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
-}
-
 /** The same rows as a CSV file's text, with a header row. */
 export function shiftRecordsToCsv(records: readonly ShiftRecord[]): string {
   const header = [
@@ -186,5 +183,5 @@ export function shiftRecordsToCsv(records: readonly ShiftRecord[]): string {
     record.was ?? "",
     record.absenceName ?? "",
   ]);
-  return [header, ...rows].map((row) => row.map(csvField).join(",")).join("\r\n");
+  return buildCsv(header, rows);
 }

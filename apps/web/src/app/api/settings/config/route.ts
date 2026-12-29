@@ -1,5 +1,6 @@
 import { redirectBodyOrgIds } from "@/app/api/shared/redirect-org-ids";
 import { auditOrigin } from "@/lib/audit/origin";
+import { writeAuditLog } from "@/lib/audit/write";
 import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -20,6 +21,7 @@ import { API_ERRORS } from "@dubgrid/client-errors";
 import { fetchHiddenPeople, requireOrgPermissions } from "@/app/api/shared/permissions";
 import { withoutHiddenStaff } from "@dubgrid/data-access";
 import type { AuditAction, AuditResourceType } from "@/lib/audit";
+import { refuseRunawayUse } from "@/lib/busy-route-limit";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { apiErrorResponse } from "@/lib/error-handling";
 import { formatClientErrorMessage } from "@/lib/client-facing";
@@ -472,21 +474,16 @@ async function writeAudit(args: {
   details?: Record<string, unknown>;
   orgId?: string | null;
 }) {
-  try {
-    const serviceClient = getServiceClient();
-    await serviceClient.from("audit_log").insert({
-      ...(await auditOrigin()),
-      org_id: args.orgId ?? null,
-      actor_id: args.actor.id,
-      actor_email: args.actor.email ?? null,
-      action: args.action,
-      resource_type: args.resourceType,
-      resource_id: args.resourceId,
-      details: args.details ?? {},
-    });
-  } catch {
-    // Best effort only. We do not fail config updates on audit write issues.
-  }
+  await writeAuditLog(getServiceClient(), {
+    ...(await auditOrigin()),
+    org_id: args.orgId ?? null,
+    actor_id: args.actor.id,
+    actor_email: args.actor.email ?? null,
+    action: args.action,
+    resource_type: args.resourceType,
+    resource_id: args.resourceId,
+    details: args.details ?? {},
+  });
 }
 
 /** One audit row per item, written in one insert. Best effort, like writeAudit. */
@@ -501,25 +498,20 @@ async function writeAudits(
   }>,
 ) {
   if (entries.length === 0) return;
-  try {
-    const origin = await auditOrigin();
-    await getServiceClient()
-      .from("audit_log")
-      .insert(
-        entries.map((entry) => ({
-          ...origin,
-          org_id: orgId,
-          actor_id: actor.id,
-          actor_email: actor.email ?? null,
-          action: entry.action,
-          resource_type: entry.resourceType,
-          resource_id: entry.resourceId,
-          details: entry.details ?? {},
-        })),
-      );
-  } catch {
-    // Best effort only. We do not fail config updates on audit write issues.
-  }
+  const origin = await auditOrigin();
+  await writeAuditLog(
+    getServiceClient(),
+    entries.map((entry) => ({
+      ...origin,
+      org_id: orgId,
+      actor_id: actor.id,
+      actor_email: actor.email ?? null,
+      action: entry.action,
+      resource_type: entry.resourceType,
+      resource_id: entry.resourceId,
+      details: entry.details ?? {},
+    })),
+  );
 }
 
 const BATCH_WAVE_SIZE = 10;
@@ -1738,6 +1730,8 @@ export async function GET(req: NextRequest) {
   if ("response" in authorized) {
     return authorized.response;
   }
+  const refusal = await refuseRunawayUse("settings-config", authorized.actor.id);
+  if (refusal) return refusal;
 
   // Effective (sandbox-redirected) org, not the raw query param. A caller in
   // sandbox mode must read their sandbox's config, never the real org's.
@@ -1920,6 +1914,8 @@ export async function POST(req: NextRequest) {
   if ("response" in authorized) {
     return authorized.response;
   }
+  const refusal = await refuseRunawayUse("settings-config", authorized.actor.id);
+  if (refusal) return refusal;
 
   // Without this, writes leak to the real organization from a Test Sandbox.
   redirectBodyOrgIds(data, authorized.orgId);

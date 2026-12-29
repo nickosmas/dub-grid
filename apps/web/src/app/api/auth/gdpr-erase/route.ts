@@ -9,6 +9,7 @@ import {
 } from "@/features/account/server/self-deletion";
 import { scheduleAccountDeletedNotice } from "@/features/account/server/account-deleted-notice";
 import { rejectDeletedAccountTokens } from "@/features/account/server/account-deletion";
+import { readAccountOrganizations } from "@/features/employees/server/only-super-admin";
 import { forbidIfSandboxCookie, requireSensitiveActionAuth } from "@/lib/api-auth";
 import { forgetEmail } from "@/features/account/server/forget-email";
 import logger from "@/lib/logger";
@@ -85,40 +86,22 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { data: memberships } = await serviceClient
-      .from("organization_memberships")
-      .select("org_id, org_role, organizations!inner(workspace_kind)")
-      .eq("organizations.workspace_kind", "real")
-      .eq("user_id", userId)
-      .is("archived_at", null);
-
-    for (const membership of memberships ?? []) {
-      if ((membership as Record<string, unknown>).org_role !== "super_admin") {
-        continue;
-      }
-      const membershipOrgId = (membership as Record<string, unknown>).org_id as string;
-      const { count } = await serviceClient
-        .from("organization_memberships")
-        .select("*", { count: "exact", head: true })
-        .eq("org_id", membershipOrgId)
-        .eq("org_role", "super_admin")
-        .is("archived_at", null);
-      if ((count ?? 0) <= 1) {
-        return NextResponse.json(
-          {
-            error:
-              "You're the only Super Admin of an organization. Make someone else a Super Admin first.",
-          },
-          { status: 409 },
-        );
-      }
+    const account = await readAccountOrganizations(serviceClient, userId);
+    if (account.isOnlySuperAdmin) {
+      return NextResponse.json(
+        {
+          error:
+            "You're the only Super Admin of an organization who can sign in. Make someone else a Super Admin first.",
+        },
+        { status: 409 },
+      );
     }
 
     if (!resuming) {
       await recordSelfDeletionStarted(serviceClient, {
         userId,
         email: user.email ?? null,
-        orgId,
+        orgIds: account.orgIds,
         kind: "gdpr",
       });
     }

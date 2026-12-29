@@ -25,6 +25,7 @@ import {
 import {
   buildStaffImportTemplate,
   checkStaffImportRows,
+  decodeCsvFile,
   isCsvFileName,
   parseImportDate,
   parseStaffCsv,
@@ -199,7 +200,7 @@ export function BulkImportModal({
       }
       const reader = new FileReader();
       reader.onload = () => {
-        const parsed = parseStaffCsv(String(reader.result ?? ""), labels);
+        const parsed = parseStaffCsv(decodeCsvFile(reader.result as ArrayBuffer), labels);
         if (!parsed.ok) {
           setFileError(parsed.error);
           return;
@@ -210,7 +211,7 @@ export function BulkImportModal({
         setStep("check");
       };
       reader.onerror = () => setFileError(`Couldn't read ${file.name}. Choose it again.`);
-      reader.readAsText(file);
+      reader.readAsArrayBuffer(file);
     },
     [labels],
   );

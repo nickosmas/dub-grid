@@ -20,7 +20,14 @@ vi.mock("@/lib/supabase-service", () => ({
                 return {
                   lt: (...ltArgs: unknown[]) => {
                     selectLt(...ltArgs);
-                    return selectResult;
+                    return {
+                      order: () => ({
+                        range: async (from: number, to: number) => ({
+                          data: selectResult.data?.slice(from, to + 1) ?? null,
+                          error: selectResult.error,
+                        }),
+                      }),
+                    };
                   },
                 };
               },
@@ -47,7 +54,7 @@ vi.mock("@/lib/feature-flags", () => ({
 import { GET } from "./route";
 
 const SECRET = "test-cron-secret";
-let selectResult: { data: unknown; error: unknown };
+let selectResult: { data: { id: string }[] | null; error: unknown };
 
 function makeReq(headers: Record<string, string> = {}): NextRequest {
   return new NextRequest("http://localhost/api/cron/sandbox-cleanup", { headers });
@@ -115,6 +122,19 @@ describe("GET /api/cron/sandbox-cleanup", () => {
     expect(res.status).toBe(200);
     expect(deleteIn).toHaveBeenCalledWith("id", ["sandbox-org-1", "sandbox-org-2"]);
     await expect(res.json()).resolves.toEqual({ ok: true, deleted: 2 });
+  });
+
+  it("reads every page and deletes in chunks", async () => {
+    selectResult = {
+      data: Array.from({ length: 1100 }, (_, i) => ({ id: `sandbox-${i}` })),
+      error: null,
+    };
+
+    const res = await GET(makeReq({ authorization: `Bearer ${SECRET}` }));
+
+    await expect(res.json()).resolves.toEqual({ ok: true, deleted: 1100 });
+    expect(deleteIn.mock.calls.every(([, ids]) => ids.length <= 150)).toBe(true);
+    expect(deleteIn.mock.calls.flatMap(([, ids]) => ids)).toHaveLength(1100);
   });
 
   it("returns 500 when the select query fails", async () => {

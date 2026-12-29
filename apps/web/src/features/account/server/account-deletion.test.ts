@@ -17,6 +17,11 @@ vi.mock("./account-deleted-notice", () => ({
   scheduleAccountDeletedNotice: (...args: unknown[]) => scheduleAccountDeletedNotice(...args),
 }));
 
+const readAccountOrganizations = vi.fn();
+vi.mock("@/features/employees/server/only-super-admin", () => ({
+  readAccountOrganizations: (...args: unknown[]) => readAccountOrganizations(...args),
+}));
+
 import { deleteUserAccountWithCleanup, rejectDeletedAccountTokens } from "./account-deletion";
 
 const USER_ID = "22222222-2222-4222-8222-222222222222";
@@ -77,6 +82,17 @@ describe("deleteUserAccountWithCleanup", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     revokeAllUserSessions.mockResolvedValue(undefined);
+    readAccountOrganizations.mockResolvedValue({ orgIds: [], isOnlySuperAdmin: false });
+  });
+
+  it("deletes nothing for an only Super Admin, or when that can't be checked", async () => {
+    const { client, deleteUser } = makeClient();
+
+    readAccountOrganizations.mockResolvedValueOnce({ orgIds: ["o"], isOnlySuperAdmin: true });
+    await expect(run(client)).rejects.toThrow("only Super Admin");
+    readAccountOrganizations.mockRejectedValueOnce(new Error("read failed"));
+    await expect(run(client)).rejects.toThrow("read failed");
+    expect(deleteUser).not.toHaveBeenCalled();
   });
 
   // An administrator-approved deletion ends the sign-in; web would otherwise

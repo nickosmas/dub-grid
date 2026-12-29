@@ -55,6 +55,7 @@ function tableOf(rows: unknown[]) {
     eq: () => query,
     is: () => query,
     in: () => query,
+    gt: () => query,
     or: () => query,
     then: (resolve: (value: unknown) => unknown) =>
       Promise.resolve({ data: rows, error: null }).then(resolve),

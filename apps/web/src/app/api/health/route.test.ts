@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   fetchWithTimeout: vi.fn(),
   dbResult: { error: null as unknown },
+  env: {} as Record<string, string | undefined>,
 }));
 
 vi.mock("@/lib/supabase-service", () => ({
@@ -13,10 +14,7 @@ vi.mock("@/lib/supabase-service", () => ({
   }),
 }));
 vi.mock("@/lib/env.server", () => ({
-  serverEnv: {
-    UPSTASH_REDIS_REST_URL: "https://redis.test",
-    UPSTASH_REDIS_REST_TOKEN: "token",
-  },
+  serverEnv: mocks.env,
 }));
 vi.mock("@/lib/rate-limit", () => ({
   getRateLimitConfigStatus: () => ({ configured: true, productionReady: true, message: null }),
@@ -34,6 +32,11 @@ const MONITOR_TIMEOUT_MS = 10_000;
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.dbResult = { error: null };
+  Object.assign(mocks.env, {
+    UPSTASH_REDIS_REST_URL: "https://redis.test",
+    UPSTASH_REDIS_REST_TOKEN: "token",
+    CRON_SECRET: "cron-secret",
+  });
   mocks.fetchWithTimeout.mockResolvedValue(new Response("PONG"));
 });
 
@@ -45,6 +48,17 @@ describe("GET /api/health", () => {
     expect(res.status).toBe(200);
     expect(body.status).toBe("ok");
     expect(body.checks.redis.status).toBe("ok");
+  });
+
+  it("says when no scheduled job can run, without failing or showing the secret", async () => {
+    const configured = await (await GET()).text();
+    expect(JSON.parse(configured).scheduledJobs).toBe("configured");
+    expect(configured).not.toContain("cron-secret");
+
+    mocks.env.CRON_SECRET = undefined;
+    const res = await GET();
+    expect(res.status).toBe(200);
+    expect((await res.json()).scheduledJobs).toBe("not configured");
   });
 
   it("pings Redis with a deadline inside the uptime monitor's timeout", async () => {

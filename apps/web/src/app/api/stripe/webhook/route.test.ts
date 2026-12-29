@@ -10,8 +10,8 @@ const organizationMaybeSingle = vi.fn();
 const organizationEq = vi.fn();
 const organizationUpdate = vi.fn();
 const auditInsert = vi.fn();
-const dedupInsert = vi.fn();
-const dedupRelease = vi.fn();
+/** Stands in for `stripe_processed_events`: each id with when it was written. */
+const ledger = new Map<string, string>();
 const organizationIs = vi.fn();
 const seatHistoryInsert = vi.fn();
 const invoiceEventUpsert = vi.fn();
@@ -96,16 +96,40 @@ describe("POST /api/stripe/webhook", () => {
     );
     organizationUpdate.mockReturnValue({ eq: organizationEq });
     auditInsert.mockResolvedValue({ error: null });
-    // First-time event by default (no prior row) — the replay-dedup insert succeeds.
-    dedupInsert.mockResolvedValue({ error: null });
-    dedupRelease.mockResolvedValue({ error: null });
+    ledger.clear();
     // By default Stripe's current state is the event's own snapshot.
     subscriptionsRetrieve.mockImplementation(
       async () => constructEvent.mock.results.at(-1)?.value?.data?.object,
     );
     serviceFrom.mockImplementation((table: string) => {
       if (table === "stripe_processed_events") {
-        return { insert: dedupInsert, delete: vi.fn(() => ({ eq: dedupRelease })) };
+        return {
+          insert: async ({ event_id }: { event_id: string }) => {
+            if (ledger.has(event_id)) return { error: { code: "23505" } };
+            ledger.set(event_id, new Date().toISOString());
+            return { error: null };
+          },
+          select: () => ({
+            eq: (_column: string, id: string) => ({
+              maybeSingle: async () => ({
+                data: ledger.has(id) ? { event_id: id } : null,
+                error: null,
+              }),
+            }),
+          }),
+          delete: () => ({
+            eq: (_column: string, id: string) => {
+              const remove = (before = "9999") => {
+                if ((ledger.get(id) ?? "9999") < before) ledger.delete(id);
+                return { error: null };
+              };
+              return {
+                lt: async (_lt: string, before: string) => remove(before),
+                then: (resolve: (value: { error: null }) => void) => resolve(remove()),
+              };
+            },
+          }),
+        };
       }
       if (table === "subscriptions") {
         return {
@@ -849,7 +873,7 @@ describe("POST /api/stripe/webhook", () => {
 
     expect(response.status).toBe(500);
     expect(subscriptionUpsert).not.toHaveBeenCalled();
-    expect(dedupRelease).toHaveBeenCalledWith("event_id", "evt_123");
+    expect(ledger.size).toBe(0);
   });
 
   it("returns a retryable error when the subscription write fails", async () => {
@@ -891,7 +915,7 @@ describe("POST /api/stripe/webhook", () => {
     expect(organizationUpdate).not.toHaveBeenCalled();
     expect(auditInsert).not.toHaveBeenCalled();
     // The claim is released so Stripe's redelivery is not read as a duplicate.
-    expect(dedupRelease).toHaveBeenCalledWith("event_id", "evt_123");
+    expect(ledger.size).toBe(0);
   });
 
   it("applies the update on redelivery after a failed first attempt", async () => {
@@ -921,18 +945,6 @@ describe("POST /api/stripe/webhook", () => {
       },
     };
     constructEvent.mockReturnValue(subscriptionEvent);
-    // A real ledger: the second insert is a duplicate only if the first
-    // claim was never released.
-    const ledger = new Set<string>();
-    dedupInsert.mockImplementation(async ({ event_id }: { event_id: string }) => {
-      if (ledger.has(event_id)) return { error: { code: "23505" } };
-      ledger.add(event_id);
-      return { error: null };
-    });
-    dedupRelease.mockImplementation(async (_column: string, eventId: string) => {
-      ledger.delete(eventId);
-      return { error: null };
-    });
     subscriptionUpsert.mockResolvedValueOnce({ error: new Error("database unavailable") });
 
     const first = await POST(makeRequest());
@@ -943,11 +955,36 @@ describe("POST /api/stripe/webhook", () => {
     expect(second.status).toBe(200);
     await expect(second.json()).resolves.toEqual({ received: true });
     expect(organizationUpdate).toHaveBeenCalledTimes(1);
+    expect([...ledger.keys()]).toEqual(["evt_retry"]);
+  });
+
+  it("asks Stripe to retry when the organization can't be looked up", async () => {
+    organizationMaybeSingle.mockResolvedValue({ data: null, error: { message: "timeout" } });
+    for (const type of ["invoice.payment_failed", "invoice.payment_succeeded"]) {
+      constructEvent.mockReturnValue({
+        id: "evt_invoice",
+        type,
+        created: 1_778_284_800,
+        data: { object: { id: "in_1", customer: "cus_123", amount_paid: 100, currency: "usd" } },
+      });
+      expect((await POST(makeRequest())).status).toBe(500);
+    }
+    expect(auditInsert).not.toHaveBeenCalled();
+    expect(ledger.size).toBe(0);
+  });
+
+  it("takes over a claim a killed function left, but not one still running", async () => {
+    constructEvent.mockReturnValue({ id: "evt_123", type: "other", data: { object: {} } });
+    ledger.set("claim:evt_123", new Date().toISOString());
+    expect((await POST(makeRequest())).status).toBe(409);
+
+    ledger.set("claim:evt_123", new Date(Date.now() - 60 * 60 * 1000).toISOString());
+    expect((await POST(makeRequest())).status).toBe(200);
+    expect([...ledger.keys()]).toEqual(["evt_123"]);
   });
 
   it("skips reprocessing a redelivered event (replay idempotency, M-4)", async () => {
-    // The dedup ledger insert hits a unique-violation → event already processed.
-    dedupInsert.mockResolvedValue({ error: { code: "23505" } });
+    ledger.set("evt_123", new Date().toISOString());
     constructEvent.mockReturnValue({
       id: "evt_123",
       type: "customer.subscription.updated",

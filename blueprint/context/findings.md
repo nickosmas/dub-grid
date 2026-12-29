@@ -1620,13 +1620,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:** Fixed 2026-12-28 (migration 199): a publish is dropped only once its period ended over two years ago and 100 newer ones exist. Live test added.
 **Second pass 2026-12-28:** reproduced: after 100 later publishes an earlier period has no row, though its shifts are still published. Staff's own shifts, Home and hours are unaffected. Non-editors lose the whole web grid for that period, and coverage and brackets read it as unpublished.
 
-### F-313 [P3] open - A request that ran out blocks new ones until the cleanup job
+### F-313 [P3] fixed - A request that ran out blocks new ones until the cleanup job
 
 **File:** `SQL `create_shift_request_unguarded`, claim and volunteer; apps/web/src/lib/server/waiting-request-days.ts:21`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** The active-request checks read `status` and never `expires_at`. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Add `expires_at > now()` to each check.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28 in migration 200 with a live test: a request past its end no longer blocks another, and lists offer its day again.
 **Second pass 2026-12-28:** reproduced, lowered to P3: a request now ends when its shift starts, so it matters mainly for a swap whose later shift stays blocked, and only until the next cleanup. The asker can cancel it.
 
 ### F-314 [P2] open - The hourly job runs every 4 to 11 hours, and the missed-job alarm allows 4
@@ -1647,13 +1647,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:** Fixed 2026-12-28 with tests.
 **Second pass 2026-12-28:** reproduced: 6 AM to 2 PM plus 11 PM to 7 AM gives one event from 6 to 7 AM. A split shift with a gap shows as one block. Single overnight shifts and absences are right.
 
-### F-316 [P3] open - An organization can lose its last Super Admin who can sign in
+### F-316 [P3] fixed - An organization can lose its last Super Admin who can sign in
 
 **File:** `apps/web/src/app/api/auth/delete-account/route.ts:116; apps/web/src/app/api/cron/return-from-away/route.ts:374`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** These count memberships, and a suspended Super Admin's still counts. `anotherSuperAdminCanSignIn` does it right. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Use that helper in each path.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28 with tests: a failed check counts as the only Super Admin, never as not.
 **Second pass 2026-12-28:** confirmed: no database rule stops it. Only suspended Super Admins are miscounted, not offboarded ones. `api/auth/gdpr-erase/route.ts:100` has it too. Lowered to P3: it needs every other Super Admin suspended first, and DubGrid can recover it.
 
 ### F-317 [P2] fixed - Two open Checkout pages can create two subscriptions
@@ -1701,13 +1701,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:** Fixed 2026-12-28 (migration 199): the open shift an approved call-off left stays open when that person is suspended, archived or cleared. Live test added.
 **Second pass 2026-12-28:** reproduced for suspended, offboarded and Away with no return date. Away that ends before the shift leaves it open.
 
-### F-322 [P3] open - Saving more than 500 recurring changes always fails
+### F-322 [P3] fixed - Saving more than 500 recurring changes always fails
 
 **File:** `apps/web/src/app/api/schedule/recurring/route.ts:118; apps/web/src/components/staff/RecurringScheduleSection.tsx:1070`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** The client sends every change in one request and the server refuses over 500. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Send chunks.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28: the editor saves in groups the server accepts, and a failure keeps what wasn't saved.
 **Second pass 2026-12-28:** confirmed in code, lowered to P3: it takes over 500 single picks saved at once (72 people over 7 days). The edits stay on screen.
 
 ### F-323 [P2] fixed - Failed loads read as empty on the person page, My profile and Publish History
@@ -1782,49 +1782,49 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:** Fixed 2026-12-28 (migration 199): one live message per change in a transaction, and refetches after a publish are spread over two seconds. Tests added.
 **Second pass 2026-12-28:** measured: 10 messages per published day, 5 of them to the Gridmaster topic; clients refetch together with no spread. The plan's quota was not checked.
 
-### F-331 [P3] open - Ten invitations per 10 seconds from one shared address
+### F-331 [P3] fixed - Ten invitations per 10 seconds from one shared address
 
 **File:** `apps/web/src/app/api/invitations/register/route.ts:50`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** People joining together on one Wi-Fi share a per-IP limit. It clears in seconds.
 **Suggested fix:** A looser per-IP limit plus one per token.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28 with tests: 300 accounts in 10 minutes per network, and 5 tries in 15 minutes per invitation.
 **Second pass 2026-12-28:** confirmed in code, lowered to P3.
 
-### F-332 [P2] open - A new iPhone keeps the old phone's push token
+### F-332 [P2] fixed - A new iPhone keeps the old phone's push token
 
 **File:** `apps/mobile/src/features/notifications/hooks/usePushRegistration.ts:26`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** The stored token is returned forever and moves with an encrypted backup. Device behavior not tested. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Ask Expo again when a registration is due, and store it for this device only.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28 with tests: the push token is asked for again whenever a registration is due, and kept on this device only. Not run on a phone.
 **Second pass 2026-12-28:** confirmed in code. The stored token is never cleared or asked for again, and it is kept with the default keychain setting, which a device transfer or encrypted backup carries over. Receipt cleanup doesn't heal it, since the next renewal sends the same token. Android isn't affected. Not run on two iPhones.
 
-### F-333 [P2] open - One unknown alert type stops the app's Alerts screen
+### F-333 [P2] fixed - One unknown alert type stops the app's Alerts screen
 
 **File:** `packages/contracts/src/mobile.ts:1535; apps/mobile/src/shared/lib/api.ts:1155`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** A closed enum parses the whole page, so a new server type breaks installed apps. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Drop or neutralize rows the app can't read.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28 with tests: a value this version doesn't know becomes a neutral one or drops its own row, and never fails the page.
 **Second pass 2026-12-28:** reproduced with a test: one unknown `type` fails the whole page. The same class covers other closed values in `packages/contracts/src/mobile.ts`: request event kinds, request type and status, bootstrap roles and settings, person status, cell and change kinds. No minimum-version gate can help while the app version stays 1.0.0. P1 before the app is distributed.
 
-### F-334 [P2] open - Signing out offline leaves push on
+### F-334 [P2] fixed - Signing out offline leaves push on
 
 **File:** `apps/mobile/src/features/profile/screens/ProfileScreen.tsx:247; apps/mobile/src/shared/lib/auth-reset.ts`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** The server never hears of it and nothing retries; the app can also say sign-out failed. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Unregister on the device and retry the call later.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28 with tests: signing out always works offline, push stops on the phone at once, and the server is told when it can be reached. Not run on a phone.
 **Second pass 2026-12-28:** confirmed in code. The person is signed out on the device, but the message says it failed, and the push token stays on at the server until someone signs in on that phone.
 
-### F-335 [P3] open - Opened offline after an hour, the app hides the saved schedule
+### F-335 [P3] fixed - Opened offline after an hour, the app hides the saved schedule
 
 **File:** `apps/mobile/src/shared/providers/AuthSessionProvider.tsx:251`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** A failed refresh ends in the connection screen though the schedule is stored. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Show the saved schedule read only.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28 with tests: with an expired token and no connection the app opens on the saved schedule, up to 24 hours old. Not run on a phone.
 **Second pass 2026-12-28:** confirmed in code, lowered to P3: no product rule promises offline reading. Within the hour the same cold start does open from stored data.
 
 ### F-336 [P2] open - The mobile app reports no crashes
@@ -1836,13 +1836,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:**
 **Second pass 2026-12-28:** confirmed; a recorded deferral (`apps/mobile/AGENTS.md:161`), so a release-readiness item rather than a defect.
 
-### F-337 [P3] open - Smaller readiness gaps from the December 28 review
+### F-337 [P3] fixed - Smaller readiness gaps from the December 28 review
 
 **File:** `several`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** Schedule and person CSV exports lack the UTF-8 mark; schedule saves have no timeout; Windows-encoded staff imports are refused with a misleading message; deleting an organization ignores a failed subscription read; and, reported by reviewers and not re-read: import alerts one by one, partial recurring fills, Stripe event claims left by a killed function, `change_user_role` without fresh proof, `get_org_directory` ignoring View employee details, unpaged staff exports.
 **Suggested fix:** Fix each on its own.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28: save time limits, one alert per import, abandoned Stripe claims, paged staff exports, Windows-encoded imports, export marks, and the directory function closed to direct calls. A partly filled recurring fill still heals on a retry, and change_user_role still takes no fresh proof when called directly.
 **Second pass 2026-12-28:** each item re-checked. Right as written: no save timeout, alerts one by one (in-app only), partial recurring fill (a retry heals it), Stripe event claims, unpaged staff exports (from 1,000 records, archived included). Corrected: the person and operations exports do have the mark, the Schedule and shift records exports don't; a Windows-encoded import isn't refused, its accented rows are; `change_user_role` and `get_org_directory` are guarded in our routes and open only through the data API, where an Admin without the permission read 50 people's contact details in a test. The failed subscription read is now F-339.
 
 ### F-338 [P2] fixed - A person's data export includes managers' notes about them
@@ -1885,29 +1885,29 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Read the changes in their own query, paged on `id`.
 **Resolution:** 2026-12-28: a publish cut at 1,000 days is read in full on the web and the phone.
 
-### F-343 [P3] open - Reads and id lists that fail only at large sizes
+### F-343 [P3] fixed - Reads and id lists that fail only at large sizes
 
 **File:** `apps/web/src/app/api/organizations/users/route.ts:43`; `apps/web/src/features/billing/server.ts:274`; `apps/web/src/app/api/import/employees/route.ts:93`; `apps/web/src/features/test-sandbox/server.ts:102`; `apps/web/src/app/api/auth/data-export/route.ts:107`; `apps/web/src/app/api/cron/expire-requests/route.ts:78`; `apps/web/src/app/api/cron/sandbox-cleanup/route.ts:63`; `packages/data-access/src/mobile.ts:1666`; `apps/web/src/features/schedule/server/request-work-limits.ts:46`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: performance)
 **Why it matters:** Over about 205 members, the access window shows a linked person as having no account. Past 1,000 staff records, archived included, seats are undercounted, and import and Practice Mode miss people. The other id lists need over 205 items at once. None is reachable at 150 staff today. Some of these were read by the reviewer only.
 **Suggested fix:** Page on `id` and chunk ids with the shared helpers.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28 with tests: each list named is read in pages and by groups of ids.
 
-### F-344 [P3] open - Deleting your own account leaves your staff record working and unlogged
+### F-344 [P3] fixed - Deleting your own account leaves your staff record working and unlogged
 
 **File:** `apps/web/src/app/api/auth/delete-account/route.ts:107,157,216`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** For someone who can delete directly, the staff record only loses its account link, so they stay Active with their shifts and requests. The `account.deleted` entry has no `org_id`, so the organization's Activity Log never shows it, and nobody is alerted. The only-Super-Admin check also ignores a failed memberships read and lets the deletion go on. Confirmed in code.
 **Suggested fix:** Write the entry per organization, alert the other Super Admins, and stop on a failed read. Whether to require offboarding first is the owner's call.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28 with tests: each organization's Activity Log records the deletion and its Super Admins are told, including that the staff record is still active. Deleting without being offboarded first stays allowed.
 
-### F-345 [P3] open - Some CSV files run a cell that starts with a formula sign
+### F-345 [P3] fixed - Some CSV files run a cell that starts with a formula sign
 
 **File:** `apps/web/src/features/organization/server/csv-exports.ts:19`; `apps/web/src/lib/export-csv.ts:33`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: security)
 **Why it matters:** A manager's note or a shift name starting with `=` or `@` reaches Excel as a formula. Reproduced on the writer; only people who can already edit such text could do it. Reports exports are guarded.
 **Suggested fix:** Share the Reports writer, with its UTF-8 mark, and strip the guard again on staff import.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28 with tests: every CSV we write goes through one module with the formula guard and the UTF-8 mark, and the staff import reads its own exports back unchanged.
 
 ### F-346 [P2] fixed - A person's Year view always comes up blank
 
@@ -1941,21 +1941,21 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Throw on any error, as the neighboring checks do.
 **Resolution:** Fixed 2026-12-28 with tests.
 
-### F-350 [P3] open - The only-Super-Admin check passes when its read fails
+### F-350 [P3] fixed - The only-Super-Admin check passes when its read fails
 
 **File:** `apps/web/src/app/api/auth/delete-account/route.ts:108; apps/web/src/app/api/auth/gdpr-erase/route.ts:88; apps/web/src/features/account/server/account-deletion.ts:56; apps/web/src/app/api/cron/return-from-away/route.ts:378; apps/web/src/features/employees/server/status-change.ts:464`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** The memberships error is dropped, so the check is skipped. Needs a failed read at that moment. The first path was re-read; the others are the reviewer's.
 **Suggested fix:** Stop on a failed read; fix with F-316.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28 with tests: a suspended Super Admin no longer counts as someone who can sign in.
 
-### F-351 [P3] open - Smaller places where a failed read is ignored
+### F-351 [P3] fixed - Smaller places where a failed read is ignored
 
 **File:** `several`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** The bell says "No alerts" (`NotificationBell.tsx:72`); the data export returns 200 with sections missing; approval warnings disappear; alert sending finds no approvers or misses a turned-off email; a Stripe invoice event is dropped when its organization can't be looked up; added open shifts and Corrected marks vanish; a new person gets seniority 1. Mostly the reviewer's reading, not all re-checked.
 **Suggested fix:** Read the error and fail, or say so.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28: each read named says it failed instead of showing nothing. The phone's work-limit line still drops out when its check fails. Not run in a browser.
 
 ### F-352 [P2] fixed - A Super Admin can't pay until setup is finished, and a locked one can't finish setup
 
@@ -1981,37 +1981,37 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Keep processing events while the switch is off, or re-read every subscription when it returns.
 **Resolution:** 2026-12-28: Stripe events are recorded while the billing switch is off.
 
-### F-355 [P3] open - Smaller operations gaps
+### F-355 [P3] fixed - Smaller operations gaps
 
 **File:** `several`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** Ten audit log inserts ignore a returned error, exports, deletions and publishes included. A failed account lookup reads as no account in `contact-conflicts.ts:90,259` and `users/check-email/route.ts:86`. The trial-ending reminder matches one exact day, so a skipped run never sends it. Requests are marked expired before their alerts go out, and email and push calls have no timeout. A missing `CRON_SECRET` stops every job and the health check doesn't say so. The requests export prints `calloff` instead of Call-off (`archive-export.ts:21`). A failed read during a Stripe event answers 200, so the event is lost (`lib/stripe.ts:606-656`). Partly the reviewer's reading.
 **Suggested fix:** Fix each on its own.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28 with tests: a lost audit entry is logged, a failed account lookup no longer reads as no account, missed reminders and expiry alerts are made up, outside calls have time limits, and the health check says whether scheduled jobs are set up.
 
-### F-356 [P3] open - A profile change request can carry area and role ids nobody checked
+### F-356 [P3] fixed - A profile change request can carry area and role ids nobody checked
 
 **File:** `apps/web/src/features/account/server/profile-change-requests.ts:32,538`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** Every other staff write checks these ids against the organization; this one stores and applies them as sent, so an archived, unqualified or unknown role can be approved. The database accepted an unknown id in a rolled-back test and refused a department. Nothing from another organization is shown.
 **Suggested fix:** Call `validateStaffOrgReferences` when the request is made and again at approval.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28 with tests: a profile change is checked against the organization's own lists when asked and when approved.
 
-### F-357 [P3] open - A customer can set two fields only DubGrid should
+### F-357 [P3] fixed - A customer can set two fields only DubGrid should
 
 **File:** `apps/web/src/app/api/organizations/settings/route.ts:75`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** `featureOverrides` and `dataRetentionDays` are accepted from an organization's own admins through a hand-made request. Nothing acts on either today; it changes what Gridmaster shows.
 **Suggested fix:** Refuse both unless the caller is on the DubGrid team.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28 with a test: only the DubGrid team can send those two settings.
 
-### F-358 [P3] open - The busiest signed-in routes have no rate limit
+### F-358 [P3] fixed - The busiest signed-in routes have no rate limit
 
 **File:** `apps/web/src/app/api/schedule/manage/route.ts; apps/web/src/app/api/schedule/requests/route.ts; apps/web/src/app/api/settings/config/route.ts; apps/web/src/app/api/employees/manage/route.ts`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** A signed-in member, or a client stuck in a loop, can repeat heavy reads and writes without a limit. Not exercised.
 **Suggested fix:** A generous limit per person on each.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28 with tests: 1,000 requests a minute per person on the four busiest routes, and requests go through when Redis is down.
 
 ### F-359 [P2] fixed - Any signed-in member can read everyone's shift requests and the managers' notes on them
 
@@ -2029,21 +2029,21 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Apply the web's limiters in the phone routes.
 **Resolution:** 2026-12-28: the phone's invitations share the web's limits per sender and per address, and contact checks are limited.
 
-### F-361 [P3] open - An Admin without any request or staff permission can cancel someone's waiting request
+### F-361 [P3] fixed - An Admin without any request or staff permission can cancel someone's waiting request
 
 **File:** `supabase/migrations (cancel_shift_request_unguarded); packages/mobile-api-core/src/shift-requests.ts:693`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** The database accepts any Admin role, and the phone route adds no check; the web does. Reproduced in a rolled-back transaction, and the function was re-read.
 **Suggested fix:** Require approve, edit-shifts or manage-staff permission in the function when the caller isn't the requester.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28 in migration 200 with a live test: canceling for someone else needs approve requests, edit shifts or manage staff.
 
-### F-362 [P3] open - The database lets signed-in people read or change a little more than the apps do
+### F-362 [P3] fixed - The database lets signed-in people read or change a little more than the apps do
 
 **File:** `supabase/migrations (invitations_select, admin_memberships_select, own_locks_only, members_select_schedule_cells, shift_series_select, hidden_internal_user_ids)`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** An Admin without View employee details can read invitees' emails and members' phones. A person can delete their own forced sign-out lock (reproduced: it lets them sign in again at once instead of after 5 minutes, only after a forced sign-out; suspended and removed people stay refused). Staff can see that a draft exists for a person and day, and repeating shifts. Anyone signed in can list the ids of DubGrid's internal accounts. Each needs a hand-made request; reproduced by the reviewer, policies re-read except the last.
 **Suggested fix:** Tighten each policy, and revoke writes on `jwt_refresh_locks`.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28 in migration 200 with live tests for each table named, the staff directory function and the internal account ids.
 
 ### F-363 [P2] fixed - A phone whose clock runs slow is signed out as each session token expires
 
@@ -2053,29 +2053,29 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** On a 401 with the same token, refresh the session once and retry before signing out.
 **Resolution:** Fixed 2026-12-28 with tests.
 
-### F-364 [P3] open - An overnight shift's page drops On duty after midnight
+### F-364 [P3] fixed - An overnight shift's page drops On duty after midnight
 
 **File:** `apps/mobile/src/features/schedule/lib/hero-status.ts:35`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** Any date before today reads as done, so at 3 AM Home says On duty while the shift's own page doesn't. Reproduced on the helper.
 **Suggested fix:** Treat yesterday's shift as active until its end when it crosses midnight.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28 with a test: an overnight shift stays On duty until it ends.
 
-### F-365 [P3] open - Two leftovers on the phone after a session ends
+### F-365 [P3] fixed - Two leftovers on the phone after a session ends
 
 **File:** `apps/mobile/src/shared/lib/local-storage.ts; apps/mobile/src/features/auth/lib/warm-startup.ts:40`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** Deleting the iPhone app without signing out leaves the sign-in in the Keychain, so reinstalling opens it signed in. And a session ended elsewhere while the app was closed leaves up to a day of cached schedule on the device, which no screen shows. Confirmed in code.
 **Suggested fix:** Clear the Keychain on a first launch after install, and clear the cache on any error that isn't a connection problem.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28 with tests: a reinstall clears the old sign-in, and a refused session clears the saved schedule. Deleting a version older than this one can't be detected. Not run on a phone.
 
-### F-366 [P3] open - A hand-made profile change request can mislead or block the managers' queue
+### F-366 [P3] fixed - A hand-made profile change request can mislead or block the managers' queue
 
 **File:** `apps/web/src/features/account/server/profile-change-requests.ts:101; supabase/migrations (own_profile_change_requests_insert)`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** A member can insert their own request straight into the database with any name, email and old values, which the queue shows as stored. A malformed one makes the whole list fail to load for every manager until it is canceled. Approving still changes only the requester's own record. The insert was reproduced in a rolled-back transaction; the failing list is from the code.
 **Suggested fix:** Revoke direct writes, read the name and current values live, and skip a row that can't be parsed.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28: migration 200 removes direct writes; the queue reads names and current values live and skips a row it can't read. Tested.
 
 ### F-367 [P2] fixed - A double shift with its own times shows garbled hours
 

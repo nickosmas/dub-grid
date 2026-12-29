@@ -31,6 +31,14 @@ export class EmployeeContactLookupError extends Error {
   }
 }
 
+async function lookUpAccount(email: string) {
+  try {
+    return await findAuthUserByEmail(email, { throwOnFailure: true });
+  } catch (error) {
+    throw new EmployeeContactLookupError("account lookup by email failed", error);
+  }
+}
+
 /**
  * Is this email already the contact email of a DIFFERENT active employee in this
  * org (mirrors `unique_active_employee_email_per_org`,
@@ -87,7 +95,7 @@ export async function checkEmployeeEmailConflict(
   // are), so this goes through the GoTrue admin API via findAuthUserByEmail
   // rather than serviceClient.schema("auth").from("users") - that call always
   // fails with PGRST106.
-  const authUser = await findAuthUserByEmail(normalized);
+  const authUser = await lookUpAccount(normalized);
   const emailOwnerId = authUser?.id;
   if (!emailOwnerId) {
     return { conflict: false, conflictingEmployeeId: null };
@@ -256,7 +264,7 @@ async function isEmailHeldInOwnOrganizations(
   );
   if (heldByStaff) return true;
 
-  const account = await findAuthUserByEmail(normalized);
+  const account = await lookUpAccount(normalized);
   if (!account || account.id === input.userId) return false;
   const [memberMatch, staffMatch] = await Promise.all([
     serviceClient

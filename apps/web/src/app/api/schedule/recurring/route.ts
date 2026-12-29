@@ -13,6 +13,7 @@ import { fetchAssignmentIdByPairMap } from "@/app/api/shared/schedule";
 import { rowToRecurringShift } from "@/lib/db/mappers";
 import { RECURRING_SHIFT_COLS, fetchAllRows } from "@/lib/db/shared";
 import { API_ERRORS, DEFAULT_ERROR_FALLBACK } from "@dubgrid/client-errors";
+import { MAX_RECURRING_CHANGES_PER_SAVE } from "@/features/schedule/recurring-save";
 import type { AuditAction, AuditResourceType } from "@/lib/audit";
 import logger from "@/lib/logger";
 import { readJsonBody } from "@/lib/request-body";
@@ -115,7 +116,7 @@ const requestSchema = z.discriminatedUnion("action", [
         }),
       )
       .min(1)
-      .max(500),
+      .max(MAX_RECURRING_CHANGES_PER_SAVE),
   }),
   z.object({
     action: z.literal("fetchShiftPreferences"),

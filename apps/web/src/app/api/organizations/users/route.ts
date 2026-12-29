@@ -1,3 +1,5 @@
+import { chunkIds } from "@/features/notifications/server/contact-eligibility";
+import { fetchAllRows } from "@/lib/db/shared";
 import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -22,40 +24,45 @@ async function fetchOrganizationUserRows(
   hiddenUserIds: readonly string[],
 ): Promise<OrganizationUser[]> {
   const serviceClient = getServiceClient();
-  const { data: memberships, error } = await orgDb(serviceClient, orgId)
-    .query("organization_memberships", (rows) =>
-      rows.select(
-        "id, user_id, org_id, org_role, admin_permissions, joined_at, updated_at, archived_at, archived_by, department_ids, dept_admin_ids, phone, onboarding_completed_at, tooltip_tours_completed",
-      ),
-    )
-    .is("archived_at", null);
-
-  if (error) throw error;
-
-  const membershipRows = (memberships ?? []) as DbOrganizationMembership[];
+  const membershipRows = await fetchAllRows<DbOrganizationMembership>((from, to) =>
+    orgDb(serviceClient, orgId)
+      .query("organization_memberships", (rows) =>
+        rows.select(
+          "id, user_id, org_id, org_role, admin_permissions, joined_at, updated_at, archived_at, archived_by, department_ids, dept_admin_ids, phone, onboarding_completed_at, tooltip_tours_completed",
+        ),
+      )
+      .is("archived_at", null)
+      .order("id")
+      .range(from, to),
+  );
   const userIds = membershipRows.map((membership) => membership.user_id);
 
-  const [profilesResult, leadIds] = await Promise.all([
-    userIds.length > 0
-      ? serviceClient
+  const chunks = await Promise.all(
+    chunkIds(userIds).map(async (ids) => {
+      const [profilesResult, leadIds] = await Promise.all([
+        serviceClient
           .from("profiles")
           .select("id, first_name, last_name, created_at")
-          .in("id", userIds)
-      : { data: [], error: null },
-    readPlatformLeadIds(serviceClient, userIds),
-  ]);
-
-  if (profilesResult.error) throw profilesResult.error;
+          .in("id", ids),
+        readPlatformLeadIds(serviceClient, ids),
+      ]);
+      if (profilesResult.error) throw profilesResult.error;
+      return { profiles: profilesResult.data ?? [], leadIds };
+    }),
+  );
+  const leadIds = new Set(chunks.flatMap((chunk) => [...chunk.leadIds]));
 
   const profiles = new Map(
-    (profilesResult.data ?? []).map((profile) => [
-      profile.id as string,
-      {
-        firstName: (profile.first_name as string | null) ?? null,
-        lastName: (profile.last_name as string | null) ?? null,
-        createdAt: (profile.created_at as string | null) ?? null,
-      },
-    ]),
+    chunks
+      .flatMap((chunk) => chunk.profiles)
+      .map((profile) => [
+        profile.id as string,
+        {
+          firstName: (profile.first_name as string | null) ?? null,
+          lastName: (profile.last_name as string | null) ?? null,
+          createdAt: (profile.created_at as string | null) ?? null,
+        },
+      ]),
   );
   const hidden = new Set(hiddenUserIds);
   const visibleMemberships = membershipRows.filter(

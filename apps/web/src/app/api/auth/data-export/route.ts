@@ -1,5 +1,8 @@
+import { chunkIds } from "@/features/notifications/server/contact-eligibility";
+import { fetchAllRows } from "@/lib/db/shared";
 import { NextRequest, NextResponse } from "next/server";
 import { auditOrigin } from "@/lib/audit/origin";
+import { writeAuditLog } from "@/lib/audit/write";
 import { getServiceClient } from "@/lib/supabase-service";
 import { forbidIfSandboxCookie, requireSensitiveActionAuth } from "@/lib/api-auth";
 import logger from "@/lib/logger";
@@ -36,13 +39,14 @@ export async function GET(req: NextRequest) {
 
     // Rate limit: one export per hour
     const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const { count: recentExports } = await serviceClient
+    const { count: recentExports, error: recentError } = await serviceClient
       .from("audit_log")
       .select("*", { count: "exact", head: true })
       .eq("actor_id", userId)
       .eq("action", GDPR_EXPORT_AUDIT_ACTION)
       .gte("created_at", oneHourAgo);
 
+    if (recentError) throw recentError;
     if ((recentExports ?? 0) > 0) {
       return NextResponse.json(
         { error: "You can export once an hour. Try again a bit later." },
@@ -85,6 +89,18 @@ export async function GET(req: NextRequest) {
       serviceClient.from("notification_preferences").select("*").eq("user_id", userId),
     ]);
 
+    // An incomplete copy would read as everything we hold, so a failed read stops it.
+    const failed = [
+      profileResult,
+      membershipsResult,
+      employeesResult,
+      auditResult,
+      consentsResult,
+      termsResult,
+      notificationPrefsResult,
+    ].find((result) => result.error);
+    if (failed?.error) throw failed.error;
+
     // A Test Sandbox's rows are practice, not the person's data.
     const { data: sandboxes, error: sandboxError } = await serviceClient
       .from("organizations")
@@ -100,26 +116,31 @@ export async function GET(req: NextRequest) {
     const employeeIds = employees.map((e: { id: string }) => e.id);
     let scheduleCells: unknown[] = [];
     if (employeeIds.length > 0) {
-      const { data: scheduleCellData, error: scheduleCellError } = await serviceClient
-        .from("schedule_cells")
-        .select(
-          `
-          *,
-          snapshots:schedule_cell_snapshots(
-            *,
-            segments:schedule_cell_segments(*)
-          )
-        `,
-        )
-        .in("emp_id", employeeIds)
-        // A draft is a manager's unpublished work, not the person's data,
-        // and a former organization's drafts least of all (F-209).
-        .eq("snapshots.snapshot_kind", "published")
-        .order("date", { ascending: false })
-        .limit(5000);
-
-      if (scheduleCellError) throw scheduleCellError;
-      scheduleCells = scheduleCellData ?? [];
+      const cellPages = await Promise.all(
+        chunkIds(employeeIds).map((ids) =>
+          fetchAllRows<unknown>((from, to) =>
+            serviceClient
+              .from("schedule_cells")
+              .select(
+                `
+                *,
+                snapshots:schedule_cell_snapshots(
+                  *,
+                  segments:schedule_cell_segments(*)
+                )
+              `,
+              )
+              .in("emp_id", ids)
+              // A draft is a manager's unpublished work, not the person's data,
+              // and a former organization's drafts least of all (F-209).
+              .eq("snapshots.snapshot_kind", "published")
+              .order("date", { ascending: false })
+              .order("id")
+              .range(from, to),
+          ),
+        ),
+      );
+      scheduleCells = cellPages.flat();
     }
 
     const exportData = {
@@ -137,7 +158,7 @@ export async function GET(req: NextRequest) {
     };
 
     // Log the export to audit trail
-    await serviceClient.from("audit_log").insert({
+    await writeAuditLog(serviceClient, {
       ...(await auditOrigin()),
       actor_id: userId,
       actor_email: user.email,

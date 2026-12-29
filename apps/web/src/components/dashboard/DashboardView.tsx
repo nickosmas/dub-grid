@@ -469,10 +469,12 @@ export default function DashboardView({
     publishedRangesQuery.isPending ||
     (canReadPublishHistory && publishHistoryQuery.isPending);
 
-  // Without them an empty page would say nobody is scheduled (F-305).
+  // Without them an empty page would say nobody is scheduled (F-305), and
+  // without the added open shifts a short day would read as covered.
   const scheduleFailed =
     shiftsQuery.hasFailed ||
-    (publishedRangesQuery.isError && publishedRangesQuery.data === undefined);
+    (publishedRangesQuery.isError && publishedRangesQuery.data === undefined) ||
+    (staffingNeedsQuery.isError && staffingNeedsQuery.data === undefined);
 
   // Shift requests
   const currentEmpId = useMemo(() => {

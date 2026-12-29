@@ -991,6 +991,13 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
       fetchCorrections(orgId!, period.range.startDate, period.range.endDate, employeeId),
     enabled: Boolean(orgId) && activeTab === "schedule" && canSeeCorrections,
   });
+  const correctionsFailed = correctionsQuery.isError && !correctionsQuery.data;
+  useEffect(() => {
+    if (!correctionsFailed) return;
+    toast.error("Couldn't load which days were corrected. Refresh to see them.", {
+      id: "corrections-load",
+    });
+  }, [correctionsFailed]);
   const canSeeNotes = Boolean(perms.isGridmaster || perms.isSuperAdmin || perms.canViewSchedule);
   const notesQuery = useQuery({
     queryKey: orgId

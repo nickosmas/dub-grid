@@ -1,5 +1,7 @@
 import { joinAbsenceBesideShifts } from "@dubgrid/schedule-core";
 import type { ClockRange } from "@/components/absence-span";
+import { buildCsv } from "@/lib/csv";
+
 interface ExportEmployee {
   id: string;
   firstName: string | null;
@@ -28,13 +30,6 @@ function formatEmployeeName(emp: ExportEmployee): string {
   const last = emp.lastName?.trim() ?? "";
   if (last && first) return `${last}, ${first}`;
   return last || first || "Unknown";
-}
-
-function escapeCSVField(value: string): string {
-  if (value.includes(",") || value.includes('"') || value.includes("\n") || value.includes("\r")) {
-    return `"${value.replace(/"/g, '""')}"`;
-  }
-  return value;
 }
 
 /**
@@ -66,7 +61,7 @@ export function buildScheduleCsv(
     "Employee",
     ...(focusAreaColumn ? [focusAreaColumn] : []),
     ...dates.map(formatDateHeader),
-  ].map(escapeCSVField);
+  ];
 
   const dataRows = employees.map((emp) => {
     const name = formatEmployeeName(emp);
@@ -75,10 +70,10 @@ export function buildScheduleCsv(
       .filter(Boolean)
       .join("; ");
     const cells = dates.map((date) => shiftForKey(emp.id, date) ?? "");
-    return [name, ...(focusAreaColumn ? [areas] : []), ...cells].map(escapeCSVField);
+    return [name, ...(focusAreaColumn ? [areas] : []), ...cells];
   });
 
-  return [headerRow, ...dataRows].map((row) => row.join(",")).join("\r\n");
+  return buildCsv(headerRow, dataRows);
 }
 
 export function exportScheduleCSV(

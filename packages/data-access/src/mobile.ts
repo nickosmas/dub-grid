@@ -1663,18 +1663,18 @@ export async function fetchMobileAcceptedInvitationRows(
   orgId: string,
   input: { startDate: string; endDate: string },
 ): Promise<MobileAcceptedInvitationRow[]> {
-  const { data, error } = await serviceClient
-    .from("invitations")
-    .select("email, role_to_assign, accepted_at")
-    .eq("org_id", orgId)
-    .not("accepted_at", "is", null)
-    .gte("accepted_at", `${input.startDate}T00:00:00.000Z`)
-    .lte("accepted_at", `${input.endDate}T23:59:59.999Z`)
-    .order("accepted_at", { ascending: false });
-
-  if (error) throw error;
-
-  return (data ?? []) as MobileAcceptedInvitationRow[];
+  return fetchAllMobileRows<MobileAcceptedInvitationRow>((from, to) =>
+    serviceClient
+      .from("invitations")
+      .select("email, role_to_assign, accepted_at")
+      .eq("org_id", orgId)
+      .not("accepted_at", "is", null)
+      .gte("accepted_at", `${input.startDate}T00:00:00.000Z`)
+      .lte("accepted_at", `${input.endDate}T23:59:59.999Z`)
+      .order("accepted_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
 }
 
 export async function fetchMobileEmployeeRowById(
@@ -1706,15 +1706,15 @@ export async function fetchMobileEmployeeRowsByIds(
     return [];
   }
 
-  const { data, error } = await serviceClient
-    .from("employees")
-    .select(EMPLOYEE_COLS)
-    .eq("org_id", orgId)
-    .in("id", uniqueEmployeeIds);
-
-  if (error) throw error;
-
-  return (data ?? []) as DbEmployee[];
+  return fetchByIdChunks(uniqueEmployeeIds, async (ids) => {
+    const { data, error } = await serviceClient
+      .from("employees")
+      .select(EMPLOYEE_COLS)
+      .eq("org_id", orgId)
+      .in("id", ids);
+    if (error) throw error;
+    return (data ?? []) as DbEmployee[];
+  });
 }
 
 export async function updateMobileEmployeeStatusRow(

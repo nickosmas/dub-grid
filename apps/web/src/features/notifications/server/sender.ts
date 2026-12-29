@@ -228,11 +228,20 @@ export async function sendNotification(
   if (!channels.email) return;
 
   // 2. Check user preferences for email
-  const { data: prefs } = await supabase
-    .from("notification_preferences")
-    .select("prefs")
-    .eq("user_id", userId)
-    .maybeSingle();
+  const { data: prefs, error: prefsError } = await withDeliveryRetries(
+    async () =>
+      await supabase
+        .from("notification_preferences")
+        .select("prefs")
+        .eq("user_id", userId)
+        .maybeSingle(),
+    ({ value, error }) => error !== undefined || isTransientDbError(value?.error),
+  );
+  // They may have turned this email off, so an unread choice sends none.
+  if (prefsError && category !== "security") {
+    logger.error({ error: prefsError, userId, type }, "Couldn't read email preferences");
+    return;
+  }
 
   const userPrefs = prefs?.prefs as Record<string, { in_app?: boolean; email?: boolean }> | null;
   // Security alerts are always on, whatever an older save may have stored.
@@ -446,9 +455,17 @@ async function loadEmailReaders(
   const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
   const [prefRows, sentRows, profileRows, context] = await Promise.all([
     Promise.all(
-      chunkIds(userIds).map((ids) =>
-        supabase.from("notification_preferences").select("user_id, prefs").in("user_id", ids),
-      ),
+      chunkIds(userIds).map(async (ids) => ({
+        ids,
+        ...(await withDeliveryRetries(
+          async () =>
+            await supabase
+              .from("notification_preferences")
+              .select("user_id, prefs")
+              .in("user_id", ids),
+          ({ value, error }) => error !== undefined || isTransientDbError(value?.error),
+        )),
+      })),
     ),
     Promise.all(
       chunkIds(userIds).map((ids) =>
@@ -480,7 +497,13 @@ async function loadEmailReaders(
   ]);
 
   const prefsFor = new Map<string, Record<string, { email?: boolean }> | null>();
+  // They may have turned this email off, so an unread choice sends none.
+  const unread = new Set<string>();
   for (const page of prefRows) {
+    if (page.error) {
+      logger.error({ error: page.error, orgId, category }, "Couldn't read email preferences");
+      page.ids.forEach((id) => unread.add(id));
+    }
     for (const row of (page.data ?? []) as { user_id: string; prefs: unknown }[]) {
       prefsFor.set(row.user_id, row.prefs as Record<string, { email?: boolean }> | null);
     }
@@ -496,6 +519,7 @@ async function loadEmailReaders(
   }
 
   for (const id of userIds) {
+    if (unread.has(id)) continue;
     const enabled = prefsFor.get(id)?.[category]?.email ?? DEFAULT_EMAIL_ENABLED[category] ?? false;
     if (!enabled) continue;
     if ((sentThisHour.get(id) ?? 0) >= MAX_EMAILS_PER_HOUR) {

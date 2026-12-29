@@ -541,8 +541,8 @@ describe("AuthSessionProvider", () => {
 
       expect(screen.getByTestId("loading")).toHaveTextContent("true");
 
-      act(() => {
-        vi.advanceTimersByTime(1);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
       });
 
       expect(screen.getByTestId("loading")).toHaveTextContent("false");

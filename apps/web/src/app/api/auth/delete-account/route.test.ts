@@ -44,6 +44,15 @@ vi.mock("@/features/account/server/account-deletion", () => ({
   rejectDeletedAccountTokens: (...args: unknown[]) => rejectDeletedAccountTokens(...args),
 }));
 
+const readAccountOrganizations = vi.fn();
+vi.mock("@/features/employees/server/only-super-admin", () => ({
+  readAccountOrganizations: (...args: unknown[]) => readAccountOrganizations(...args),
+}));
+const dispatchAfterResponse = vi.fn();
+vi.mock("@/features/notifications/server/after-response", () => ({
+  dispatchNotificationEventAfterResponse: (...args: unknown[]) => dispatchAfterResponse(...args),
+}));
+
 vi.mock("@/lib/logger", () => ({
   default: {
     error: (...args: unknown[]) => loggerError(...args),
@@ -56,8 +65,8 @@ const ORG_ID = "11111111-1111-1111-1111-111111111111";
 
 type ServiceOpts = {
   platformRole?: "user" | "admin" | "super_admin" | "gridmaster" | null;
-  memberships?: Array<{ org_id: string; org_role: string }>;
-  superAdminCountByOrg?: Record<string, number>;
+  staff?: Array<Record<string, unknown>>;
+  startedOrgIds?: string[];
   cleanupFailures?: Set<string>;
   authDeleteError?: { message: string } | null;
   auditError?: { message: string } | null;
@@ -66,8 +75,6 @@ type ServiceOpts = {
 
 function buildServiceClient(opts: ServiceOpts) {
   isPlatformTeamAccount.mockResolvedValue(opts.platformRole === "gridmaster");
-  const memberships = opts.memberships ?? [];
-  const counts = opts.superAdminCountByOrg ?? {};
   const cleanup = opts.cleanupFailures ?? new Set<string>();
   const auditInsert = vi.fn(async () => ({ error: opts.auditError ?? null }));
   const authDeleteUser = vi.fn(async () => ({
@@ -94,36 +101,10 @@ function buildServiceClient(opts: ServiceOpts) {
         };
       }
       if (table === "organization_memberships") {
-        // .select(...).eq("user_id", X) returns list
-        // .select(..., { count: 'exact', head: true }).eq("org_id", X).eq("org_role", "super_admin") returns count
-        // Both reads end in .is("archived_at", null): removed people never
-        // count as peers.
-        const listSelect = vi.fn((_cols: string, opts2?: { head?: boolean }) => {
-          if (opts2?.head) {
-            return {
-              eq: vi.fn((_col1: string, orgId: string) => ({
-                eq: vi.fn(() => ({
-                  is: vi.fn(async () => ({ count: counts[orgId] ?? 0, error: null })),
-                })),
-              })),
-            };
-          }
-          return {
-            eq: vi.fn((column: string, value: string) => {
-              expect([column, value]).toEqual(["organizations.workspace_kind", "real"]);
-              return {
-                eq: vi.fn(() => ({
-                  is: vi.fn(async () => ({ data: memberships, error: null })),
-                })),
-              };
-            }),
-          };
-        });
         const deleteEq = vi.fn(async () => ({
           error: cleanup.has("organization_memberships") ? { message: "fail" } : null,
         }));
         return {
-          select: listSelect,
           delete: vi.fn(() => ({ eq: deleteEq })),
         };
       }
@@ -131,7 +112,10 @@ function buildServiceClient(opts: ServiceOpts) {
         const updateEq = vi.fn(async () => ({
           error: cleanup.has("employees") ? { message: "fail" } : null,
         }));
-        return { update: vi.fn(() => ({ eq: updateEq })) };
+        return {
+          select: () => ({ eq: async () => ({ data: opts.staff ?? [], error: null }) }),
+          update: vi.fn(() => ({ eq: updateEq })),
+        };
       }
       if (
         table === "notification_preferences" ||
@@ -149,7 +133,15 @@ function buildServiceClient(opts: ServiceOpts) {
           data: opts.deletionStarted ? [{ id: 1 }] : [],
           error: null,
         }));
-        const eq3 = vi.fn(() => ({ gte: vi.fn(() => ({ limit })) }));
+        const eq3 = vi.fn(() => ({
+          gte: vi.fn(() => ({
+            limit,
+            not: async () => ({
+              data: (opts.startedOrgIds ?? []).map((org_id) => ({ org_id })),
+              error: null,
+            }),
+          })),
+        }));
         const eq2 = vi.fn(() => ({ eq: eq3 }));
         const eq1 = vi.fn(() => ({ eq: eq2 }));
         return { insert: auditInsert, select: vi.fn(() => ({ eq: eq1 })) };
@@ -178,6 +170,7 @@ beforeEach(() => {
     misconfigured: false,
   });
   canDeleteAccountDirectly.mockResolvedValue(true);
+  readAccountOrganizations.mockResolvedValue({ orgIds: [], isOnlySuperAdmin: false });
   requireSensitiveActionAuth.mockResolvedValue({
     user: { id: USER_ID, email: "u@test.com" },
     session: { access_token: "tok" },
@@ -190,6 +183,73 @@ async function importRoute() {
 }
 
 describe("DELETE /api/auth/delete-account", () => {
+  it("stops when the memberships can't be read", async () => {
+    readAccountOrganizations.mockRejectedValue(new Error("read failed"));
+    const { client, authDeleteUser, auditInsert } = buildServiceClient({});
+    getServiceClient.mockReturnValue(client);
+    const { DELETE } = await importRoute();
+    const res = await DELETE(makeRequest({ confirmation: "DELETE MY ACCOUNT" }));
+    expect(res.status).toBe(500);
+    expect(auditInsert).not.toHaveBeenCalled();
+    expect(authDeleteUser).not.toHaveBeenCalled();
+  });
+
+  it("logs the deletion in each organization and tells its other Super Admins", async () => {
+    readAccountOrganizations.mockResolvedValue({
+      orgIds: [ORG_ID, "org-2"],
+      isOnlySuperAdmin: false,
+    });
+    const { client, auditInsert } = buildServiceClient({
+      staff: [{ org_id: ORG_ID, first_name: "Dana", last_name: "Reed", status: "active" }],
+    });
+    getServiceClient.mockReturnValue(client);
+    const { DELETE } = await importRoute();
+    const res = await DELETE(makeRequest({ confirmation: "DELETE MY ACCOUNT" }));
+
+    expect(res.status).toBe(200);
+    expect(auditInsert).toHaveBeenLastCalledWith([
+      expect.objectContaining({
+        action: "account.deleted",
+        org_id: ORG_ID,
+        details: { name: "Dana Reed", email: "u@test.com", reason: "self_deleted" },
+      }),
+      expect.objectContaining({ action: "account.deleted", org_id: "org-2" }),
+    ]);
+    expect(dispatchAfterResponse.mock.calls).toEqual([
+      [
+        USER_ID,
+        {
+          action: "member_deleted_account",
+          orgId: ORG_ID,
+          name: "Dana Reed",
+          stillActiveStaff: true,
+        },
+      ],
+      [
+        USER_ID,
+        {
+          action: "member_deleted_account",
+          orgId: "org-2",
+          name: "u@test.com",
+          stillActiveStaff: false,
+        },
+      ],
+    ]);
+  });
+
+  it("still logs it in the organizations a resumed deletion began in", async () => {
+    const { client, auditInsert } = buildServiceClient({
+      deletionStarted: true,
+      startedOrgIds: [ORG_ID],
+    });
+    getServiceClient.mockReturnValue(client);
+    const { DELETE } = await importRoute();
+    await DELETE(makeRequest({ confirmation: "DELETE MY ACCOUNT" }));
+    expect(auditInsert).toHaveBeenCalledExactlyOnceWith([
+      expect.objectContaining({ action: "account.deleted", org_id: ORG_ID }),
+    ]);
+  });
+
   it("returns 429 when rate-limited", async () => {
     checkRateLimit.mockResolvedValueOnce({
       limited: true,
@@ -232,10 +292,8 @@ describe("DELETE /api/auth/delete-account", () => {
   });
 
   it("rejects when caller is the sole super_admin of an org", async () => {
-    const { client, authDeleteUser } = buildServiceClient({
-      memberships: [{ org_id: ORG_ID, org_role: "super_admin" }],
-      superAdminCountByOrg: { [ORG_ID]: 1 },
-    });
+    const { client, authDeleteUser } = buildServiceClient({});
+    readAccountOrganizations.mockResolvedValue({ orgIds: [ORG_ID], isOnlySuperAdmin: true });
     getServiceClient.mockReturnValue(client);
     const { DELETE } = await importRoute();
     const res = await DELETE(makeRequest({ confirmation: "DELETE MY ACCOUNT" }));
@@ -261,9 +319,9 @@ describe("DELETE /api/auth/delete-account", () => {
     const res = await DELETE(makeRequest({ confirmation: "DELETE MY ACCOUNT" }));
     expect(res.status).toBe(500);
     expect(authDeleteUser).not.toHaveBeenCalled();
-    expect(auditInsert).not.toHaveBeenCalledWith(
+    expect(auditInsert).not.toHaveBeenCalledWith([
       expect.objectContaining({ action: "account.deleted" }),
-    );
+    ]);
     expect(captureException).toHaveBeenCalled();
   });
 
@@ -276,9 +334,9 @@ describe("DELETE /api/auth/delete-account", () => {
     const res = await DELETE(makeRequest({ confirmation: "DELETE MY ACCOUNT" }));
     expect(res.status).toBe(500);
     expect(authDeleteUser).toHaveBeenCalled();
-    expect(auditInsert).not.toHaveBeenCalledWith(
+    expect(auditInsert).not.toHaveBeenCalledWith([
       expect.objectContaining({ action: "account.deleted" }),
-    );
+    ]);
     // The account still exists, so its tokens are left alone for the retry.
     expect(rejectDeletedAccountTokens).not.toHaveBeenCalled();
     expect(scheduleAccountDeletedNotice).not.toHaveBeenCalled();
@@ -312,11 +370,11 @@ describe("DELETE /api/auth/delete-account", () => {
     expect(authDeleteUser.mock.invocationCallOrder[0]).toBeLessThan(
       scheduleAccountDeletedNotice.mock.invocationCallOrder[0],
     );
-    expect(auditInsert).toHaveBeenCalledWith(
+    expect(auditInsert).toHaveBeenCalledWith([
       expect.objectContaining({ action: "account.deleted" }),
-    );
+    ]);
     const audited = (auditInsert.mock.calls as unknown[][])
-      .map((call) => call[0] as { action: string; details: Record<string, unknown> })
+      .flatMap((call) => call[0] as { action: string; details: Record<string, unknown> }[])
       .find((row) => row.action === "account.deleted")!;
     // cleanupFailures should no longer be part of the audit details
     expect(audited.details).not.toHaveProperty("cleanupFailures");
@@ -328,14 +386,13 @@ describe("DELETE /api/auth/delete-account", () => {
     getServiceClient.mockReturnValue(client);
     const { DELETE } = await importRoute();
     await DELETE(makeRequest({ confirmation: "DELETE MY ACCOUNT" }));
-    expect(auditInsert).toHaveBeenNthCalledWith(
-      1,
+    expect(auditInsert).toHaveBeenNthCalledWith(1, [
       expect.objectContaining({
         action: "account.deletion_started",
         resource_type: "user",
         resource_id: USER_ID,
       }),
-    );
+    ]);
     expect(auditInsert.mock.invocationCallOrder[0]).toBeLessThan(
       authDeleteUser.mock.invocationCallOrder[0],
     );
@@ -364,17 +421,16 @@ describe("DELETE /api/auth/delete-account", () => {
     const res = await DELETE(makeRequest({ confirmation: "DELETE MY ACCOUNT" }));
     expect(res.status).toBe(200);
     expect(authDeleteUser).toHaveBeenCalledWith(USER_ID);
-    expect(auditInsert).not.toHaveBeenCalledWith(
+    expect(auditInsert).not.toHaveBeenCalledWith([
       expect.objectContaining({ action: "account.deletion_started" }),
-    );
+    ]);
   });
 
   it("still re-checks the sole super admin guard when resuming", async () => {
     const { client, authDeleteUser } = buildServiceClient({
       deletionStarted: true,
-      memberships: [{ org_id: ORG_ID, org_role: "super_admin" }],
-      superAdminCountByOrg: { [ORG_ID]: 1 },
     });
+    readAccountOrganizations.mockResolvedValue({ orgIds: [ORG_ID], isOnlySuperAdmin: true });
     getServiceClient.mockReturnValue(client);
     const { DELETE } = await importRoute();
     const res = await DELETE(makeRequest({ confirmation: "DELETE MY ACCOUNT" }));

@@ -57,6 +57,63 @@ async function invoiceNoLongerOwed(stripe: Stripe, invoiceId: string): Promise<b
   }
 }
 
+// Longer than any function runs, so an older claim was left by one that was killed.
+const CLAIM_ABANDONED_AFTER_MS = 15 * 60 * 1000;
+
+const claimIdFor = (eventId: string) => `claim:${eventId}`;
+
+/**
+ * Replay idempotency (M-4): Stripe redelivers events, and a second run would
+ * write duplicate activity. While an event is worked on the ledger holds a claim
+ * on it; the event's own id is written only once it is done, so a claim whose
+ * function was killed can be taken over. Processing goes ahead without a guard
+ * when the ledger can't be used.
+ */
+async function claimEvent(eventId: string): Promise<"claimed" | "done" | "busy" | "unguarded"> {
+  const ledger = () => getServiceClient().from("stripe_processed_events");
+  const unguarded = (error: unknown) => {
+    logger.warn({ error, id: eventId }, "Stripe event ledger unavailable, no replay guard");
+    return "unguarded" as const;
+  };
+
+  const abandonedBefore = new Date(Date.now() - CLAIM_ABANDONED_AFTER_MS).toISOString();
+  const { error: staleError } = await ledger()
+    .delete()
+    .eq("event_id", claimIdFor(eventId))
+    .lt("processed_at", abandonedBefore);
+  if (staleError) return unguarded(staleError);
+
+  const { error: claimError } = await ledger().insert({ event_id: claimIdFor(eventId) });
+  if (claimError && claimError.code !== "23505") return unguarded(claimError);
+
+  // Read after claiming: a delivery that just finished records the event before
+  // it lets go of its claim.
+  const { data: done, error: doneError } = await ledger()
+    .select("event_id")
+    .eq("event_id", eventId)
+    .maybeSingle();
+  if (done) {
+    if (!claimError) await releaseClaim(eventId);
+    return "done";
+  }
+  if (claimError) return "busy";
+  if (doneError) {
+    await releaseClaim(eventId);
+    return unguarded(doneError);
+  }
+  return "claimed";
+}
+
+async function releaseClaim(eventId: string): Promise<void> {
+  const { error } = await getServiceClient()
+    .from("stripe_processed_events")
+    .delete()
+    .eq("event_id", claimIdFor(eventId));
+  if (error) {
+    logger.error({ error, id: eventId }, "Couldn't release a Stripe event claim");
+  }
+}
+
 export async function POST(req: NextRequest) {
   // Not gated by the billing switch: Stripe keeps charging while it is off, and
   // stops redelivering after a few days, so a refused event is lost (F-354).
@@ -87,26 +144,11 @@ export async function POST(req: NextRequest) {
 
   logger.info({ type: event.type, id: event.id }, "Stripe webhook received");
 
-  // Replay idempotency (M-4): Stripe redelivers events. Claim the event id
-  // first; a unique-violation means we already processed it → ack and skip so
-  // we don't write duplicate audit/activity rows. Fail open if the ledger table
-  // isn't present yet (pre-migration) so the webhook keeps working.
-  let claimed = false;
-  {
-    const { error: claimError } = await getServiceClient()
-      .from("stripe_processed_events")
-      .insert({ event_id: event.id });
-    if (claimError) {
-      if (claimError.code === "23505") {
-        return NextResponse.json({ received: true, duplicate: true });
-      }
-      logger.warn(
-        { error: claimError, id: event.id },
-        "Stripe event dedup ledger unavailable — processing without replay guard",
-      );
-    } else {
-      claimed = true;
-    }
+  const claim = await claimEvent(event.id);
+  if (claim === "done") return NextResponse.json({ received: true, duplicate: true });
+  if (claim === "busy") {
+    // Not acknowledged: if the delivery working on it dies, Stripe has to try again.
+    return NextResponse.json({ error: "This event is being processed" }, { status: 409 });
   }
 
   try {
@@ -174,14 +216,14 @@ export async function POST(req: NextRequest) {
         // Subscribing during the trial opens with an invoice for nothing; it
         // isn't a payment, so it stays out of the billing feed and history.
         if (invoice.amount_paid === 0) break;
-        await writeStripePaymentSucceededAuditLog(getServiceClient(), invoice, {
-          stripeEventId: event.id,
-          stripeEventType: event.type,
-        });
         const customerId = stripeObjectId(invoice.customer);
         const orgId = customerId
           ? await resolveStripeCustomerOrgId(getServiceClient(), customerId)
           : null;
+        await writeStripePaymentSucceededAuditLog(getServiceClient(), invoice, {
+          stripeEventId: event.id,
+          stripeEventType: event.type,
+        });
         if (orgId) {
           await recordInvoiceEvent(getServiceClient(), {
             orgId,
@@ -232,22 +274,20 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     Sentry.captureException(err, { extra: { eventType: event.type, eventId: event.id } });
     logger.error({ error: err, type: event.type }, "Error processing Stripe webhook");
-    // The 500 asks Stripe to redeliver; the claim has to go too, or that
-    // redelivery is acknowledged as a duplicate and the update never lands.
-    if (claimed) {
-      const { error: releaseError } = await getServiceClient()
-        .from("stripe_processed_events")
-        .delete()
-        .eq("event_id", event.id);
-      if (releaseError) {
-        logger.error(
-          { error: releaseError, id: event.id },
-          "Stripe event claim could not be released; the redelivery will be skipped",
-        );
-      }
-    }
+    // The 500 asks Stripe to redeliver, so the claim goes too.
+    if (claim === "claimed") await releaseClaim(event.id);
     return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 });
   }
 
+  if (claim === "claimed") {
+    const { error } = await getServiceClient()
+      .from("stripe_processed_events")
+      .insert({ event_id: event.id });
+    if (error) {
+      logger.error({ error, id: event.id }, "Couldn't record a processed Stripe event");
+    } else {
+      await releaseClaim(event.id);
+    }
+  }
   return NextResponse.json({ received: true });
 }

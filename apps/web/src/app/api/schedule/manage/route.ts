@@ -38,6 +38,7 @@ import {
   type EmployeeStatus,
 } from "@dubgrid/domain";
 import { requireAuthenticatedUser } from "@/lib/api-auth";
+import { refuseRunawayUse } from "@/lib/busy-route-limit";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { apiErrorResponse } from "@/lib/error-handling";
 import {
@@ -1410,6 +1411,8 @@ export async function POST(req: NextRequest) {
     const auth = await requireAuthenticatedUser(req);
     if (!("response" in auth)) {
       actor = auth.user;
+      const refusal = await refuseRunawayUse("schedule-manage", auth.user.id);
+      if (refusal) return refusal;
       redirectBodyOrgIds(data, await resolveEffectiveOrgId(req, auth.user.id, data.orgId));
     }
   }
