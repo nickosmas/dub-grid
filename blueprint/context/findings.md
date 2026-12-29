@@ -1861,13 +1861,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Treat a failed read as a failed cancellation and report it.
 **Resolution:** 2026-12-28: a failed subscription read reports that billing wasn't canceled.
 
-### F-340 [P2] open - A new schedule is announced as a changed one
+### F-340 [P2] fixed - A new schedule is announced as a changed one
 
 **File:** `apps/web/src/features/notifications/server/publish-alerts.ts:57`; `apps/web/src/features/notifications/server/shift-change-alert.ts:105`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** Nothing here leaves out a period's first publication, so everyone gets "Your schedule changed on 14 days" for a schedule they never had. The product rule (2026-12-05) says a first publication is never a change, in alerts too. Confirmed in code; the alert text was seen in a test.
 **Suggested fix:** For days no earlier publish covered, say a new schedule is out, with its dates, and keep "changed" for the rest. The wording is the owner's call.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28 with a test: days no earlier publish covered are announced as a published schedule, with their dates, and changed days keep the changed alert. The owner may still reword it.
 
 ### F-341 [P2] fixed - Import Previous Schedule reports only its first 1,000 days
 
@@ -2085,29 +2085,29 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Split on the separator and format each shift, using its regular times where it has none.
 **Resolution:** Fixed 2026-12-28 with tests.
 
-### F-368 [P2] open - Auto-build takes minutes for a large area
+### F-368 [P2] fixed - Auto-build takes minutes for a large area
 
 **File:** `packages/schedule-core/src/coverage-suggestions.ts:1556`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** Every step re-checks every gap and person. On an empty two weeks with one area, 40 people took 4.4 seconds and 150 people hadn't finished after 60. At 500 people each step froze for over a second. It doesn't hang and Stop works. Measured outside the browser; staff split across areas would be faster.
 **Suggested fix:** Re-check only the days the last step changed.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28: each step works out only the day and person it changed. Plans are identical to before in five random schedules and a permanent test; one area of 150 people, which hadn't finished after 60 seconds, takes about 13 on a busy computer.
 
-### F-369 [P3] open - Auto-build can leave the last day short far ahead
+### F-369 [P3] fixed - Auto-build can leave the last day short far ahead
 
 **File:** `apps/web/src/app/(app)/schedule/SchedulePageClient.tsx:3329; apps/web/src/app/(app)/schedule/_lib/coverage-suggestions.ts:381`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** For a period ending more than about 90 days ahead, the page loads days only up to the period's end. Auto-build can't check the next day, so it schedules nobody on the last one. Reproduced in the engine; the page's part is from the code.
 **Suggested fix:** Load a week beyond the period.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28: the page loads a week beyond the period on both sides. Type-checked; not run in the app.
 
-### F-370 [P3] unverified - The calendar feed names a time zone it doesn't define
+### F-370 [P3] fixed - The calendar feed names a time zone it doesn't define
 
 **File:** `apps/web/src/lib/ical.ts:44`
 **Found:** 2026-12-28 by /audit (scope: full, second pass; lens: all)
 **Why it matters:** Events use `TZID` with no `VTIMEZONE` block, which the iCalendar standard requires. Many apps accept the zone's name anyway; Outlook wasn't tried, and wrong shift times there would matter.
 **Suggested fix:** Try the feed in Outlook, then add the block or send UTC times.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28: the feed sends exact UTC moments, so no app has to know the zone's name. Outlook itself wasn't tried.
 
 ### F-371 [P3] open - Anyone who knows an email can block its web sign-in for a while
 

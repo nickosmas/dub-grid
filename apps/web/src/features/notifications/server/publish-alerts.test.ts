@@ -82,6 +82,9 @@ function fakeClient(tables: Record<string, unknown>) {
       });
       const builder: Record<string, unknown> = {
         select: () => builder,
+        neq: () => builder,
+        lte: () => builder,
+        gte: () => builder,
         eq: () => builder,
         order: () => builder,
         range: (from: number, to: number) => {
@@ -116,6 +119,8 @@ function run(tables: Record<string, unknown>) {
 }
 
 const baseTables = {
+  // Everything these cases publish had been published before.
+  publish_history: [{ start_date: "2026-01-01", end_date: "2026-12-31" }],
   employees: [
     { id: "emp-staff", user_id: "user-staff" },
     { id: "emp-editor", user_id: "user-editor" },
@@ -164,6 +169,50 @@ describe("notifyPublishedShiftChanges", () => {
     ]);
     expect(email?.details).toHaveLength(4);
     expect(JSON.stringify(sent())).not.toContain(PUBLISHER);
+  });
+
+  it("announces days nobody had been shown as a published schedule, not a change (F-340)", async () => {
+    await run({
+      ...baseTables,
+      publish_history: [{ start_date: "2026-10-18", end_date: "2026-10-24" }],
+      organizations: { staff_see_shift_changes: false },
+      schedule_publish_changes: [
+        changeRow("emp-staff", "2026-10-26", null, worked(1)),
+        changeRow("emp-staff", "2026-10-28", null, worked(2)),
+        changeRow("emp-editor", "2026-10-22", worked(1), worked(2)),
+        changeRow("emp-editor", "2026-10-26", null, worked(1)),
+      ],
+    });
+
+    const alerts = sendNotificationsToMany.mock.calls.map(([, type, items]) => ({
+      type,
+      userId: items[0]!.userId,
+      title: items[0]!.title,
+      message: items[0]!.message,
+    }));
+    expect(alerts).toEqual([
+      {
+        type: "shift_change",
+        userId: "user-editor",
+        title: "Your schedule for Thu, Oct 22 changed",
+        message:
+          "Now Night Shift · 11:00 PM - 7:00 AM, was Day Shift · 7:00 AM - 3:00 PM. Your schedule for Mon, Oct 26 is published too.",
+      },
+      {
+        type: "schedule_published",
+        userId: "user-staff",
+        title: "Your schedule is published",
+        message: "Your shifts for Mon, Oct 26 to Wed, Oct 28 are ready to view.",
+      },
+    ]);
+    const staff = sent().find((alert) => alert.userId === "user-staff")!;
+    expect(staff.metadata).toMatchObject({ startDate: "2026-10-26" });
+    expect(staff.metadata).not.toHaveProperty("changes");
+    expect(staff.email?.details).toMatchObject([
+      { label: expect.stringMatching(/^Mon, Oct 26/) },
+      { label: expect.stringMatching(/^Wed, Oct 28/) },
+    ]);
+    expect(JSON.stringify(staff.email?.details)).not.toMatch(/New|Before/);
   });
 
   it("names only the days to staff when the organization hides what changed, but not to an editor", async () => {

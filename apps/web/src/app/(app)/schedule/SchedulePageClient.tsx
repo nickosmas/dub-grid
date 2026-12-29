@@ -3333,7 +3333,16 @@ function SchedulerContent({
     if (!org || scheduleLoading || scheduleLoadFailed || !draftCheckComplete) return;
     if (isSyncingFetchWindowRef.current) return;
 
-    const needed = publishWindowDateRange;
+    // A week either side: whether someone is free on the period's first or last
+    // day depends on the days beyond it (F-369).
+    const needed = {
+      startDateKey: formatDateKey(
+        addDays(new Date(`${publishWindowDateRange.startDateKey}T00:00:00`), -7),
+      ),
+      endDateKey: formatDateKey(
+        addDays(new Date(`${publishWindowDateRange.endDateKey}T00:00:00`), 7),
+      ),
+    };
     const isContained =
       needed.startDateKey >= loadedShiftWindow.start && needed.endDateKey <= loadedShiftWindow.end;
     if (isContained) return;

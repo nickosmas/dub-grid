@@ -89,12 +89,12 @@ describe("renderPublishedEmployeeCalendar", () => {
     );
     expect(result).toContain("SUMMARY:Published day shift (DubGrid)");
     expect(result).toContain("X-WR-TIMEZONE:Pacific/Honolulu");
-    expect(result).toContain("DTSTART;TZID=Pacific/Honolulu:20260903T080000");
-    expect(result).toContain("DTEND;TZID=Pacific/Honolulu:20260903T160000");
+    expect(result).toContain("DTSTART:20260903T180000Z");
+    expect(result).toContain("DTEND:20260904T020000Z");
     expect(result).not.toContain("Private draft shift");
   });
 
-  it("emits absences as calendar dates and advances overnight shifts without UTC conversion", async () => {
+  it("emits absences as calendar dates and gives overnight shifts as exact moments", async () => {
     fetchPublishedShiftRows.mockResolvedValue([
       {
         emp_id: "employee-1",
@@ -140,9 +140,9 @@ describe("renderPublishedEmployeeCalendar", () => {
     expect(result).toContain("SUMMARY:Vacation (DubGrid)");
     expect(result).toContain("DTSTART;VALUE=DATE:20260903");
     expect(result).toContain("DTEND;VALUE=DATE:20260904");
-    expect(result).toContain("DTSTART;TZID=America/Los_Angeles:20260904T200000");
-    expect(result).toContain("DTEND;TZID=America/Los_Angeles:20260905T060000");
-    expect(result).not.toContain("20260905T030000Z");
+    expect(result).toContain("DTSTART:20260905T030000Z");
+    expect(result).toContain("DTEND:20260905T130000Z");
+    expect(result).not.toContain("TZID");
   });
   it("adds the absence for the rest of the day to the shift's own event", async () => {
     fetchPublishedShiftRows.mockResolvedValue([
@@ -175,8 +175,8 @@ describe("renderPublishedEmployeeCalendar", () => {
     );
 
     expect(result).toContain("SUMMARY:D / Sick (DubGrid)");
-    expect(result).toContain("DTSTART;TZID=America/Los_Angeles:20260903T070000");
-    expect(result).toContain("DTEND;TZID=America/Los_Angeles:20260903T110000");
+    expect(result).toContain("DTSTART:20260903T140000Z");
+    expect(result).toContain("DTEND:20260903T180000Z");
     expect(result).not.toContain("DTSTART;VALUE=DATE:20260903");
   });
 
@@ -215,11 +215,11 @@ describe("renderPublishedEmployeeCalendar", () => {
 
     expect(result.match(/BEGIN:VEVENT/g)).toHaveLength(2);
     expect(result).toContain("SUMMARY:D (DubGrid)");
-    expect(result).toContain("DTSTART;TZID=America/Los_Angeles:20260903T060000");
-    expect(result).toContain("DTEND;TZID=America/Los_Angeles:20260903T140000");
+    expect(result).toContain("DTSTART:20260903T130000Z");
+    expect(result).toContain("DTEND:20260903T210000Z");
     expect(result).toContain("SUMMARY:N / Sick 6:00 AM - 7:00 AM (DubGrid)");
-    expect(result).toContain("DTSTART;TZID=America/Los_Angeles:20260903T230000");
-    expect(result).toContain("DTEND;TZID=America/Los_Angeles:20260904T060000");
+    expect(result).toContain("DTSTART:20260904T060000Z");
+    expect(result).toContain("DTEND:20260904T130000Z");
   });
 
   it("names the shift's focus area, since two areas can share a shift's name", async () => {
