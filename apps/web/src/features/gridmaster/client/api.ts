@@ -1,5 +1,6 @@
 "use client";
 
+import type { FollowUp, NoteAbout, NoteInput, NotesPage } from "@/features/gridmaster/notes";
 import type { DataRequest, DataRequestKind } from "@/features/gridmaster/data-requests";
 import type { BillingPolicy, BillingPolicyOverrides } from "@dubgrid/domain";
 import type { PlatformSuccession, SuccessionAction } from "../succession";
@@ -1152,3 +1153,27 @@ export function erasePersonData(id: string, accessToken: string): Promise<{ succ
     headers: signed(accessToken),
   });
 }
+
+export function fetchNotes(about: NoteAbout): Promise<NotesPage> {
+  return requestGridmasterJson(`/api/gridmaster/notes?${new URLSearchParams({ ...about })}`);
+}
+
+/** The viewer's own open follow-ups, the soonest first. */
+export function fetchFollowUps(): Promise<{ followUps: FollowUp[] }> {
+  return requestGridmasterJson("/api/gridmaster/notes/follow-ups");
+}
+
+function sendNote(path: string, method: string, body?: object): Promise<{ success: true }> {
+  return requestGridmasterJson(`/api/gridmaster/notes${path}`, {
+    method,
+    ...(body
+      ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+      : {}),
+  });
+}
+
+export const addNote = (about: NoteAbout, note: NoteInput) =>
+  sendNote("", "POST", { ...about, ...note });
+export const changeNote = (id: string, note: NoteInput) => sendNote(`/${id}`, "PUT", note);
+export const finishFollowUp = (id: string) => sendNote(`/${id}`, "PATCH");
+export const deleteNote = (id: string) => sendNote(`/${id}`, "DELETE");
