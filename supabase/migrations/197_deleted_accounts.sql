@@ -181,9 +181,10 @@ BEGIN
   END IF;
 
   -- An organization finds past people by their staff record, so one who had
-  -- access without a record gets one before the membership goes.
+  -- access without a record gets one before the membership goes. A terminated
+  -- account can't be linked to a new one, so its record starts without the link.
   INSERT INTO public.employees (org_id, user_id, first_name, last_name, email, seniority, status)
-  SELECT m.org_id, m.user_id,
+  SELECT m.org_id, CASE WHEN p.terminated_at IS NULL THEN m.user_id END,
     COALESCE(NULLIF(btrim(p.first_name), ''), split_part(u.email::TEXT, '@', 1)),
     COALESCE(btrim(p.last_name), ''), lower(u.email::TEXT),
     COALESCE((SELECT max(e.seniority) FROM public.employees e WHERE e.org_id = m.org_id), 0) + 1,
@@ -209,8 +210,10 @@ BEGIN
         'joinedAt', m.joined_at, 'leftAt', m.archived_at,
         'employeeId', (
           SELECT e.id FROM public.employees e
-           WHERE e.org_id = m.org_id AND e.user_id = m.user_id
-           ORDER BY e.archived_at NULLS FIRST LIMIT 1)
+           WHERE e.org_id = m.org_id
+             AND (e.user_id = m.user_id
+               OR (e.user_id IS NULL AND lower(e.email) = lower(u.email::TEXT)))
+           ORDER BY (e.user_id IS NULL), e.archived_at NULLS FIRST LIMIT 1)
       ) ORDER BY m.joined_at)
       FROM public.organization_memberships m
       JOIN public.organizations o ON o.id = m.org_id AND o.workspace_kind = 'real'

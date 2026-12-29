@@ -126,6 +126,25 @@ describe.runIf(reachable)("deleted accounts (197, live DB)", () => {
     expect(publish.rows).toEqual([{ published_by: user }]);
   });
 
+  it("can be terminated ones, with or without a staff record", async () => {
+    await db.query(
+      "UPDATE public.profiles SET terminated_at = now(), terminated_reason = 'Abuse' WHERE id = $1",
+      [user],
+    );
+    await keep();
+    // A deletion that fails after this point is tried again.
+    await keep();
+    await remove();
+    const { rows } = await db.query(
+      `SELECT gone.terminated_reason, staff.first_name, staff.status
+         FROM public.deleted_accounts gone
+         JOIN public.employees staff ON staff.id = (gone.organizations -> 0 ->> 'employeeId')::uuid
+        WHERE gone.user_id = $1`,
+      [user],
+    );
+    expect(rows).toEqual([{ terminated_reason: "Abuse", first_name: "Lee", status: "removed" }]);
+  });
+
   it("free the email, unless the account was terminated", async () => {
     const invite = () =>
       db.query(
