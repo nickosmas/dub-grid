@@ -73,7 +73,7 @@ export const SECTION_PICTURES: Record<string, Record<string, Option[]>> = {
   },
   "features/coverage-and-open-shifts": {
     "reading-coverage": show("openShifts"),
-    "schedule-builder/The number": [showIf(schedulers, "builder")],
+    "schedule-builder/On the button": [showIf(schedulers, "builder")],
     "review-a-build/People who couldn't": [showIf(schedulers, "plan")],
     "suggestions/Apply all": [showIf(schedulers, "suggestions")],
     "if-you-can-edit-shifts/Publish when": [showIf(schedulers, "assignOpen")],

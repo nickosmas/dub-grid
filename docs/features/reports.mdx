@@ -3,14 +3,14 @@ title: "Reports"
 description: "Run reports on hours, activity, coverage, requests, and your roster, and export them."
 ---
 
-The **Reports** tab turns your schedule and roster into tables you can filter and export. It's on the web only, and may not be available in every organization.
+The **Reports** tab turns your schedule and roster into tables you can filter and export. It's on the web only. If DubGrid has turned reports off for now, the page says so.
 
 Super Admins can run reports, as can Admins with permission to view reports. New Admins have it by default.
 
 ## Running a report
 
 1. Choose a **Report**.
-2. Choose a **Range**: **Current week**, **Pay period**, or **Custom** dates. Reports about your roster don't use a range.
+2. Choose a **Range**: **Current week**, **Pay period**, or **Custom** dates, up to 90 days. Reports about your roster don't use a range.
 3. Narrow it with the filters the report offers: **Schedule areas**, **People**, **Shifts**, **Jobs**, **Schedule notes**, or **Dates**.
 4. Select **Generate report**. **Refresh** runs it again with the latest data.
 
@@ -24,22 +24,27 @@ To sort, select a column heading. Select it again to reverse the order, and a th
 - **About requests and time off**: **Shift requests** and **Absences and call-offs**.
 - **About your roster**: **Employee directory**, **Roster status**, **Certifications and roles** and **Account access**.
 
+Reports about your schedule read what's published, including corrected days. Drafts aren't counted.
+
 When nothing is published in the range, **Staff hours** says **No published schedule for this range**.
 
 ### How hours are counted
 
 - **Staff hours** shows each person's hours, shifts, days worked, absence days and overtime, with breakdowns by shift and by job.
 - **Overtime** is the hours past 40 in each Sunday-to-Saturday week. A range that starts mid-week still counts the hours worked earlier that week.
+- **Overtime with a filter** still comes from all of a person's work, whatever area, shift or job you pick.
+- **A shift's break**, if it has one, is taken off its hours.
+- **A shift past midnight** counts on the day it starts.
 - **Custom times** count as worked. A shift given its own start and end counts those hours in every report.
 - **Two shifts in a day** count as two shifts.
-- **Clock changes** count the time actually worked. An 11:00 PM - 7:00 AM shift counts 9 hours the night the clocks go back and 7 the night they go forward.
+- **Clock changes** count the time actually worked. An 11:00 PM - 7:00 AM shift with no break counts 9 hours the night the clocks go back and 7 the night they go forward.
 
 ### How absences are counted
 
-- **An absence beside a shift** counts as one absence with no hours. The shift keeps its own hours.
-- **An approved call-off** is listed once in **Absences and call-offs**, as the call-off.
+- **An absence beside a shift** counts as one absence with no hours. The shift counts only the time worked.
+- **An approved call-off** is listed once in **Absences and call-offs**, as the call-off. Any other call-off in the range is listed too, with its status.
 - **Your regular day off**, set in [Schedule Rules](/configuration/schedule-rules-and-display), isn't counted or listed as an absence. **Schedule matrix** still shows it.
-- **Staff activity** adds absences, unscheduled days and each person's shift request activity.
+- **Staff activity** adds unscheduled days and each person's shift request activity.
 
 ### How coverage is counted
 
@@ -51,6 +56,7 @@ When nothing is published in the range, **Staff hours** says **No published sche
 ### Names, filters and times
 
 - **Filtering by schedule area** includes anyone who worked there in the range, not only the people who belong to it. Their hours count only the work in that area.
+- **Filtering by schedule note** changes which notes are shown. It doesn't leave out people or hours.
 - **Shifts with the same name** in different schedule areas stay separate, such as `Day Shift · West Wing`.
 - **Archived names stay** in past ranges, and their hours still count. The filters offer only current names.
 - **Status** reads as it does on the People page, such as `Away until Jun 1`.

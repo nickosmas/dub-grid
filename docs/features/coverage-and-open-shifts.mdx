@@ -15,7 +15,7 @@ The Schedule Builder shows every coverage requirement for the period at once. If
 
 - **Where it is**: select **Schedule Builder** on the schedule toolbar, in **1 Week** or **2 Weeks**.
 - **Who sees it**: people who can see dashboard analytics.
-- **The number on the button**: how many shifts are short.
+- **On the button**: how far a build has got, then a dot when the result is ready.
 
 ### Auto-build
 
@@ -38,7 +38,7 @@ There's nothing to build when:
 A build works in this order, from today on:
 
 1. Fills empty days from [recurring schedules](/features/recurring-shifts), including recurring absences.
-2. Puts back shifts this draft removed or moved away.
+2. Puts back shifts this draft removed or moved away, where they're now short.
 3. Fills short shifts with people who are qualified and free.
 4. Gives people who work in the period more shifts, up to 5 days in each Sunday-to-Saturday week. These can go to shifts that already have enough people.
 5. Gives them your organization's day off absence on their remaining empty days, up to 2 days off a week.
@@ -49,15 +49,17 @@ An absence such as vacation counts as one of the 5 days. If someone can't reach 
 
 - Move or replace anyone else already on the schedule.
 - Override an absence, or approve a pickup.
-- Schedule someone on a day they have a pickup, swap or call-off request waiting. Approve or decline the request first.
+- Give someone a new shift on a day they have a pickup, swap or call-off request waiting. Approve or decline the request first.
 - Give someone a second shift on a day they already work.
-- Go past a requirement's [maximum](/configuration/coverage-requirements#maximum).
+- Add new shifts past a requirement's [maximum](/configuration/coverage-requirements#maximum).
+
+Recurring schedules are filled first, even on a day with a request waiting or past a maximum.
 
 ### Work limits in a build
 
 - **Days**: no more than 5 days in a Sunday-to-Saturday week or 5 in a row, counting days before and after the period.
 - **Allow 6 days in a week**: lets a build give someone 6 days in a week or 6 in a row, never 7.
-- **Hours**: a build goes past 40 hours in a Sunday-to-Saturday week only when there's no other way to fill a shift or reach 5 days.
+- **Hours**: a build goes past 40 hours in a Sunday-to-Saturday week only when there's no other way to fill a shift or reach 5 days. Recurring shifts are filled even past 40 hours.
 
 A recurring shift that would break a day limit is left out, and the result names it.
 
@@ -151,7 +153,7 @@ What you can do depends on whether you can edit shifts.
 
 ### If you can't edit shifts
 
-You see only open shifts you're able to work, when your organization shows them.
+You see only open shifts you're qualified for, when your organization shows them.
 
 1. Select one in an **Open Shifts** row, or select **Claim** beside it in **Day**.
 2. Confirm with **Claim**. Your offer becomes a pickup request.
