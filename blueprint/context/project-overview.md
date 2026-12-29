@@ -580,7 +580,10 @@ one it names.
 - The week grid adds open shifts too: for anyone who can edit shifts, each
   area's Open Shifts row always shows while a day on screen can take one, plain
   until it holds an open shift, and selecting a day opens the same popup
-  (owner, 2026-12-10).
+  (owner, 2026-12-10). Once it holds one, every card is full width, and
+  pointing at the row opens a line with a + under every day (owner,
+  2026-12-29). Design: board E on the "Add open shift button directions"
+  canvas.
 - In Day, Add open shift is the last row of each area, under its people. An open
   shift always says how many people it needs, 1 included, here and
   everywhere else. In Day its row is named for it ("2 staff needed"), as is
