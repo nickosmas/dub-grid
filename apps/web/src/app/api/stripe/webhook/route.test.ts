@@ -38,7 +38,8 @@ vi.mock("@/lib/stripe", async () => ({
     },
     invoices: { retrieve: invoicesRetrieve },
   }),
-  requireStripeEnabled: async () => null,
+  // Payments switched off: events are still recorded (F-354).
+  requireStripeEnabled: async () => new Response(null, { status: 503 }),
 }));
 
 vi.mock("@/lib/supabase-service", () => ({
@@ -59,6 +60,7 @@ vi.mock("@/lib/sentry", () => ({
   captureException: vi.fn(),
 }));
 
+import { captureException } from "@/lib/sentry";
 import { POST } from "./route";
 
 const ORIGINAL_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET;
@@ -761,6 +763,40 @@ describe("POST /api/stripe/webhook", () => {
     expect(subscriptionsRetrieve).toHaveBeenCalledWith("sub_123");
     expect(organizationUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ subscription_status: "active" }),
+    );
+  });
+
+  it("raises an alert when an organization has two live subscriptions (F-317)", async () => {
+    subscriptionMaybeSingle.mockResolvedValue({
+      data: { stripe_subscription_id: "sub_first", status: "active", quantity: 4 },
+      error: null,
+    });
+    constructEvent.mockReturnValue({
+      id: "evt_second",
+      type: "customer.subscription.created",
+      data: {
+        object: {
+          id: "sub_second",
+          customer: "cus_123",
+          status: "active",
+          metadata: { org_id: "11111111-1111-4111-8111-111111111111" },
+          items: { data: [{ price: { id: "price_123" }, quantity: 4 }] },
+          cancel_at: null,
+          canceled_at: null,
+          trial_end: null,
+        },
+      },
+    });
+
+    expect((await POST(makeRequest())).status).toBe(200);
+    expect(captureException).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "An organization has two live subscriptions" }),
+      {
+        extra: expect.objectContaining({
+          subscriptionId: "sub_second",
+          otherSubscriptionId: "sub_first",
+        }),
+      },
     );
   });
 

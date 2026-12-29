@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { isLiveSubscriptionStatus, needsPaymentAttention } from "@dubgrid/domain";
 import logger from "@/lib/logger";
+import * as Sentry from "@/lib/sentry";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { createClient } from "@supabase/supabase-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -143,6 +144,18 @@ export async function findLiveStripeSubscription(customerId: string): Promise<st
     limit: 10,
   });
   return subscriptions.data.find((sub) => isLiveSubscriptionStatus(sub.status))?.id ?? null;
+}
+
+/** Closes every checkout page still open for this customer, so only one can be paid. */
+export async function expireOpenCheckoutSessions(customerId: string): Promise<void> {
+  const s = getStripe();
+  if (!s) throw new Error("Stripe not configured");
+  const open = await s.checkout.sessions.list({
+    customer: customerId,
+    status: "open",
+    limit: 100,
+  });
+  for (const session of open.data) await s.checkout.sessions.expire(session.id);
 }
 
 /**
@@ -351,6 +364,22 @@ export async function upsertStripeSubscriptionToDb(
       "Ignoring an ended subscription that is not the organization's live one",
     );
     return;
+  }
+
+  if (
+    previous?.stripe_subscription_id &&
+    previous.stripe_subscription_id !== sub.id &&
+    isLiveSubscriptionStatus(previous.status) &&
+    isLiveSubscriptionStatus(sub.status)
+  ) {
+    // Only one is stored, so Stripe would go on billing the other unseen.
+    const extra = {
+      orgId,
+      subscriptionId: sub.id,
+      otherSubscriptionId: previous.stripe_subscription_id,
+    };
+    logger.error(extra, "An organization has two live subscriptions");
+    Sentry.captureException(new Error("An organization has two live subscriptions"), { extra });
   }
 
   const { error: subError } = await orgDb(serviceClient, orgId).upsert(

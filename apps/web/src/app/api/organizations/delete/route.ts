@@ -132,9 +132,10 @@ export async function POST(req: NextRequest) {
   let stripeCanceled = false;
   let billingCancelFailed = false;
   try {
-    const { data: sub } = await orgDb(serviceClient, effectiveOrgId)
+    const { data: sub, error: subError } = await orgDb(serviceClient, effectiveOrgId)
       .query("subscriptions", (rows) => rows.select("stripe_subscription_id"))
       .maybeSingle();
+    if (subError) throw subError;
     if (sub?.stripe_subscription_id) {
       await cancelSubscription(sub.stripe_subscription_id);
       await orgDb(serviceClient, effectiveOrgId).query("subscriptions", (rows) =>

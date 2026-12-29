@@ -104,7 +104,7 @@ describe("POST /api/stripe/billing-portal", () => {
       expect.any(NextRequest),
       ORG_ID,
       expect.any(Function),
-      { allowLockedOrganization: true },
+      { allowLockedOrganization: true, allowDuringSetup: true },
     );
     const isAllowed = requireOrgPermissions.mock.calls[0][2];
     expect(isAllowed({ isGridmaster: false, isSuperAdmin: true })).toBe(true);

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
   createStripeCustomer,
+  expireOpenCheckoutSessions,
   createCheckoutSession,
   findLiveStripeSubscription,
   requireStripeEnabled,
@@ -61,7 +62,7 @@ export async function POST(req: NextRequest) {
       req,
       requestedOrgId,
       (permissions) => permissions.isGridmaster || permissions.isSuperAdmin,
-      { allowLockedOrganization: true },
+      { allowLockedOrganization: true, allowDuringSetup: true },
     );
     if ("response" in auth) return auth.response;
     const supabase = auth.serviceClient;
@@ -120,6 +121,9 @@ export async function POST(req: NextRequest) {
       .eq("org_id", orgId)
       .maybeSingle();
     if (recordedError) throw recordedError;
+    // A checkout left open in another tab could still be paid, so it is closed
+    // before looking for a subscription one may have just started (F-317).
+    if (org.stripe_customer_id) await expireOpenCheckoutSessions(org.stripe_customer_id);
     if (
       isLiveSubscriptionStatus(recorded?.status) ||
       (org.stripe_customer_id && (await findLiveStripeSubscription(org.stripe_customer_id)))
