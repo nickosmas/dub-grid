@@ -26,6 +26,7 @@ import {
   suggestedStatusChoice,
   UNNAMED_ABSENCE,
   type StatusAction,
+  type StatusActionCopy,
 } from "@dubgrid/domain";
 import { STATUS_KIND_ICONS, StatusSymbol } from "./StatusMarkIcon";
 
@@ -103,6 +104,33 @@ export interface EmployeeStatusActionsProps {
    * a change or starts it now, as the server decides it.
    */
   timeZone?: string | null;
+  /**
+   * Where the change reaches, for Gridmaster, whose reader may be looking at a
+   * person in several organizations. The organization's own managers leave it out.
+   */
+  reach?: StatusChangeReach;
+}
+
+export interface StatusChangeReach {
+  organizationName: string;
+  /** Said under Stays the same, such as the organizations it leaves alone. */
+  elsewhere: string[];
+}
+
+function nameIn(title: string, reach: StatusChangeReach): string {
+  return title.replace(/\??$/, (mark) => ` at ${reach.organizationName}${mark}`);
+}
+
+/** The shared copy speaks to one organization's managers; with a reach, each part names it. */
+function naming(copy: StatusActionCopy, reach: StatusChangeReach): StatusActionCopy {
+  const name = (point: string) =>
+    point.replace(/\bsign in\b/, `sign in to ${reach.organizationName}`);
+  return {
+    ...copy,
+    title: nameIn(copy.title, reach),
+    points: copy.points.map(name),
+    unchanged: [...copy.unchanged.map(name), ...reach.elsewhere],
+  };
 }
 
 const RETURN_DATE_HINT = "Optional. You can mark them active yourself.";
@@ -380,6 +408,7 @@ export function EmployeeStatusActions({
   fillWidth = false,
   stepUpOpen = false,
   timeZone = null,
+  reach,
 }: EmployeeStatusActionsProps) {
   const hasPlan =
     employee.status === "active" && employee.plannedStatus === "away" && !!employee.plannedFrom;
@@ -621,7 +650,7 @@ export function EmployeeStatusActions({
     close();
   }
 
-  const copy = choice
+  const plainCopy = choice
     ? describeStatusAction(choice, displayName, {
         hasAccount: Boolean(employee.userId),
         returnDate:
@@ -707,6 +736,8 @@ export function EmployeeStatusActions({
                                     currentAbsenceName: awayAbsenceName,
                                   })
                                 : null;
+  const copy = plainCopy && reach ? naming(plainCopy, reach) : plainCopy;
+  const titleAt = (title: string) => (reach ? nameIn(title, reach) : title);
   const notePlaceholder = choice ? NOTE_PLACEHOLDERS[choice] : undefined;
 
   const untilMinDate = returnMinDate;
@@ -821,19 +852,21 @@ export function EmployeeStatusActions({
         maxWidth={540}
         title={
           copy?.title ??
-          (focus === "plan"
-            ? isAway
-              ? `Change ${displayName}'s time away?`
-              : isSuspended
-                ? `Change when ${displayName}'s suspension ends?`
-                : returnDay
-                  ? `Change ${displayName}'s planned return?`
-                  : hasSuspensionPlan
-                    ? `Change ${displayName}'s planned suspension?`
-                    : plannedLeave
-                      ? `Change ${displayName}'s last day?`
-                      : `Change ${displayName}'s planned time away?`
-            : "Change staff status")
+          titleAt(
+            focus === "plan"
+              ? isAway
+                ? `Change ${displayName}'s time away?`
+                : isSuspended
+                  ? `Change when ${displayName}'s suspension ends?`
+                  : returnDay
+                    ? `Change ${displayName}'s planned return?`
+                    : hasSuspensionPlan
+                      ? `Change ${displayName}'s planned suspension?`
+                      : plannedLeave
+                        ? `Change ${displayName}'s last day?`
+                        : `Change ${displayName}'s planned time away?`
+              : "Change staff status",
+          )
         }
         message={
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -1032,10 +1065,10 @@ export function StatusCardActions(
   const offered = (action: StatusAction) =>
     (action !== "reinstate" || Boolean(props.onReinstate)) &&
     (action !== "suspend" || Boolean(props.onSuspend));
-  const reach = { canOffboard: props.canOffboard ?? true };
-  const likely = suggestedStatusChoice(props.employee, reach);
+  const tier = { canOffboard: props.canOffboard ?? true };
+  const likely = suggestedStatusChoice(props.employee, tier);
   const suggested = likely && offered(likely.action) ? likely : null;
-  const available = availableStatusChoices(props.employee, reach).filter((option) =>
+  const available = availableStatusChoices(props.employee, tier).filter((option) =>
     offered(option.action),
   );
   if (!suggested) {

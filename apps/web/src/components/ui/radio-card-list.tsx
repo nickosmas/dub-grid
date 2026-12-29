@@ -63,6 +63,8 @@ export function RadioCardList<T extends string | number>({
               background: checked ? "var(--dg-color-primary-bg)" : "var(--dg-color-surface)",
               textAlign: "left",
               font: "inherit",
+              // A button's label stays on one line; a choice's detail wraps.
+              whiteSpace: "normal",
               cursor: disabled ? "not-allowed" : "pointer",
               opacity: disabled ? 0.6 : undefined,
             }}

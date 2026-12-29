@@ -15,6 +15,7 @@ import {
   updateOrganizationMembershipGuarded,
 } from "@/features/organization/client";
 import type { GridmasterPersonOrganization } from "@/features/gridmaster/person-record";
+import { ChangeTeamsDialog } from "./ChangeTeamsDialog";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
 import { buildMembershipAccessChanges } from "@/lib/access-management";
 import { formatClientErrorMessage, formatOrganizationRoleLabel } from "@/lib/client-facing";
@@ -50,11 +51,13 @@ export function PersonMembershipActions({
   const [nextRole, setNextRole] = useState<AssignableOrganizationRole>("user");
   const [removeConfirm, setRemoveConfirm] = useState(false);
   const [editingPermissions, setEditingPermissions] = useState(false);
+  const [editingTeams, setEditingTeams] = useState(false);
   const [busy, setBusy] = useState(false);
 
   if (!membership || membership.archivedAt) return null;
   const expectedUpdatedAt = membership.updatedAt;
   const currentPermissions = membership.adminPermissions;
+  const teams = organization.names?.administrativeTeams ?? [];
 
   function handleFailure(error: unknown, fallback: string) {
     if (error instanceof OrganizationAccessConflictError) {
@@ -136,6 +139,15 @@ export function PersonMembershipActions({
           Edit permissions
         </Button>
       ) : null}
+      {teams.length > 0 ? (
+        <Button
+          className="dg-btn dg-btn-secondary dg-btn-sm"
+          onClick={() => setEditingTeams(true)}
+          disabled={busy}
+        >
+          Change teams
+        </Button>
+      ) : null}
       <Button
         className="dg-btn dg-btn-danger dg-btn-sm"
         onClick={() => setRemoveConfirm(true)}
@@ -151,7 +163,7 @@ export function PersonMembershipActions({
             <div className="flex flex-col gap-3">
               <span>
                 They&apos;re {formatOrganizationRoleLabel(membership.orgRole)} now. The new access
-                level applies at their next sign-in.
+                role applies at their next sign-in.
               </span>
               <CustomSelect
                 ariaLabel="New access role"
@@ -179,6 +191,18 @@ export function PersonMembershipActions({
           isLoading={busy}
           onConfirm={handleRemove}
           onCancel={() => setRemoveConfirm(false)}
+        />
+      )}
+
+      {editingTeams && (
+        <ChangeTeamsDialog
+          org={organization.org}
+          userId={userId}
+          name={name}
+          teams={teams}
+          current={membership.departmentIds}
+          onChanged={onChanged}
+          onClose={() => setEditingTeams(false)}
         />
       )}
 
