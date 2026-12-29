@@ -4534,7 +4534,10 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   font-weight: 700;
   color: var(--dg-color-text-primary);
 }
+/* No fields to line up with, so it centers as the logo above it does. */
 .dg-auth-team .dg-auth-goodbye {
+  --dg-auth-align: center;
+  --dg-auth-justify: center;
   --dg-auth-card-w: 432px;
   --dg-auth-card-p: clamp(24px, 6vw, 36px);
 }
