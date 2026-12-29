@@ -1521,13 +1521,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:**
 **Fixed 2026-12-20** on fix/reports-open-items: every list read of `coverage_requirements` pages on `id`: the shared open-shift context (`packages/data-access/src/mobile.ts`, which pages its active staff too), organization bootstrap, the Settings config route, `lib/db/config.ts` and the Gridmaster schedule view (which also pages its schedule cells and shift requests). Coverage's added open shifts (`day_staffing_needs_in_range`) page on the function's unique order. Tests with a 1,000-row cap cover the shared context, the Gridmaster view (fails on the old route) and the open-shift pages.
 
-### F-302 [P1] open - Archiving one shift can lock the whole organization out
+### F-302 [P1] fixed - Archiving one shift can lock the whole organization out
 
 **File:** `apps/web/src/app/api/shared/permissions.ts:218; packages/mobile-api-core/src/setup.ts; apps/web/src/hooks/useOrganizationData.ts:115; apps/web/src/app/api/settings/config/route.ts (deleteShiftCategory)`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
 **Why it matters:** The setup check needs every id in a visible job's `applicable_shift_ids` to be an active shift, and nothing prunes jobs when a shift is archived. Setup then reads incomplete and, once the 5 minute cache ends, org-scoped web and mobile requests are refused. Archiving a schedule area has the same effect. Traced in code and the live local SQL; not reproduced in the running app.
 **Suggested fix:** Never re-lock an organization that has finished setup; prune the id from jobs when a shift or area goes.
-**Resolution:**
+**Resolution:** Fixed 2026-12-28. A Super Admin finishing onboarding is the permanent record that setup is done, in the web and phone APIs and the web pages, so nothing archived later locks anyone out; an archived shift still named by a job no longer counts against setup either.
 **Second pass 2026-12-28:** reproduced: the real `requireOrgPermissions` answers 403 for User, Admin and Super Admin with one archived id on a visible job. Archiving a schedule area or a scheduled department does the same through its shifts; so does archiving the last role or last certification. A job that is hidden from the grid doesn't. No stored setup flag exempts an organization, and nothing names the job at fault.
 
 ### F-303 [P1] open - A large publish alerts only some people, or nobody

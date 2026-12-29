@@ -58,6 +58,7 @@ function setupTables(complete: boolean): Record<string, { data: unknown[]; count
     organization_roles: { data: complete ? [{ id: 5, archived_at: null }] : [] },
     departments: { data: complete ? [{ id: 10, type: "scheduled", archived_at: null }] : [] },
     employees: { data: [], count: complete ? 1 : 0 },
+    organization_memberships: { data: [], count: 0 },
   };
 }
 
@@ -74,6 +75,7 @@ function buildServiceClient(input: {
       select: () => chain,
       eq: () => chain,
       is: () => chain,
+      not: () => chain,
       maybeSingle: async () => ({
         data: { status: input.employeeStatus ?? "active" },
         error: null,
