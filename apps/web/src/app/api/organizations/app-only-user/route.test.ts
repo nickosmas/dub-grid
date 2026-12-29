@@ -8,7 +8,8 @@ const getServiceClient = vi.fn();
 const canManageEmployees = vi.fn();
 const validateStaffOrgReferences = vi.fn();
 const requireSensitiveActionAuth = vi.fn();
-const isGridmasterActor = vi.fn();
+const readLivePlatformAccess = vi.fn();
+const auditInsert = vi.fn();
 
 const belongsElsewhere = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => false));
 vi.mock("@/features/employees/server/shared-membership", () => ({ belongsElsewhere }));
@@ -27,8 +28,11 @@ vi.mock("@/lib/supabase-service", () => ({
 }));
 vi.mock("@/app/api/employees/shared", () => ({
   canManageEmployees: (...args: unknown[]) => canManageEmployees(...args),
-  isGridmasterActor: (...args: unknown[]) => isGridmasterActor(...args),
 }));
+vi.mock("@/lib/platform-team", () => ({
+  readLivePlatformAccess: (...args: unknown[]) => readLivePlatformAccess(...args),
+}));
+vi.mock("@/lib/audit/origin", () => ({ auditOrigin: async () => ({}) }));
 vi.mock("@/lib/staff-validation", () => ({
   buildStaffValidationErrorResponse: () =>
     new Response(JSON.stringify({ error: "invalid" }), { status: 422 }),
@@ -93,6 +97,27 @@ function buildServiceClient(opts: { targetIsMember?: boolean; departmentIds?: nu
       if (table === "organization_memberships") {
         return { update, select };
       }
+      if (table === "departments") {
+        return {
+          select: () => ({
+            eq: async () => ({
+              data: [
+                { id: 1, name: "Tech" },
+                { id: 2, name: "Administration" },
+              ],
+              error: null,
+            }),
+          }),
+        };
+      }
+      if (table === "audit_log") {
+        return {
+          insert: async (row: unknown) => {
+            auditInsert(row);
+            return { error: null };
+          },
+        };
+      }
       throw new Error(`Unexpected table: ${table}`);
     },
   };
@@ -112,7 +137,7 @@ beforeEach(() => {
   getServiceClient.mockReturnValue(buildServiceClient());
   canManageEmployees.mockResolvedValue(true);
   validateStaffOrgReferences.mockResolvedValue({});
-  isGridmasterActor.mockResolvedValue(false);
+  readLivePlatformAccess.mockResolvedValue([]);
   requireSensitiveActionAuth.mockResolvedValue({ user: { id: ACTOR_ID } });
 });
 
@@ -133,6 +158,7 @@ describe("PATCH /api/organizations/app-only-user", () => {
       expect.anything(),
       ACTOR_ID,
       SANDBOX_ORG_ID,
+      undefined,
     );
     expect(validateStaffOrgReferences).toHaveBeenCalledWith(
       expect.anything(),
@@ -155,6 +181,7 @@ describe("PATCH /api/organizations/app-only-user", () => {
       expect.anything(),
       ACTOR_ID,
       REAL_ORG_ID,
+      undefined,
     );
   });
 
@@ -195,7 +222,7 @@ describe("a Gridmaster's management-department change (41d3, F-68)", () => {
   }
 
   it("changes no departments on a stale session", async () => {
-    isGridmasterActor.mockResolvedValue(true);
+    readLivePlatformAccess.mockResolvedValue(["security"]);
     requireSensitiveActionAuth.mockResolvedValue(staleSession());
     resolveEffectiveOrgId.mockResolvedValue(REAL_ORG_ID);
     const client = buildServiceClient({ departmentIds: [1] });
@@ -216,7 +243,7 @@ describe("a Gridmaster's management-department change (41d3, F-68)", () => {
   });
 
   it("asks nothing of a Gridmaster whose save leaves the departments alone", async () => {
-    isGridmasterActor.mockResolvedValue(true);
+    readLivePlatformAccess.mockResolvedValue(["security"]);
     resolveEffectiveOrgId.mockResolvedValue(REAL_ORG_ID);
     getServiceClient.mockReturnValue(buildServiceClient({ departmentIds: [2, 1] }));
 
@@ -240,6 +267,37 @@ describe("a Gridmaster's management-department change (41d3, F-68)", () => {
 
     expect(res.status).toBe(200);
     expect(requireSensitiveActionAuth).not.toHaveBeenCalled();
+  });
+
+  it("lets the team role that manages access change teams alone, and logs both sides by name", async () => {
+    readLivePlatformAccess.mockResolvedValue(["security"]);
+    resolveEffectiveOrgId.mockResolvedValue(REAL_ORG_ID);
+    getServiceClient.mockReturnValue(buildServiceClient({ departmentIds: [1] }));
+
+    const { PATCH } = await import("./route");
+    const res = await PATCH(
+      makeRequest({ orgId: REAL_ORG_ID, userId: USER_ID, departmentIds: [1, 2] }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(canManageEmployees).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      ACTOR_ID,
+      REAL_ORG_ID,
+      "people.access.manage",
+    );
+    expect(requireSensitiveActionAuth).toHaveBeenCalled();
+    expect(auditInsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        org_id: REAL_ORG_ID,
+        action: "organization_access.updated",
+        resource_id: USER_ID,
+        details: expect.objectContaining({
+          changes: [expect.objectContaining({ from: "Tech", to: "Administration, Tech" })],
+        }),
+      }),
+    );
   });
 
   it("refuses to rename someone another organization shares, and saves nothing", async () => {

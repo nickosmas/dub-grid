@@ -5,13 +5,16 @@ import { optionalUsPhoneSchema, staffNameSchema } from "@dubgrid/contracts";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { requireAuthenticatedUser, requireSensitiveActionAuth } from "@/lib/api-auth";
 import { getServiceClient } from "@/lib/supabase-service";
-import { canManageEmployees, isGridmasterActor } from "@/app/api/employees/shared";
+import { canManageEmployees } from "@/app/api/employees/shared";
+import { auditOrigin } from "@/lib/audit/origin";
+import { readLivePlatformAccess } from "@/lib/platform-team";
 import { resolveEffectiveOrgId } from "@/app/api/shared/permissions";
 import {
   buildStaffValidationErrorResponse,
   getStaffFieldErrorsFromZod,
   validateStaffOrgReferences,
 } from "@/lib/staff-validation";
+import { ADMINISTRATIVE_TEAM_LABELS } from "@dubgrid/domain";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import logger from "@/lib/logger";
 import { SHARED_ACCOUNT_NAME_MESSAGE } from "@/features/employees/server/account-name";
@@ -59,7 +62,15 @@ export async function PATCH(req: NextRequest) {
     // (otherwise a sandbox user could mutate the real org). See H-1.
     orgId = await resolveEffectiveOrgId(req, user.id, parsed.data.orgId);
 
-    const hasPermission = await canManageEmployees(req, serviceClient, user.id, orgId);
+    // Security may set which teams a person is on, but not their name or phone.
+    const teamsOnly = firstName === undefined && lastName === undefined && phone === undefined;
+    const hasPermission = await canManageEmployees(
+      req,
+      serviceClient,
+      user.id,
+      orgId,
+      teamsOnly ? "people.access.manage" : undefined,
+    );
     if (!hasPermission) {
       return NextResponse.json({ error: API_ERRORS.CANNOT_MANAGE_EMPLOYEES }, { status: 403 });
     }
@@ -92,7 +103,7 @@ export async function PATCH(req: NextRequest) {
     const scopeChanged =
       !sameIdSet(departmentIds, targetMembership.department_ids) ||
       !sameIdSet(deptAdminIds, targetMembership.dept_admin_ids);
-    if (scopeChanged && (await isGridmasterActor(serviceClient, user.id))) {
+    if (scopeChanged && (await readLivePlatformAccess(serviceClient, user.id)).length > 0) {
       const assurance = await requireSensitiveActionAuth(req);
       if ("response" in assurance) return assurance.response;
     }
@@ -144,6 +155,18 @@ export async function PATCH(req: NextRequest) {
       if (error) throw error;
     }
 
+    if (departmentIds !== undefined && !sameIdSet(departmentIds, targetMembership.department_ids)) {
+      await logTeamChange({
+        req,
+        serviceClient,
+        orgId,
+        actor: user,
+        userId,
+        before: (targetMembership.department_ids as number[] | null) ?? [],
+        after: departmentIds,
+      });
+    }
+
     return NextResponse.json({ success: true });
   } catch (error) {
     logger.error({ error }, "organization app-only-user PATCH failed");
@@ -152,6 +175,53 @@ export async function PATCH(req: NextRequest) {
       { status: 500 },
     );
   }
+}
+
+/** Names both sides, so the entry still reads after a team is renamed or removed. */
+async function logTeamChange(input: {
+  req: NextRequest;
+  serviceClient: ReturnType<typeof getServiceClient>;
+  orgId: string;
+  actor: { id: string; email?: string | null };
+  userId: string;
+  before: number[];
+  after: number[];
+}): Promise<void> {
+  const { data } = await orgDb(input.serviceClient, input.orgId).query("departments", (rows) =>
+    rows.select("id, name"),
+  );
+  const names = new Map(
+    ((data ?? []) as { id: number; name: string }[]).map((row) => [row.id, row.name]),
+  );
+  const named = (ids: number[]) =>
+    ids
+      .map((id) => names.get(id))
+      .filter((name): name is string => name !== undefined)
+      .sort((left, right) => left.localeCompare(right))
+      .join(", ") || "None";
+  const { error } = await input.serviceClient.from("audit_log").insert({
+    ...(await auditOrigin()),
+    org_id: input.orgId,
+    actor_id: input.actor.id,
+    actor_email: input.actor.email ?? null,
+    action: "organization_access.updated",
+    resource_type: "organization_membership",
+    resource_id: input.userId,
+    details: {
+      changedFields: ["departmentIds"],
+      changes: [
+        {
+          field: "administrativeTeams",
+          label: ADMINISTRATIVE_TEAM_LABELS.plural,
+          from: named(input.before),
+          to: named(input.after),
+        },
+      ],
+    },
+    ip_address: input.req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null,
+    user_agent: input.req.headers.get("user-agent"),
+  });
+  if (error) logger.error({ error, orgId: input.orgId }, "Administrative team change log failed");
 }
 
 /** An omitted list changes nothing; otherwise compare as sets. */

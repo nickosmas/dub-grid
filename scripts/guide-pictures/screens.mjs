@@ -26,8 +26,10 @@ const PAGE_MARGIN = 17;
 const PAST_DAY_HEIGHT = 380;
 const TOOLBAR_GAP = 14;
 
-export const boxOf = async (page, selector) => {
-  const box = await page.locator(selector).first().boundingBox();
+/** Where the first match on screen is, or the last. A page still arriving can hold a hidden one too. */
+export const boxOf = async (page, selector, { last = false } = {}) => {
+  const shown = page.locator(selector).filter({ visible: true });
+  const box = await (last ? shown.last() : shown.first()).boundingBox();
   if (!box) throw new Error(`Nothing on the page matches ${selector}`);
   return [box.x, box.y, box.width, box.height];
 };

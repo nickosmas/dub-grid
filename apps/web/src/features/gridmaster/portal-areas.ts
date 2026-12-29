@@ -97,6 +97,7 @@ export type OrganizationTab =
   | "invitations"
   | "schedule"
   | "billing"
+  | "settings"
   | "configuration"
   | "activity";
 
@@ -114,6 +115,7 @@ export function organizationTabs(access: PlatformAccess): PortalTab<Organization
     { value: "invitations", label: "Invitations", needs: "invitations.manage" },
     { value: "schedule", label: "Schedule", needs: "impersonation.view" },
     { value: "billing", label: "Billing", needs: "billing.read" },
+    { value: "settings", label: "Settings", needs: "organizations.manage" },
     { value: "configuration", label: "Configuration", needs: "organizations.manage" },
     { value: "activity", label: "Activity", needs: "activity.read" },
   ]);

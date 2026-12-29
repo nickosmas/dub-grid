@@ -13,6 +13,7 @@ const TABS = {
     "invitations",
     "schedule",
     "billing",
+    "settings",
     "configuration",
     "activity",
   ],
