@@ -277,6 +277,8 @@ export const mobileBootstrapResponseSchema = z.object({
   // After a Gridmaster's two-factor reset, until they enroll again. Defaults to
   // false so an older server never holds anyone on the enrollment screen.
   mfaReenrollRequired: z.boolean().default(false),
+  // False while a Gridmaster has Error Reporting off; absent counts as on.
+  errorReportingEnabled: z.boolean().optional(),
   // Defaults to empty so a client talking to an older server shows no legend
   // rather than failing to parse.
   indicatorTypes: z.array(mobileIndicatorTypeSchema).default([]),

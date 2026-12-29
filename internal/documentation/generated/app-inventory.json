@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:12eb1c1d5774caf43c8d908ca4a84a6a95e25e4005094fd8a489e4671f6c2dbd",
+  "sourceDigest": "sha256:aacf753d93a399b338c81aef58de9f379dcfbdd485980bd0db20e77a6ce62813",
   "webRoutes": [
     {
       "id": "web:/",
@@ -7890,6 +7890,24 @@
       "usages": [
         {
           "path": "apps/mobile/src/features/auth/lib/auth-entry-measurement.ts"
+        }
+      ],
+      "exampleFiles": [
+        "apps/mobile/.env.example"
+      ]
+    },
+    {
+      "id": "env:EXPO_PUBLIC_SENTRY_DSN",
+      "name": "EXPO_PUBLIC_SENTRY_DSN",
+      "scopes": [
+        "mobile-client"
+      ],
+      "declaration": "optional",
+      "exposure": "public",
+      "declarations": [],
+      "usages": [
+        {
+          "path": "apps/mobile/src/shared/lib/crash-reports.ts"
         }
       ],
       "exampleFiles": [

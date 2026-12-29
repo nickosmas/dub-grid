@@ -1,3 +1,4 @@
+import "../src/shared/lib/start-crash-reports";
 import { ThemeProvider as NavigationThemeProvider } from "expo-router/react-navigation";
 import { Stack, type ErrorBoundaryProps } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -12,7 +13,7 @@ import {
 } from "@expo-google-fonts/inter";
 import { DMSans_700Bold } from "@expo-google-fonts/dm-sans";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -24,6 +25,7 @@ import { ConsentGate } from "../src/features/consent/components/ConsentGate";
 import { ConsentRecordSync } from "../src/features/consent/components/ConsentRecordSync";
 import { TermsGate } from "../src/features/consent/components/TermsGate";
 import { TwoFactorReenrollGate } from "../src/features/auth/components/TwoFactorReenrollGate";
+import { CrashReportSync } from "../src/shared/components/CrashReportSync";
 import { ConfigurationScreen } from "../src/shared/components/ConfigurationScreen";
 import { RouteErrorScreen } from "../src/shared/components/RouteErrorScreen";
 import { StartupSplashGate } from "../src/shared/components/StartupSplashGate";
@@ -31,6 +33,7 @@ import { APP_ICON_FONTS } from "../src/shared/components/app-icon-fonts";
 import { AppOutageGate } from "../src/shared/components/AppOutageGate";
 import { AppUpdateGate } from "../src/shared/components/AppUpdateGate";
 import { validateMobileEnv } from "../src/shared/lib/env";
+import { reportCrash } from "../src/shared/lib/crash-reports";
 import { startPendingSignOutRetries } from "../src/shared/lib/pending-sign-out";
 import { queryClient } from "../src/shared/lib/query-client";
 import { warmStartup } from "../src/features/auth/lib/warm-startup";
@@ -64,6 +67,7 @@ startPendingSignOutRetries();
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   // The native splash is still held at this point if we failed during startup.
   SplashScreen.hideAsync().catch(() => {});
+  useEffect(() => reportCrash(error), [error]);
 
   return (
     <ThemeModeProvider>
@@ -117,6 +121,7 @@ function RootLayoutContent({
               <QueryClientProvider client={queryClient}>
                 <AuthSessionProvider>
                   <ConsentRecordSync />
+                  <CrashReportSync />
                   <AppLockProvider>
                     <MobileRealtimeProvider>
                       <AppUpdateGate>
