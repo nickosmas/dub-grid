@@ -456,7 +456,7 @@ const MOBILE_DELEGATES: Record<string, RegExp[]> = {
     /if \(loaded\.membership\.org_role !== parsed\.data\.orgRole\) \{[\s\S]*?const assurance = await requireMobileSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;\s*const outcome = await changeMobileMembershipOrgRole\(/,
   ],
   "apps/web/src/features/mobile/server/routes/management-user.ts": [
-    /if \(managementUser\.orgRole !== parsed\.data\.orgRole\) \{\s*const assurance = await requireMobileSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;\s*\}\s*const updated = await updateMobileMembershipAccessRow\(/,
+    /if \(managementUser\.orgRole !== parsed\.data\.orgRole\) \{\s*const assurance = await requireMobileSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;\s*(?:\/\/[^\n]*\s*)*const outcome = await changeMobileMembershipOrgRole\(/,
   ],
 };
 
