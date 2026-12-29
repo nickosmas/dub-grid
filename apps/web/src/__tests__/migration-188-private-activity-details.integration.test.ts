@@ -11,6 +11,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Client } from "pg";
+import { applyMissingMigrations } from "./helpers/missing-migrations";
 
 const DB_URL =
   process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
@@ -75,6 +76,7 @@ describe.runIf(db)("private activity details (188, live DB)", () => {
 
   beforeAll(async () => {
     await db!.query("BEGIN");
+    await applyMissingMigrations(db!, "198");
     for (const id of [teamMember, formerOwner, customer]) {
       await db!.query("INSERT INTO auth.users (id, email) VALUES ($1, $2)", [id, `${id}@x.test`]);
       await db!.query("INSERT INTO public.profiles (id) VALUES ($1) ON CONFLICT DO NOTHING", [id]);
@@ -173,14 +175,11 @@ describe.runIf(db)("private activity details (188, live DB)", () => {
     },
   );
 
-  it("forgets a person's email, address and browser when their data is erased", async () => {
+  it("keeps who acted, from where, after that person's data is deleted", async () => {
     await db!.query("SAVEPOINT erase");
+    const before = await keptPrivately(suspension);
     await db!.query("SELECT public.gdpr_erase_user_data($1)", [teamMember]);
-    expect(await keptPrivately(suspension)).toMatchObject({
-      actor_email: null,
-      ip_address: null,
-      user_agent: null,
-    });
+    expect(await keptPrivately(suspension)).toEqual(before);
     await db!.query("ROLLBACK TO SAVEPOINT erase");
   });
 

@@ -34,7 +34,6 @@ describe("the Owner's to-do list", () => {
   it("puts what is urgent first and names whose job each one is", () => {
     const tasks = homeTasks({
       organizations: organizations(false),
-      overRetention: 1,
       billing: [problem],
       down: ["Redis"],
     });
@@ -42,7 +41,6 @@ describe("the Owner's to-do list", () => {
       ["Redis is not responding", "engineering", true],
       ["Calm Haven has a billing issue", "billing", true],
       ["Calm Haven is not fully set up", "operations", false],
-      ["1 organization keeps data past the limit", "security", false],
     ]);
   });
 
