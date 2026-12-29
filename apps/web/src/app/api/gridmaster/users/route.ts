@@ -15,6 +15,7 @@ import { endUserSessions } from "@/lib/auth/revocation";
 import { loadAccountOrigins } from "@/features/gridmaster/server/account-origins";
 import { readUnusedAccounts } from "@/features/gridmaster/server/deleted-accounts";
 import { loadPersonTarget } from "@/features/gridmaster/server/person-target";
+import { isSwitchedOn } from "@/lib/feature-flags";
 import type { PlatformRole, OrganizationRole } from "@dubgrid/domain";
 import { fetchAllRowsResult } from "@/lib/db/shared";
 import type { PlatformUser, PlatformUserMembership, PlatformUserPastMembership } from "@/types";
@@ -162,12 +163,13 @@ export async function GET(req: NextRequest) {
     const { current: membershipsByUser, past: pastByUser } = groupMemberships(
       (membershipsResult.data ?? []) as MembershipRow[],
     );
-    const [origins, unused] = await Promise.all([
+    const [origins, unused, deletesUnused] = await Promise.all([
       loadAccountOrigins(
         serviceClient,
         users.filter(({ id }) => !membershipsByUser.has(id) && !pastByUser.has(id)),
       ),
       readUnusedAccounts(serviceClient),
+      isSwitchedOn("cron_unused_accounts"),
     ]);
     const profileByUser = new Map(
       ((profilesResult.data ?? []) as Record<string, unknown>[]).map((row) => [row.id, row]),
@@ -186,6 +188,7 @@ export async function GET(req: NextRequest) {
 
     const seesSessions = platformRoleCan(auth.access, "sessions.read");
     return NextResponse.json({
+      deletesUnused,
       users: users.map((user: PlatformUser) => ({
         ...user,
         firstName: profileText(user.id, "first_name"),

@@ -57,6 +57,7 @@ vi.mock("next/cache", () => ({
 
 import {
   isFeatureEnabled,
+  isSwitchedOn,
   invalidatePlatformFlagsCache,
   PLATFORM_FLAGS_TAG,
 } from "./feature-flags";
@@ -116,6 +117,16 @@ describe("feature-flags", () => {
     await isFeatureEnabled("stripe");
 
     expect(from).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps a job that starts off, off without a row and when the read fails", async () => {
+    await expect(isSwitchedOn("never_set")).resolves.toBe(false);
+    await expect(isFeatureEnabled("never_set")).resolves.toBe(true);
+    await invalidatePlatformFlagsCache();
+    from.mockImplementationOnce(() => {
+      throw new Error("down");
+    });
+    await expect(isSwitchedOn("stripe")).resolves.toBe(false);
   });
 
   // Guards the whole reason this app prerenders. @upstash/redis fetches with

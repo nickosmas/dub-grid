@@ -18,6 +18,10 @@
       "schedule": "0 9 * * *"
     },
     {
+      "path": "/api/cron/delete-unused-accounts",
+      "schedule": "30 9 * * *"
+    },
+    {
       "path": "/api/cron/prune-notifications",
       "schedule": "0 10 * * *"
     }

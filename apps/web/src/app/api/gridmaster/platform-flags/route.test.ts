@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const validateCsrfOrigin = vi.fn();
 const requirePlatformPermission = vi.fn();
 const requireSensitiveActionAuth = vi.fn();
+const refusePlatformAction = vi.fn();
 const checkRateLimit = vi.fn();
 const serviceFrom = vi.fn();
 const invalidatePlatformFlagsCache = vi.fn();
@@ -19,7 +20,7 @@ vi.mock("@/lib/api-auth", () => ({
     access: ["owner"],
     ...(await requirePlatformPermission(req, permission)),
   }),
-  refusePlatformAction: () => null,
+  refusePlatformAction: (_auth: unknown, permission: string) => refusePlatformAction(permission),
   requireSensitiveActionAuth: (req: NextRequest) => requireSensitiveActionAuth(req),
 }));
 
@@ -93,6 +94,7 @@ describe("/api/gridmaster/platform-flags", () => {
     validateCsrfOrigin.mockReturnValue(null);
     requirePlatformPermission.mockResolvedValue({ user: GRIDMASTER });
     requireSensitiveActionAuth.mockResolvedValue({ user: GRIDMASTER });
+    refusePlatformAction.mockReturnValue(null);
     checkRateLimit.mockResolvedValue({ limited: false });
   });
 
@@ -203,6 +205,26 @@ describe("/api/gridmaster/platform-flags", () => {
 
       expect(response.status).toBe(200);
       expect(requireSensitiveActionAuth).not.toHaveBeenCalled();
+    });
+
+    it("starts automatic deletion only for who may delete an account, with fresh proof", async () => {
+      const turn = (enabled: boolean) =>
+        POST(makeRequest({ key: "cron_unused_accounts", enabled, expectedUpdatedAt: null }));
+      const refused = () => NextResponse.json({ error: "No" }, { status: 403 });
+
+      refusePlatformAction.mockReturnValueOnce(refused());
+      expect((await turn(true)).status).toBe(403);
+      expect(refusePlatformAction).toHaveBeenCalledWith("people.delete");
+      requireSensitiveActionAuth.mockResolvedValueOnce({ response: refused() });
+      expect((await turn(true)).status).toBe(403);
+      expect(serviceFrom).not.toHaveBeenCalled();
+
+      // Stopping it waits for neither.
+      vi.clearAllMocks();
+      await turn(false);
+      expect(refusePlatformAction).not.toHaveBeenCalled();
+      expect(requireSensitiveActionAuth).not.toHaveBeenCalled();
+      expect(serviceFrom).toHaveBeenCalled();
     });
 
     it("creates the row the first time a switch is used", async () => {

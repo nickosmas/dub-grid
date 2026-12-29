@@ -119,6 +119,10 @@ async function closeStoppedRuns(db: SupabaseClient, now: Date): Promise<void> {
   }
 }
 
+/** A job added after recording began is due from its own first day. */
+const firstDay = ({ since }: PlatformJob, recordingBegan: string): string =>
+  since && Date.parse(since) > Date.parse(recordingBegan) ? since : recordingBegan;
+
 async function recordMissedRuns(
   db: SupabaseClient,
   running: PlatformJobKey,
@@ -138,7 +142,7 @@ async function recordMissedRuns(
     const last = await latestRun(db, job.key);
     if (last?.outcome === "missed") continue;
     // A job nothing has recorded yet is due from when recording began.
-    const due = jobDueBy(job, last?.startedAt ?? (first.started_at as string));
+    const due = jobDueBy(job, last?.startedAt ?? firstDay(job, first.started_at as string));
     if (due > now) continue;
     const { error: insertError } = await db.from("platform_job_runs").insert({
       job: job.key,

@@ -87,6 +87,20 @@ describe("PlatformFeatureFlagsView", () => {
     );
   });
 
+  it("shows automatic deletion as off, and says what turning it on does", async () => {
+    const control = await screen.findByRole("switch", { name: /^Unused Account Deletion/ });
+    expect(control).not.toBeChecked();
+    fireEvent.click(control);
+    expect(screen.getByText(/up to 20 a day\. This can't be undone\./)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Turn it on" }));
+    await waitFor(() =>
+      expect(client.updatePlatformFeatureFlag).toHaveBeenCalledWith(
+        { key: "cron_unused_accounts", enabled: true, expectedUpdatedAt: null },
+        "fresh-token",
+      ),
+    );
+  });
+
   it("says how each job's last run went, and opens its runs", async () => {
     const jobs = within(await screen.findByRole("table", { name: "Jobs" }));
     const line = (name: RegExp) => jobs.getByRole("button", { name }).closest("tr")!;
