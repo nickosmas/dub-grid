@@ -41,7 +41,7 @@ const COLUMNS: TableColumn<PlatformMessage>[] = [
   {
     id: "message",
     label: "Message",
-    cell: (message) => <CellText title={<span className="line-clamp-2">{message.body}</span>} />,
+    cell: (message) => <CellText title={message.body} />,
   },
   { id: "to", label: "Sent to", cell: reach, from: "sm" },
   {
