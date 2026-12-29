@@ -97,7 +97,7 @@ export function LegalHoldCard({ about, name }: { about: HoldSubject; name: strin
         {...shared}
         title={`End the legal hold on ${name}?`}
         variant="warning"
-        message="Anything past its time limit is removed at the next daily run and can't be restored."
+        message="Anything past its time limit is removed and can't be restored."
         confirmLabel="End legal hold"
         onConfirm={() =>
           run(
