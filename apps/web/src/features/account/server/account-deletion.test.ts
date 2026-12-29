@@ -31,8 +31,10 @@ function makeClient(deleteError: unknown = null) {
   chain.maybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
   chain.then = (resolve: (value: unknown) => unknown) => resolve({ data: [], error: null });
   const deleteUser = vi.fn().mockResolvedValue({ error: deleteError });
+  const rpc = vi.fn(async (_name: string, _args: object) => ({ error: null as unknown }));
   const client = {
     from: vi.fn(() => chain),
+    rpc,
     auth: {
       admin: {
         getUserById: vi.fn().mockResolvedValue({ data: { user: { email: "u@test.com" } } }),
@@ -40,16 +42,19 @@ function makeClient(deleteError: unknown = null) {
       },
     },
   } as unknown as SupabaseClient;
-  return { client, deleteUser };
+  return { client, deleteUser, rpc };
 }
 
-function run(client: SupabaseClient) {
+function run(
+  client: SupabaseClient,
+  reason: "admin_approved_request" | "super_admin_deleted" = "admin_approved_request",
+) {
   return deleteUserAccountWithCleanup({
     serviceClient: client,
     userId: USER_ID,
     actorId: "approver",
     actorEmail: "approver@test.com",
-    reason: "admin_approved_request",
+    reason,
   });
 }
 
@@ -94,5 +99,26 @@ describe("deleteUserAccountWithCleanup", () => {
     await expect(run(client)).rejects.toThrow("auth down");
     expect(revokeAllUserSessions).not.toHaveBeenCalled();
     expect(scheduleAccountDeletedNotice).not.toHaveBeenCalled();
+  });
+
+  it("saves who they were before deleting, and deletes nothing if that fails", async () => {
+    const { client, deleteUser, rpc } = makeClient();
+    await run(client, "super_admin_deleted");
+    expect(rpc).toHaveBeenCalledExactlyOnceWith(
+      "keep_deleted_account",
+      expect.objectContaining({ p_user_id: USER_ID, p_actor_id: "approver" }),
+    );
+    expect(rpc.mock.invocationCallOrder[0]).toBeLessThan(deleteUser.mock.invocationCallOrder[0]);
+
+    const failing = makeClient();
+    failing.rpc.mockResolvedValueOnce({ error: new Error("not saved") });
+    await expect(run(failing.client, "super_admin_deleted")).rejects.toThrow("not saved");
+    expect(failing.deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("keeps nothing of someone who asked to be deleted", async () => {
+    const { client, rpc } = makeClient();
+    await run(client);
+    expect(rpc).not.toHaveBeenCalled();
   });
 });
