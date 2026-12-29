@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:0af5d9210aea2a999c451988494eed7be76c732e6c8933a8431e4c7cfd472c0c",
+  "sourceDigest": "sha256:a7479582b7228d0884f643ac2b8bfa63fe24541d74113e79e4cd4d3fc563b3e9",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1671,6 +1671,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/platform-flags/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/gridmaster/problems",
+      "method": "GET",
+      "path": "/api/gridmaster/problems",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/problems/route.ts"
       }
     },
     {

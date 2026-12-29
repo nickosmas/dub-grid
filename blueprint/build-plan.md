@@ -1638,7 +1638,7 @@
         has it and a date.
   - [x] 73f. **Messages to customers** - a notice in the app for chosen
         organizations or all of them.
-  - [ ] 73g. **Problem finder** - records that don't add up, such as an
+  - [x] 73g. **Problem finder** - records that don't add up, such as an
         organization with no Super Admin or seats that don't match Stripe.
-  - [ ] 73h. **Setup progress** - the step each new organization is on, and for
+  - [x] 73h. **Setup progress** - the step each new organization is on, and for
         how long.
