@@ -30,6 +30,10 @@ vi.mock("@/lib/logger", () => ({
   default: { error: vi.fn(), info: vi.fn() },
 }));
 vi.mock("@/lib/sentry", () => ({ captureException: vi.fn() }));
+const readAccountOrganizations = vi.fn();
+vi.mock("@/features/employees/server/only-super-admin", () => ({
+  readAccountOrganizations: (...args: unknown[]) => readAccountOrganizations(...args),
+}));
 const scheduleAccountDeletedNotice = vi.fn();
 vi.mock("@/features/account/server/account-deleted-notice", () => ({
   scheduleAccountDeletedNotice: (...args: unknown[]) => scheduleAccountDeletedNotice(...args),
@@ -45,6 +49,7 @@ describe("POST /api/auth/gdpr-erase", () => {
     validateCsrfOrigin.mockReturnValue(null);
     forbidIfSandboxCookie.mockReturnValue(null);
     isPlatformTeamAccount.mockResolvedValue(false);
+    readAccountOrganizations.mockResolvedValue({ orgIds: [], isOnlySuperAdmin: false });
   });
 
   it("returns STEP_UP_REQUIRED before reading or erasing personal data", async () => {
@@ -85,11 +90,6 @@ describe("POST /api/auth/gdpr-erase", () => {
               select: () => ({
                 eq: () => ({ single: async () => ({ data: null, error: null }) }),
               }),
-            };
-          }
-          if (table === "organization_memberships") {
-            return {
-              select: () => ({ eq: () => ({ eq: () => ({ is: async () => ({ data: [] }) }) }) }),
             };
           }
           if (table === "audit_log") {
@@ -134,6 +134,19 @@ describe("POST /api/auth/gdpr-erase", () => {
       expect(deleteUser).not.toHaveBeenCalled();
     });
 
+    it("erases nothing for an only Super Admin, or when that can't be checked", async () => {
+      canDeleteAccountDirectly.mockResolvedValue(true);
+      const { client, rpc } = buildClient({ erasureStarted: false });
+      getServiceClient.mockReturnValue(client);
+      const { POST } = await import("./route");
+
+      readAccountOrganizations.mockResolvedValueOnce({ orgIds: ["o"], isOnlySuperAdmin: true });
+      expect((await POST(erase())).status).toBe(409);
+      readAccountOrganizations.mockRejectedValueOnce(new Error("read failed"));
+      expect((await POST(erase())).status).toBe(500);
+      expect(rpc).not.toHaveBeenCalled();
+    });
+
     it("records that the erasure began before erasing anything", async () => {
       canDeleteAccountDirectly.mockResolvedValue(true);
       const { client, auditInsert, rpc } = buildClient({ erasureStarted: false });
@@ -143,10 +156,9 @@ describe("POST /api/auth/gdpr-erase", () => {
       const response = await POST(erase());
 
       expect(response.status).toBe(200);
-      expect(auditInsert).toHaveBeenNthCalledWith(
-        1,
+      expect(auditInsert).toHaveBeenNthCalledWith(1, [
         expect.objectContaining({ action: "gdpr.erasure_started", resource_id: USER_ID }),
-      );
+      ]);
       expect(auditInsert.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[0]);
       expect(rpc.mock.calls.map(([name]) => name)).toEqual([
         "keep_deleted_account",

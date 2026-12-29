@@ -41,6 +41,11 @@ vi.mock("@/features/mobile/server/invitation-email", async () => {
   };
 });
 
+const refuseInvitationOverLimit = vi.fn();
+vi.mock("@/features/organization/server/invitation-limits", () => ({
+  refuseInvitationOverLimit: (...args: unknown[]) => refuseInvitationOverLimit(...args),
+}));
+
 vi.mock("@/lib/logger", () => ({ default: { warn: vi.fn(), error: loggerError } }));
 
 const EMPLOYEE_ID = "11111111-1111-4111-8111-111111111111";
@@ -159,6 +164,7 @@ function makeContext() {
 describe("mobile person org-role route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    refuseInvitationOverLimit.mockResolvedValue(null);
     mockAuth();
     requireMobileSensitiveActionAuth.mockResolvedValue({ user: { id: ACTOR_ID } });
     getInvitationEmailConfig.mockReturnValue({ apiKey: "key", from: "DubGrid <a@b.c>" });
@@ -376,6 +382,24 @@ describe("mobile person org-role route", () => {
         kind: "reissue",
       }),
     );
+  });
+
+  it("stops at the invitation limit, changing nothing and emailing nobody (F-360)", async () => {
+    loadMobilePersonWithAccess.mockResolvedValue(loadedInvitee());
+    refuseInvitationOverLimit.mockResolvedValue(
+      Response.json({ error: "Slow down" }, { status: 429 }),
+    );
+
+    const { PATCH } = await import("./person-org-role");
+    const response = await PATCH(
+      makeRequest({ orgRole: "admin", expectedInvitationUpdatedAt: "2026-01-01T00:00:00.000Z" }),
+      makeContext(),
+    );
+
+    expect(response.status).toBe(429);
+    expect(refuseInvitationOverLimit).toHaveBeenCalledWith(expect.any(String), "mina@example.com");
+    expect(replaceMobilePendingInvitationAccessRow).not.toHaveBeenCalled();
+    expect(sendInvitationEmail).not.toHaveBeenCalled();
   });
 
   it("rolls the replacement back when the invitation email fails", async () => {

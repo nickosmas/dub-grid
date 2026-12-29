@@ -207,11 +207,15 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { data: maxSeniorityRow } = await orgDb(auth.serviceClient, auth.currentOrg.id)
+  const { data: maxSeniorityRow, error: seniorityError } = await orgDb(
+    auth.serviceClient,
+    auth.currentOrg.id,
+  )
     .query("employees", (rows) => rows.select("seniority"))
     .order("seniority", { ascending: false })
     .limit(1)
     .maybeSingle();
+  if (seniorityError) throw seniorityError;
   const seniority = ((maxSeniorityRow as { seniority: number } | null)?.seniority ?? 0) + 1;
 
   let insertedRow;

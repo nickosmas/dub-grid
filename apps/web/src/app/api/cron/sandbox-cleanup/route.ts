@@ -1,3 +1,5 @@
+import { chunkIds } from "@/features/notifications/server/contact-eligibility";
+import { fetchAllRowsResult } from "@/lib/db/shared";
 import { NextRequest, NextResponse } from "next/server";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { getServiceClient } from "@/lib/supabase-service";
@@ -41,15 +43,19 @@ async function run(req: NextRequest) {
   const db = getServiceClient();
   const cutoff = new Date(Date.now() - STALE_AFTER_MS).toISOString();
 
-  const { data: stale, error } = await db
-    .from("organizations")
-    .select("id")
-    .eq("workspace_kind", "sandbox")
-    // Defense in depth: no code path creates a sandbox row without an owner
-    // today, but this cron is unattended and has no per-user scoping, so
-    // require it explicitly rather than relying solely on workspace_kind.
-    .not("sandbox_owner_user_id", "is", null)
-    .lt("created_at", cutoff);
+  const { data: stale, error } = await fetchAllRowsResult<{ id: string }>((from, to) =>
+    db
+      .from("organizations")
+      .select("id")
+      .eq("workspace_kind", "sandbox")
+      // Defense in depth: no code path creates a sandbox row without an owner
+      // today, but this cron is unattended and has no per-user scoping, so
+      // require it explicitly rather than relying solely on workspace_kind.
+      .not("sandbox_owner_user_id", "is", null)
+      .lt("created_at", cutoff)
+      .order("id")
+      .range(from, to),
+  );
   if (error) {
     logger.error({ error }, "sandbox-cleanup: query failed");
     return NextResponse.json({ error: API_ERRORS.UNEXPECTED }, { status: 500 });
@@ -60,16 +66,12 @@ async function run(req: NextRequest) {
 
   // FK cascades (organization_memberships, employees, departments, etc.) take
   // care of child rows — same reliance as deleteSandboxForUser.
-  const { error: delErr } = await db
-    .from("organizations")
-    .delete()
-    .in(
-      "id",
-      stale.map((org) => org.id as string),
-    );
-  if (delErr) {
-    logger.error({ delErr }, "sandbox-cleanup: delete failed");
-    return NextResponse.json({ error: "Delete failed" }, { status: 500 });
+  for (const ids of chunkIds(stale.map((org) => org.id))) {
+    const { error: delErr } = await db.from("organizations").delete().in("id", ids);
+    if (delErr) {
+      logger.error({ delErr }, "sandbox-cleanup: delete failed");
+      return NextResponse.json({ error: "Delete failed" }, { status: 500 });
+    }
   }
 
   return NextResponse.json({ ok: true, deleted: stale.length });

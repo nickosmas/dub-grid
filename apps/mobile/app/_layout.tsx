@@ -31,6 +31,7 @@ import { APP_ICON_FONTS } from "../src/shared/components/app-icon-fonts";
 import { AppOutageGate } from "../src/shared/components/AppOutageGate";
 import { AppUpdateGate } from "../src/shared/components/AppUpdateGate";
 import { validateMobileEnv } from "../src/shared/lib/env";
+import { startPendingSignOutRetries } from "../src/shared/lib/pending-sign-out";
 import { queryClient } from "../src/shared/lib/query-client";
 import { warmStartup } from "../src/features/auth/lib/warm-startup";
 import { AppLockProvider } from "../src/shared/providers/AppLockProvider";
@@ -53,6 +54,7 @@ import { mobileTypography } from "../src/shared/theme/tokens";
 SplashScreen.preventAutoHideAsync().catch(() => {});
 markMobileAuthRuntimeStarted();
 warmStartup();
+startPendingSignOutRetries();
 
 /**
  * Expo Router renders this instead of crashing the app when a render throws.

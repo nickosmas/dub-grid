@@ -31,6 +31,7 @@ import {
   type PublishedScheduleSegment,
   type PublishedShiftRow,
 } from "@/lib/published-shifts";
+import { buildCsv } from "@/lib/csv";
 import { JOB_COLS, SHIFT_CATEGORY_COLS, fetchAllRows } from "@/lib/db/shared";
 import { rowToJobDefinition, rowToShiftCategory } from "@/lib/db/mappers";
 import type { DbJobDefinition, DbShiftCategory } from "@/lib/db/types";
@@ -1946,37 +1947,6 @@ export function buildOperationsReportPayload(
   };
 }
 
-const PLAIN_NUMBER = /^-?\d[\d,]*(\.\d+)?%?$/;
-
-function escapeCsvField(value: string | number | boolean | null | undefined): string {
-  if (value == null) return "";
-  // A cell a spreadsheet would run as a formula starts with a quote, which it
-  // shows as text (OWASP CSV injection); a negative number and the empty
-  // cell's "-" stay as they are.
-  const raw = String(value);
-  const normalized =
-    /^[=+\-@\t\r]/.test(raw) && raw !== "-" && !PLAIN_NUMBER.test(raw) ? `'${raw}` : raw;
-  if (
-    normalized.includes(",") ||
-    normalized.includes('"') ||
-    normalized.includes("\n") ||
-    normalized.includes("\r")
-  ) {
-    return `"${normalized.replace(/"/g, '""')}"`;
-  }
-  return normalized;
-}
-
-// The byte order mark tells Excel the file is UTF-8, so accented names open intact.
-function buildCsv(headers: string[], rows: OperationsReportCell[][]): string {
-  return (
-    "\uFEFF" +
-    [headers, ...rows]
-      .map((row) => row.map((cell) => escapeCsvField(formatReportCellForDisplay(cell))).join(","))
-      .join("\r\n")
-  );
-}
-
 export interface OperationsReportTable {
   title: string;
   headers: string[];
@@ -2006,7 +1976,10 @@ export function buildOperationsReportCsv(
   sort?: OperationsReportSort,
 ): string {
   const table = buildOperationsReportTable(payload, report, sort);
-  return buildCsv(table.headers, table.rows);
+  return buildCsv(
+    table.headers,
+    table.rows.map((row) => row.map(formatReportCellForDisplay)),
+  );
 }
 
 function normalizePdfText(value: OperationsReportCell): string {

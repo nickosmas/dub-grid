@@ -41,11 +41,7 @@ import {
   getProfileChangeRequests,
   updateProfileChangeRequest,
 } from "../../../shared/lib/api";
-import {
-  disablePushForCurrentDevice,
-  handleExpiredMobileSession,
-  revokeCurrentMobileSession,
-} from "../../../shared/lib/auth-reset";
+import { handleExpiredMobileSession } from "../../../shared/lib/auth-reset";
 import { pushClientFriendlyErrorToast } from "../../../shared/lib/errors";
 import { useMobileContentState } from "../../../shared/hooks/useMobileContentState";
 import { mobileQueryKeys } from "../../../shared/lib/mobile-query-keys";
@@ -248,28 +244,7 @@ export default function ProfileScreen() {
     setIsSigningOut(true);
 
     try {
-      // Both read the same live token and neither depends on the other.
-      await Promise.all([disablePushForCurrentDevice(), revokeCurrentMobileSession()]);
-
-      const { error } = await getSupabaseClient().auth.signOut({
-        scope: "local",
-      });
-      if (error) {
-        pushClientFriendlyErrorToast(pushToast, {
-          error,
-          title: "Couldn't sign out",
-          fallbackMessage: "Try again.",
-        });
-        return;
-      }
-
-      await handleExpiredMobileSession({ skipSignOut: true });
-    } catch (error) {
-      pushClientFriendlyErrorToast(pushToast, {
-        error,
-        title: "Couldn't sign out",
-        fallbackMessage: "Try again.",
-      });
+      await handleExpiredMobileSession();
     } finally {
       setIsSigningOut(false);
     }

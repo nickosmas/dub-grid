@@ -134,6 +134,21 @@ describe("useEmployees — handleSaveEmployeeWithReinvite", () => {
     vi.unstubAllGlobals();
   });
 
+  it("says the list never loaded, and loads it on retry (F-348)", async () => {
+    mockFetchEmployees.mockRejectedValueOnce(new Error("offline"));
+    const queryClient = createTestQueryClient();
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useEmployees("org-1"), { wrapper });
+    await waitFor(() => expect(result.current.loadFailed).toBe(true));
+
+    act(() => result.current.retryLoad());
+
+    await waitFor(() => expect(result.current.employees).toHaveLength(1));
+    expect(result.current.loadFailed).toBe(false);
+  });
+
   it("saves the identity change, then creates and sends a new invitation reusing the old role/departments", async () => {
     const result = await renderReady();
     const updated = { ...EMPLOYEE, email: "new@example.com" };

@@ -27,6 +27,7 @@ import {
   withoutHiddenRequests,
 } from "@dubgrid/data-access";
 import { requireAuthenticatedUser } from "@/lib/api-auth";
+import { refuseRunawayUse } from "@/lib/busy-route-limit";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { fetchSegmentResolutionMaps } from "@/app/api/shared/schedule";
 import {
@@ -529,6 +530,8 @@ export async function POST(req: NextRequest) {
   {
     const auth = await requireAuthenticatedUser(req);
     if (!("response" in auth)) {
+      const refusal = await refuseRunawayUse("schedule-requests", auth.user.id);
+      if (refusal) return refusal;
       redirectBodyOrgIds(data, await resolveEffectiveOrgId(req, auth.user.id, data.orgId));
     }
   }

@@ -237,6 +237,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
   const referenceErrors = await validateStaffOrgReferences(auth.serviceClient, auth.currentOrg.id, {
     certificationId: parsed.data.certificationId,
     currentCertificationId: currentPerson.certificationId,
+    current: currentPerson,
     departmentIds: parsed.data.departmentIds,
     focusAreaIds: parsed.data.focusAreaIds,
     requireFocusArea: !hasManagementAccess,

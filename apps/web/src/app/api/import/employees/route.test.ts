@@ -9,6 +9,10 @@ const checkRateLimit = vi.fn();
 const isFeatureEnabled = vi.fn();
 const insertEmployees = vi.fn();
 
+const dispatchAfterResponse = vi.fn();
+vi.mock("@/features/notifications/server/after-response", () => ({
+  dispatchNotificationEventAfterResponse: (...args: unknown[]) => dispatchAfterResponse(...args),
+}));
 vi.mock("@/lib/csrf", () => ({
   validateCsrfOrigin: (req: NextRequest) => validateCsrfOrigin(req),
 }));
@@ -72,7 +76,13 @@ function createServiceClient(existing: Record<string, unknown>[] = []) {
     serviceClient: {
       from(table: string) {
         const result = { data: tables[table] ?? [], error: null };
+        let window: [number, number] | null = null;
         const query = {
+          order: () => query,
+          range: (from: number, to: number) => {
+            window = [from, to];
+            return query;
+          },
           select: () => query,
           eq: (column: string, value: string) => {
             if (column === "org_id" || column === "id") orgFilters.push(value);
@@ -80,10 +90,13 @@ function createServiceClient(existing: Record<string, unknown>[] = []) {
           },
           is: () => query,
           or: () => query,
-          limit: () => query,
           single: () => Promise.resolve(result),
           then: (resolve: (value: typeof result) => unknown) =>
-            Promise.resolve(result).then(resolve),
+            Promise.resolve(
+              window && Array.isArray(result.data)
+                ? { ...result, data: result.data.slice(window[0], window[1] + 1) }
+                : result,
+            ).then(resolve),
         };
         return query;
       },
@@ -178,6 +191,13 @@ describe("POST /api/import/employees", () => {
       { rowNumber: 7, name: "Last Person", reason: "Someone already has this phone number." },
     ]);
 
+    expect(dispatchAfterResponse).toHaveBeenCalledTimes(1);
+    expect(dispatchAfterResponse).toHaveBeenCalledWith("user-1", {
+      action: "employees_created",
+      orgId: SANDBOX_ORG_ID,
+      empIds: ["emp-Person-0", "emp-Person-1"],
+    });
+
     // Batches of MAX_EMPLOYEE_BATCH, into the effective organization, one audit row each.
     expect(insertEmployees).toHaveBeenCalledTimes(2);
     const first = insertEmployees.mock.calls[0][0];
@@ -198,6 +218,27 @@ describe("POST /api/import/employees", () => {
       phone: "(555) 201-0100",
     });
     expect(orgFilters.every((id) => id === SANDBOX_ORG_ID)).toBe(true);
+  });
+
+  it("finds someone already on staff past the row cap", async () => {
+    const fillers = Array.from({ length: 1200 }, (_, i) => ({
+      id: `f${i}`,
+      first_name: "Filler",
+      last_name: `Person${i}`,
+      email: null,
+      phone: null,
+    }));
+    const { serviceClient } = createServiceClient([
+      ...fillers,
+      { id: "e1", first_name: "Grace", last_name: "Okafor", email: "grace@x.org", phone: "" },
+    ]);
+    authorize(serviceClient);
+
+    const response = await POST(request([row(1, { email: "grace@x.org" })]));
+
+    expect((await response.json()).refused).toEqual([
+      expect.objectContaining({ reason: "Already on staff: Grace Okafor has this email." }),
+    ]);
   });
 
   it("needs an impersonation for a Gridmaster and lets setup imports through", async () => {

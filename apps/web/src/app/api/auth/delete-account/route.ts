@@ -6,11 +6,14 @@ import { canDeleteAccountDirectly } from "@/features/account/server";
 import {
   hasStartedSelfDeletion,
   recordSelfDeletionStarted,
+  startedSelfDeletionOrgIds,
 } from "@/features/account/server/self-deletion";
 import { scheduleAccountDeletedNotice } from "@/features/account/server/account-deleted-notice";
 import { forgetEmail } from "@/features/account/server/forget-email";
 import { keepAccountRecord } from "@/lib/db/deleted-accounts";
 import { rejectDeletedAccountTokens } from "@/features/account/server/account-deletion";
+import { readAccountOrganizations } from "@/features/employees/server/only-super-admin";
+import { dispatchNotificationEventAfterResponse } from "@/features/notifications/server/after-response";
 import { forbidIfSandboxCookie, requireSensitiveActionAuth } from "@/lib/api-auth";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
@@ -106,41 +109,38 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
-    // Prevent super_admins who are the sole super_admin of an org. Archived
-    // memberships are removed people, so they never count as a peer.
-    const { data: memberships } = await serviceClient
-      .from("organization_memberships")
-      .select("org_id, org_role, organizations!inner(workspace_kind)")
-      .eq("organizations.workspace_kind", "real")
-      .eq("user_id", userId)
-      .is("archived_at", null);
-
-    for (const m of memberships ?? []) {
-      if ((m as Record<string, unknown>).org_role === "super_admin") {
-        const membershipOrgId = (m as Record<string, unknown>).org_id as string;
-        const { count } = await serviceClient
-          .from("organization_memberships")
-          .select("*", { count: "exact", head: true })
-          .eq("org_id", membershipOrgId)
-          .eq("org_role", "super_admin")
-          .is("archived_at", null);
-        if ((count ?? 0) <= 1) {
-          return NextResponse.json(
-            {
-              error:
-                "You're the only Super Admin of an organization. Make someone else a Super Admin first.",
-            },
-            { status: 409 },
-          );
-        }
-      }
+    const account = await readAccountOrganizations(serviceClient, userId);
+    if (account.isOnlySuperAdmin) {
+      return NextResponse.json(
+        {
+          error:
+            "You're the only Super Admin of an organization who can sign in. Make someone else a Super Admin first.",
+        },
+        { status: 409 },
+      );
     }
+
+    // Read before the cleanup below unlinks them.
+    const { data: staffRecords, error: staffError } = await serviceClient
+      .from("employees")
+      .select("org_id, first_name, last_name, status")
+      .eq("user_id", userId);
+    if (staffError) throw staffError;
+    // A retry after a partial failure has already lost the memberships.
+    const orgIds = resuming
+      ? [
+          ...new Set([
+            ...account.orgIds,
+            ...(await startedSelfDeletionOrgIds(serviceClient, userId)),
+          ]),
+        ]
+      : account.orgIds;
 
     if (!resuming) {
       await recordSelfDeletionStarted(serviceClient, {
         userId,
         email: user.email ?? null,
-        orgId,
+        orgIds,
         kind: "account",
       });
     }
@@ -228,17 +228,33 @@ export async function DELETE(req: NextRequest) {
     await forgetEmail(serviceClient, user.email, "self-deletion");
     scheduleAccountDeletedNotice(user.email);
 
-    try {
-      await serviceClient.from("audit_log").insert({
+    const staffIn = (id: string | null) => (staffRecords ?? []).find((row) => row.org_id === id);
+    const nameIn = (id: string | null) =>
+      [staffIn(id)?.first_name, staffIn(id)?.last_name].filter(Boolean).join(" ") || null;
+
+    // One entry per organization, so each one's Activity Log shows it.
+    const { error: auditError } = await serviceClient.from("audit_log").insert(
+      (orgIds.length > 0 ? orgIds : [null]).map((auditOrgId) => ({
+        org_id: auditOrgId,
         actor_id: userId,
         actor_email: user.email,
         action: DELETE_ACCOUNT_AUDIT_ACTION,
         resource_type: "user",
         resource_id: userId,
-        details: { email: user.email },
-      });
-    } catch (auditError) {
+        details: { name: nameIn(auditOrgId), email: user.email, reason: "self_deleted" },
+      })),
+    );
+    if (auditError) {
       logger.error({ error: auditError, userId }, "Failed to write account deletion audit log");
+    }
+
+    for (const alertOrgId of orgIds) {
+      dispatchNotificationEventAfterResponse(userId, {
+        action: "member_deleted_account",
+        orgId: alertOrgId,
+        name: nameIn(alertOrgId) ?? user.email ?? "A member",
+        stillActiveStaff: staffIn(alertOrgId)?.status === "active",
+      });
     }
 
     logger.info({ userId }, "User account deleted");

@@ -22,6 +22,11 @@ vi.mock("../lib/query-client", () => ({
   queryClient: { cancelQueries: vi.fn().mockResolvedValue(undefined), clear: vi.fn() },
 }));
 
+const loadSessionWithSavedSchedule = vi.fn();
+vi.mock("../lib/saved-schedule-session", () => ({
+  loadSessionWithSavedSchedule: () => loadSessionWithSavedSchedule(),
+}));
+
 import {
   AuthSessionProvider,
   SESSION_RESTORE_TIMEOUT_MS,
@@ -93,6 +98,7 @@ describe("opening the app with an expired token", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     harness.fetch.mockReset();
+    loadSessionWithSavedSchedule.mockReset().mockResolvedValue(null);
     harness.store.clear();
     harness.store.set(STORAGE_KEY, JSON.stringify(storedSession("old", -60)));
   });
@@ -131,6 +137,34 @@ describe("opening the app with an expired token", () => {
     await pass(NEXT_REFRESH_MS);
 
     expect(shown()).toBe("app");
+  });
+
+  it("opens on the saved schedule while Supabase is unreachable (F-335)", async () => {
+    loadSessionWithSavedSchedule.mockResolvedValue(storedSession("old", -60));
+    harness.fetch.mockRejectedValue(new TypeError("Network request failed"));
+    launch();
+    await pass(SESSION_RESTORE_TIMEOUT_MS);
+    expect(shown()).toBe("app");
+    await pass(REFRESH_GIVES_UP_MS);
+    expect(shown()).toBe("app");
+
+    harness.fetch.mockImplementation(async () =>
+      Response.json({ error_code: "refresh_token_not_found", msg: "gone" }, { status: 400 }),
+    );
+    await pass(NEXT_REFRESH_MS);
+    expect(shown()).toBe("sign-in");
+  });
+
+  it("never opens the saved schedule when Supabase refuses the session", async () => {
+    loadSessionWithSavedSchedule.mockResolvedValue(storedSession("old", -60));
+    harness.fetch.mockImplementation(async () =>
+      Response.json({ error_code: "refresh_token_not_found", msg: "gone" }, { status: 400 }),
+    );
+    launch();
+    await pass(1_000);
+
+    expect(shown()).toBe("sign-in");
+    expect(loadSessionWithSavedSchedule).not.toHaveBeenCalled();
   });
 
   it("goes to sign-in when Supabase refuses the session", async () => {

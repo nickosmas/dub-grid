@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithQuery as render } from "@/test-utils/renderWithQuery";
@@ -11,8 +11,10 @@ import type {
   AssignmentDefinition,
 } from "@/types";
 
-const { fetchRecurringShifts } = vi.hoisted(() => ({
+const { fetchRecurringShifts, getRecurringDraft, saveRecurringShifts } = vi.hoisted(() => ({
   fetchRecurringShifts: vi.fn(),
+  getRecurringDraft: vi.fn(),
+  saveRecurringShifts: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
@@ -26,7 +28,10 @@ vi.mock("@/features/schedule/client", () => ({
   deleteRecurringDraft: vi.fn(),
   deleteRecurringShift: vi.fn(),
   fetchRecurringShifts,
-  getRecurringDraft: vi.fn().mockResolvedValue(null),
+  getRecurringDraft,
+  saveRecurringShifts,
+  fetchShiftPreferences: vi.fn().mockResolvedValue([]),
+  fetchJobPreferences: vi.fn().mockResolvedValue([]),
   saveRecurringDraft: vi.fn(),
   upsertRecurringShift: vi.fn(),
 }));
@@ -179,7 +184,57 @@ describe("RecurringScheduleSection", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     fetchRecurringShifts.mockResolvedValue(recurringShifts);
+    getRecurringDraft.mockResolvedValue(null);
   });
+
+  it("saves over 500 changes in chunks and keeps what a failed chunk held", async () => {
+    const manyEmployees = Array.from({ length: 72 }, (_, i) => ({
+      ...employees[0],
+      id: `emp-${i}`,
+      firstName: `Person${i}`,
+    }));
+    const week = Object.fromEntries(
+      Array.from({ length: 7 }, (_, day) => [day, recurringShifts[0].input]),
+    );
+    fetchRecurringShifts.mockResolvedValue([]);
+    getRecurringDraft.mockResolvedValue({
+      savedAt: "2026-12-01T00:00:00.000Z",
+      draftData: Object.fromEntries(manyEmployees.map((employee) => [employee.id, week])),
+    });
+    saveRecurringShifts.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("down"));
+
+    render(
+      <RecurringScheduleSection
+        employees={manyEmployees}
+        orgId="org-1"
+        currentUserId="user-1"
+        assignments={assignments}
+        shiftCategories={shiftCategories}
+        jobs={jobs}
+        orgRoles={[]}
+        assignmentMap={new Map([[1, "DSSTA"]])}
+        canManage
+        focusAreas={[]}
+        certifications={[]}
+        absenceTypes={[]}
+        shiftDisplayMode="code"
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+
+    expect(
+      await screen.findByText(/Some changes were saved\. The ones still marked weren't\./),
+    ).toBeInTheDocument();
+    expect(saveRecurringShifts.mock.calls.map(([, changes]) => changes.length)).toEqual([500, 4]);
+
+    // Saving again sends only the four that weren't saved.
+    saveRecurringShifts.mockClear();
+    saveRecurringShifts.mockResolvedValue(undefined);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(saveRecurringShifts).toHaveBeenCalledTimes(1));
+    expect(saveRecurringShifts.mock.calls[0][1]).toHaveLength(4);
+  }, 30_000);
 
   it("renders recurring shifts with split code labels like the main grid", async () => {
     renderSection("code");

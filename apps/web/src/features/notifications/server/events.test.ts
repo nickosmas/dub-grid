@@ -29,7 +29,7 @@ function makeShiftRequestBuilder(data: Record<string, unknown>) {
   const builder = {
     select: vi.fn(() => builder),
     eq: vi.fn(() => builder),
-    single: vi.fn().mockResolvedValue({ data }),
+    maybeSingle: vi.fn().mockResolvedValue({ data, error: null }),
   };
   return builder;
 }
@@ -59,6 +59,58 @@ function makeMembershipBuilder(input: {
 describe("dispatchNotificationEvent", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("tells each admin once about everyone added together, and each person about themselves", async () => {
+    const people = [
+      { id: "e1", user_id: null, first_name: "Ana", last_name: "Smith" },
+      { id: "e2", user_id: "ben-user", first_name: "Ben", last_name: "Ortiz" },
+    ];
+    fromMock.mockImplementation((table: string) => {
+      if (table === "organization_memberships") {
+        return makeMembershipBuilder({
+          superAdmins: [{ user_id: "super-admin-user" }, { user_id: "actor-1" }],
+        });
+      }
+      const row = { name: "Sunrise", first_name: "Dana", last_name: "Cole" };
+      const builder: Record<string, unknown> = {
+        then: (resolve: (value: unknown) => unknown) =>
+          Promise.resolve({ data: people, error: null }).then(resolve),
+      };
+      for (const method of ["select", "eq", "in", "is", "order"]) builder[method] = () => builder;
+      for (const method of ["single", "maybeSingle"]) {
+        builder[method] = async () => ({ data: row, error: null });
+      }
+      return builder;
+    });
+
+    const result = await dispatchNotificationEvent("actor-1", {
+      action: "employees_created",
+      orgId: "org-1",
+      empIds: ["e1", "e2"],
+    });
+
+    expect(result.success).toBe(true);
+    const sent = vi.mocked(sendNotification).mock.calls.map((call) => [call[0], call[4]]);
+    expect(sent).toEqual([
+      ["super-admin-user", "Dana Cole added Ana Smith and Ben Ortiz to Sunrise."],
+      ["ben-user", "Dana Cole added you to Sunrise."],
+    ]);
+  });
+
+  it("reports a failure when the request can't be read, instead of telling nobody", async () => {
+    const builder = makeShiftRequestBuilder({});
+    builder.maybeSingle.mockResolvedValue({ data: null, error: { message: "denied" } });
+    fromMock.mockImplementation(() => builder);
+
+    const result = await dispatchNotificationEvent("requester-user", {
+      action: "shift_request_created",
+      orgId: "org-1",
+      requestId: "request-1",
+      requestType: "swap",
+    });
+
+    expect(result.success).toBe(false);
   });
 
   it("gives approvers a request's shifts and tells them to go to the app", async () => {
@@ -368,6 +420,38 @@ describe("dispatchNotificationEvent", () => {
     const calls = (sendNotification as ReturnType<typeof vi.fn>).mock.calls;
     expect(calls[0]?.[0]).toBe("super-2");
     expect(calls[0]?.[3]).toBe("Member removed");
+  });
+
+  it("tells the other Super Admins when someone deletes their own account", async () => {
+    fromMock.mockImplementation((table: string) =>
+      table === "organization_memberships"
+        ? {
+            select: () => ({
+              eq: () => ({
+                eq: () => ({
+                  is: async () => ({ data: [{ user_id: "super-1" }, { user_id: "gone" }] }),
+                }),
+              }),
+            }),
+          }
+        : makeSingleRowBuilder({ name: "Acme" }),
+    );
+
+    await dispatchNotificationEvent("gone", {
+      action: "member_deleted_account",
+      orgId: "org-1",
+      name: "Dana Reed",
+      stillActiveStaff: true,
+    });
+
+    expect(sendNotification).toHaveBeenCalledExactlyOnceWith(
+      "super-1",
+      "org-1",
+      "membership_removed",
+      "Account deleted",
+      "Dana Reed deleted their account and can no longer sign in to Acme. Their staff record is still active. Offboard them if they've left.",
+      { removedUserId: "gone" },
+    );
   });
 
   it("uses friendly role names in the role_changed message", async () => {

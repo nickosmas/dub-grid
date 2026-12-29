@@ -1,5 +1,6 @@
 import { notePublishChangeStateSchema, type ScheduleCellState } from "@dubgrid/contracts";
 import { orgDb } from "@/lib/db/org-db";
+import { fetchAllRows } from "@/lib/db/shared";
 import { buildPermissionContext, scheduleViewerVisibility } from "@dubgrid/authz";
 import {
   cellStateToChangeDay,
@@ -11,6 +12,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AdminPermissions, OrganizationRole } from "@/types";
 import { isNoOpPublishChange, isNotePublishChangeRow } from "@/lib/db/publish-history";
 import logger from "@/lib/logger";
+import { chunkIds } from "./contact-eligibility";
 import { sendNotificationsToMany, type BulkNotification } from "./sender";
 import {
   buildNoteChangeAlert,
@@ -18,7 +20,12 @@ import {
   withNoteChanges,
   type ChangedNote,
 } from "./note-change-alert";
-import { buildShiftChangeAlert, readCellState, type ChangedDayInput } from "./shift-change-alert";
+import {
+  buildSchedulePublishedAlert,
+  buildShiftChangeAlert,
+  readCellState,
+  type ChangedDayInput,
+} from "./shift-change-alert";
 
 interface ChangeRow {
   emp_id: string;
@@ -34,6 +41,27 @@ function readChangedNote(row: ChangeRow): (ChangedNote & { empId: string }) | nu
     kind === "deleted" ? row.from_state : row.to_state,
   );
   return state.success ? { empId: row.emp_id, date: row.date, kind, state: state.data } : null;
+}
+
+/** Days staff had never been shown before this publish: a first publication is never a change (F-340). */
+async function findFirstPublishedDays(
+  serviceClient: SupabaseClient,
+  orgId: string,
+  publishHistoryId: string,
+  dates: string[],
+): Promise<(date: string) => boolean> {
+  if (dates.length === 0) return () => false;
+  const sorted = [...dates].sort();
+  const earlier = await fetchAllRows<{ start_date: string; end_date: string }>((from, to) =>
+    orgDb(serviceClient, orgId)
+      .query("publish_history", (rows) => rows.select("id, start_date, end_date"))
+      .neq("id", publishHistoryId)
+      .lte("start_date", sorted[sorted.length - 1]!)
+      .gte("end_date", sorted[0]!)
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
+  return (date) => !earlier.some((range) => range.start_date <= date && range.end_date >= date);
 }
 
 /**
@@ -54,13 +82,15 @@ export async function notifyPublishedShiftChanges(input: {
 }): Promise<void> {
   const { serviceClient, orgId, publishHistoryId, actorId } = input;
   try {
-    const { data: changeRows, error: changeError } = await orgDb(serviceClient, orgId)
-      .query("schedule_publish_changes", (rows) =>
-        rows.select("emp_id, date, kind, from_state, to_state"),
-      )
-      .eq("publish_history_id", publishHistoryId);
-    if (changeError) throw changeError;
-    const rows = (changeRows ?? []) as ChangeRow[];
+    const rows = await fetchAllRows<ChangeRow>((from, to) =>
+      orgDb(serviceClient, orgId)
+        .query("schedule_publish_changes", (rows) =>
+          rows.select("id, emp_id, date, kind, from_state, to_state"),
+        )
+        .eq("publish_history_id", publishHistoryId)
+        .order("id", { ascending: true })
+        .range(from, to),
+    );
     const noteRows = rows.filter(isNotePublishChangeRow).flatMap((row) => {
       const note = readChangedNote(row);
       return note ? [note] : [];
@@ -76,47 +106,62 @@ export async function notifyPublishedShiftChanges(input: {
     );
     if (cellRows.length === 0 && noteRows.length === 0) return;
 
+    const isFirstPublication = await findFirstPublishedDays(
+      serviceClient,
+      orgId,
+      publishHistoryId,
+      cellRows.map((row) => row.date),
+    );
     const empIds = [
       ...new Set([...cellRows.map((row) => row.emp_id), ...noteRows.map((note) => note.empId)]),
     ];
-    const [{ data: employees, error: employeeError }, { data: org, error: orgError }] =
-      await Promise.all([
-        orgDb(serviceClient, orgId)
-          .query("employees", (rows) => rows.select("id, user_id"))
-          .in("id", empIds),
-        serviceClient
-          .from("organizations")
-          .select("staff_see_shift_changes")
-          .eq("id", orgId)
-          .maybeSingle(),
-      ]);
-    if (employeeError) throw employeeError;
+    const [employees, { data: org, error: orgError }] = await Promise.all([
+      Promise.all(
+        chunkIds(empIds).map(async (ids) => {
+          const { data, error } = await orgDb(serviceClient, orgId)
+            .query("employees", (rows) => rows.select("id, user_id"))
+            .in("id", ids);
+          if (error) throw error;
+          return (data ?? []) as { id: string; user_id: string | null }[];
+        }),
+      ).then((pages) => pages.flat()),
+      serviceClient
+        .from("organizations")
+        .select("staff_see_shift_changes")
+        .eq("id", orgId)
+        .maybeSingle(),
+    ]);
     if (orgError) throw orgError;
 
     const userByEmp = new Map<string, string>();
-    for (const row of (employees ?? []) as { id: string; user_id: string | null }[]) {
+    for (const row of employees) {
       if (row.user_id && row.user_id !== actorId) userByEmp.set(row.id, row.user_id);
     }
     if (userByEmp.size === 0) return;
 
     const userIds = [...new Set(userByEmp.values())];
-    const [resolvers, { data: memberships, error: membershipError }] = await Promise.all([
+    const [resolvers, memberships] = await Promise.all([
       input.loadResolvers(),
-      orgDb(serviceClient, orgId)
-        .query("organization_memberships", (rows) =>
-          rows.select("user_id, org_role, admin_permissions"),
-        )
-        .in("user_id", userIds)
-        .is("archived_at", null),
+      Promise.all(
+        chunkIds(userIds).map(async (ids) => {
+          const { data, error } = await orgDb(serviceClient, orgId)
+            .query("organization_memberships", (rows) =>
+              rows.select("user_id, org_role, admin_permissions"),
+            )
+            .in("user_id", ids)
+            .is("archived_at", null);
+          if (error) throw error;
+          return (data ?? []) as {
+            user_id: string;
+            org_role: OrganizationRole | null;
+            admin_permissions: AdminPermissions | null;
+          }[];
+        }),
+      ).then((pages) => pages.flat()),
     ]);
-    if (membershipError) throw membershipError;
 
     const showDetailsFor = new Map<string, boolean>();
-    for (const row of (memberships ?? []) as {
-      user_id: string;
-      org_role: OrganizationRole | null;
-      admin_permissions: AdminPermissions | null;
-    }[]) {
+    for (const row of memberships) {
       const permissions = buildPermissionContext(
         row.org_role ?? "user",
         orgId,
@@ -145,7 +190,7 @@ export async function notifyPublishedShiftChanges(input: {
       const fields = describeShiftChangeFields(before, after, change);
       daysByUser.set(userId, [
         ...(daysByUser.get(userId) ?? []),
-        { date: row.date, change, fields },
+        { date: row.date, change, fields, isNew: isFirstPublication(row.date) },
       ]);
     }
 
@@ -163,19 +208,19 @@ export async function notifyPublishedShiftChanges(input: {
     }
 
     const shiftAlerts: BulkNotification[] = [];
+    const publishedAlerts: BulkNotification[] = [];
     const noteAlerts: BulkNotification[] = [];
     for (const userId of userIds) {
       // A person no longer in the organization gets nothing.
       const showDetails = showDetailsFor.get(userId);
       if (showDetails === undefined) continue;
       const changed = notesByUser.get(userId);
-      const shiftAlert = buildShiftChangeAlert({
-        days: daysByUser.get(userId) ?? [],
-        showDetails,
-        publishHistoryId,
-      });
+      const days = daysByUser.get(userId) ?? [];
+      const publishedAlert = buildSchedulePublishedAlert({ days, publishHistoryId });
+      const shiftAlert =
+        publishedAlert ?? buildShiftChangeAlert({ days, showDetails, publishHistoryId });
       if (shiftAlert) {
-        shiftAlerts.push({
+        (publishedAlert ? publishedAlerts : shiftAlerts).push({
           userId,
           ...withNoteChanges(shiftAlert, changed?.notes ?? [], showDetails),
         });
@@ -188,6 +233,8 @@ export async function notifyPublishedShiftChanges(input: {
     // One batch for everyone, rather than a query chain per person (F-146).
     await Promise.all([
       shiftAlerts.length > 0 && sendNotificationsToMany(orgId, "shift_change", shiftAlerts),
+      publishedAlerts.length > 0 &&
+        sendNotificationsToMany(orgId, "schedule_published", publishedAlerts),
       noteAlerts.length > 0 &&
         sendNotificationsToMany(orgId, "schedule_note_published", noteAlerts),
     ]);

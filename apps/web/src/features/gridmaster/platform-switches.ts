@@ -41,7 +41,7 @@ export const PLATFORM_SWITCHES: readonly PlatformSwitch[] = [
     kind: "feature",
     label: "Billing & Checkout",
     whenOff:
-      "Nobody can subscribe or manage a plan. Super Admins see a notice. No organization locks because it couldn't pay.",
+      "Nobody can subscribe or manage a plan. Super Admins see a notice. No organization locks because it couldn't pay. Payments and cancellations Stripe reports are still recorded.",
     whenOn: `Everyone can pay again right away. An organization whose time to pay ran out meanwhile, or runs out within ${PAYMENTS_RETURN_DAYS} days, gets ${PAYMENTS_RETURN_DAYS} days from now. Its Super Admins are told the date.`,
     notice: { audience: "Super Admins will see", message: outageMessage("stripe") },
   },

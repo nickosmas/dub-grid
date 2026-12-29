@@ -1,10 +1,11 @@
 // @vitest-environment node
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { activityRow } from "./archive-export";
+import { activityRow, requestsCsv } from "./archive-export";
 
 const row = {
   created_at: "2026-12-27T08:00:00Z",
@@ -31,5 +32,25 @@ describe("a line of the organization's activity download", () => {
 
   it("copes with a team entry that has no details", () => {
     expect(activityRow({ ...row, details: null, by_dubgrid: true })[5]).toBe("");
+  });
+});
+
+describe("the organization's requests download", () => {
+  it("names a call-off as the app does, in a file spreadsheets read safely", async () => {
+    const chain: Record<string, unknown> = {
+      then: (resolve: (value: unknown) => unknown) =>
+        Promise.resolve({
+          data: [{ type: "calloff", status: "approved", admin_note: "=1+1" }],
+          error: null,
+        }).then(resolve),
+    };
+    for (const method of ["select", "eq", "order", "range"]) chain[method] = () => chain;
+    const client = { from: () => chain } as unknown as SupabaseClient;
+
+    const csv = await requestsCsv(client, "org-1", new Map());
+
+    expect(csv.startsWith("\uFEFFCreated,Type,")).toBe(true);
+    expect(csv).toContain(",Call-off,");
+    expect(csv).toContain(",'=1+1,");
   });
 });

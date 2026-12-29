@@ -1,5 +1,6 @@
 import {
   computeCoverageCategorySnapshots,
+  type CoverageCategorySnapshot,
   type CoverageComputationInput,
   type CoverageStatus,
 } from "./coverage";
@@ -622,16 +623,124 @@ function cellAssignments(cell: CoverageMatrixCell): number[] {
   ];
 }
 
+function personOutcome(
+  input: CoverageSuggestionInput,
+  { rowKey, focusAreaId, cell }: ShortCell,
+  personId: string,
+  tryOrder: number[],
+  eligible: ReadonlySet<number>,
+): PersonOutcome {
+  const { dateKey } = cell;
+  const ruledOut = (reason: CoverageRuledOut["reason"]): PersonOutcome => ({
+    ruledOut: { rowKey, dateKey, employeeId: personId, requestId: null, reason },
+  });
+  const draftHere = input.draftDay(personId, dateKey);
+  if (draftHere.assignmentIds.some((id) => eligible.has(id))) return null;
+  const assignmentId = tryOrder.find((id) => input.qualifiedFor(personId, id));
+  if (assignmentId == null) return null;
+  // A request waiting on them that day decides their day first.
+  if (input.hasRequest(personId, dateKey)) return ruledOut({ kind: "request", dateKey });
+  const availability = input.availability(personId, dateKey, assignmentId);
+  if (availability.kind !== "free") return ruledOut(availability);
+  const overrides: CoverageDayOverride[] = [
+    {
+      employeeId: personId,
+      dateKey,
+      side: "draft",
+      day: { ...withAssignments(draftHere, [assignmentId]), restOfDayAbsenceTypeId: null },
+    },
+  ];
+  const measurement = measureCoverageChange(input, overrides);
+  if (!keeps(measurement)) return null;
+  const fix = assignFix(
+    personId,
+    { rowKey, focusAreaId, assignmentId, dateKey },
+    overrides,
+    measurement,
+  );
+  return {
+    suggestion: {
+      ...fix,
+      subject: { ...fix.subject, otherAssignmentIds: draftHere.assignmentIds },
+    },
+  };
+}
+
+/** What one person can do about one gap: fill it, why not, or null when neither is worth saying. */
+type PersonOutcome =
+  | { suggestion: CoverageSuggestion; ruledOut?: undefined }
+  | { ruledOut: CoverageRuledOut; suggestion?: undefined }
+  | null;
+
+/**
+ * What a build carries from one step to the next: coverage counts by date, and
+ * what each person can do about each gap. A planned day moves only its own
+ * date's counts and its own person's availability, so only those are worked
+ * out again.
+ */
+class BuildMemory {
+  private snapshots: {
+    draft: CoverageCategorySnapshot[];
+    published: CoverageCategorySnapshot[];
+  } | null = null;
+  private readonly staleDates = new Set<string>();
+  private readonly byDate = new Map<string, Map<string, Map<string, PersonOutcome>>>();
+
+  forGap(dateKey: string, rowKey: string): Map<string, PersonOutcome> {
+    let rows = this.byDate.get(dateKey);
+    if (!rows) this.byDate.set(dateKey, (rows = new Map()));
+    let people = rows.get(rowKey);
+    if (!people) rows.set(rowKey, (people = new Map()));
+    return people;
+  }
+
+  /** Both sides' counts, with only the dates a planned day changed counted again. */
+  counts(
+    dates: Date[],
+    draft: (dates: Date[]) => CoverageCategorySnapshot[],
+    published: (dates: Date[]) => CoverageCategorySnapshot[],
+  ) {
+    const cellKey = (snapshot: CoverageCategorySnapshot) =>
+      `${snapshot.rowKey}|${formatLocalDateKey(snapshot.date)}`;
+    if (!this.snapshots) {
+      this.snapshots = { draft: draft(dates), published: published(dates) };
+    } else if (this.staleDates.size > 0) {
+      const stale = dates.filter((date) => this.staleDates.has(formatLocalDateKey(date)));
+      const fresh = new Map(draft(stale).map((snapshot) => [cellKey(snapshot), snapshot]));
+      this.snapshots = {
+        ...this.snapshots,
+        draft: this.snapshots.draft.map((snapshot) => fresh.get(cellKey(snapshot)) ?? snapshot),
+      };
+    }
+    this.staleDates.clear();
+    return this.snapshots;
+  }
+
+  forget(changed: ReadonlyArray<CoverageDayOverride>) {
+    for (const { dateKey } of changed) {
+      this.byDate.delete(dateKey);
+      this.staleDates.add(dateKey);
+    }
+    for (const rows of this.byDate.values()) {
+      for (const people of rows.values()) {
+        for (const { employeeId } of changed) people.delete(employeeId);
+      }
+    }
+  }
+}
+
 /** Free, qualified people and waiting pickups for each short cell, and why the rest are not. */
 function staffingSuggestions(
   input: CoverageSuggestionInput,
   gaps: ShortCell[],
   undone: ReadonlySet<string>,
+  memory?: BuildMemory,
 ): CoverageSuggestions {
   const suggestions: CoverageSuggestion[] = [];
   const ruledOut: CoverageRuledOut[] = [];
 
-  for (const { rowKey, focusAreaId, cell } of gaps) {
+  for (const gap of gaps) {
+    const { rowKey, focusAreaId, cell } = gap;
     const tryOrder = cellAssignments(cell);
     const eligible = new Set([...cell.eligibleAssignmentDefinitionIds, ...tryOrder]);
     const approvedPeople = new Set<string>();
@@ -688,69 +797,19 @@ function staffingSuggestions(
       });
     }
 
+    const known = memory?.forGap(cell.dateKey, rowKey);
     for (const person of input.people) {
       if (!person.active || !person.focusAreaIds.includes(focusAreaId)) continue;
       // Approving their pickup, or undoing their own draft change, already covers it.
       if (approvedPeople.has(person.id)) continue;
       if (undone.has(`${person.id}|${rowKey}|${cell.dateKey}`)) continue;
-      const draftHere = input.draftDay(person.id, cell.dateKey);
-      if (draftHere.assignmentIds.some((id) => eligible.has(id))) continue;
-      const assignmentId = tryOrder.find((id) => input.qualifiedFor(person.id, id));
-      if (assignmentId == null) continue;
-      // A request waiting on them that day decides their day first.
-      if (input.hasRequest(person.id, cell.dateKey)) {
-        ruledOut.push({
-          rowKey,
-          dateKey: cell.dateKey,
-          employeeId: person.id,
-          requestId: null,
-          reason: { kind: "request", dateKey: cell.dateKey },
-        });
-        continue;
+      let outcome = known?.get(person.id);
+      if (outcome === undefined) {
+        outcome = personOutcome(input, gap, person.id, tryOrder, eligible);
+        known?.set(person.id, outcome);
       }
-
-      const availability = input.availability(person.id, cell.dateKey, assignmentId);
-      if (availability.kind !== "free") {
-        ruledOut.push({
-          rowKey,
-          dateKey: cell.dateKey,
-          employeeId: person.id,
-          requestId: null,
-          reason: availability,
-        });
-        continue;
-      }
-      const overrides: CoverageDayOverride[] = [
-        {
-          employeeId: person.id,
-          dateKey: cell.dateKey,
-          side: "draft",
-          day: { ...withAssignments(draftHere, [assignmentId]), restOfDayAbsenceTypeId: null },
-        },
-      ];
-      const measurement = measureCoverageChange(input, overrides);
-      if (!keeps(measurement)) continue;
-      suggestions.push({
-        id: `assign:${person.id}:${cell.dateKey}:${assignmentId}`,
-        kind: "assign",
-        employeeId: person.id,
-        requestId: null,
-        final: false,
-        subject: {
-          rowKey,
-          focusAreaId,
-          assignmentId,
-          dateKey: cell.dateKey,
-          otherDateKey: null,
-          otherAssignmentIds: draftHere.assignmentIds,
-        },
-        targets: targetsOf(measurement),
-        overrides,
-        effects: measurement.effects,
-        closes: measurement.closes,
-        filled: measurement.filled,
-        clearsOver: measurement.clearsOver,
-      });
+      if (outcome?.suggestion) suggestions.push(outcome.suggestion);
+      else if (outcome) ruledOut.push(outcome.ruledOut);
     }
   }
   return { suggestions, ruledOut };
@@ -798,7 +857,9 @@ function patternSuggestions(
 }
 
 function earliestTarget(suggestion: CoverageSuggestion): string {
-  return suggestion.targets.map((target) => target.dateKey).sort()[0] ?? suggestion.subject.dateKey;
+  let earliest = suggestion.targets[0]?.dateKey ?? suggestion.subject.dateKey;
+  for (const { dateKey } of suggestion.targets) if (dateKey < earliest) earliest = dateKey;
+  return earliest;
 }
 
 /**
@@ -807,6 +868,10 @@ function earliestTarget(suggestion: CoverageSuggestion): string {
  * another, plus why each other qualified person was not suggested.
  */
 export function suggestCoverageFixes(input: CoverageSuggestionInput): CoverageSuggestions {
+  return suggestFixes(input);
+}
+
+function suggestFixes(input: CoverageSuggestionInput, memory?: BuildMemory): CoverageSuggestions {
   const gaps = shortCells(input.matrix);
   const byId = new Map<string, CoverageSuggestion>();
   const undo = draftUndoSuggestions(input, gaps);
@@ -817,7 +882,7 @@ export function suggestCoverageFixes(input: CoverageSuggestionInput): CoverageSu
       ),
     ),
   );
-  const staffing = staffingSuggestions(input, gaps, undone);
+  const staffing = staffingSuggestions(input, gaps, undone, memory);
   for (const suggestion of [...undo, ...staffing.suggestions]) {
     if (!byId.has(suggestion.id)) byId.set(suggestion.id, suggestion);
   }
@@ -856,6 +921,7 @@ const DRAFT_KINDS: ReadonlySet<CoverageSuggestionKind> = new Set(["moveBack", "r
 function withDraftOverrides(
   input: CoverageSuggestionInput,
   overrides: ReadonlyArray<CoverageDayOverride>,
+  memory = new BuildMemory(),
 ): CoverageSuggestionInput {
   const changed = new Map(
     overrides
@@ -873,7 +939,7 @@ function withDraftOverrides(
     }
   }
   const dates = input.matrix.dateKeys.map(parseLocalDateKey);
-  const snapshots = (dayOf: typeof draftDay, side: CoverageSide) =>
+  const snapshots = (dayOf: typeof draftDay, side: CoverageSide) => (dates: Date[]) =>
     computeCoverageCategorySnapshots({
       ...input.coverage,
       ...(side === "published" ? { datedNeeds: input.publishedDatedNeeds } : {}),
@@ -887,8 +953,11 @@ function withDraftOverrides(
       includeContributors: true,
     });
   const matrix = buildCoverageMatrix({
-    draft: snapshots(draftDay, "draft"),
-    published: snapshots(input.publishedDay, "published"),
+    ...memory.counts(
+      dates,
+      snapshots(draftDay, "draft"),
+      snapshots(input.publishedDay, "published"),
+    ),
     dates,
     publishedDateKeys,
     isStarted: (snapshot) => started.has(`${snapshot.rowKey}|${formatLocalDateKey(snapshot.date)}`),
@@ -1158,12 +1227,19 @@ function* planSteps(
   };
   const overrides: CoverageDayOverride[] = [...(options.baseOverrides ?? [])];
   const reach = options.availabilityWith ? 0 : 1;
-  const clashes = (override: CoverageDayOverride) =>
-    overrides.some(
-      (planned) =>
-        planned.employeeId === override.employeeId &&
-        Math.abs(dayNumber(planned.dateKey) - dayNumber(override.dateKey)) <= reach,
-    );
+  /** Whether a day is one a fix already changed, or too near one. */
+  const clashesNow = () => {
+    const plannedDays = new Map<string, number[]>();
+    for (const { employeeId, dateKey } of overrides) {
+      plannedDays.set(employeeId, [...(plannedDays.get(employeeId) ?? []), dayNumber(dateKey)]);
+    }
+    return ({ employeeId, dateKey }: CoverageDayOverride) => {
+      const days = plannedDays.get(employeeId);
+      if (!days) return false;
+      const day = dayNumber(dateKey);
+      return days.some((planned) => Math.abs(planned - day) <= reach);
+    };
+  };
   const leftOut = options.excludedEmployeeIds ?? new Set<string>();
   const withLeftOut = (next: CoverageSuggestionInput): CoverageSuggestionInput =>
     leftOut.size === 0
@@ -1175,8 +1251,9 @@ function* planSteps(
               ? { kind: "excluded" }
               : next.availability(employeeId, dateKey, assignmentId),
         };
+  const memory = new BuildMemory();
   const withPlanned = (): CoverageSuggestionInput => {
-    const next = withDraftOverrides(input, overrides);
+    const next = withDraftOverrides(input, overrides, memory);
     return withLeftOut(
       options.availabilityWith
         ? { ...next, availability: options.availabilityWith(overrides) }
@@ -1220,6 +1297,7 @@ function* planSteps(
     }
     plan.push(next);
     overrides.push(...next.overrides);
+    memory.forget(next.overrides);
     current = withPlanned();
   };
   // One shift at a time to whoever is furthest below their usual days in a
@@ -1519,6 +1597,7 @@ function* planSteps(
   const replace = (placed: CoverageSuggestion, next: CoverageSuggestion[]) => {
     plan.splice(plan.indexOf(placed), 1);
     for (const override of placed.overrides) overrides.splice(overrides.indexOf(override), 1);
+    memory.forget(placed.overrides);
     for (let index = taken.length - 1; index >= 0; index -= 1) {
       if (taken[index].suggestionId === placed.id) taken.splice(index, 1);
     }
@@ -1552,10 +1631,13 @@ function* planSteps(
   };
   const needed = countOpen(current.matrix, options.rowKeys).staffShort;
   let filled = 0;
+  // A suggestion carried over is for someone whose planned days didn't change.
+  const pastThreshold = new WeakMap<CoverageSuggestion, boolean>();
   // Every fix kept closes or fills a gap, so the loop ends; the bound is a backstop.
   for (let step = 0; step < 500; step += 1) {
-    const pass = suggestCoverageFixes(current);
+    const pass = suggestFixes(current, memory);
     ruledOut = pass.ruledOut;
+    const clashes = clashesNow();
     const eligible = pass.suggestions.filter(
       (suggestion) =>
         DRAFT_KINDS.has(suggestion.kind) &&
@@ -1568,7 +1650,14 @@ function* planSteps(
         // A restore or move back changes the person too.
         !(suggestion.employeeId && leftOut.has(suggestion.employeeId)),
     );
-    const within = eligible.filter((suggestion) => goesOver(suggestion).length === 0);
+    const within = eligible.filter((suggestion) => {
+      let over = pastThreshold.get(suggestion);
+      if (over === undefined) {
+        over = goesOver(suggestion).length > 0;
+        pastThreshold.set(suggestion, over);
+      }
+      return !over;
+    });
     const next = fairest(within.length > 0 ? within : eligible);
     if (!next) break;
     take(next);

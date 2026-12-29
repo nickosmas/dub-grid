@@ -41,7 +41,7 @@ const INSERT_FALLBACK_MESSAGE = "Couldn't add that person. Try again.";
 /**
  * Adds several people in one request with the single insert's checks: every
  * row's references and first day are checked before anything is written, and
- * each person added gets their own audit row and created event. A row the
+ * each person added gets their own audit row, with one alert for all of them. A row the
  * database refuses (a contact already in use) is reported and the rest added.
  */
 export async function insertEmployees(args: {
@@ -55,6 +55,8 @@ export async function insertEmployees(args: {
   auditDetails?: Record<string, unknown>;
   /** Report every refused row in `failed` even when none was added, for a caller that lists them. */
   reportEveryFailure?: boolean;
+  /** The caller adds more than one batch and sends one alert for all of them. */
+  callerAlerts?: boolean;
 }): Promise<InsertEmployeesOutcome> {
   const { serviceClient, orgId, actor, employees } = args;
 
@@ -103,12 +105,12 @@ export async function insertEmployees(args: {
   const { inserted, failed } = await insertRows(serviceClient, orgId, rows);
 
   const added = inserted.map(({ index, row }) => ({ index, employee: rowToEmployee(row) }));
-  for (const { employee } of added) {
+  if (added.length > 0 && !args.callerAlerts) {
     after(() =>
       dispatchNotificationEvent(actor.id, {
-        action: "employee_created",
+        action: "employees_created",
         orgId,
-        empId: employee.id,
+        empIds: added.map(({ employee }) => employee.id),
       }),
     );
   }

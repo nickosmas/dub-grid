@@ -285,6 +285,33 @@ describe("AdminHomeScreen", () => {
     expect(screen.queryByText("3 changes not published")).not.toBeInTheDocument();
   });
 
+  it("says their shifts couldn't load, never that there are none (F-347)", () => {
+    useBootstrap.mockReturnValue({
+      isLoading: false,
+      data: makeBootstrapData({ effectiveRole: "admin", focusAreaIds: [1], departmentIds: [] }),
+    });
+    const refetchDashboard = vi.fn();
+    useAdminDashboard.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: EMPTY_DASHBOARD_DATA,
+      refetch: refetchDashboard,
+    });
+    const view = render(<AdminHomeScreen />);
+    showView("My schedule");
+
+    setMine({ entries: [], scheduleError: new Error("failed") });
+    view.rerender(<AdminHomeScreen />);
+
+    expect(screen.getByText("Couldn't load your schedule")).toBeInTheDocument();
+    expect(screen.queryByText("my-home-sections")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetchMine).toHaveBeenCalled();
+    // The week's arrows and Team stay in reach while it can't load.
+    showView("Team");
+    expect(screen.queryByText("Couldn't load your schedule")).not.toBeInTheDocument();
+  });
+
   it("keeps one sentence and one picture whichever view is on, the opened week included", () => {
     useBootstrap.mockReturnValue({
       isLoading: false,

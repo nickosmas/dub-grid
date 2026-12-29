@@ -110,7 +110,7 @@ export function dashboardLabelsKey(
   return `${serializeLabelMap(assignmentLabelMap)}|${serializeLabelMap(absenceTypeMap)}`;
 }
 
-function dashboardKey(orgId: string) {
+export function dashboardKey(orgId: string) {
   return [...queryKeys.shifts.all(orgId), "dashboard"] as const;
 }
 
@@ -142,9 +142,21 @@ export function dashboardShiftsQueryOptions(input: {
   });
 }
 
+/** The windows' shifts as one map; a far period and today's lookahead load apart. */
+export function combineShiftMaps(
+  results: readonly { data?: ShiftMap; isPending: boolean; isError: boolean }[],
+) {
+  const isPending = results.some((result) => result.isPending);
+  const hasFailed = results.some((result) => result.isError && result.data === undefined);
+  if (results.length === 1) return { data: results[0].data, isPending, hasFailed };
+  const loaded = results.filter((result) => result.data);
+  if (loaded.length === 0) return { data: undefined, isPending, hasFailed };
+  const data: ShiftMap = Object.assign({}, ...loaded.map((result) => result.data));
+  return { data, isPending, hasFailed };
+}
+
 type PublishedRange = Awaited<ReturnType<typeof fetchPublishedDateRanges>>[number];
 
-/** A failure reads as nothing published rather than holding the dashboard back. */
 /**
  * Open shifts added from Day, as published, which the Short card and coverage
  * count beside the requirements. Under the schedule's own key, so the
@@ -160,7 +172,7 @@ export function dashboardStaffingNeedsQueryOptions(orgId: string, window: DateWi
 export function dashboardPublishedRangesQueryOptions(orgId: string, window: DateWindow) {
   return queryOptions<PublishedRange[]>({
     queryKey: [...dashboardKey(orgId), "publishedRanges", window.start, window.end],
-    queryFn: () => fetchPublishedDateRanges(orgId, window.start, window.end).catch(() => []),
+    queryFn: () => fetchPublishedDateRanges(orgId, window.start, window.end),
   });
 }
 

@@ -181,6 +181,10 @@ export const CLIENT_FRIENDLY_ERROR_PATTERNS: ReadonlyArray<{
     message: "You already volunteered for this open shift.",
   },
   {
+    pattern: /(the volunteer|the target employee) has an overlapping shift/i,
+    message: "They already have a shift during that time.",
+  },
+  {
     pattern: /already have a shift|overlapping shift|overlapping times/i,
     message: "You already have a shift during that time.",
   },

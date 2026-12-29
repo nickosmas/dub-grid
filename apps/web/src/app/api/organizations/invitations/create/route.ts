@@ -12,14 +12,9 @@ import {
   requireAuthenticatedUser,
   requireSensitiveActionAuth,
 } from "@/lib/api-auth";
-import {
-  apiLimiter,
-  checkRateLimit,
-  emailTargetLimiter,
-  hashEmail,
-  inviteLimiter,
-} from "@/lib/rate-limit";
+import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
+import { refuseInvitationOverLimit } from "@/features/organization/server/invitation-limits";
 import { getServiceClient } from "@/lib/supabase-service";
 import { platformActorCan } from "@/lib/platform-team";
 import {
@@ -314,23 +309,8 @@ export async function POST(req: NextRequest) {
     if (!(await getInvitationEmailConfig())) {
       return createInvitationEmailUnavailableResponse();
     }
-    // The limits the separate email route used to apply: per sender, and per
-    // recipient so one inbox cannot be flooded, shared with resend.
-    for (const [limiter, key] of [
-      [inviteLimiter, user.id],
-      [emailTargetLimiter, `invite-email:${hashEmail(inviteeEmail)}`],
-    ] as const) {
-      const limit = await checkRateLimit(limiter, key);
-      if (limit.misconfigured) {
-        return NextResponse.json({ error: API_ERRORS.SERVICE_UNAVAILABLE }, { status: 503 });
-      }
-      if (limit.limited) {
-        return NextResponse.json(
-          { error: API_ERRORS.RATE_LIMITED },
-          { status: 429, headers: { "Retry-After": String(retryAfterSeconds(limit.reset)) } },
-        );
-      }
-    }
+    const overLimit = await refuseInvitationOverLimit(user.id, inviteeEmail);
+    if (overLimit) return overLimit;
 
     const { data, error } = await serviceClient.rpc("send_invitation", {
       p_email: inviteeEmail,

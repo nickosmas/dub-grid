@@ -1,5 +1,6 @@
 import { noteEmailSend } from "@/lib/email-deliveries";
 import { isFeatureEnabled } from "@/lib/feature-flags";
+import { fetchWithTimeout } from "@/lib/fetch-with-timeout";
 import { withDeliveryRetries } from "@/lib/delivery-retry";
 
 type ResendRecipient = string | string[];
@@ -60,7 +61,7 @@ export async function sendResendEmail({
   };
 
   const send = () =>
-    fetch("https://api.resend.com/emails", {
+    fetchWithTimeout("https://api.resend.com/emails", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,

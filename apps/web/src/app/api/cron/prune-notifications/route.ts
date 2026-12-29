@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { getServiceClient } from "@/lib/supabase-service";
+import { chunkIds } from "@/features/notifications/server/contact-eligibility";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
 import { isFeatureEnabled } from "@/lib/feature-flags";
@@ -47,8 +48,10 @@ async function prune(db: Db, kind: Kind, now: number): Promise<number> {
     if (error) throw error;
     const ids = ((data ?? []) as Array<{ id: string }>).map((row) => row.id);
     if (ids.length === 0) break;
-    const { error: deleteError } = await db.from("notifications").delete().in("id", ids);
-    if (deleteError) throw deleteError;
+    for (const chunk of chunkIds(ids)) {
+      const { error: deleteError } = await db.from("notifications").delete().in("id", chunk);
+      if (deleteError) throw deleteError;
+    }
     deleted += ids.length;
     if (ids.length < BATCH_SIZE) break;
   }

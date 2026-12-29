@@ -31,7 +31,8 @@ function fakeClient(tables: Record<string, unknown[]>): SupabaseClient {
     from(table: string) {
       const result = { data: tables[table] ?? [], error: null };
       const chain: Record<string, unknown> = {};
-      for (const method of ["select", "in", "eq", "gte", "lte"]) chain[method] = () => chain;
+      for (const method of ["select", "in", "eq", "gte", "lte", "order", "range"])
+        chain[method] = () => chain;
       chain.then = (resolve: (value: unknown) => unknown) => resolve(result);
       return chain;
     },

@@ -15,25 +15,36 @@ vi.mock("@/lib/logger", () => ({ default: { error: vi.fn() } }));
 import { GET } from "./route";
 
 const ORG_ID = "11111111-1111-4111-8111-111111111111";
+const idListSizes: number[] = [];
 const MEMBER_IDS = ["member-1", "qa-person", "qa-viewer"];
 
-function membershipsAndProfiles() {
-  const resolved = (data: unknown[]) => {
+function membershipsAndProfiles(memberIds = MEMBER_IDS) {
+  const resolved = (data: { id: string }[]) => {
+    let rows = data;
     const query = {
       select: () => query,
       eq: () => query,
       is: () => query,
-      in: () => query,
+      in: (_column: string, ids: string[]) => {
+        idListSizes.push(ids.length);
+        rows = rows.filter((row) => ids.includes(row.id));
+        return query;
+      },
+      order: () => query,
+      range: (from: number, to: number) => {
+        rows = rows.slice(from, to + 1);
+        return query;
+      },
       then: (resolve: (value: unknown) => unknown) =>
-        Promise.resolve({ data, error: null }).then(resolve),
+        Promise.resolve({ data: rows, error: null }).then(resolve),
     };
     return query;
   };
   return {
     from: (table: string) =>
       table === "organization_memberships"
-        ? resolved(MEMBER_IDS.map((id) => ({ id: `m-${id}`, user_id: id, org_id: ORG_ID })))
-        : resolved(MEMBER_IDS.map((id) => ({ id, first_name: id, platform_role: "none" }))),
+        ? resolved(memberIds.map((id) => ({ id: `m-${id}`, user_id: id, org_id: ORG_ID })))
+        : resolved(memberIds.map((id) => ({ id, first_name: id, platform_role: "none" }))),
     auth: {
       admin: {
         getUserById: async (id: string) => ({ data: { user: { id, email: `${id}@example.com` } } }),
@@ -65,6 +76,15 @@ describe("GET /api/organizations/users", () => {
 
   it("leaves internal accounts out for a client super admin", async () => {
     expect(await usersFor(VIEWERS.client)).toEqual(["member-1"]);
+  });
+
+  it("names every member of a large organization", async () => {
+    idListSizes.length = 0;
+    const memberIds = Array.from({ length: 620 }, (_, i) => `member-${i}`);
+    getServiceClient.mockReturnValue(membershipsAndProfiles(memberIds));
+
+    expect(await usersFor(VIEWERS.gridmaster)).toHaveLength(620);
+    expect(Math.max(...idListSizes)).toBeLessThanOrEqual(150);
   });
 
   it("keeps them for an internal viewer and a Gridmaster", async () => {

@@ -26,10 +26,12 @@ vi.mock("@/lib/supabase-service", () => ({
 vi.mock("@/lib/supabase-admin-users", () => ({
   findAuthUserByEmail: (email: string) => findAuthUserByEmail(email),
 }));
+const checkRateLimit = vi.fn();
 vi.mock("@/lib/rate-limit", () => ({
-  apiLimiter: null,
-  emailTargetLimiter: null,
-  checkRateLimit: vi.fn(async () => ({ limited: false })),
+  inviteRegisterIpLimiter: "per-ip",
+  inviteRegisterTokenLimiter: "per-token",
+  emailTargetLimiter: "per-email",
+  checkRateLimit: (...args: unknown[]) => checkRateLimit(...args),
   hashEmail: (email: string) => email,
 }));
 
@@ -74,6 +76,7 @@ function validBody(overrides: Record<string, unknown> = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   validateCsrfOrigin.mockReturnValue(null);
+  checkRateLimit.mockResolvedValue({ limited: false });
   serviceFrom.mockImplementation((table: string) =>
     table === "invitations" ? invitationQuery() : membershipQuery(),
   );
@@ -88,6 +91,20 @@ beforeEach(() => {
 });
 
 describe("POST /api/invitations/register", () => {
+  it("limits one invitation on its own, without holding its token", async () => {
+    checkRateLimit.mockImplementation(async (limiter: string) =>
+      limiter === "per-token" ? { limited: true, reset: Date.now() + 1000 } : { limited: false },
+    );
+
+    const res = await POST(request(validBody()));
+
+    expect(res.status).toBe(429);
+    expect(createUser).not.toHaveBeenCalled();
+    const tokenKey = checkRateLimit.mock.calls.find(([limiter]) => limiter === "per-token")?.[1];
+    expect(tokenKey).toMatch(/^invite-register-token:[0-9a-f]{64}$/);
+    expect(checkRateLimit.mock.calls[0]?.[0]).toBe("per-ip");
+  });
+
   it("creates the invitee's account already confirmed, so no confirmation email is sent", async () => {
     const res = await POST(request(validBody()));
 

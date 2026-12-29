@@ -79,6 +79,8 @@ type MockSetupRows = {
     archived_at: string | null;
   }>;
   activeEmployeeCount: number;
+  /** Super Admins who finished onboarding. */
+  finishedSuperAdmins?: number;
 };
 
 const completeSetupRows: MockSetupRows = {
@@ -147,6 +149,9 @@ function createServiceClientMock(rows: MockAccessRow) {
             limit() {
               return query;
             },
+            not() {
+              return query;
+            },
             maybeSingle: async () => ({
               data:
                 table === "organization_memberships"
@@ -174,7 +179,9 @@ function createServiceClientMock(rows: MockAccessRow) {
                 count:
                   table === "employees" && options?.count === "exact"
                     ? setup.activeEmployeeCount
-                    : null,
+                    : table === "organization_memberships" && options?.count === "exact"
+                      ? (setup.finishedSuperAdmins ?? 0)
+                      : null,
               }).then(onfulfilled, onrejected);
             },
           };
@@ -936,6 +943,42 @@ describe("requireOrgPermissions", () => {
           "Organization unavailable. Your organization opens up once your administrator finishes setup.",
       });
     }
+  });
+
+  describe("after setup is finished (F-302)", () => {
+    const ORG = "11111111-1111-4111-8111-111111111111";
+    const access = {
+      membership: { org_role: "user", admin_permissions: null },
+      profile: { platform_role: "none" },
+      organization: { suspended_at: null, subscription_status: "active", trial_ends_at: null },
+    } as const;
+    const allowed = async (setup: Partial<MockSetupRows>) => {
+      getServiceClient.mockReturnValue(createServiceClientMock({ ...access, setup }));
+      const { requireOrgPermissions } = await import("./permissions");
+      return !("response" in (await requireOrgPermissions(makeRequest(), ORG, () => true)));
+    };
+
+    it.each([
+      ["every shift", { shiftCategories: [] }],
+      ["every schedule area", { focusAreas: [] }],
+      ["every role", { orgRoles: [] }],
+      ["every certification", { certifications: [] }],
+      ["every department", { departments: [] }],
+    ])("stays open when %s is archived", async (_name, setup) => {
+      expect(await allowed({ ...setup, finishedSuperAdmins: 1 })).toBe(true);
+    });
+
+    it("ignores an archived shift a job still names, before setup is finished", async () => {
+      const shift = { id: 31, focus_area_id: 20, archived_at: "2026-12-01T00:00:00Z" };
+      const jobs = [{ ...completeSetupRows.jobs[0]!, applicable_shift_ids: [30, 31] }];
+      expect(
+        await allowed({ shiftCategories: [...completeSetupRows.shiftCategories, shift], jobs }),
+      ).toBe(true);
+    });
+
+    it("still waits for the first active person", async () => {
+      expect(await allowed({ finishedSuperAdmins: 1, activeEmployeeCount: 0 })).toBe(false);
+    });
   });
 
   it("never memoizes an incomplete setup, so finishing it takes effect at once", async () => {

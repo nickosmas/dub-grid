@@ -41,7 +41,16 @@ vi.mock("@/lib/logger", () => ({
   },
 }));
 
-import { createProfileChangeRequest, resolveProfileChangeRequest } from "./profile-change-requests";
+const validateStaffOrgReferences = vi.fn();
+vi.mock("@/lib/staff-validation", () => ({
+  validateStaffOrgReferences: (...args: unknown[]) => validateStaffOrgReferences(...args),
+}));
+
+import {
+  createProfileChangeRequest,
+  listAdminProfileChangeRequests,
+  resolveProfileChangeRequest,
+} from "./profile-change-requests";
 
 const ORG_ID = "11111111-1111-4111-8111-111111111111";
 const REQUEST_ID = "22222222-2222-4222-8222-222222222222";
@@ -229,7 +238,109 @@ function makeReviewerMembershipBuilder() {
   };
 }
 
+beforeEach(() => {
+  validateStaffOrgReferences.mockResolvedValue({});
+});
+
+describe("listAdminProfileChangeRequests", () => {
+  function listClient(requests: unknown[]) {
+    const tables: Record<string, unknown[]> = {
+      profile_change_requests: requests,
+      employees: [makeEmployeeRow({ first_name: "Alexis", last_name: "Real" })],
+      profiles: [{ id: "unlinked", first_name: "Una", last_name: "Linked" }],
+    };
+    return {
+      from: (table: string) => {
+        const query: Record<string, unknown> = {
+          then: (resolve: (value: unknown) => unknown) =>
+            Promise.resolve({ data: tables[table], error: null }).then(resolve),
+        };
+        for (const method of ["select", "eq", "order", "in"]) query[method] = () => query;
+        return query;
+      },
+      auth: {
+        admin: { getUserById: async () => ({ data: { user: { email: "una@example.com" } } }) },
+      },
+    } as unknown as SupabaseClient;
+  }
+  const list = (requests: unknown[]) =>
+    listAdminProfileChangeRequests({
+      serviceClient: listClient(requests),
+      orgId: ORG_ID,
+      includeAccountDeletion: true,
+    });
+
+  it("shows who really asked and what they have now, not what the row says", async () => {
+    const forged = {
+      requester_name: "The Boss",
+      requester_email: "boss@example.com",
+      current_values: { firstName: "The", lastName: "Boss" },
+    };
+    const [linked, unlinked, decided] = await list([
+      makeRequestRow(forged),
+      makeRequestRow({
+        ...forged,
+        requester_user_id: "unlinked",
+        requester_employee_id: null,
+        request_type: "account_deletion",
+        requested_changes: {},
+      }),
+      makeRequestRow({ status: "approved" }),
+    ]);
+
+    expect(linked).toMatchObject({
+      requesterName: "Alexis Real",
+      requesterEmail: "alex@example.com",
+      currentValues: { firstName: "Alexis", lastName: "Real", focusAreaIds: [1] },
+    });
+    expect(unlinked).toMatchObject({
+      requesterName: "Una Linked",
+      requesterEmail: "una@example.com",
+      currentValues: {},
+    });
+    // What it was when answered is the record.
+    expect(decided).toMatchObject({
+      requesterName: "Alex Old",
+      currentValues: { firstName: "Alex" },
+    });
+  });
+
+  it("skips a request that can't be read and lists the rest", async () => {
+    const requests = await list([
+      makeRequestRow({ id: "bad", requested_changes: { firstName: 7, surprise: true } }),
+      makeRequestRow(),
+    ]);
+    expect(requests.map((request) => request.id)).toEqual([REQUEST_ID]);
+    expect(loggerError).toHaveBeenCalled();
+  });
+});
+
 describe("createProfileChangeRequest", () => {
+  it("refuses a role or area a direct staff edit would refuse", async () => {
+    validateStaffOrgReferences.mockResolvedValue({ roleIds: "Charge Nurse requires RN" });
+    const serviceClient = {
+      from: vi.fn((table: string) => {
+        if (table === "organization_memberships") return makeRequesterMembershipBuilder();
+        throw new Error(`Unexpected table: ${table}`);
+      }),
+    } as unknown as SupabaseClient;
+
+    await expect(
+      createProfileChangeRequest({
+        serviceClient,
+        user: { id: REQUESTER_USER_ID, email: "alex@example.com" } as User,
+        orgId: ORG_ID,
+        type: "profile_update",
+        requestedChanges: { roleIds: [9] },
+      }),
+    ).rejects.toThrow("Charge Nurse requires RN");
+    expect(validateStaffOrgReferences).toHaveBeenCalledWith(
+      serviceClient,
+      ORG_ID,
+      expect.objectContaining({ roleIds: [9], currentCertificationId: null }),
+    );
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     fetchLinkedEmployeeForUser.mockResolvedValue({
@@ -472,6 +583,34 @@ describe("resolveProfileChangeRequest", () => {
         resource_type: "employee",
         resource_id: EMPLOYEE_ID,
       }),
+    );
+  });
+
+  it("checks the ids again at approval, and the held roles against a new certification", async () => {
+    validateStaffOrgReferences.mockResolvedValue({ roleIds: "Charge Nurse requires RN" });
+    const requestRow = makeRequestRow({ requested_changes: { certificationId: null } });
+    const employees = makeSelectMaybeSingleBuilder(makeEmployeeRow({ role_ids: [9] }));
+    const serviceClient = {
+      from: vi.fn((table: string) => {
+        if (table === "profile_change_requests") return makeSelectMaybeSingleBuilder(requestRow);
+        if (table === "employees") return employees;
+        throw new Error(`Unexpected table: ${table}`);
+      }),
+    } as unknown as SupabaseClient;
+
+    await expect(
+      resolveProfileChangeRequest({
+        serviceClient,
+        actor: { id: ACTOR_ID, email: "manager@example.com" } as User,
+        orgId: ORG_ID,
+        requestId: REQUEST_ID,
+        action: "approve",
+      }),
+    ).rejects.toThrow("Charge Nurse requires RN");
+    expect(validateStaffOrgReferences).toHaveBeenCalledWith(
+      serviceClient,
+      ORG_ID,
+      expect.objectContaining({ certificationId: null, roleIds: [9] }),
     );
   });
 
