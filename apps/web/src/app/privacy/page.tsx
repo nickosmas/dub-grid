@@ -181,11 +181,12 @@ export default function PrivacyPolicyPage() {
               for details.
             </li>
             <li style={{ marginBottom: "8px" }}>
-              <strong>Error reports.</strong> We use Sentry for error monitoring. When an error
-              occurs, technical context (stack traces and request metadata) is captured to help us
-              diagnose issues. For signed-in users, we send Sentry the user ID and email address to
-              help investigate account-specific errors. Sentry also offers session replay, which we
-              enable only with your analytics consent.
+              <strong>Error reports.</strong> We use Sentry for error monitoring on the web and in
+              our mobile app. When an error or a crash occurs, technical context (stack traces,
+              request metadata and, in the mobile app, the device model, operating system version
+              and app version) is captured to help us diagnose issues. For signed-in users, we send
+              Sentry the user ID and email address to help investigate account-specific errors.
+              Sentry also offers session replay, which we enable only with your analytics consent.
             </li>
           </ul>
         </section>
