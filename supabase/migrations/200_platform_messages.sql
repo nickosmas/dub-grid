@@ -28,6 +28,9 @@ CREATE TABLE IF NOT EXISTS public.platform_message_organizations (
 );
 CREATE INDEX IF NOT EXISTS idx_platform_message_organizations_org
   ON public.platform_message_organizations (org_id);
+DROP TRIGGER IF EXISTS trg_refuse_org_id_change ON public.platform_message_organizations;
+CREATE TRIGGER trg_refuse_org_id_change BEFORE UPDATE OF org_id ON public.platform_message_organizations
+  FOR EACH ROW EXECUTE FUNCTION public.refuse_org_id_change();
 
 ALTER TABLE public.platform_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.platform_message_organizations ENABLE ROW LEVEL SECURITY;

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:ee578564aac46555672449f4edcf23224c7f4fa2b0677f390153dfd2dceaf2ec",
+  "sourceDigest": "sha256:da8256f9306a8c1c790b878670ac38c60f2595cd139ee2f33fa76fbdffa9b7c5",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6448,7 +6448,7 @@
       "version": "200",
       "name": "platform_messages",
       "file": "200_platform_messages.sql",
-      "sha256": "9fdb42a45b6c187ec479199e0b3b50a293feb7eeaf362e070b93858604eb936b",
+      "sha256": "0e4a0caaf547bf584fd77e39fc958ec3293dd4b2fbc9134eb453915dbc434a12",
       "source": {
         "path": "supabase/migrations/200_platform_messages.sql"
       }
