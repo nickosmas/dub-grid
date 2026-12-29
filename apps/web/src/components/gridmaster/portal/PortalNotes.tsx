@@ -108,7 +108,7 @@ function NoteEditor({
             </label>
             <textarea
               id={BODY_ID}
-              className="dg-input w-full resize-y"
+              className="dg-input dg-input-multiline mt-0! resize-y"
               rows={4}
               maxLength={NOTE_LIMIT}
               value={body}

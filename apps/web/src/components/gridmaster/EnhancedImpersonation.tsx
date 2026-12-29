@@ -473,7 +473,7 @@ export default function EnhancedImpersonation({
                     Justification <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
                   </label>
                   <textarea
-                    className="dg-input"
+                    className="dg-input dg-input-multiline mt-0! resize-y"
                     value={justification}
                     onChange={(e) => setJustification(e.target.value)}
                     placeholder="Why are you impersonating this user? (min 10 characters)"
@@ -664,7 +664,7 @@ export default function EnhancedImpersonation({
                     Justification <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
                   </label>
                   <textarea
-                    className="dg-input"
+                    className="dg-input dg-input-multiline mt-0! resize-y"
                     value={justification}
                     onChange={(e) => setJustification(e.target.value)}
                     placeholder="Why are you impersonating this user? (min 10 characters)"

@@ -89,7 +89,7 @@ export function DeleteAccounts({
                 </label>
                 <textarea
                   id={REASON_ID}
-                  className="dg-input w-full resize-y"
+                  className="dg-input dg-input-multiline mt-0! resize-y"
                   rows={2}
                   maxLength={500}
                   value={reason}
