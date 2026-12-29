@@ -89,11 +89,14 @@ check on it is green; that merge is the production release. A failing check on
 a pull request an agent opened or drives, the release PR included, is
 root-caused, fixed and pushed without asking, round after round until it is
 green. The rules above still bind: never past a red or still-running check,
-never `--admin`, never `--auto`, never skip or disable a test. One stop
-remains: when the release carries a migration production has not applied
-(`npm run db:migrations:inspect`), report it before merging the release PR and
-follow `internal/operations/production-migration-safety.md`, since the web
-code would otherwise run against an older schema.
+never `--admin`, never `--auto`, never skip or disable a test.
+
+Always apply migrations, without asking (owner, 2026-12-28). When the release
+carries a migration production has not applied (`npm run db:migrations:inspect`),
+apply it by following `internal/operations/production-migration-safety.md`
+before merging the release PR, since the web code would otherwise run against
+an older schema. That runbook's stops still bind: when one is hit, apply
+nothing and report it.
 
 ### Several agents share this checkout
 
