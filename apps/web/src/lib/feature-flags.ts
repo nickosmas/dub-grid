@@ -80,6 +80,15 @@ export async function isFeatureEnabled(key: string): Promise<boolean> {
 }
 
 /**
+ * For a job whose work can't be undone: on only when someone turned it on. A
+ * missing row or a failed read resolves to `false`, the reverse of the above.
+ */
+export async function isSwitchedOn(key: string): Promise<boolean> {
+  const flags = await loadFlagsThroughRedis();
+  return flags[key] === true;
+}
+
+/**
  * Client-visible subset of the kill switches: only the flags with a real UI
  * trigger, the same keys /api/feature-flags returns. The (app) layout sends it
  * to every visitor of that route group, so it must never grow a server-only

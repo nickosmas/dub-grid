@@ -1642,3 +1642,5 @@
         organization with no Super Admin or seats that don't match Stripe.
   - [x] 73h. **Setup progress** - the step each new organization is on, and for
         how long.
+  - [x] 73i. **Automatic account deletion** - the daily run of 73c, off until an
+        Owner or Administrator turns it on.

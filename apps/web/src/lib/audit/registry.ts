@@ -739,6 +739,7 @@ const ACCOUNT_DELETION_REASONS: Record<string, string> = {
   self_deleted: "They deleted it themselves",
   user_requested: "They asked for it to be deleted",
   gridmaster_deleted: "DubGrid support deleted it",
+  unused: "Nobody could use it",
 };
 
 const EMPLOYEE_SOURCES: Record<string, string> = {

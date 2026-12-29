@@ -17,11 +17,14 @@ const REASON_ID = "delete-accounts-reason";
 export function DeleteAccounts({
   chosen,
   terminated,
+  automatic,
   onDone,
 }: {
   chosen: string[];
   /** The list holds terminated accounts, whose emails stay blocked. */
   terminated: boolean;
+  /** Accounts that are due go by themselves. Terminated ones never do. */
+  automatic: boolean;
   onDone: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -62,7 +65,9 @@ export function DeleteAccounts({
           ? `Select up to ${DELETE_ACCOUNTS_LIMIT} accounts at a time.`
           : chosen.length > 0
             ? `${accounts} selected`
-            : "Nothing is deleted automatically yet. Select accounts to delete them."}
+            : automatic && !terminated
+              ? "Accounts are deleted automatically once they are due. Select any to delete them now."
+              : "Nothing here is deleted automatically. Select accounts to delete them."}
       </p>
       {chosen.length > 0 ? (
         <Button

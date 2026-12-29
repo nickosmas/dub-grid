@@ -1240,8 +1240,10 @@ apps/web` draws the files.
   `sendResendEmail` (item 73b).
 - An account nobody can use is due for deletion: 30 days after it was made if the
   person never joined, 90 days after they left their last organization or the
-  team. Nothing is deleted automatically until the owner has checked the list and
-  turned it on; until then an Owner or Administrator deletes by hand, with a
+  team. A daily job deletes those that are due, up to 20 a day, only while an Owner
+  or Administrator has turned it on; it starts off, and stays off when the
+  switches can't be read. It never deletes a terminated account or one with an
+  open data request (item 73i). Either role can also delete by hand, with a
   reason. A record is saved first, so organizations keep their past staff and the
   names on their history, and Gridmaster keeps the person under Deleted. The
   email is free again, except a terminated account's (owner, 2026-12-28, item
@@ -1492,7 +1494,7 @@ Main mobile surfaces:
 
 - **Web host:** Vercel. `apps/web/vercel.json` pins the region and the daily
   trial-expiry, sandbox-cleanup, return-from-away,
-  purge-archived-organizations and prune-notifications jobs.
+  purge-archived-organizations, delete-unused-accounts and prune-notifications jobs.
 - **Build and start:** `npm run build` and `npm run start`; the root production
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
@@ -1503,7 +1505,7 @@ Main mobile surfaces:
   (read-only) before any release rather than relying on this line.
 - **Background jobs:** a GitHub Action hourly expires stale requests and
   invitations and reads push receipts, disabling devices Expo reports gone
-  (F-273); Vercel runs the five daily jobs above. They require
+  (F-273); Vercel runs the six daily jobs above. They require
   `CRON_SECRET`.
 - **Health:** `GET /api/health`.
 - **Feature controls:** Gridmasters turn a fixed list of features and jobs on
