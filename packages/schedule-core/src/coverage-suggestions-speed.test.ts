@@ -6,7 +6,9 @@ import {
 } from "./coverage";
 import { buildCoverageMatrix } from "./coverage-matrix";
 import {
+  planCoverageFixes,
   suggestCoverageFixes,
+  type CoverageDayOverride,
   type CoverageSuggestionDay,
   type CoverageSuggestionInput,
 } from "./coverage-suggestions";
@@ -46,7 +48,7 @@ const PEOPLE = Array.from({ length: 40 }, (_, index) => ({
   focusAreaIds: [index < 20 ? 1 : 2],
 }));
 
-function buildGrid(): CoverageSuggestionInput {
+function buildGrid(planned: CoverageDayOverride[] = []): CoverageSuggestionInput {
   let seed = 47;
   const random = () => {
     seed = (seed * 1103515245 + 12345) % 2147483648;
@@ -76,6 +78,7 @@ function buildGrid(): CoverageSuggestionInput {
       draft[`${person.id}|${dateKey}`] = edit < 0.05 ? empty : day;
     }
   }
+  for (const { employeeId, dateKey, day } of planned) draft[`${employeeId}|${dateKey}`] = day;
   const lookup = (map: typeof draft) => (employeeId: string, dateKey: string) =>
     map[`${employeeId}|${dateKey}`] ?? empty;
   const draftDay = lookup(draft);
@@ -151,5 +154,37 @@ describe("suggestCoverageFixes on a two-week grid", () => {
     expect(result.suggestions.some((suggestion) => suggestion.kind === "restore")).toBe(true);
     expect(fastest).toBeLessThan(300);
     expect(suggestCoverageFixes(input)).toEqual(result);
+  });
+});
+
+describe("planCoverageFixes on a two-week grid (F-368)", () => {
+  it("plans what working everything out afresh at each step would", () => {
+    const dayOf = (dateKey: string) => DATE_KEYS.indexOf(dateKey);
+    const planned: CoverageDayOverride[] = [];
+    const afresh: string[] = [];
+    for (;;) {
+      // Availability is the grid's own, so a person isn't used again on the days beside a fix.
+      const next = suggestCoverageFixes({
+        ...buildGrid(planned),
+        availability: buildGrid().availability,
+      }).suggestions.find(
+        (fix) =>
+          fix.kind !== "pattern" &&
+          !fix.overrides.some((override) =>
+            planned.some(
+              (day) =>
+                day.employeeId === override.employeeId &&
+                Math.abs(dayOf(day.dateKey) - dayOf(override.dateKey)) <= 1,
+            ),
+          ),
+      );
+      if (!next) break;
+      afresh.push(next.id);
+      planned.push(...next.overrides);
+    }
+
+    expect(afresh.length).toBeGreaterThan(20);
+    const plan = planCoverageFixes(buildGrid()).map((fix) => fix.id);
+    expect(plan.slice(0, afresh.length)).toEqual(afresh);
   });
 });

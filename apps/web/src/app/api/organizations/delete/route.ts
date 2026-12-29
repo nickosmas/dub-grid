@@ -1,5 +1,6 @@
 import { orgDb } from "@/lib/db/org-db";
 import { auditOrigin } from "@/lib/audit/origin";
+import { writeAuditLog } from "@/lib/audit/write";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireOrgPermissions } from "@/app/api/shared/permissions";
@@ -132,9 +133,10 @@ export async function POST(req: NextRequest) {
   let stripeCanceled = false;
   let billingCancelFailed = false;
   try {
-    const { data: sub } = await orgDb(serviceClient, effectiveOrgId)
+    const { data: sub, error: subError } = await orgDb(serviceClient, effectiveOrgId)
       .query("subscriptions", (rows) => rows.select("stripe_subscription_id"))
       .maybeSingle();
+    if (subError) throw subError;
     if (sub?.stripe_subscription_id) {
       await cancelSubscription(sub.stripe_subscription_id);
       await orgDb(serviceClient, effectiveOrgId).query("subscriptions", (rows) =>
@@ -153,27 +155,20 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  try {
-    await serviceClient.from("audit_log").insert({
-      ...(await auditOrigin()),
-      org_id: effectiveOrgId,
-      actor_id: actor.id,
-      actor_email: actor.email,
-      action: DELETE_ORG_AUDIT_ACTION,
-      resource_type: "organization",
-      resource_id: effectiveOrgId,
-      details: {
-        name: org.name,
-        stripeCanceled,
-        ...(billingCancelFailed ? { billingCancelFailed } : {}),
-      },
-    });
-  } catch (auditError) {
-    logger.error(
-      { error: auditError, orgId: effectiveOrgId },
-      "Failed to write org deletion audit log",
-    );
-  }
+  await writeAuditLog(serviceClient, {
+    ...(await auditOrigin()),
+    org_id: effectiveOrgId,
+    actor_id: actor.id,
+    actor_email: actor.email,
+    action: DELETE_ORG_AUDIT_ACTION,
+    resource_type: "organization",
+    resource_id: effectiveOrgId,
+    details: {
+      name: org.name,
+      stripeCanceled,
+      ...(billingCancelFailed ? { billingCancelFailed } : {}),
+    },
+  });
 
   logger.info({ orgId: effectiveOrgId, actorId: actor.id }, "Organization deleted");
 

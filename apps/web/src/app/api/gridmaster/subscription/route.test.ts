@@ -84,6 +84,11 @@ function makeRequest(body: unknown) {
   });
 }
 
+/** Answers `mock` as one page of an ordered, paged read. */
+function paged(mock: () => unknown) {
+  return () => ({ order: () => ({ range: () => mock() }) });
+}
+
 describe("POST /api/gridmaster/subscription", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -148,7 +153,7 @@ describe("POST /api/gridmaster/subscription", () => {
       if (table === "employees") {
         return {
           select: vi.fn(() => ({
-            eq: employeeEq,
+            eq: paged(employeeEq),
           })),
         };
       }
@@ -156,7 +161,7 @@ describe("POST /api/gridmaster/subscription", () => {
         return {
           select: vi.fn(() => ({
             eq: vi.fn(() => ({
-              is: membershipIs,
+              is: paged(membershipIs),
             })),
           })),
         };

@@ -94,6 +94,7 @@ describe("the Gridmaster portal", () => {
       "People",
       "Billing",
       "Email",
+      "Messages",
       "Activity log",
       "Sessions",
       "Support access",

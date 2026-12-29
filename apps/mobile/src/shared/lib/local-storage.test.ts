@@ -4,7 +4,7 @@ vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
 
 const store = new Map<string, string>();
 const getItemAsync = vi.fn(async (key: string) => store.get(key) ?? null);
-const setItemAsync = vi.fn(async (key: string, value: string) => {
+const setItemAsync = vi.fn(async (key: string, value: string, _options?: object) => {
   store.set(key, value);
 });
 const deleteItemAsync = vi.fn(async (key: string) => {
@@ -13,7 +13,8 @@ const deleteItemAsync = vi.fn(async (key: string) => {
 
 vi.mock("expo-secure-store", () => ({
   getItemAsync: (key: string) => getItemAsync(key),
-  setItemAsync: (key: string, value: string) => setItemAsync(key, value),
+  WHEN_UNLOCKED_THIS_DEVICE_ONLY: 6,
+  setItemAsync: (key: string, value: string, options?: object) => setItemAsync(key, value, options),
   deleteItemAsync: (key: string) => deleteItemAsync(key),
 }));
 
@@ -57,6 +58,21 @@ describe("local storage on a phone", () => {
     await expect(getStoredValue("session")).resolves.toBe("token-2");
     expect(store.get("session")).toBe("token-2");
     expect(getItemAsync).not.toHaveBeenCalled();
+  });
+
+  // iOS keeps an item's accessibility on update, so the old one has to go first.
+  it("replaces a value kept for this device only", async () => {
+    store.set("push", "old");
+    const { getStoredValue, setStoredValue } = await loadStorage();
+
+    await setStoredValue("push", "new", { deviceOnly: true });
+
+    expect(deleteItemAsync).toHaveBeenCalledWith("push");
+    expect(deleteItemAsync.mock.invocationCallOrder[0]).toBeLessThan(
+      setItemAsync.mock.invocationCallOrder[0]!,
+    );
+    expect(setItemAsync).toHaveBeenCalledWith("push", "new", { keychainAccessible: 6 });
+    await expect(getStoredValue("push")).resolves.toBe("new");
   });
 
   it("forgets the value on remove, so sign-out leaves nothing to read", async () => {

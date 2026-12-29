@@ -35,9 +35,9 @@ export function warmStartup(): void {
         }
         // A session that ended while the app was closed never reaches the
         // sign-out teardown, so its team data would stay on the device for a
-        // day (F-205). A failed refresh keeps the session stored and reports
-        // an error, so only a clean "no session" clears it.
-        if (!error) void restored.then(clearQueryCache);
+        // day (F-205). A refresh that couldn't reach Supabase keeps the session,
+        // so only that error keeps the data.
+        if (error?.name !== "AuthRetryableFetchError") void restored.then(clearQueryCache);
       })
       .catch(() => undefined);
   } catch {

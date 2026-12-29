@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:154fc06c3d58e770e0b9004ebbbb0740df812b7ea1410dd0c1bcc3d46a91ec11",
+  "sourceDigest": "sha256:a7479582b7228d0884f643ac2b8bfa63fe24541d74113e79e4cd4d3fc563b3e9",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1074,6 +1074,15 @@
       }
     },
     {
+      "id": "http:DELETE:/api/gridmaster/messages/[messageId]",
+      "method": "DELETE",
+      "path": "/api/gridmaster/messages/[messageId]",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/messages/[messageId]/route.ts"
+      }
+    },
+    {
       "id": "http:DELETE:/api/gridmaster/notes/[noteId]",
       "method": "DELETE",
       "path": "/api/gridmaster/notes/[noteId]",
@@ -1566,6 +1575,15 @@
       }
     },
     {
+      "id": "http:GET:/api/gridmaster/messages",
+      "method": "GET",
+      "path": "/api/gridmaster/messages",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/messages/route.ts"
+      }
+    },
+    {
       "id": "http:GET:/api/gridmaster/notes",
       "method": "GET",
       "path": "/api/gridmaster/notes",
@@ -1653,6 +1671,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/platform-flags/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/gridmaster/problems",
+      "method": "GET",
+      "path": "/api/gridmaster/problems",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/problems/route.ts"
       }
     },
     {
@@ -2160,6 +2187,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/people/change-requests/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/platform-messages",
+      "method": "GET",
+      "path": "/api/platform-messages",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/platform-messages/route.ts"
       }
     },
     {
@@ -2949,6 +2985,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/impersonation/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/messages",
+      "method": "POST",
+      "path": "/api/gridmaster/messages",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/messages/route.ts"
       }
     },
     {
@@ -6406,6 +6451,46 @@
       "source": {
         "path": "supabase/migrations/199_platform_notes.sql"
       }
+    },
+    {
+      "id": "migration:200_platform_messages.sql",
+      "version": "200",
+      "name": "platform_messages",
+      "file": "200_platform_messages.sql",
+      "sha256": "0e4a0caaf547bf584fd77e39fc958ec3293dd4b2fbc9134eb453915dbc434a12",
+      "source": {
+        "path": "supabase/migrations/200_platform_messages.sql"
+      }
+    },
+    {
+      "id": "migration:201_archived_departments_and_publish_time.sql",
+      "version": "201",
+      "name": "archived_departments_and_publish_time",
+      "file": "201_archived_departments_and_publish_time.sql",
+      "sha256": "fb039e62de4e3978450c6c106d84696d472f97c1fdc2664cd2fe722e44f05bdf",
+      "source": {
+        "path": "supabase/migrations/201_archived_departments_and_publish_time.sql"
+      }
+    },
+    {
+      "id": "migration:202_repeats_requests_and_live_messages.sql",
+      "version": "202",
+      "name": "repeats_requests_and_live_messages",
+      "file": "202_repeats_requests_and_live_messages.sql",
+      "sha256": "c0646e4a83441eac107f9bec41844a5c60c2178a22d2cd333abe3e28f300ebda",
+      "source": {
+        "path": "supabase/migrations/202_repeats_requests_and_live_messages.sql"
+      }
+    },
+    {
+      "id": "migration:203_expired_requests_and_tighter_reads.sql",
+      "version": "203",
+      "name": "expired_requests_and_tighter_reads",
+      "file": "203_expired_requests_and_tighter_reads.sql",
+      "sha256": "fb3480c0e523dcc68bcd419a2580bb8ee3fec9f9f190445dabd88a64be9ef4b0",
+      "source": {
+        "path": "supabase/migrations/203_expired_requests_and_tighter_reads.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6827,6 +6912,30 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/190_platform_leads.sql"
+      }
+    },
+    {
+      "id": "rls:public.platform_message_organizations",
+      "schema": "public",
+      "table": "platform_message_organizations",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/200_platform_messages.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/200_platform_messages.sql"
+      }
+    },
+    {
+      "id": "rls:public.platform_messages",
+      "schema": "public",
+      "table": "platform_messages",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/200_platform_messages.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/200_platform_messages.sql"
       }
     },
     {
@@ -9825,6 +9934,16 @@
       "workspacePath": "apps/web",
       "name": "start",
       "command": "next start --hostname 0.0.0.0",
+      "source": {
+        "path": "apps/web/package.json"
+      }
+    },
+    {
+      "id": "script:@dubgrid/web:team:backdrops",
+      "package": "@dubgrid/web",
+      "workspacePath": "apps/web",
+      "name": "team:backdrops",
+      "command": "npx tsx scripts/generate-team-backdrops.ts",
       "source": {
         "path": "apps/web/package.json"
       }

@@ -74,7 +74,15 @@ export async function POST(req: NextRequest) {
 
   // A reset link for a team account is a way into it, so it takes someone above
   // that person, or the person themselves.
-  const account = await findAuthUserByEmail(email);
+  let account: Awaited<ReturnType<typeof findAuthUserByEmail>>;
+  try {
+    account = await findAuthUserByEmail(email, { throwOnFailure: true });
+  } catch {
+    return NextResponse.json(
+      { success: false, error: "Couldn't look up that account. Try again." },
+      { status: 500 },
+    );
+  }
   if (!account) {
     return NextResponse.json(
       { success: false, error: "Couldn't find an account with that email." },

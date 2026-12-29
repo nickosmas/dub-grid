@@ -128,9 +128,8 @@ describe("usePushRegistration", () => {
     expect(getExpoPushTokenAsync).not.toHaveBeenCalled();
   });
 
-  // Minting a token is a native round-trip; the stored one is stable per
-  // install, so re-registering must not ask for a new one every launch.
-  it("reuses the stored device token instead of minting a new one", async () => {
+  // A phone set up from another one's backup can hold that phone's token (F-332).
+  it("asks Expo for the token again when a registration is due", async () => {
     loadStoredPushDevice.mockResolvedValue({
       expoPushToken: "ExponentPushToken[stored]",
       platform: "ios",
@@ -140,11 +139,14 @@ describe("usePushRegistration", () => {
 
     await waitFor(() => {
       expect(registerPushToken).toHaveBeenCalledWith("token-123", {
-        expoPushToken: "ExponentPushToken[stored]",
+        expoPushToken: "ExponentPushToken[fresh]",
         platform: "ios",
       });
     });
-    expect(getExpoPushTokenAsync).not.toHaveBeenCalled();
+    expect(saveStoredPushDevice).toHaveBeenCalledWith({
+      expoPushToken: "ExponentPushToken[fresh]",
+      platform: "ios",
+    });
   });
 
   // The first-run tour is where the permission is asked for, with context.
@@ -225,6 +227,7 @@ describe("usePushRegistration", () => {
 
     await waitFor(() => expect(registerPushToken).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(storedRegistration).not.toBeNull());
+    loadStoredPushDevice.mockResolvedValue(saveStoredPushDevice.mock.calls[0]?.[0]);
 
     const handler = addEventListener.mock.calls.at(-1)?.[1] as (s: string) => void;
     await act(async () => {
@@ -233,6 +236,7 @@ describe("usePushRegistration", () => {
 
     await waitFor(() => expect(getPermissionsAsync).toHaveBeenCalledTimes(2));
     expect(registerPushToken).toHaveBeenCalledTimes(1);
+    expect(getExpoPushTokenAsync).toHaveBeenCalledTimes(1);
   });
 
   it("renews the registration on a foreground once a day has passed", async () => {

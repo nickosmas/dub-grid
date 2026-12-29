@@ -1,6 +1,7 @@
 import { orgDb } from "@/lib/db/org-db";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  absenceSideOf,
   addDaysToIsoDate,
   getIsoDateInTimeZone,
   getScheduleWeekStartDate,
@@ -105,23 +106,59 @@ export async function renderPublishedEmployeeCalendar(
       }
 
       if (!entry.startTime || !entry.endTime) return [];
-      // The absence for the rest of the day rides on the shift's own event;
-      // an all-day event would claim the hours worked.
-      const areas = focusAreasOf(entry.segments);
-      const text = [publishedCellText(entry, absenceTypeById), areas].filter(Boolean).join(" · ");
-      const endDate =
-        entry.endTime <= entry.startTime ? addDaysToIsoDate(entry.date, 1) : entry.date;
-      return [
-        {
-          uid: `shift-${entry.empId}-${entry.date}-${entry.segments?.map((segment) => `${segment.shiftId ?? "shiftless"}-${segment.jobId}`).join("-") ?? "worked"}@dubgrid.com`,
-          summary: `${text} (DubGrid)`,
-          dtstart: { date: entry.date, time: entry.startTime },
-          dtend: { date: endDate, time: entry.endTime },
-          timeZone: employee.timeZone,
-          description: `${employee.firstName} ${employee.lastName}: ${text}`,
-          ...(areas ? { location: areas } : {}),
-        },
-      ];
+      const work = { start: entry.startTime.slice(0, 5), end: entry.endTime.slice(0, 5) };
+      const segments = entry.segments ?? [];
+      // One event per shift: a day and a night shift leave hours free between
+      // them, which a single event would claim (F-315).
+      const pieces =
+        segments.length > 1
+          ? segments.map((segment) => ({
+              ...entry,
+              label: segment.label || "?",
+              startTime: segment.startTime,
+              endTime: segment.endTime,
+              segments: [segment],
+            }))
+          : [entry];
+      // The absence beside the shifts rides on the one it touches; an all-day
+      // event would claim the hours worked.
+      const absence =
+        entry.restOfDayAbsenceStartTime && entry.restOfDayAbsenceEndTime
+          ? {
+              start: entry.restOfDayAbsenceStartTime.slice(0, 5),
+              end: entry.restOfDayAbsenceEndTime.slice(0, 5),
+            }
+          : null;
+      const absenceIndex = absenceSideOf(absence, work) === "arrived-late" ? 0 : pieces.length - 1;
+      const seen = new Map<string, number>();
+
+      return pieces.flatMap((piece, index) => {
+        if (!piece.startTime || !piece.endTime) return [];
+        const cell =
+          index === absenceIndex ? publishedCellText(piece, absenceTypeById) : piece.label;
+        const areas = focusAreasOf(piece.segments);
+        const text = [cell, areas].filter(Boolean).join(" · ");
+        const shift =
+          piece.segments
+            ?.map((segment) => `${segment.shiftId ?? "shiftless"}-${segment.jobId}`)
+            .join("-") ?? "worked";
+        const repeat = seen.get(shift) ?? 0;
+        seen.set(shift, repeat + 1);
+        return [
+          {
+            uid: `shift-${entry.empId}-${entry.date}-${shift}${repeat ? `-${repeat + 1}` : ""}@dubgrid.com`,
+            summary: `${text} (DubGrid)`,
+            dtstart: { date: entry.date, time: piece.startTime },
+            dtend: {
+              date: piece.endTime <= piece.startTime ? addDaysToIsoDate(entry.date, 1) : entry.date,
+              time: piece.endTime,
+            },
+            timeZone: employee.timeZone,
+            description: `${employee.firstName} ${employee.lastName}: ${text}`,
+            ...(areas ? { location: areas } : {}),
+          },
+        ];
+      });
     });
 
   return generateICS(

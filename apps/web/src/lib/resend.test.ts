@@ -70,6 +70,12 @@ describe("sendResendEmail", () => {
     );
   });
 
+  it("gives up on a send that gets no answer", async () => {
+    const fetchMock = answers(200);
+    await sendResendEmail(email);
+    expect((fetchMock.mock.calls[0]![1] as RequestInit).signal).toBeInstanceOf(AbortSignal);
+  });
+
   it("records what it sent, and who it was about", async () => {
     answers(200);
     await sendResendEmail({ ...email, orgId: "org-1", invitationId: "invitation-1" });

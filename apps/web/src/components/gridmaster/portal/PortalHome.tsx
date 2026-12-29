@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import type { PlatformStaffRole } from "@dubgrid/authz";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
@@ -12,8 +13,10 @@ import {
   fetchGridmasterOverview,
   fetchGridmasterSecurity,
   fetchPlatformTeam,
+  fetchProblems,
   fetchUndeliveredInvitations,
 } from "@/features/gridmaster/client";
+import { PROBLEM_ROLES } from "@/features/gridmaster/problems";
 import { teamMemberName, type PlatformTeamMember } from "@/features/gridmaster/team";
 import { describeAuditEvent } from "@/lib/activity-log-utils";
 import { formatClientErrorMessage } from "@/lib/client-facing";
@@ -55,6 +58,20 @@ function useOpenDataRequests() {
     queryFn: () => fetchDataRequests().then(({ requests }) => requests),
     staleTime: 30_000,
   }).data;
+}
+
+/** Records that don't add up. Someone with several jobs is told of each one by the job it belongs to. */
+function useProblems(role?: PlatformStaffRole) {
+  const { data } = useQuery({
+    queryKey: queryKeys.gridmaster.problems(),
+    queryFn: fetchProblems,
+    // Stripe is asked each time, and records rarely change by the minute.
+    staleTime: 5 * 60_000,
+  });
+  return {
+    problems: data?.problems.filter(({ kind }) => !role || PROBLEM_ROLES[kind] === role),
+    stripeUnchecked: data?.stripeUnchecked && (!role || role === "billing"),
+  };
 }
 
 /** The activity of an organization that is gone still counts, but there is nothing to open. */
@@ -230,15 +247,18 @@ function OwnerHome() {
   const jobRuns = useJobProblems();
   const undeliveredInvitations = useUndeliveredInvitations();
   const dataRequests = useOpenDataRequests();
+  const organizationsHealth = useOrganizationsHealth(true);
+  const found = useProblems();
   const team = teamQuery.data ?? [];
   const data = overview.data;
   const tasks = homeTasks({
-    organizations: data?.orgRisk.riskiestOrganizations,
+    organizations: organizationsHealth.data,
     billing: billingProblems(billing.data),
     down: downServices(health.data),
     jobs: jobRuns.data,
     undeliveredInvitations,
     dataRequests,
+    ...found,
   });
   const organizations = dashboard.data?.organizations;
   const active = organizations?.filter((org) => !org.archivedAt && !org.suspendedAt).length;
@@ -459,15 +479,15 @@ function SupportHome() {
   const { go, can, currentUserId } = usePortal();
   // Operations lists the same task further down for someone with both roles.
   const undeliveredInvitations = useUndeliveredInvitations(!can("organizations.read"));
+  const found = useProblems("support");
+  const tasks = homeTasks({ undeliveredInvitations, ...found });
   const [term, setTerm] = useState("");
   const [recent] = useState(() => readRecent(currentUserId));
   const searching = term.trim().length >= MIN_FIND_LENGTH;
   return (
     <div className="flex max-w-[720px] flex-col gap-4">
       <FindBox value={term} onChange={setTerm} label="Organization, person or email" autoFocus />
-      {undeliveredInvitations ? (
-        <Attention tasks={homeTasks({ undeliveredInvitations })} loading={false} />
-      ) : null}
+      {tasks.length > 0 ? <Attention tasks={tasks} loading={false} /> : null}
       {searching ? (
         <FindResults term={term} />
       ) : recent.length > 0 ? (
@@ -534,6 +554,7 @@ function SecurityHome() {
     queryFn: fetchGridmasterSecurity,
     staleTime: 30_000,
   });
+  const found = useProblems("security");
   const data = security.data;
   const missing = security.error ? null : undefined;
   return (
@@ -562,6 +583,7 @@ function SecurityHome() {
           },
         ]}
       />
+      <Attention tasks={homeTasks(found)} loading={false} />
       <Columns>
         <ActivityChart />
         <OpenSupportSessions />
@@ -593,7 +615,7 @@ function OperationsHome() {
           figure("Active organizations", (org) => org.status === "active", "active"),
           figure(
             "Setup not finished",
-            (org) => org.status !== "archived" && !org.setup.isComplete,
+            (org) => org.status !== "archived" && org.setup.progress !== null,
             "setup",
           ),
           figure("Suspended", (org) => org.status === "suspended", "suspended"),
@@ -611,6 +633,7 @@ function OperationsHome() {
 
 function BillingHome() {
   const { go } = usePortal();
+  const found = useProblems("billing");
   const billing = useBillingSummary(true);
   const history = useBillingHistory(true);
   const money = monthFigures(history.data);
@@ -646,7 +669,7 @@ function BillingHome() {
         ]}
       />
       <Attention
-        tasks={homeTasks({ billing: billingProblems(billing.data) })}
+        tasks={homeTasks({ billing: billingProblems(billing.data), ...found })}
         loading={billing.isLoading}
       />
       <Columns>

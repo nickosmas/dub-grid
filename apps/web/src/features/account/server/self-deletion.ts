@@ -39,25 +39,41 @@ export async function hasStartedSelfDeletion(
   return (data?.length ?? 0) > 0;
 }
 
-/** Throws rather than let a deletion begin that could not be resumed. */
+/** The organizations a resumed deletion began in, since its memberships are already gone. */
+export async function startedSelfDeletionOrgIds(
+  serviceClient: SupabaseClient,
+  userId: string,
+): Promise<string[]> {
+  const { data, error } = await serviceClient
+    .from("audit_log")
+    .select("org_id")
+    .eq("action", "account.deletion_started")
+    .eq("resource_type", "user")
+    .eq("resource_id", userId)
+    .gte("created_at", new Date(Date.now() - SELF_DELETION_RESUME_WINDOW_MS).toISOString())
+    .not("org_id", "is", null);
+  if (error) throw error;
+  return [...new Set((data ?? []).map((row) => row.org_id as string))];
+}
+
+/**
+ * One record per organization the person belongs to, so none learns of the
+ * others. Throws rather than let a deletion begin that could not be resumed.
+ */
 export async function recordSelfDeletionStarted(
   serviceClient: SupabaseClient,
-  input: { userId: string; email: string | null; orgId: string | null; kind: SelfDeletionKind },
+  input: { userId: string; email: string | null; orgIds: string[]; kind: SelfDeletionKind },
 ): Promise<void> {
-  const record = {
-    org_id: input.orgId,
-    actor_id: input.userId,
-    actor_email: input.email,
-    resource_type: "user",
-    resource_id: input.userId,
-    details: {},
-  };
-  const { error } = await serviceClient
-    .from("audit_log")
-    .insert(
-      input.kind === "account"
-        ? { ...record, action: "account.deletion_started" }
-        : { ...record, action: "gdpr.erasure_started" },
-    );
+  const { error } = await serviceClient.from("audit_log").insert(
+    (input.orgIds.length > 0 ? input.orgIds : [null]).map((orgId) => ({
+      org_id: orgId,
+      actor_id: input.userId,
+      actor_email: input.email,
+      action: input.kind === "account" ? "account.deletion_started" : "gdpr.erasure_started",
+      resource_type: "user",
+      resource_id: input.userId,
+      details: {},
+    })),
+  );
   if (error) throw error;
 }

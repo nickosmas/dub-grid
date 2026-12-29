@@ -4,6 +4,8 @@ import { useState, useMemo, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { DEFAULT_ORGANIZATION_LABELS, pluralLabelNoun, singularLabelNoun } from "@dubgrid/domain";
 import { toast } from "sonner";
+import { Button } from "@/components/Button";
+import { EmptyState } from "@/components/EmptyState";
 import { useQueryClient } from "@tanstack/react-query";
 import StaffView from "@/components/StaffView";
 import AddEmployeeModal from "@/components/AddEmployeeModal";
@@ -67,6 +69,8 @@ function PeopleContent() {
     inactiveEmployees,
     removedEmployees,
     loading: empLoading,
+    loadFailed: empLoadFailed,
+    retryLoad: retryEmployees,
     handleAddEmployee,
     handleSaveEmployee,
     handleSaveSeniorityOrder,
@@ -207,6 +211,22 @@ function PeopleContent() {
         automaticallyRetry={bootstrapRetryable}
         onRetry={retryOrganizationBootstrap}
       />
+    );
+  }
+
+  if (empLoadFailed) {
+    return (
+      <main className="mx-auto w-full max-w-5xl px-4 py-8">
+        <EmptyState
+          title="Couldn't load your staff"
+          description="Check your connection and try again."
+          action={
+            <Button type="button" className="dg-btn dg-btn-secondary" onClick={retryEmployees}>
+              Try again
+            </Button>
+          }
+        />
+      </main>
     );
   }
 

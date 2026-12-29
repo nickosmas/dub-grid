@@ -9,7 +9,9 @@ import {
   formatDate,
   type ShiftChangeResolvers,
 } from "@dubgrid/schedule-core";
+import { chunkIds } from "@/features/notifications/server/contact-eligibility";
 import { orgDb } from "@/lib/db/org-db";
+import { fetchAllRows } from "@/lib/db/shared";
 import type { AuditShiftCell } from "./day-changes";
 
 interface PublishAuditRow {
@@ -84,33 +86,40 @@ async function loadOrgPublishes(
   to: string,
 ) {
   const db = orgDb(serviceClient, orgId);
-  const { data: historyData, error: historyError } = await db
-    .query("publish_history", (rows) =>
-      rows.select("id, org_id, start_date, end_date, published_at"),
-    )
-    .gte("published_at", from)
-    .lte("published_at", to);
-  if (historyError) throw historyError;
-  const histories = (historyData ?? []) as PublishHistoryRow[];
+  const histories = await fetchAllRows<PublishHistoryRow>((first, last) =>
+    db
+      .query("publish_history", (rows) =>
+        rows.select("id, org_id, start_date, end_date, published_at"),
+      )
+      .gte("published_at", from)
+      .lte("published_at", to)
+      .order("id", { ascending: true })
+      .range(first, last),
+  );
   if (histories.length === 0) return { histories, changes: [], names: new Map<string, string>() };
 
-  const { data: changeData, error: changeError } = await db
-    .query("schedule_publish_changes", (rows) =>
-      rows.select("publish_history_id, emp_id, date, from_state, to_state, kind"),
+  const changes = (
+    await Promise.all(
+      chunkIds(histories.map((history) => history.id)).map((ids) =>
+        fetchAllRows<PublishChangeRow>((first, last) =>
+          db
+            .query("schedule_publish_changes", (rows) =>
+              rows.select("publish_history_id, emp_id, date, from_state, to_state, kind"),
+            )
+            .in("publish_history_id", ids)
+            .order("id", { ascending: true })
+            .range(first, last),
+        ),
+      ),
     )
-    .in(
-      "publish_history_id",
-      histories.map((history) => history.id),
-    );
-  if (changeError) throw changeError;
-  const changes = (changeData ?? []) as PublishChangeRow[];
+  ).flat();
 
   const names = new Map<string, string>();
   const empIds = [...new Set(changes.map((change) => change.emp_id))];
-  if (empIds.length > 0) {
+  for (const ids of chunkIds(empIds)) {
     const { data: people, error: peopleError } = await db
       .query("employees", (rows) => rows.select("id, first_name, last_name"))
-      .in("id", empIds);
+      .in("id", ids);
     if (peopleError) throw peopleError;
     for (const person of (people ?? []) as Array<Record<string, unknown>>) {
       const name = [text(person.first_name), text(person.last_name)].filter(Boolean).join(" ");

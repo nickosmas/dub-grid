@@ -1,5 +1,6 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { auditOrigin } from "@/lib/audit/origin";
+import { writeAuditLog } from "@/lib/audit/write";
 import { z } from "zod";
 import { requireOrgPermissions } from "@/app/api/shared/permissions";
 import { fetchShiftChangeResolvers } from "@/app/api/shared/schedule";
@@ -21,6 +22,8 @@ import { addDaysToIsoDate } from "@dubgrid/schedule-core";
 import { fetchOrgToday } from "@/features/employees/server/org-today";
 
 export const dynamic = "force-dynamic";
+// Past the database's own 45 seconds for a publish (F-310).
+export const maxDuration = 60;
 
 const PAST_PERIOD_ERROR =
   "These days have passed, so their drafts can't be published. Discard them, and use Correct this day to change a past day.";
@@ -155,7 +158,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    await serviceClient.from("audit_log").insert({
+    await writeAuditLog(serviceClient, {
       ...(await auditOrigin()),
       org_id: orgId,
       actor_id: user.id,

@@ -196,6 +196,24 @@ describe("GET /api/cron/trial-expiry", () => {
     ]);
   });
 
+  it("makes up a reminder a skipped day missed, under the key that stops a second one", async () => {
+    endingSoonQuery.mockResolvedValueOnce({
+      data: [
+        { id: "org-missed", trial_ends_at: "2026-06-09T00:00:00Z" },
+        { id: "org-ended", trial_ends_at: "2026-06-04T09:00:00Z" },
+      ],
+      error: null,
+    });
+
+    await GET(makeReq({ authorization: `Bearer ${SECRET}` }));
+
+    expect(dispatchNotificationEvent).toHaveBeenCalledTimes(1);
+    expect(dispatchNotificationEvent).toHaveBeenCalledWith(
+      "trial-expiry-cron",
+      expect.objectContaining({ orgId: "org-missed", periodKey: "2026-06-09" }),
+    );
+  });
+
   it("reminds only organizations still on their trial", async () => {
     const res = await GET(makeReq({ authorization: `Bearer ${SECRET}` }));
 

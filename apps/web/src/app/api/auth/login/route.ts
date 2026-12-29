@@ -601,6 +601,20 @@ export async function POST(req: NextRequest) {
     // misleading. Only a genuine credential rejection (4xx) gets the
     // generic "Invalid email or password" (to avoid email enumeration).
     // No status means Auth couldn't be reached at all.
+    // Every sign-in reaches Auth from our own servers, so its limits are shared
+    // and say nothing about this password either (F-325).
+    if (error.status === 429) {
+      await writeSecurityAuditEvent({
+        event: "security.auth.login",
+        outcome: "failed",
+        reason: "service_unavailable",
+        metadata: { targetHash: emailHash, surface: "web" },
+      });
+      return NextResponse.json(
+        { success: false, error: "DubGrid is busy right now. Wait a minute and try again." },
+        { status: 503, headers: { "Retry-After": "60" } },
+      );
+    }
     if (!error.status || error.status >= 500) {
       await writeSecurityAuditEvent({
         event: "security.auth.login",

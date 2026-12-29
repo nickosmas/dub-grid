@@ -1,16 +1,18 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { chunkIds } from "./id-chunks";
 
 type Db = Pick<SupabaseClient, "from">;
 
 /** Stops sending to tokens Expo says no longer reach a device. */
 export async function disableMobilePushTokens(serviceClient: Db, tokens: string[]): Promise<void> {
-  if (tokens.length === 0) return;
-  const { error } = await serviceClient
-    .from("mobile_device_tokens")
-    .update({ disabled_at: new Date().toISOString() })
-    .in("expo_push_token", tokens)
-    .is("disabled_at", null);
-  if (error) throw error;
+  for (const chunk of chunkIds(tokens)) {
+    const { error } = await serviceClient
+      .from("mobile_device_tokens")
+      .update({ disabled_at: new Date().toISOString() })
+      .in("expo_push_token", chunk)
+      .is("disabled_at", null);
+    if (error) throw error;
+  }
 }
 
 /** Keeps each ticket until its receipt is read (migration 169). */
@@ -52,10 +54,11 @@ export async function deleteMobilePushTickets(
   serviceClient: Db,
   ticketIds: string[],
 ): Promise<void> {
-  if (ticketIds.length === 0) return;
-  const { error } = await serviceClient
-    .from("mobile_push_tickets")
-    .delete()
-    .in("ticket_id", ticketIds);
-  if (error) throw error;
+  for (const chunk of chunkIds(ticketIds)) {
+    const { error } = await serviceClient
+      .from("mobile_push_tickets")
+      .delete()
+      .in("ticket_id", chunk);
+    if (error) throw error;
+  }
 }

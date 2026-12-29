@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { isLiveSubscriptionStatus, needsPaymentAttention } from "@dubgrid/domain";
 import logger from "@/lib/logger";
+import * as Sentry from "@/lib/sentry";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { createClient } from "@supabase/supabase-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -143,6 +144,18 @@ export async function findLiveStripeSubscription(customerId: string): Promise<st
     limit: 10,
   });
   return subscriptions.data.find((sub) => isLiveSubscriptionStatus(sub.status))?.id ?? null;
+}
+
+/** Closes every checkout page still open for this customer, so only one can be paid. */
+export async function expireOpenCheckoutSessions(customerId: string): Promise<void> {
+  const s = getStripe();
+  if (!s) throw new Error("Stripe not configured");
+  const open = await s.checkout.sessions.list({
+    customer: customerId,
+    status: "open",
+    limit: 100,
+  });
+  for (const session of open.data) await s.checkout.sessions.expire(session.id);
 }
 
 /**
@@ -337,7 +350,7 @@ export async function upsertStripeSubscriptionToDb(
     : null;
   const cancelAt = sub.cancel_at ? new Date(sub.cancel_at * 1000).toISOString() : null;
   const canceledAt = sub.canceled_at ? new Date(sub.canceled_at * 1000).toISOString() : null;
-  const previous = await loadPreviousSubscriptionForAudit(serviceClient, orgId);
+  const previous = await loadPreviousSubscription(serviceClient, orgId);
   // An older subscription ending (say, a duplicate checkout) must not overwrite
   // the newer one the organization is billed on.
   if (
@@ -351,6 +364,22 @@ export async function upsertStripeSubscriptionToDb(
       "Ignoring an ended subscription that is not the organization's live one",
     );
     return;
+  }
+
+  if (
+    previous?.stripe_subscription_id &&
+    previous.stripe_subscription_id !== sub.id &&
+    isLiveSubscriptionStatus(previous.status) &&
+    isLiveSubscriptionStatus(sub.status)
+  ) {
+    // Only one is stored, so Stripe would go on billing the other unseen.
+    const extra = {
+      orgId,
+      subscriptionId: sub.id,
+      otherSubscriptionId: previous.stripe_subscription_id,
+    };
+    logger.error(extra, "An organization has two live subscriptions");
+    Sentry.captureException(new Error("An organization has two live subscriptions"), { extra });
   }
 
   const { error: subError } = await orgDb(serviceClient, orgId).upsert(
@@ -580,79 +609,54 @@ async function orgTrialEndsWithin(
   }
 }
 
-async function loadPreviousSubscriptionForAudit(
+/**
+ * What is stored now. A failed read throws rather than reading as nothing
+ * stored, which would let an ended subscription overwrite the live one.
+ */
+async function loadPreviousSubscription(
   serviceClient: BillingSyncClient,
   orgId: string,
 ): Promise<PreviousSubscriptionRow | null> {
-  try {
-    const { data, error } = await orgDb(serviceClient, orgId)
-      .query("subscriptions", (rows) =>
-        rows.select(
-          "stripe_subscription_id, status, quantity, current_period_end, cancel_at, canceled_at, trial_end",
-        ),
-      )
-      .maybeSingle();
-    if (error) {
-      logger.warn({ error, orgId }, "Could not load previous subscription state for audit");
-      return null;
-    }
-    return (data as PreviousSubscriptionRow | null) ?? null;
-  } catch (error) {
-    logger.warn({ error, orgId }, "Could not load previous subscription state for audit");
-    return null;
-  }
+  const { data, error } = await orgDb(serviceClient, orgId)
+    .query("subscriptions", (rows) =>
+      rows.select(
+        "stripe_subscription_id, status, quantity, current_period_end, cancel_at, canceled_at, trial_end",
+      ),
+    )
+    .maybeSingle();
+  if (error) throw error;
+  return (data as PreviousSubscriptionRow | null) ?? null;
 }
 
+/** Null only when no organization has it; a failed read throws, so Stripe sends the event again. */
 async function resolveStripeSubscriptionOrgId(
   serviceClient: BillingSyncClient,
   input: { subscriptionId: string; customerId: string | null },
 ): Promise<string | null> {
-  try {
-    // eslint-disable-next-line design/no-raw-tenant-query -- finds which organization a Stripe subscription belongs to
-    const { data: subscription, error: subscriptionError } = await serviceClient
-      .from("subscriptions")
-      .select("org_id")
-      .eq("stripe_subscription_id", input.subscriptionId)
-      .maybeSingle();
-    if (subscriptionError) {
-      logger.warn(
-        { error: subscriptionError, subscriptionId: input.subscriptionId },
-        "Could not resolve subscription organization from local subscription row",
-      );
-    }
-    const subscriptionOrgId = (subscription as { org_id?: string | null } | null)?.org_id;
-    if (subscriptionOrgId) return subscriptionOrgId;
-
-    if (!input.customerId) return null;
-    return await resolveStripeCustomerOrgId(serviceClient, input.customerId);
-  } catch (error) {
-    logger.warn(
-      { error, subscriptionId: input.subscriptionId, customerId: input.customerId },
-      "Could not resolve subscription organization",
-    );
-    return null;
-  }
+  // eslint-disable-next-line design/no-raw-tenant-query -- finds which organization a Stripe subscription belongs to
+  const { data: subscription, error } = await serviceClient
+    .from("subscriptions")
+    .select("org_id")
+    .eq("stripe_subscription_id", input.subscriptionId)
+    .maybeSingle();
+  if (error) throw error;
+  const subscriptionOrgId = (subscription as { org_id?: string | null } | null)?.org_id;
+  if (subscriptionOrgId) return subscriptionOrgId;
+  return input.customerId ? resolveStripeCustomerOrgId(serviceClient, input.customerId) : null;
 }
 
+/** Null only when no organization has it; a failed read throws, so Stripe sends the event again. */
 export async function resolveStripeCustomerOrgId(
   serviceClient: BillingSyncClient,
   customerId: string,
 ): Promise<string | null> {
-  try {
-    const { data: org, error } = await serviceClient
-      .from("organizations")
-      .select("id")
-      .eq("stripe_customer_id", customerId)
-      .maybeSingle();
-    if (error) {
-      logger.warn({ error, customerId }, "Could not resolve Stripe customer to an organization");
-      return null;
-    }
-    return (org as { id?: string | null } | null)?.id ?? null;
-  } catch (error) {
-    logger.warn({ error, customerId }, "Could not resolve Stripe customer to an organization");
-    return null;
-  }
+  const { data: org, error } = await serviceClient
+    .from("organizations")
+    .select("id")
+    .eq("stripe_customer_id", customerId)
+    .maybeSingle();
+  if (error) throw error;
+  return (org as { id?: string | null } | null)?.id ?? null;
 }
 
 function changed<T>(previous: T | null | undefined, next: T | null | undefined) {
@@ -748,22 +752,18 @@ export async function writeStripePaymentFailedAuditLog(
   const customerId = stripeCustomerId(invoice.customer ?? null);
   if (!customerId) return null;
 
-  try {
-    const { data, error: orgError } = await serviceClient
-      .from("organizations")
-      .select("id")
-      .eq("stripe_customer_id", customerId)
-      .maybeSingle();
-    if (orgError || !data?.id) {
-      logger.warn(
-        { error: orgError, customerId, invoiceId: invoice.id },
-        "Could not resolve Stripe invoice payment failure to an organization",
-      );
-      return null;
-    }
+  const orgId = await resolveStripeCustomerOrgId(serviceClient, customerId);
+  if (!orgId) {
+    logger.warn(
+      { customerId, invoiceId: invoice.id },
+      "Could not resolve Stripe invoice payment failure to an organization",
+    );
+    return null;
+  }
 
+  try {
     const { error } = await serviceClient.from("audit_log").insert({
-      org_id: data.id,
+      org_id: orgId,
       actor_id: null,
       actor_email: "Stripe",
       action: "billing.payment_failed",
@@ -780,16 +780,12 @@ export async function writeStripePaymentFailedAuditLog(
       },
     });
     if (error) {
-      logger.warn(
-        { error, orgId: data.id, invoiceId: invoice.id },
-        "Billing audit log write failed",
-      );
+      logger.warn({ error, orgId, invoiceId: invoice.id }, "Billing audit log write failed");
     }
-    return { orgId: data.id as string };
   } catch (error) {
-    logger.warn({ error, customerId, invoiceId: invoice.id }, "Billing audit log write failed");
-    return null;
+    logger.warn({ error, orgId, invoiceId: invoice.id }, "Billing audit log write failed");
   }
+  return { orgId };
 }
 
 export async function writeStripePaymentSucceededAuditLog(

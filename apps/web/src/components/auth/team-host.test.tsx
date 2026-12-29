@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { GoodbyeWords } from "@/app/(app)/goodbye/GoodbyeWords";
@@ -7,6 +8,9 @@ import { MFAVerify } from "@/components/profile/MFAVerify";
 import { PageShell } from "./AuthCard";
 import TermsAcceptanceCard from "./TermsAcceptanceCard";
 import { TeamHostProvider } from "./TeamHostProvider";
+import { nextTeamBackdrop, TEAM_BACKDROP_COOKIE, TEAM_BACKDROPS } from "./team-backdrop";
+
+vi.mock("next/navigation", () => ({ usePathname: vi.fn(() => "/login") }));
 
 vi.mock("@/features/account/client", () => ({
   listBrowserMfaFactors: vi.fn(),
@@ -64,6 +68,46 @@ describe("the team's sign-in pages", () => {
     draw(<AccountDisabledModal forTeam onClose={vi.fn()} />, true);
     expect(screen.getByText(/Contact an Owner or an Administrator/)).toBeInTheDocument();
     expect(screen.queryByText(/organization/)).not.toBeInTheDocument();
+  });
+});
+
+describe("the background behind them", () => {
+  const nav = vi.mocked(usePathname);
+  const shown = () => document.querySelector("[data-backdrop]")?.getAttribute("data-backdrop");
+
+  it("is the server's choice, and changes on signing out and back in", () => {
+    nav.mockReturnValue("/login");
+    const page = (
+      <TeamHostProvider value backdrop="panels">
+        <PageShell>Form</PageShell>
+      </TeamHostProvider>
+    );
+    const { rerender } = render(page);
+    expect(shown()).toBe("panels");
+    expect(document.cookie).toContain(`${TEAM_BACKDROP_COOKIE}=panels`);
+
+    const move = (path: string) => {
+      nav.mockReturnValue(path);
+      rerender(
+        <TeamHostProvider value backdrop="panels">
+          <PageShell>Form</PageShell>
+        </TeamHostProvider>,
+      );
+      return shown();
+    };
+    expect(move("/forgot-password")).toBe("panels");
+    const out = move("/goodbye");
+    expect(out).not.toBe("panels");
+    expect(document.cookie).toContain(`${TEAM_BACKDROP_COOKIE}=${out}`);
+    expect(move("/login")).not.toBe(out);
+  });
+
+  it("never repeats, and reaches every other one", () => {
+    for (const last of TEAM_BACKDROPS) {
+      const next = new Set([0, 0.4, 0.99].map((roll) => nextTeamBackdrop(last, () => roll)));
+      expect(next).toEqual(new Set(TEAM_BACKDROPS.filter((kind) => kind !== last)));
+    }
+    expect(TEAM_BACKDROPS).toContain(nextTeamBackdrop("unknown", () => 0.99));
   });
 });
 

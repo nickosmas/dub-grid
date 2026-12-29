@@ -75,6 +75,8 @@ vi.mock("@/lib/supabase-service", () => ({
                 is: vi.fn(() => ({
                   maybeSingle: membershipMaybeSingle,
                 })),
+                // No Super Admin has finished setup, so the setup rows decide.
+                not: vi.fn(async () => ({ count: 0, error: null })),
               })),
             })),
           })),

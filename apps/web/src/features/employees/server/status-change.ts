@@ -6,6 +6,7 @@ import {
   endOffboardedAccess,
   reopenRestoredAccess,
 } from "@/features/employees/server/offboard-access";
+import { isOnlySuperAdmin } from "@/features/employees/server/only-super-admin";
 import { disableMobilePushTokensForOrg } from "@dubgrid/data-access";
 import logger from "@/lib/logger";
 import { scheduleSuspensionNotice } from "@/features/employees/server/suspension-notice";
@@ -171,36 +172,6 @@ function buildConflictResponse(employee: ReturnType<typeof rowToEmployee>): Stat
     },
     { status: 409 },
   );
-}
-
-/**
- * True when a Super Admin other than this person can still sign in: not
- * suspended and not offboarded here. Without it, one bulk could suspend or
- * offboard every Super Admin one after another (51h).
- */
-async function anotherSuperAdminCanSignIn(
-  serviceClient: StatusChangeContext["serviceClient"],
-  orgId: string,
-  userId: string,
-): Promise<boolean> {
-  const { data: superAdmins, error } = await orgDb(serviceClient, orgId)
-    .query("organization_memberships", (rows) => rows.select("user_id"))
-    .eq("org_role", "super_admin")
-    .is("archived_at", null);
-  if (error) throw error;
-  const others = ((superAdmins ?? []) as { user_id: string }[])
-    .map((row) => row.user_id)
-    .filter((id) => id !== userId);
-  if (others.length === 0) return false;
-  const { data: blocked, error: blockedError } = await orgDb(serviceClient, orgId)
-    .query("employees", (rows) => rows.select("user_id"))
-    .in("user_id", others)
-    .or("status.eq.removed,suspended_at.not.is.null");
-  if (blockedError) throw blockedError;
-  const cannotSignIn = new Set(
-    ((blocked ?? []) as { user_id: string }[]).map((row) => row.user_id),
-  );
-  return others.some((id) => !cannotSignIn.has(id));
 }
 
 /**
@@ -461,26 +432,8 @@ export async function applyStatusChange(
   // membership would — the same guard DELETE /api/organizations/access
   // applies before letting a super_admin be removed.
   if ((action === "remove" || action === "suspend") && currentEmployee.userId) {
-    const { data: targetMembership } = await orgDb(serviceClient, orgId)
-      .query("organization_memberships", (rows) => rows.select("org_role"))
-      .eq("user_id", currentEmployee.userId)
-      .is("archived_at", null)
-      .maybeSingle();
-
-    if (targetMembership?.org_role === "super_admin") {
-      const { count } = await orgDb(serviceClient, orgId)
-        .query("organization_memberships", (rows) =>
-          rows.select("*", { count: "exact", head: true }),
-        )
-        .eq("org_role", "super_admin")
-        .is("archived_at", null);
-
-      if (
-        (count ?? 0) <= 1 ||
-        !(await anotherSuperAdminCanSignIn(serviceClient, orgId, currentEmployee.userId))
-      ) {
-        return respond({ error: ONLY_SUPER_ADMIN_MESSAGE }, { status: 400 });
-      }
+    if (await isOnlySuperAdmin(serviceClient, orgId, currentEmployee.userId)) {
+      return respond({ error: ONLY_SUPER_ADMIN_MESSAGE }, { status: 400 });
     }
   }
 

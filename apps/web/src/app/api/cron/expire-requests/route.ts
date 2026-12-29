@@ -1,3 +1,4 @@
+import { chunkIds } from "@/features/notifications/server/contact-eligibility";
 import { NextRequest, NextResponse } from "next/server";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { dispatchNotificationEvent } from "@/features/notifications/server/events";
@@ -13,21 +14,27 @@ export const maxDuration = 60;
 
 // Hourly sweeper. Two passes:
 //   1. shift_requests where expires_at < now AND status IN ('open','pending_approval')
-//      → set status='expired', dispatch shift_request_expired to the requester
+//      → set status='expired', then dispatch shift_request_expired for each
+//      that expired within ALERT_LOOKBACK_MS
 //   2. invitations where expires_at < now AND accepted_at IS NULL AND revoked_at IS NULL
 //      → dispatch invitation_expired to inviter + org super_admins
 //
-// Status transition is the deduplication mechanism for shift_requests (next run
-// won't pick the row up again). Invitations have no expired status column, so
-// the dispatcher's hasExistingNotification guard prevents double-fires, and
-// only invitations that lapsed within INVITATION_LOOKBACK_MS are read again.
+// Both are named again on later runs, so an alert that failed to send goes out
+// on the next one. The dispatcher's hasExistingNotification guard stops a
+// second alert.
 //
 // Auth: Vercel cron sends `Authorization: Bearer ${CRON_SECRET}`.
 
 const BATCH_LIMIT = 500;
 // The run is hourly from GitHub Actions, whose schedules can be late or
 // skipped; six hours covers several missed runs, and dedupe makes repeats free.
-const INVITATION_LOOKBACK_MS = 6 * 60 * 60 * 1000;
+const ALERT_LOOKBACK_MS = 6 * 60 * 60 * 1000;
+
+interface ExpiredRequest {
+  id: string;
+  org_id: string;
+  type: string;
+}
 
 async function run(req: NextRequest) {
   const secret = serverEnv?.CRON_SECRET;
@@ -62,22 +69,21 @@ async function run(req: NextRequest) {
     logger.error({ error: srSelectError }, "expire-requests: shift_requests select failed");
   }
 
-  const closedOrgIds = await archivedOrganizationIds(db, [
-    ...(staleRequests ?? []).map((row) => row.org_id as string),
-  ]);
-
-  // One statement per organization marks its batch; the status re-check skips
+  // One statement per organization and chunk of ids marks its batch; the status re-check skips
   // any request answered since the read, and only rows it changed are told.
   const staleIdsByOrg = new Map<string, string[]>();
   for (const row of staleRequests ?? []) {
     const orgId = row.org_id as string;
     staleIdsByOrg.set(orgId, [...(staleIdsByOrg.get(orgId) ?? []), row.id as string]);
   }
-  const expiredRows: Array<{ id: string; org_id: string; type: string }> = [];
-  for (const [orgId, ids] of staleIdsByOrg) {
+  const expiredRows: ExpiredRequest[] = [];
+  const batches = [...staleIdsByOrg].flatMap(([orgId, ids]) =>
+    chunkIds(ids).map((chunk) => [orgId, chunk] as const),
+  );
+  for (const [orgId, ids] of batches) {
     const { data: updated, error: updateError } = await db
       .from("shift_requests")
-      .update({ status: "expired" })
+      .update({ status: "expired", updated_at: now })
       .eq("org_id", orgId)
       .in("id", ids)
       .in("status", ["open", "pending_approval"])
@@ -94,17 +100,40 @@ async function run(req: NextRequest) {
   }
 
   const shiftRequestsExpired = expiredRows.length;
-  for (const row of expiredRows) {
+  const toTell = new Map(expiredRows.map((row) => [row.id, row]));
+  const { data: recentlyExpired, error: recentError } = await db
+    .from("shift_requests")
+    .select("id, org_id, type, expires_at, resolved_at")
+    .eq("status", "expired")
+    .gt("updated_at", new Date(nowMs - ALERT_LOOKBACK_MS).toISOString())
+    .order("updated_at", { ascending: true })
+    .limit(BATCH_LIMIT);
+  if (recentError) {
+    noteJobProblem("Couldn't read the shift requests that just expired.");
+    logger.error({ error: recentError }, "expire-requests: recently expired select failed");
+  }
+  for (const row of recentlyExpired ?? []) {
+    // One closed early, such as when someone was suspended, is dated before its
+    // expiry and tells nobody it expired.
+    if (row.resolved_at === row.expires_at) toTell.set(row.id as string, row as ExpiredRequest);
+  }
+
+  const closedOrgIds = await archivedOrganizationIds(
+    db,
+    [...toTell.values()].map((row) => row.org_id),
+  );
+  for (const row of toTell.values()) {
     // Expired all the same, but nobody in an archived organization is told (F-209).
     if (closedOrgIds.has(row.org_id)) continue;
     const type = row.type;
     if (type !== "pickup" && type !== "swap" && type !== "calloff") continue;
-    await dispatchNotificationEvent("expire-requests-cron", {
+    const told = await dispatchNotificationEvent("expire-requests-cron", {
       action: "shift_request_expired",
       orgId: row.org_id,
       requestId: row.id,
       requestType: type,
     });
+    if (!told.success) noteJobProblem("Couldn't send an expired request's alert.");
   }
 
   // ── Pass 2: invitations ────────────────────────────────────────────────
@@ -115,7 +144,7 @@ async function run(req: NextRequest) {
     .from("invitations")
     .select("id, org_id, email")
     .lt("expires_at", now)
-    .gt("expires_at", new Date(nowMs - INVITATION_LOOKBACK_MS).toISOString())
+    .gt("expires_at", new Date(nowMs - ALERT_LOOKBACK_MS).toISOString())
     .is("accepted_at", null)
     .is("revoked_at", null)
     .order("expires_at", { ascending: true })
@@ -132,12 +161,13 @@ async function run(req: NextRequest) {
   let invitationsExpired = 0;
   for (const row of staleInvites ?? []) {
     if (closedInviteOrgIds.has(row.org_id as string)) continue;
-    await dispatchNotificationEvent("expire-requests-cron", {
+    const told = await dispatchNotificationEvent("expire-requests-cron", {
       action: "invitation_expired",
       orgId: row.org_id as string,
       invitationId: row.id as string,
       inviteeEmail: row.email as string,
     });
+    if (!told.success) noteJobProblem("Couldn't send an expired invitation's alert.");
     invitationsExpired += 1;
   }
 
@@ -148,24 +178,27 @@ async function run(req: NextRequest) {
   });
 }
 
-/** The organizations among `orgIds` that are archived; none when the read fails. */
+/** The organizations among `orgIds` that are archived; a failed read finds none. */
 async function archivedOrganizationIds(
   db: ReturnType<typeof getServiceClient>,
   orgIds: string[],
 ): Promise<Set<string>> {
   const ids = [...new Set(orgIds)];
-  if (ids.length === 0) return new Set();
-  const { data, error } = await db
-    .from("organizations")
-    .select("id")
-    .in("id", ids)
-    .not("archived_at", "is", null);
-  if (error) {
-    noteJobProblem("Couldn't check which organizations are archived.");
-    logger.warn({ error }, "expire-requests: archived organization read failed");
-    return new Set();
+  const archived = new Set<string>();
+  for (const chunk of chunkIds(ids)) {
+    const { data, error } = await db
+      .from("organizations")
+      .select("id")
+      .in("id", chunk)
+      .not("archived_at", "is", null);
+    if (error) {
+      noteJobProblem("Couldn't check which organizations are archived.");
+      logger.warn({ error }, "expire-requests: archived organization read failed");
+      continue;
+    }
+    for (const row of data ?? []) archived.add(row.id as string);
   }
-  return new Set((data ?? []).map((row) => row.id as string));
+  return archived;
 }
 
 export const GET = recordedJob("expire-requests", run);
