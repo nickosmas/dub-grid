@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:f393626c892f71320b74bc6fb039f448e0c18173161bf870b3141b38c48d6d34",
+  "sourceDigest": "sha256:a0db0de2454f415ba07a59b551918cab35a114de2046f3bbec400692e1b7b12c",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6328,7 +6328,7 @@
       "version": "197",
       "name": "deleted_accounts",
       "file": "197_deleted_accounts.sql",
-      "sha256": "94f6a94e78738ebe68675620964510d202c000922ebca3f404aadb235bdd1f3f",
+      "sha256": "78f9090a1151c9222d4c361d8b57f62c5aa24f553ae5515ab6c889cb1ae742d5",
       "source": {
         "path": "supabase/migrations/197_deleted_accounts.sql"
       }
