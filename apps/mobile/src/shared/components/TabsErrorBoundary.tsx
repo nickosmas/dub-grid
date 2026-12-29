@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import type { ErrorBoundaryProps } from "expo-router";
+import { reportCrash } from "../lib/crash-reports";
 import { RouteErrorScreen } from "./RouteErrorScreen";
 
 /**
@@ -7,6 +9,8 @@ import { RouteErrorScreen } from "./RouteErrorScreen";
  * Every platform's tab layout exports it as its `ErrorBoundary`.
  */
 export function TabsErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => reportCrash(error), [error]);
+
   return (
     <RouteErrorScreen
       actionLabel="Try again"

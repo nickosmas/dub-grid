@@ -226,16 +226,16 @@ export type NotificationEvent =
   | {
       action: "billing_access_locked";
       orgId: string;
-      /** What ran out: the trial's grace or an overdue payment's grace. */
-      reason: "trial" | "payment";
+      /** What ran out: the trial's grace, an overdue payment's, or an ended subscription's. */
+      reason: "trial" | "payment" | "subscription";
       /** When access locked; dedupes repeated cron runs. */
       lockedAt: string;
     }
   | {
       action: "billing_payments_returned";
       orgId: string;
-      /** What asks for the payment: a trial's end or an overdue one. */
-      reason: "trial" | "payment";
+      /** What asks for the payment: a trial's end, an overdue one, or an ended subscription. */
+      reason: "trial" | "payment" | "subscription";
       /** When the organization locks unless it pays. */
       deadline: string;
     }
@@ -2134,15 +2134,22 @@ export function emailBlockedBody(signInEmail: string, holderName: string | null)
 }
 
 export function paymentsReturnedBody(
-  reason: "trial" | "payment",
+  reason: "trial" | "payment" | "subscription",
   deadline: string,
   timeZone: string,
 ): string {
-  const action = reason === "trial" ? "Add a payment method" : "Update your payment method";
+  const action = {
+    trial: "Add a payment method",
+    payment: "Update your payment method",
+    subscription: "Start a new subscription",
+  }[reason];
   return `You can pay again. ${action} by ${formatEmailDate(deadline, timeZone)} to keep your organization open.`;
 }
 
-export function accessLockedBody(reason: "trial" | "payment"): string {
+export function accessLockedBody(reason: "trial" | "payment" | "subscription"): string {
+  if (reason === "subscription") {
+    return "Your subscription has ended, so your organization is on hold. Start a new subscription to reopen it.";
+  }
   return reason === "trial"
     ? "Your free trial and its extra days are over, so your organization is on hold. Add a payment method to reopen it."
     : "A payment is overdue, so your organization is on hold. Update your payment details to reopen it.";

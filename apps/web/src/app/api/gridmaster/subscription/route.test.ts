@@ -400,6 +400,7 @@ describe("POST /api/gridmaster/subscription", () => {
     await expect(response.json()).resolves.toEqual({ success: true });
     expect(organizationUpdate).toHaveBeenCalledWith({
       subscription_status: "canceled",
+      payment_grace_started_at: null,
     });
     expect(auditInsert).toHaveBeenCalledWith(
       expect.objectContaining({

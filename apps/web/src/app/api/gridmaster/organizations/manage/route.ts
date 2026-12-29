@@ -148,7 +148,7 @@ async function cancelOrganizationBilling(
     await serviceClient.from("subscriptions").update({ status: "canceled" }).eq("org_id", orgId);
     await serviceClient
       .from("organizations")
-      .update({ subscription_status: "canceled" })
+      .update({ subscription_status: "canceled", payment_grace_started_at: null })
       .eq("id", orgId);
     return { stripeCanceled: true };
   } catch (stripeError) {

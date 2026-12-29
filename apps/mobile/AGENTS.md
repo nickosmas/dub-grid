@@ -158,8 +158,18 @@ Three things wrap the authed app in `app/_layout.tsx`, in this order:
   be possible, and there is no screen underneath to escape to.
 - **`ErrorBoundary`** — exported from `app/_layout.tsx` and from
   `app/(tabs)/_layout.tsx`, both rendering `RouteErrorScreen`. Without these a
-  single render throw takes the whole app down. There is no crash-reporting SDK
-  on mobile.
+  single render throw takes the whole app down.
+
+**Crash reports** go to Sentry, the web app's project, tagged `app: mobile`
+(`shared/lib/crash-reports.ts`, started first by the root layout). Only a release
+build with `EXPO_PUBLIC_SENTRY_DSN` reports. A screen that catches an error itself
+calls `reportCrash`, since nothing else would. Everything sent passes
+`crash-report-scrub.ts`: ids only, no names, emails, tokens, console output or
+labels, and no screenshots, sessions or traces, since reporting runs without
+analytics consent. Gridmaster's Error Reporting switch reaches the phone in
+bootstrap (`errorReportingEnabled`) and is kept for the next launch.
+`plugins/with-crash-reporting.js` uploads source maps and debug symbols only when
+the build has `SENTRY_AUTH_TOKEN` (with `SENTRY_ORG` and `SENTRY_PROJECT`).
 
 `useTabsGate` is the only auth guard, and it wraps `(tabs)` only. The web tab
 layout (`_layout.web.tsx`) must call it rather than re-deriving the rules —
