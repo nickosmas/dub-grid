@@ -159,4 +159,10 @@
     gap: 20px;
     padding: 16px;
   }
+  /* Screens are at half size here, so the numbers cover less of them. */
+  .dg-help-point > span {
+    width: 15px;
+    height: 15px;
+    font-size: 10px;
+  }
 }
