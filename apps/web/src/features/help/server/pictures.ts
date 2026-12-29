@@ -35,7 +35,7 @@ const DIRECTORY = [showIf(staffManagers, "people"), ...show("memberPeople")];
  */
 export const SECTION_PICTURES: Record<string, Record<string, Option[]>> = {
   introduction: {
-    "the-schedule": show("schedule"),
+    "the-schedule": show("gridParts"),
     "the-schedule/Requests": show("requestMarks"),
     "web-and-mobile": show("home", "phoneHome"),
   },
@@ -43,7 +43,7 @@ export const SECTION_PICTURES: Record<string, Record<string, Option[]>> = {
     "step-2": show("acceptInvitation"),
     "step-3": show("login"),
     "step-6": show("addStaff"),
-    "step-7": show("schedule"),
+    "step-7": show("dayChoices", "publishWindow"),
   },
   onboarding: {
     "step-2": show("acceptInvitation"),

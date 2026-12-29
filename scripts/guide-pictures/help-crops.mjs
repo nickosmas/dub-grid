@@ -227,7 +227,7 @@ export const GUIDE_CROPS = {
       bottom: words("Swap"),
       points: {
         find: css("input"),
-        what: words("Swap"),
+        what: [words("Diane Patterson"), words("Swap")],
         answer: [box("Decline"), tour("request-accept")],
       },
     },
@@ -512,7 +512,7 @@ export const HELP_CROPS = {
   recurringDay: {
     recurringDay: {
       points: {
-        work: [box("Office"), box("Partial")],
+        work: [words("Day Shift"), box("Partial")],
         absences: [words("Absences"), box("Sick"), box("Unpaid Leave")],
         clear: box("Clear selection"),
         done: box("Done"),

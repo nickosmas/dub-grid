@@ -78,7 +78,7 @@ export const HELP_PICTURES = {
       shift: "A shift.",
       request: "A folded corner: a request is waiting.",
       absence: "An absence, always striped. Days in a row are one bar.",
-      counts: "How many are scheduled, out of how many are needed.",
+      counts: "How many are scheduled. Green is enough, red is short.",
     },
   }),
   requestMarks: help("requestMarks", {
@@ -123,7 +123,7 @@ export const HELP_PICTURES = {
   }),
   toolbarTools: guide("toolbarWide", {
     key: {
-      builder: "Schedule Builder, with how many shifts are short.",
+      builder: "Schedule Builder: check staffing and build the draft.",
       requests: "Shift requests, with how many need you.",
       tools: "More tools, such as Print and Bulk Delete.",
     },
@@ -366,7 +366,7 @@ export const HELP_PICTURES = {
   reports: guide("reports", {
     widest: PAGE_WIDTH,
     key: {
-      filters: "Choose the report, its dates and what to leave out.",
+      filters: "Choose the report, its dates and what it covers.",
       run: "Show the report.",
       export: "Save it as a PDF or CSV.",
     },
@@ -512,7 +512,7 @@ export const HELP_PICTURES = {
   }),
   settings: guide("settings", {
     widest: PAGE_WIDTH,
-    key: { sections: "Every section of Settings you can open." },
+    key: { sections: "The sections of Settings." },
   }),
   shifts: help("shifts", {
     widest: PAGE_WIDTH,
@@ -642,9 +642,14 @@ export interface HelpShot {
   other?: HelpShot;
 }
 
-/** Top to bottom, and across what stands on one line. */
-const inReadingOrder = (a: { box: Box }, b: { box: Box }) =>
-  Math.abs(a.box[1] - b.box[1]) > 8 ? a.box[1] - b.box[1] : a.box[0] - b.box[0];
+const middleOf = ([, top, , height]: Box) => top + height / 2;
+
+/** Top to bottom, and across what stands on one line, whatever height each part is. */
+const inReadingOrder = (a: { box: Box }, b: { box: Box }) => {
+  const down = a.box[1] - b.box[1];
+  const isOneLine = Math.abs(down) <= 8 || Math.abs(middleOf(a.box) - middleOf(b.box)) <= 4;
+  return isOneLine ? a.box[0] - b.box[0] : down;
+};
 
 export function helpShot(name: HelpPictureName, hasNames = false): HelpShot {
   const picture: HelpPicture = HELP_PICTURES[name];
