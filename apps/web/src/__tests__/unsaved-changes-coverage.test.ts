@@ -15,6 +15,8 @@ const NOT_A_DIRTY_SURFACE: Record<string, string> = {
   "components/account/DeleteAccountCard.tsx": "a typed delete confirmation",
   "components/gridmaster/person/PersonDataRequests.tsx":
     "short confirmations; cancelling keeps what was typed for the next time one opens",
+  "components/gridmaster/portal/LegalHoldCard.tsx":
+    "a short confirmation; cancelling keeps the reason for the next time it opens",
   "components/gridmaster/portal/DeleteAccounts.tsx":
     "a delete confirmation; cancelling keeps the reason for the next time it opens",
   "components/schedule/OpenShiftStaffingModal.tsx": "a search field over a pick list",

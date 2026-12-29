@@ -1,5 +1,6 @@
 import { fetchAccountNames } from "@/lib/db/deleted-accounts";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { DUBGRID_ACTOR_ID, dubGridTeamLabel } from "./support-access";
 import type { AuditOrigin, FullAuditLogEntry } from "@/types";
 
 export type AuditRow = Record<string, unknown>;
@@ -86,6 +87,9 @@ export async function enrichAuditRows<TId = number>(
     const resourceType = String(row.resource_type ?? "");
     const resourceId = stringOrNull(row.resource_id);
     const details = recordOrEmpty(row.details);
+    // Who on the team it was is hidden from organizations, and gone for everyone
+    // after seven years. Without a name it would read as an automatic update.
+    const unnamedTeam = row.by_dubgrid === true && !actorId;
 
     return {
       id: row.id as TId,
@@ -93,9 +97,13 @@ export async function enrichAuditRows<TId = number>(
       orgName: stringOrNull(row.org_id)
         ? (organizationLabels.get(String(row.org_id))?.name ?? null)
         : null,
-      actorId,
+      actorId: unnamedTeam ? DUBGRID_ACTOR_ID : actorId,
       actorEmail: stringOrNull(row.actor_email),
-      actorName: actorId ? (profileLabels.get(actorId)?.name ?? null) : null,
+      actorName: unnamedTeam
+        ? dubGridTeamLabel(String(row.action ?? ""))
+        : actorId
+          ? (profileLabels.get(actorId)?.name ?? null)
+          : null,
       actorAvatarColor: actorId
         ? (actorColors.get(`${stringOrNull(row.org_id)}:${actorId}`) ?? null)
         : null,

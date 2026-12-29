@@ -38,7 +38,7 @@ apps/web/
 │   │   │   ├── schedule/ shifts/ export/ calendar/ reports/ dashboard/
 │   │   │   ├── notifications/
 │   │   │   ├── billing/ stripe/ trial-welcome/ settings/ feature-flags/
-│   │   │   ├── cron/           # expire-requests, trial-expiry, sandbox-cleanup, return-from-away, purge-archived-organizations, delete-unused-accounts, prune-notifications
+│   │   │   ├── cron/           # expire-requests, trial-expiry, sandbox-cleanup, return-from-away, purge-archived-organizations, delete-unused-accounts, prune-notifications, remove-old-details
 │   │   │   ├── gridmaster/     # Gridmaster-only endpoints
 │   │   │   ├── mobile/v1/      # Mobile API (bearer-token, versioned)
 │   │   │   ├── test-sandbox/ consent/ request-demo/ validate-domain/ health/

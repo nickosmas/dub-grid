@@ -11,6 +11,7 @@ import {
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { rowToEmployee } from "@/lib/db/mappers";
 import { EMPLOYEE_COLS } from "@/lib/db/shared";
+import { ACCOUNT_KEPT_MESSAGE, isAccountHeld } from "@/lib/db/legal-holds";
 import logger from "@/lib/logger";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
@@ -158,6 +159,8 @@ export async function POST(req: NextRequest) {
     if (await belongsElsewhere(serviceClient, userId, orgId)) {
       return refuse(USED_ELSEWHERE_MESSAGE, 409);
     }
+
+    if (await isAccountHeld(serviceClient, userId)) return refuse(ACCOUNT_KEPT_MESSAGE, 409);
 
     await deleteUserAccountWithCleanup({
       serviceClient,

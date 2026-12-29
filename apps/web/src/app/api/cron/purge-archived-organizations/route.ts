@@ -3,6 +3,7 @@ import { API_ERRORS } from "@dubgrid/client-errors";
 import { getServiceClient } from "@/lib/supabase-service";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
+import { readHeldOrganizations } from "@/lib/db/legal-holds";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { serverEnv } from "@/lib/env.server";
 import { bearerMatchesSecret } from "@/lib/cron-auth";
@@ -59,12 +60,22 @@ async function run(req: NextRequest) {
 
   const db = getServiceClient();
   const cutoff = new Date(Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
-  const { data: due, error } = await db
+  let held: string[];
+  try {
+    held = await readHeldOrganizations(db);
+  } catch (error) {
+    logger.error({ error }, "purge-archived-organizations: reading legal holds failed");
+    return NextResponse.json({ error: API_ERRORS.UNEXPECTED }, { status: 500 });
+  }
+  const archived = db
     .from("organizations")
     .select("id")
     .eq("workspace_kind", "real")
     .not("archived_at", "is", null)
-    .lte("archived_at", cutoff)
+    .lte("archived_at", cutoff);
+  const { data: due, error } = await (
+    held.length > 0 ? archived.not("id", "in", `(${held.join(",")})`) : archived
+  )
     .order("archived_at", { ascending: true })
     .limit(ORGANIZATIONS_PER_RUN);
   if (error) {

@@ -22,6 +22,13 @@ function chain(result: () => unknown) {
   return query;
 }
 
+const holds = vi.hoisted(() => ({ people: [] as string[], organizations: [] as string[] }));
+vi.mock("@/lib/db/legal-holds", () => ({
+  ACCOUNT_KEPT_MESSAGE: "kept",
+  isAccountHeld: async (_db: unknown, id: string) => holds.people.includes(id),
+  readHeldAccounts: async () => new Set(holds.people),
+  readHeldOrganizations: async () => holds.organizations,
+}));
 vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => ({
     rpc: (...args: unknown[]) => rpc(...args),
@@ -78,6 +85,8 @@ function request(authorization = `Bearer ${SECRET}`) {
 
 describe("GET /api/cron/purge-archived-organizations", () => {
   beforeEach(() => {
+    holds.people = [];
+    holds.organizations = [];
     vi.clearAllMocks();
     process.env.CRON_SECRET = SECRET;
     isFeatureEnabled.mockResolvedValue(true);
@@ -157,5 +166,11 @@ describe("GET /api/cron/purge-archived-organizations", () => {
 
     expect(deleteUserAccountWithCleanup).toHaveBeenCalledTimes(2);
     expect(await response.json()).toMatchObject({ purged: 1, accountsDeleted: 1 });
+  });
+
+  it("leaves out organizations on a legal hold", async () => {
+    holds.organizations = ["org-held", "org-too"];
+    await GET(request());
+    expect(dueQuery).toHaveBeenCalledWith("not", "id", "in", "(org-held,org-too)");
   });
 });

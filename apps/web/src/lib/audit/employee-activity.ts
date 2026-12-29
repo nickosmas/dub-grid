@@ -10,6 +10,7 @@ export interface RoleChangeLogRow {
   org_id: string | null;
   target_user_id: string;
   changed_by_id: string | null;
+  by_dubgrid?: boolean;
   from_role: string;
   to_role: string;
   change_type: string;
@@ -88,6 +89,7 @@ function roleChangeToAuditRow(change: RoleChangeLogRow): AuditRow {
     id: `role-change-${change.id}`,
     org_id: change.org_id,
     actor_id: change.changed_by_id,
+    by_dubgrid: change.by_dubgrid === true,
     actor_email: null,
     resource_type: "organization_membership",
     resource_id: change.target_user_id,
@@ -296,7 +298,7 @@ export async function fetchEmployeeRoleChanges(
   const { data, error } = await serviceClient
     .from("role_change_log")
     .select(
-      "id, org_id, target_user_id, changed_by_id, from_role, to_role, change_type, permissions_before, permissions_after, created_at",
+      "id, org_id, target_user_id, changed_by_id, by_dubgrid, from_role, to_role, change_type, permissions_before, permissions_after, created_at",
     )
     .eq("org_id", orgId)
     .eq("target_user_id", userId)
