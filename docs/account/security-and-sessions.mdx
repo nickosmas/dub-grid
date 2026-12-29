@@ -21,7 +21,7 @@ It can have up to 72 characters, or fewer with accents or emoji.
 1. Select **Change password** on the web, or **Password** in the app.
 2. Enter your current password, and your authenticator code if you use two-factor.
 3. Enter the new password twice. It must differ from the current one.
-4. Select **Update password** and confirm.
+4. Select **Update password**. On the web, then select **Update and sign out**.
 
 **Changing your password signs you out everywhere**, including the device you're using. Sign in again with the new password.
 
@@ -33,11 +33,11 @@ Two-factor adds a second step to signing in: a 6-digit code from an authenticato
 
 1. Select **Set up two-factor** and confirm your password.
 2. Scan the QR code with your authenticator app, or enter the code shown.
-3. Enter the 6-digit code from your authenticator app.
+3. Enter the 6-digit code from your authenticator app and select **Turn on two-factor**.
 
 ### Set it up in the app
 
-1. Select **Two-factor authentication**, then **Set up two-factor**, and confirm your password.
+1. Select **Two-factor authentication**, then **Set up two-factor**. Confirm your password if asked.
 2. Copy the key into a new entry in your authenticator app.
 3. Enter the 6-digit code and select **Turn on two-factor**.
 
@@ -50,25 +50,31 @@ Two-factor adds a second step to signing in: a 6-digit code from an authenticato
 
 Contact DubGrid support. After support resets two-factor for you, DubGrid asks you to set it up again the next time you sign in.
 
-Turning two-factor off yourself asks for a fresh code.
+Turning two-factor off yourself asks for a code. The app skips it if you entered one in the last five minutes.
 
 ## Confirming it's you
 
-Some changes ask you to **Confirm your identity** first. You enter your password, or your authenticator code if you use two-factor. A confirmation lasts five minutes.
+Some changes ask you to **Confirm your identity** first. You enter your password, or your authenticator code if you use two-factor. A confirmation, or signing in, usually counts for five minutes. Changing your password always asks.
 
 You're asked before:
 
 - Changing your email
 - Turning two-factor on or off
-- Signing out other devices
-- Deleting your account, or approving someone else's account deletion
+- Signing out another device, or all of them
+
+If you manage people or the organization, you're also asked before:
+
+- Changing someone's access role, or turning on a permission for them
+- Moving someone's staff record to a different email
+- Approving an account deletion, or deleting an account
+- Downloading your organization's data, or deleting the organization
 
 ### With Face ID, Touch ID, or a fingerprint
 
 With **App lock** on, the app can confirm your identity without you typing your password.
 
 - **How it's kept**: your password stays on that phone, and only Face ID, Touch ID, or your fingerprint unlocks it.
-- **When it starts**: on iPhone, from the first time you're asked. On Android, after you've typed your password there once.
+- **When it starts**: after you've typed your password once in a **Confirm your identity** check with App lock on. On iPhone, signing in with App lock already on counts too.
 - **If it doesn't work**, or your password has changed since, you type your password as before.
 - **When it's removed**: turning app lock off or signing out removes your password from the phone.
 
@@ -76,14 +82,18 @@ You always enter an authenticator code by hand.
 
 ## Where you're signed in
 
-See every browser and device signed in to your account, roughly where each one is, and when it was last active. If you don't recognize one, sign it out and change your password.
+See the browsers and devices that used your account recently, roughly where each one is, and when it was last active. If you don't recognize one, sign it out and change your password.
+
+Devices not used in the last 8 hours are listed separately, up to five of them. They can still be signed in.
+
+**If you lose a phone or computer**, sign out all devices. That always includes it.
 
 ### On the web
 
-Under **Devices**, select **Sign out** on any device in the list. Or use the buttons under it:
+Under **Devices**, select **Sign out** beside a device under **Signed in**. Or use the buttons under the list:
 
-- **Sign out other devices** keeps you signed in here.
-- **Sign out all devices** includes this device.
+- **Sign out other devices** keeps you signed in here. It's available only when another device was used in the last 8 hours.
+- **Sign out all devices** includes this device, and every device under **Earlier sign-ins**.
 
 ### In the app
 
@@ -92,10 +102,10 @@ Under **Signed-in devices**, tap a device to see its details, or to sign it out 
 ### When you're signed out automatically
 
 - **On the web**: DubGrid signs you out after 30 minutes without activity in any of its tabs. A minute before, it asks **Still there?** Select **Stay signed in** to continue.
-- **After you close the tab**: a web session nobody uses for 35 minutes ends too.
-- **In the app**: you stay signed in until you sign out.
+- **After you close the tab**: the session ends by itself, within about an hour and a half of your last activity.
+- **In the app**: you aren't signed out for inactivity.
 
-When you sign back in in the same tab, DubGrid opens the page you were on.
+If DubGrid signed you out for inactivity, signing back in in the same tab within 12 hours opens the page you were on.
 
 ## New sign-in alerts
 
@@ -111,14 +121,14 @@ We also email you when two-factor is turned on or off. If DubGrid support change
 
 ## App lock
 
-In the app, **App lock** asks you to unlock DubGrid whenever you return to it. You need a passcode or biometrics set up on your phone first.
+In the app, **App lock** asks you to unlock DubGrid whenever you return to it. Set up Face ID, Touch ID, or your phone's fingerprint or face unlock first.
 
-- **On iPhone**: Face ID, Touch ID, or your passcode.
-- **On Android**: your fingerprint, face, or screen lock.
+- **On iPhone**: unlock with Face ID, Touch ID, or your passcode.
+- **On Android**: unlock with your fingerprint, face, or screen lock.
 
 ## Forgot your password
 
-Resetting your password signs you out everywhere. After too many attempts in a row, you wait a few minutes before trying again.
+Resetting your password signs you out everywhere. After too many attempts in a row, you may wait up to 15 minutes before trying again.
 
 ### Reset it on the web
 
@@ -133,4 +143,4 @@ Resetting your password signs you out everywhere. After too many attempts in a r
 2. Enter the 6-digit code from the email. You can resend it after a minute.
 3. Enter your authenticator code if you use two-factor, then set a new password.
 
-On an iPhone with the app installed, the email's link opens the app and skips the emailed code.
+On an iPhone with the app installed, the email's link usually opens the app and skips the emailed code. You still enter your authenticator code if you use two-factor.
