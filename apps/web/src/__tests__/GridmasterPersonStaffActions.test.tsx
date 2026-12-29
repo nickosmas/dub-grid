@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
+import { TestPortal } from "@/components/gridmaster/portal/portal-test-utils";
 import { PersonInvitationActions } from "@/components/gridmaster/person/PersonInvitationActions";
 import { PersonStaffActions } from "@/components/gridmaster/person/PersonStaffActions";
 import type { GridmasterStaffRecord } from "@/features/gridmaster/person-record";
@@ -331,7 +332,11 @@ describe("PersonStaffActions", () => {
 describe("PersonInvitationActions", () => {
   it("resends an expired invitation by its id", async () => {
     const onChanged = vi.fn();
-    render(<PersonInvitationActions invitation={invitation()} onChanged={onChanged} />);
+    render(
+      <TestPortal start={{ page: "people" }}>
+        {() => <PersonInvitationActions invitation={invitation()} onChanged={onChanged} />}
+      </TestPortal>,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Resend" }));
     confirm(/^Resend the invitation to /, "Resend");
@@ -347,7 +352,11 @@ describe("PersonInvitationActions", () => {
   });
 
   it("revokes an open invitation", async () => {
-    render(<PersonInvitationActions invitation={invitation()} onChanged={vi.fn()} />);
+    render(
+      <TestPortal start={{ page: "people" }}>
+        {() => <PersonInvitationActions invitation={invitation()} onChanged={vi.fn()} />}
+      </TestPortal>,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
     confirm(/^Revoke the invitation to /, "Revoke");

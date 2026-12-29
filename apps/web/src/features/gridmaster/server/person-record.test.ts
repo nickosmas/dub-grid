@@ -311,7 +311,7 @@ function fixtures(): Record<string, Row[]> {
       { id: ORG_B, name: "Birch Court", slug: "birch", workspace_kind: "real" },
     ],
     departments: [
-      { id: 3, org_id: ORG_A, name: "Nursing" },
+      { id: 3, org_id: ORG_A, name: "Nursing", type: "management", archived_at: null },
       { id: 4, org_id: ORG_B, name: "Kitchen" },
     ],
     focus_areas: [{ id: 5, org_id: ORG_A, name: "East Wing" }],
@@ -437,6 +437,7 @@ describe("buildPersonRecordForUser", () => {
       roles: { 8: "Charge" },
       certifications: {},
       order: { departments: [3], focusAreas: [5] },
+      administrativeTeams: [{ id: 3, name: "Nursing" }],
     });
     expect(birch?.names.departments).toEqual({ 4: "Kitchen" });
     expect(birch?.names.certifications).toEqual({ 2: "RN" });

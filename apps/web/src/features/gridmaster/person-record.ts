@@ -87,6 +87,8 @@ export interface GridmasterOrganizationNames {
   certifications: Record<number, string>;
   /** Department and focus area ids in the order Settings lists them. */
   order?: { departments: number[]; focusAreas: number[] };
+  /** The administrative teams someone can be on now, in the order Settings lists them. */
+  administrativeTeams?: { id: number; name: string }[];
 }
 
 export interface GridmasterPersonOrganization {

@@ -166,7 +166,10 @@ async function groupByOrganization(
       .in("id", orgIds)
       // Their own Test Sandbox is practice, not somewhere they work.
       .eq("workspace_kind", "real"),
-    client.from("departments").select("id, org_id, name, type, sort_order").in("org_id", orgIds),
+    client
+      .from("departments")
+      .select("id, org_id, name, type, sort_order, archived_at")
+      .in("org_id", orgIds),
     client
       .from("focus_areas")
       .select("id, org_id, name, department_id, sort_order")
@@ -203,6 +206,20 @@ async function groupByOrganization(
       focusAreas: orderFocusAreasByDepartment(orgFocusAreas, orgDepartments).map((area) => area.id),
     };
   };
+  const teamsFor = (orgId: string) =>
+    (
+      unwrap(departments) as {
+        id: number;
+        org_id: string;
+        name: string;
+        type: string;
+        sort_order: number;
+        archived_at: string | null;
+      }[]
+    )
+      .filter((row) => row.org_id === orgId && row.type === "management" && !row.archived_at)
+      .sort((left, right) => left.sort_order - right.sort_order)
+      .map(({ id, name }) => ({ id, name }));
   return (unwrap(orgRows) as Row[])
     .map((row) => {
       const org = {
@@ -225,6 +242,7 @@ async function groupByOrganization(
           roles: namesFor(roles, org.id),
           certifications: namesFor(certifications, org.id),
           order: orderFor(org.id),
+          administrativeTeams: teamsFor(org.id),
         },
         membership,
         employees: employees.filter((employee) => employee.orgId === org.id),
