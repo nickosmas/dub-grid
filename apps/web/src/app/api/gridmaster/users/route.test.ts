@@ -39,6 +39,8 @@ vi.mock("@/features/gridmaster/server/person-target", () => ({
   loadPersonTarget: (...args: unknown[]) => loadPersonTarget(...args),
 }));
 
+const isSwitchedOn = vi.fn(async (_key: string) => false);
+vi.mock("@/lib/feature-flags", () => ({ isSwitchedOn: (key: string) => isSwitchedOn(key) }));
 vi.mock("@/lib/csrf", () => ({
   validateCsrfOrigin: (req: NextRequest) => validateCsrfOrigin(req),
 }));
@@ -213,12 +215,13 @@ describe("GET /api/gridmaster/users", () => {
       data: [{ user_id: USER_ID, kind: "left", due_on: "2026-08-01T00:00:00.000Z" }],
       error: null,
     });
+    isSwitchedOn.mockResolvedValueOnce(true);
     const response = await GET(new NextRequest("http://localhost/api/gridmaster/users"));
 
-    expect((await response.json()).users[0].unused).toEqual({
-      kind: "left",
-      dueOn: "2026-08-01T00:00:00.000Z",
-    });
+    const body = await response.json();
+    expect(body.users[0].unused).toEqual({ kind: "left", dueOn: "2026-08-01T00:00:00.000Z" });
+    expect(body.deletesUnused).toBe(true);
+    expect(isSwitchedOn).toHaveBeenCalledWith("cron_unused_accounts");
     expect(serviceRpc).toHaveBeenCalledWith("list_unused_accounts", { p_user_id: null });
   });
 
@@ -227,6 +230,7 @@ describe("GET /api/gridmaster/users", () => {
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
+      deletesUnused: false,
       users: [
         {
           id: USER_ID,

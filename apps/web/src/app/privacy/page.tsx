@@ -309,9 +309,11 @@ export default function PrivacyPolicyPage() {
             are deleted after 180 days, and records of the emails we sent you after 90 days; unread
             alerts stay until you read them. When an organization is deleted, we keep its data for
             90 days so it can be restored, then delete it, together with the accounts of people who
-            belong to no other organization. Copies in our database backups expire within 7 days
-            after that. We may retain data for a limited period where needed for security, legal
-            obligations, or dispute resolution.
+            belong to no other organization. We may also delete an account that nobody can use: 30
+            days after it was created if the person never joined an organization, or 90 days after
+            they left their last one. We email the person when this happens. Copies in our database
+            backups expire within 7 days after that. We may retain data for a limited period where
+            needed for security, legal obligations, or dispute resolution.
           </p>
           <p
             style={{

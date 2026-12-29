@@ -17,12 +17,14 @@ const KEPT_REASONS: Record<DeleteUserAccountInput["reason"], string> = {
   super_admin_deleted: "Deleted by their organization",
   organization_purged: "Their organization was deleted",
   gridmaster_deleted: "Not in use",
+  unused: "Not in use, deleted automatically",
 };
 
 /** Deletions someone else decided, which keep the person's email with the record. */
 const KEEPS_EMAIL: ReadonlySet<DeleteUserAccountInput["reason"]> = new Set([
   "super_admin_deleted",
   "gridmaster_deleted",
+  "unused",
 ]);
 
 /** Whether an organization that still exists has this person in its history. */
@@ -41,7 +43,7 @@ async function isInSomeHistory(db: SupabaseClient, userId: string): Promise<bool
 export interface DeleteUserAccountInput {
   serviceClient: SupabaseClient;
   userId: string;
-  /** Null when no person made the change, as with the 90-day purge. */
+  /** Null when no person made the change, as with the daily jobs. */
   actorId: string | null;
   actorEmail: string | null;
   reason:
@@ -49,7 +51,8 @@ export interface DeleteUserAccountInput {
     | "admin_approved_request"
     | "super_admin_deleted"
     | "organization_purged"
-    | "gridmaster_deleted";
+    | "gridmaster_deleted"
+    | "unused";
   /** Why, in the words of whoever deleted it. Kept with the record. */
   explanation?: string;
   requestId?: string | null;

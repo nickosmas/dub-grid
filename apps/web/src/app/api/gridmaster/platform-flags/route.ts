@@ -156,8 +156,14 @@ export async function POST(req: NextRequest) {
     const refusal = refusePlatformAction(auth, "billing.switch");
     if (refusal) return refusal;
   }
-  // Off reaches every organization at once. Turning a feature back on never waits.
-  if (!enabled) {
+  // Deleting accounts is for whoever may delete one by hand.
+  if (known.startsOff && enabled) {
+    const refusal = refusePlatformAction(auth, "people.delete");
+    if (refusal) return refusal;
+  }
+  // Off reaches every organization at once, and turning a feature back on never
+  // waits. A job that starts off does harm when it is on, so there it's reversed.
+  if (enabled === Boolean(known.startsOff)) {
     const assurance = await requireSensitiveActionAuth(req);
     if ("response" in assurance) return assurance.response;
   }

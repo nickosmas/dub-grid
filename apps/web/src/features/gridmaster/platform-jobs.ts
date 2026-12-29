@@ -8,6 +8,8 @@ export interface PlatformJob {
   every: "hour" | "day";
   /** The switch that turns it off, or null for a job that is always on. */
   switchKey: string | null;
+  /** When a job added later was first due to exist, so it isn't missed before its first run. */
+  since?: string;
 }
 
 export const PLATFORM_JOBS = [
@@ -34,6 +36,13 @@ export const PLATFORM_JOBS = [
     label: "Archived Organization Deletion",
     every: "day",
     switchKey: "cron_purge_archived_orgs",
+  },
+  {
+    key: "delete-unused-accounts",
+    label: "Unused Account Deletion",
+    every: "day",
+    switchKey: "cron_unused_accounts",
+    since: "2026-12-31T00:00:00Z",
   },
   {
     key: "sandbox-cleanup",

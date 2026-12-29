@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:a7479582b7228d0884f643ac2b8bfa63fe24541d74113e79e4cd4d3fc563b3e9",
+  "sourceDigest": "sha256:7a612bef38ff1e76ebfc5bcdbd057cd6459880f32b1f5d83fd4c402ed5885b16",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1329,6 +1329,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/calendar/feed/[token]/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/cron/delete-unused-accounts",
+      "method": "GET",
+      "path": "/api/cron/delete-unused-accounts",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/cron/delete-unused-accounts/route.ts"
       }
     },
     {
@@ -9199,6 +9208,19 @@
       "category": "repository-maintenance",
       "source": {
         "path": ".github/workflows/e2e.yml"
+      }
+    },
+    {
+      "id": "schedule:vercel:/api/cron/delete-unused-accounts",
+      "provider": "vercel",
+      "schedule": "30 9 * * *",
+      "target": {
+        "kind": "http",
+        "path": "/api/cron/delete-unused-accounts"
+      },
+      "category": "product",
+      "source": {
+        "path": "apps/web/vercel.json"
       }
     },
     {

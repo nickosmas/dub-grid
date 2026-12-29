@@ -166,12 +166,13 @@ describe("a recorded job", () => {
 });
 
 describe("checking the other jobs", () => {
-  const recent = () => {
+  const recent = (withNewJob = true) => {
     for (const job of [
       "trial-expiry",
       "expire-requests",
       "return-from-away",
       "purge-archived-organizations",
+      ...(withNewJob ? ["delete-unused-accounts"] : []),
       "sandbox-cleanup",
       "prune-notifications",
     ])
@@ -194,6 +195,24 @@ describe("checking the other jobs", () => {
     expect(missed).toHaveLength(1);
     expect(Date.now() - Date.parse(missed[0]!.started_at)).toBeCloseTo(2 * 3_600_000, -4);
     expect(told()).toEqual(["Trial Expiry Reminders was due and never started."]);
+  });
+
+  it("doesn't call a job added later missed before its first run", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-30T12:00:00Z") });
+    rows = [];
+    recent(false);
+    rows.push(run("trial-expiry", 200));
+    await checkJobs(db as never, "push-receipts");
+    expect(rows.filter((row) => row.outcome === "missed")).toEqual([]);
+    vi.setSystemTime(new Date("2027-01-02T00:00:00Z"));
+    rows = [];
+    recent(false);
+    rows.push(run("trial-expiry", 200));
+    await checkJobs(db as never, "push-receipts");
+    vi.useRealTimers();
+    expect(rows.filter((row) => row.outcome === "missed")).toMatchObject([
+      { job: "delete-unused-accounts" },
+    ]);
   });
 
   it("closes a run that stopped partway and says so", async () => {
