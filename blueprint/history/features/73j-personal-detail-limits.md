@@ -21,3 +21,13 @@ Shipped 2026-12-29. Migration 204.
   one on a teammate takes someone above them. The log doesn't name that teammate.
 - Not covered: consent records (`cookie_consents`, `terms_acceptances`), which are
   proof, and customers' own live sessions, whose removal would sign them out.
+
+## Follow-up: messages on a legal hold (2026-12-29, migration 205)
+
+The owner asked that a hold also keep alerts and email records. Both were still
+deleted on time during one. Database triggers now copy a covered record to
+`legal_hold_records` as it is deleted, whatever deletes it, including a member of
+a held organization deleting their own account. The original still goes, since an
+old alert left in someone's list would tell them about the hold. Ending the last
+hold on a copy deletes it. Email records also name the account they went to, so
+changing an email doesn't lose what was sent to the old address.
