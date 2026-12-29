@@ -70,6 +70,11 @@ function makeRequest(body: unknown) {
   });
 }
 
+/** Answers `mock` as one page of an ordered, paged read. */
+function paged(mock: () => unknown) {
+  return () => ({ order: () => ({ range: () => mock() }) });
+}
+
 describe("POST /api/stripe/create-checkout", () => {
   afterEach(() => {
     process.env.NEXT_PUBLIC_SITE_URL = ORIGINAL_SITE_URL;
@@ -116,7 +121,7 @@ describe("POST /api/stripe/create-checkout", () => {
             eq: vi.fn(() => ({
               is,
             })),
-            is: vi.fn(() =>
+            is: paged(() =>
               Promise.resolve({
                 data: [{ user_id: "linked-user" }, { user_id: "management-only-user" }],
                 error: null,
@@ -127,7 +132,7 @@ describe("POST /api/stripe/create-checkout", () => {
       }
     });
     employeeSelect.mockReturnValue({
-      eq: seatCountEq,
+      eq: paged(seatCountEq),
     });
     organizationUpdateEq.mockResolvedValue({ error: null });
     organizationUpdate.mockReturnValue({ eq: organizationUpdateEq });
