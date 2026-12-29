@@ -16,6 +16,7 @@ import {
   type ScheduleChangeRow,
 } from "@/lib/db/publish-history";
 import logger from "@/lib/logger";
+import { withEveryPublishChange } from "@/lib/server/embedded-publish-changes";
 import { withNewAdditionFlags } from "../_lib/new-additions";
 import type { ApprovedRequestChange } from "@/types";
 
@@ -81,15 +82,26 @@ async function fetchPublishChangeSets(
     .order("published_at", { ascending: false })
     .limit(MAX_RECENT_HISTORY_ROWS);
   if (error) throw error;
-  return (data ?? []).map((row: Record<string, unknown>) => ({
-    id: row.id as string,
+  const publishes = await withEveryPublishChange(
+    serviceClient,
+    orgId,
+    (data ?? []) as unknown as Array<
+      Record<string, unknown> & {
+        id: string;
+        schedule_publish_changes: ScheduleChangeRow[] | null;
+      }
+    >,
+    CHANGE_COLUMNS,
+  );
+  return publishes.map((row) => ({
+    id: row.id,
     requestId: null,
     request: null,
     recordedBy: row.published_by as string,
     startDate: row.start_date as string,
     endDate: row.end_date as string,
     changeCount: row.change_count as number,
-    rows: (row.schedule_publish_changes as ScheduleChangeRow[] | null) ?? [],
+    rows: row.schedule_publish_changes ?? [],
     recordedAt: row.published_at as string,
   }));
 }

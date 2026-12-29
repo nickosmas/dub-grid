@@ -1,3 +1,4 @@
+import { chunkIds } from "./id-chunks";
 import { INVITATION_LIFETIME_MS, orderFocusAreasByDepartment } from "@dubgrid/domain";
 import type {
   MobileNotification,
@@ -567,15 +568,17 @@ export async function fetchMobileManagementMembershipRowsByUserIds(
     return [];
   }
 
-  const data = await fetchAllMobileRows<Record<string, unknown>>((from, to) =>
-    serviceClient
-      .from("organization_memberships")
-      .select("user_id, department_ids, dept_admin_ids, org_role, updated_at, admin_permissions")
-      .eq("org_id", orgId)
-      .in("user_id", uniqueUserIds)
-      .is("archived_at", null)
-      .order("user_id", { ascending: true })
-      .range(from, to),
+  const data = await fetchByIdChunks(uniqueUserIds, (ids) =>
+    fetchAllMobileRows<Record<string, unknown>>((from, to) =>
+      serviceClient
+        .from("organization_memberships")
+        .select("user_id, department_ids, dept_admin_ids, org_role, updated_at, admin_permissions")
+        .eq("org_id", orgId)
+        .in("user_id", ids)
+        .is("archived_at", null)
+        .order("user_id", { ascending: true })
+        .range(from, to),
+    ),
   );
 
   return (
@@ -987,6 +990,16 @@ export async function fetchMobileJobNameRows(
   return (data ?? []) as MobileJobNameRow[];
 }
 
+const EMBED_LIMIT = 1000;
+
+interface PublishChangeEmbedRow {
+  emp_id: string;
+  date: string;
+  kind: string;
+  from_state: unknown;
+  to_state: unknown;
+}
+
 export async function fetchMobilePublishHistoryRows(
   serviceClient: SupabaseClient,
   orgId: string,
@@ -1005,7 +1018,7 @@ export async function fetchMobilePublishHistoryRows(
   // Typed as a plain string: the ternary is past what supabase-js can parse.
   const columns: string = input?.datesOnly
     ? "published_by, start_date, end_date, published_at, change_count"
-    : "published_by, start_date, end_date, published_at, change_count, schedule_publish_changes(emp_id, date, kind, from_state, to_state)";
+    : "id, published_by, start_date, end_date, published_at, change_count, schedule_publish_changes(emp_id, date, kind, from_state, to_state)";
   let query = serviceClient
     .from("publish_history")
     .select(columns)
@@ -1031,16 +1044,34 @@ export async function fetchMobilePublishHistoryRows(
   if (error) throw error;
 
   const rows = (data ?? []) as unknown as (Omit<MobilePublishHistoryRow, "changes"> & {
-    schedule_publish_changes: {
-      emp_id: string;
-      date: string;
-      kind: string;
-      from_state: unknown;
-      to_state: unknown;
-    }[];
+    id?: string;
+    schedule_publish_changes?: PublishChangeEmbedRow[];
   })[];
 
-  return rows.map(({ schedule_publish_changes, ...row }) => ({
+  await Promise.all(
+    rows.map(async (row) => {
+      // PostgREST cuts an embedded list here without saying so (F-342).
+      if (!row.id || (row.schedule_publish_changes?.length ?? 0) < EMBED_LIMIT) return;
+      const publishId = row.id;
+      row.schedule_publish_changes = await fetchAllMobileRows<PublishChangeEmbedRow>((from, to) => {
+        let changes = serviceClient
+          .from("schedule_publish_changes")
+          .select("emp_id, date, kind, from_state, to_state")
+          .eq("org_id", orgId)
+          .eq("publish_history_id", publishId);
+        if (input?.changesInRange) {
+          if (input.startDate) changes = changes.gte("date", input.startDate);
+          if (input.endDate) changes = changes.lte("date", input.endDate);
+          if (input.changesInRange.employeeId) {
+            changes = changes.eq("emp_id", input.changesInRange.employeeId);
+          }
+        }
+        return changes.order("id", { ascending: true }).range(from, to);
+      });
+    }),
+  );
+
+  return rows.map(({ schedule_publish_changes, id: _id, ...row }) => ({
     ...row,
     // Published note changes share this table with cell changes and mobile has
     // no note surface. Left in, their payload fails the cell-state schema and
@@ -1534,6 +1565,14 @@ const MOBILE_PEOPLE_PAGE_SIZE = 500;
  * organization and says nothing about it. Each page builds a FRESH query,
  * because a Supabase builder is single-use once awaited.
  */
+/** One query per chunk of ids, since a long id list is refused as too long a URL (F-327). */
+async function fetchByIdChunks<T>(
+  ids: string[],
+  fetchChunk: (ids: string[]) => Promise<T[]>,
+): Promise<T[]> {
+  return (await Promise.all(chunkIds(ids).map(fetchChunk))).flat();
+}
+
 async function fetchAllMobileRows<T>(
   buildPage: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>,
   pageSize: number = MOBILE_PEOPLE_PAGE_SIZE,
@@ -1574,6 +1613,8 @@ export async function fetchMobilePeopleRows(
     if (options.includeOffboarded === false) query = query.neq("status", "removed");
     const { data, error } = await query
       .order("first_name", { ascending: true })
+      // Shared first names need a tiebreak, or a page can repeat or skip someone.
+      .order("id", { ascending: true })
       .range(from, from + pageSize - 1);
 
     if (error) throw error;
@@ -1596,19 +1637,21 @@ export async function fetchMobilePendingInvitationRows(
     return [];
   }
 
-  const { data, error } = await serviceClient
-    .from("invitations")
-    .select(INVITATION_COLS)
-    .eq("org_id", orgId)
-    .in("employee_id", employeeIds)
-    .is("accepted_at", null)
-    .is("revoked_at", null)
-    .gte("expires_at", new Date().toISOString())
-    .order("created_at", { ascending: false });
-
-  if (error) throw error;
-
-  return (data ?? []) as MobileInvitationRow[];
+  const now = new Date().toISOString();
+  // Newest first for each person, whose invitations all fall in one chunk.
+  return fetchByIdChunks(employeeIds, async (ids) => {
+    const { data, error } = await serviceClient
+      .from("invitations")
+      .select(INVITATION_COLS)
+      .eq("org_id", orgId)
+      .in("employee_id", ids)
+      .is("accepted_at", null)
+      .is("revoked_at", null)
+      .gte("expires_at", now)
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return (data ?? []) as MobileInvitationRow[];
+  });
 }
 
 // Accepted (not pending) invitations within a date range — powers the

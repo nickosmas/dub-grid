@@ -44,6 +44,7 @@ describe("GET /api/auth/data-export", () => {
       user: { id: "user-1", email: "nurse@example.com" },
     });
     const cellFilters: unknown[][] = [];
+    const selected = new Map<string, string>();
     getServiceClient.mockReturnValue({
       from: (table: string) => {
         const rows =
@@ -59,6 +60,7 @@ describe("GET /api/auth/data-export", () => {
         for (const method of ["select", "eq", "gte", "in", "order", "limit", "insert"]) {
           query[method] = (...args: unknown[]) => {
             if (table === "schedule_cells") cellFilters.push([method, ...args]);
+            if (method === "select") selected.set(table, String(args[0]));
             return query;
           };
         }
@@ -75,5 +77,9 @@ describe("GET /api/auth/data-export", () => {
     expect(response.status).toBe(200);
     expect(cellFilters).toContainEqual(["in", "emp_id", ["employee-1"]]);
     expect(cellFilters).toContainEqual(["eq", "snapshots.snapshot_kind", "published"]);
+    // What managers wrote about the person, and who acted, stay out (F-338).
+    for (const table of ["profiles", "organization_memberships", "employees"]) {
+      expect(selected.get(table)).not.toMatch(/\*|note|reason|_by\b|planned_|is_internal/);
+    }
   });
 });
