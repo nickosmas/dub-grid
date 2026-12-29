@@ -942,7 +942,10 @@ function computeSetupProgress(
   return setupProgress(
     {
       super_admin: superAdmins.length > 0,
-      sign_in: Boolean(org?.trialStartedAt),
+      // Organizations from before trials have no start date, so any use counts too.
+      sign_in:
+        Boolean(org?.trialStartedAt) ||
+        facts.userSessions.some((item) => superAdminIds.has(item.user_id)),
       focusAreas: !missing.includes("focusAreas"),
       scheduleDefinitions: !missing.includes("scheduleDefinitions"),
       certifications: !missing.includes("certifications"),
