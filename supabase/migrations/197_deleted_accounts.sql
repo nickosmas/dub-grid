@@ -183,20 +183,26 @@ BEGIN
   -- An organization finds past people by their staff record, so one who had
   -- access without a record gets one before the membership goes. A terminated
   -- account can't be linked to a new one, so its record starts without the link.
-  INSERT INTO public.employees (org_id, user_id, first_name, last_name, email, seniority, status)
+  INSERT INTO public.employees (org_id, user_id, first_name, last_name, email, seniority, status, archived_at)
   SELECT m.org_id, CASE WHEN p.terminated_at IS NULL THEN m.user_id END,
     COALESCE(NULLIF(btrim(p.first_name), ''), split_part(u.email::TEXT, '@', 1)),
     COALESCE(btrim(p.last_name), ''), lower(u.email::TEXT),
     COALESCE((SELECT max(e.seniority) FROM public.employees e WHERE e.org_id = m.org_id), 0) + 1,
-    'removed'
+    'removed', now()
   FROM public.organization_memberships m
   JOIN public.organizations o ON o.id = m.org_id AND o.workspace_kind = 'real'
   JOIN auth.users u ON u.id = m.user_id
   LEFT JOIN public.profiles p ON p.id = m.user_id
   WHERE m.user_id = p_user_id
     AND NOT EXISTS (
-      SELECT 1 FROM public.employees e WHERE e.org_id = m.org_id AND e.user_id = m.user_id)
-  -- Someone listed there under the same name or email is already their record.
+      SELECT 1 FROM public.employees e
+      WHERE e.org_id = m.org_id
+        AND (e.user_id = m.user_id
+          -- Someone listed there under the same name or email is already their record.
+          OR (e.user_id IS NULL
+            AND (lower(btrim(e.email)) = lower(u.email::TEXT)
+              OR (lower(btrim(e.first_name)) = lower(btrim(p.first_name))
+                AND lower(btrim(e.last_name)) = lower(btrim(p.last_name)))))))
   ON CONFLICT DO NOTHING;
 
   INSERT INTO public.deleted_accounts (

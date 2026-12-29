@@ -136,13 +136,16 @@ describe.runIf(reachable)("deleted accounts (197, live DB)", () => {
     await keep();
     await remove();
     const { rows } = await db.query(
-      `SELECT gone.terminated_reason, staff.first_name, staff.status
+      `SELECT gone.terminated_reason, staff.first_name, staff.status,
+              staff.archived_at IS NOT NULL AS archived
          FROM public.deleted_accounts gone
          JOIN public.employees staff ON staff.id = (gone.organizations -> 0 ->> 'employeeId')::uuid
         WHERE gone.user_id = $1`,
       [user],
     );
-    expect(rows).toEqual([{ terminated_reason: "Abuse", first_name: "Lee", status: "removed" }]);
+    expect(rows).toEqual([
+      { terminated_reason: "Abuse", first_name: "Lee", status: "removed", archived: true },
+    ]);
   });
 
   it("free the email, unless the account was terminated", async () => {
