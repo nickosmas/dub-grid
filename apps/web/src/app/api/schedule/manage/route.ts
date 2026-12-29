@@ -47,7 +47,7 @@ import {
 import { rowToShiftRequest } from "@/lib/db/mappers";
 import { mapNormalizedScheduleCellRowToScheduleEntry } from "@/lib/schedule-cells";
 import { formatDateKey, iterateDateRange } from "@/lib/utils";
-import { RECURRING_SHIFT_COLS, fetchAllRows } from "@/lib/db/shared";
+import { RECURRING_SHIFT_COLS, fetchAllRows, type PagedQueryResult } from "@/lib/db/shared";
 import { fetchOrgToday } from "@/features/employees/server/org-today";
 import { DEFAULT_SHIFT_JOB_SYSTEM_KEY } from "@/lib/system-jobs";
 import { ARCHIVED_JOB_MESSAGE, ARCHIVED_JOB_REFUSAL } from "@/lib/archived-jobs";
@@ -1351,6 +1351,18 @@ function batchCellFailure(
   logger.error({ error, orgId }, "A schedule cell in a batch save failed");
   return { status: "error", error: "Couldn't save this shift." };
 }
+
+type RecurringTemplateRow = DbRecurringShift & {
+  employee: {
+    status: EmployeeStatus;
+    archived_at: string | null;
+    away_until: string | null;
+    planned_status: "away" | "removed" | "suspended" | "active" | null;
+    planned_from: string | null;
+    planned_until: string | null;
+    first_day: string | null;
+  } | null;
+};
 
 export async function POST(req: NextRequest) {
   const csrfError = validateCsrfOrigin(req);
@@ -2703,16 +2715,24 @@ export async function POST(req: NextRequest) {
             .order("id", { ascending: true })
             .range(from, to);
 
-        const [recurringResult, cells, todayKey, jobsTakingNoNewWork] = await Promise.all([
-          orgDb(auth.serviceClient, data.orgId)
-            .query("recurring_shifts", (rows) =>
-              rows.select(
-                `${RECURRING_SHIFT_COLS}, employee:employees(status, archived_at, away_until, planned_status, planned_from, planned_until, first_day)`,
-              ),
-            )
-            .is("archived_at", null)
-            .lte("effective_from", data.endDate)
-            .or(`effective_until.is.null,effective_until.gte.${data.startDate}`),
+        const [recurringRows, cells, todayKey, jobsTakingNoNewWork] = await Promise.all([
+          // Unpaged, people past the row cap would be skipped without a word (F-308).
+          // emp_id is a many-to-one foreign key, so the embed is one row, not the
+          // array the generated types infer.
+          fetchAllRows<RecurringTemplateRow>(
+            (from, to) =>
+              orgDb(auth.serviceClient, data.orgId)
+                .query("recurring_shifts", (rows) =>
+                  rows.select(
+                    `${RECURRING_SHIFT_COLS}, employee:employees(status, archived_at, away_until, planned_status, planned_from, planned_until, first_day)`,
+                  ),
+                )
+                .is("archived_at", null)
+                .lte("effective_from", data.endDate)
+                .or(`effective_until.is.null,effective_until.gte.${data.startDate}`)
+                .order("id", { ascending: true })
+                .range(from, to) as unknown as PromiseLike<PagedQueryResult<RecurringTemplateRow>>,
+          ),
           // A single unpaged query here would silently truncate at PostgREST's
           // max_rows cap, causing already-scheduled cells to be treated as
           // empty and overwritten by the recurring fill below.
@@ -2720,29 +2740,10 @@ export async function POST(req: NextRequest) {
           fetchOrgToday(auth.serviceClient, data.orgId),
           fetchJobsTakingNoNewWork(auth.serviceClient, data.orgId),
         ]);
-        const { data: recurringRows, error: recurringError } = recurringResult;
-        if (recurringError) {
-          throw recurringError;
-        }
         // The database refuses to schedule someone who has left, or someone
         // Away before their return date, so one such template would otherwise
-        // fail the whole apply part way. emp_id is a many-to-one foreign key,
-        // so the embed is one row, not the array the generated types infer.
-        const activeTemplates = (
-          (recurringRows ?? []) as unknown as Array<
-            DbRecurringShift & {
-              employee: {
-                status: EmployeeStatus;
-                archived_at: string | null;
-                away_until: string | null;
-                planned_status: "away" | "removed" | "suspended" | "active" | null;
-                planned_from: string | null;
-                planned_until: string | null;
-                first_day: string | null;
-              } | null;
-            }
-          >
-        ).filter(
+        // fail the whole apply part way.
+        const activeTemplates = recurringRows.filter(
           (row) =>
             row.employee &&
             isSchedulableOn(

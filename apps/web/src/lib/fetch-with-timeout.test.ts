@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   fetchWithTimeout,
   RequestTimeoutError,
@@ -51,6 +51,48 @@ describe("fetchWithTimeout", () => {
     controller.abort();
 
     await expect(request).rejects.toMatchObject({ name: "AbortError" });
+  });
+});
+
+describe("fetchWithTimeout without AbortSignal.any (F-307)", () => {
+  const stalled = () =>
+    vi.fn(
+      (_input: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          const fail = () => reject(new DOMException("stopped", "AbortError"));
+          if (init?.signal?.aborted) fail();
+          init?.signal?.addEventListener("abort", fail, { once: true });
+        }),
+    );
+  const original = AbortSignal.any;
+
+  beforeEach(() => {
+    Reflect.set(AbortSignal, "any", undefined);
+  });
+  afterEach(() => {
+    Reflect.set(AbortSignal, "any", original);
+  });
+
+  it("still sends the request and still times out", async () => {
+    const fetchMock = stalled();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      fetchWithTimeout("/bootstrap", { signal: new AbortController().signal }, 20),
+    ).rejects.toBeInstanceOf(RequestTimeoutError);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("still lets the caller cancel, before or during the request", async () => {
+    vi.stubGlobal("fetch", stalled());
+    const during = new AbortController();
+    const request = fetchWithTimeout("/bootstrap", { signal: during.signal }, 1_000);
+    during.abort();
+
+    await expect(request).rejects.toMatchObject({ name: "AbortError" });
+    await expect(
+      fetchWithTimeout("/bootstrap", { signal: AbortSignal.abort() }, 1_000),
+    ).rejects.toMatchObject({ name: "AbortError" });
   });
 });
 

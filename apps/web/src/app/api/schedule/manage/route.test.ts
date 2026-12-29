@@ -1352,6 +1352,34 @@ describe("POST /api/schedule/manage", () => {
       return { recurringQuery, cellsQuery, absenceQuery };
     }
 
+    it("reads every template, not only the first 1,000 (F-308)", async () => {
+      const { recurringQuery } = mockTables([]);
+      const others = Array.from({ length: 1_200 }, (_, index) => ({
+        ...recurringShiftRow(),
+        id: `rec-other-${index}`,
+        day_of_week: 2,
+      }));
+      const all = [...others, recurringShiftRow()];
+      recurringQuery.range = vi.fn((from: number, to: number) =>
+        Promise.resolve({ data: all.slice(from, Math.min(to + 1, from + 1_000)), error: null }),
+      );
+
+      const response = await POST(
+        makeRequest({
+          action: "applyRecurringSchedules",
+          orgId,
+          startDate: dateKey,
+          endDate: dateKey,
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      expect(userRpc).toHaveBeenCalledWith(
+        "write_schedule_cell_snapshot_with_keys",
+        expect.objectContaining({ p_emp_id: empId }),
+      );
+    });
+
     it("leaves a template with an archived job unfilled, and fills the rest (130)", async () => {
       const archivedJob = {
         ...recurringShiftRow(),

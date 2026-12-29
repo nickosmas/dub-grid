@@ -243,7 +243,11 @@ export function AdminHomeScreen() {
   // Open on the iPhone Duo only a week with none of your shifts is calm, across
   // the whole screen (owner, 2026-12-21); any other is the week beside a day.
   const readsCalm = view === "mine" || isCalmTeam;
-  const canBeCalm = readsCalm && !monthView && (!inSplit || (mine.isOn && hasNoOwnWeekShift));
+  // With nothing to fall back on, an empty week would say there are no shifts.
+  const mineFailed =
+    mine.isOn && Boolean(mine.scheduleError) && mine.scheduleResponse === undefined;
+  const canBeCalm =
+    readsCalm && !mineFailed && !monthView && (!inSplit || (mine.isOn && hasNoOwnWeekShift));
   const calmShownWeek = useMemo(
     () =>
       readsCalm && mine.isOn
@@ -286,13 +290,17 @@ export function AdminHomeScreen() {
       dashboardQuery.data !== undefined &&
       bootstrapQuery.data !== undefined &&
       mine.isResolved &&
+      !(view === "mine" && mineFailed) &&
       !calmDeciding,
     isLoading:
       dashboardQuery.isLoading ||
       bootstrapQuery.isLoading ||
       mine.isLoading ||
       (calmDeciding && !dashboardQuery.error && !bootstrapQuery.error),
-    error: dashboardQuery.error ?? bootstrapQuery.error,
+    error:
+      dashboardQuery.error ??
+      bootstrapQuery.error ??
+      (view === "mine" && mineFailed ? mine.scheduleError : null),
   });
   // Until the reads land it isn't known whether the top is the day's wash or
   // the calm page, so neither is drawn: the launch splash holds, or past it a
@@ -564,6 +572,7 @@ export function AdminHomeScreen() {
           variant="centered"
           onAction={() => {
             void dashboardQuery.refetch();
+            if (mineFailed) void mine.refetch();
           }}
         />
       </Screen>

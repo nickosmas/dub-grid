@@ -70,18 +70,35 @@ function changeRow(empId: string, date: string, from: unknown, to: unknown) {
   };
 }
 
+/** Answers as PostgREST does: at most 1,000 rows, and no URL naming over 200 ids. */
 function fakeClient(tables: Record<string, unknown>) {
   return {
     from(table: string) {
-      const result = { data: tables[table] ?? [], error: null };
+      let rows = tables[table] ?? [];
+      let error: { message: string } | null = null;
+      const result = () => ({
+        data: error ? null : Array.isArray(rows) ? rows.slice(0, 1_000) : rows,
+        error,
+      });
       const builder: Record<string, unknown> = {
         select: () => builder,
         eq: () => builder,
-        in: () => builder,
+        order: () => builder,
+        range: (from: number, to: number) => {
+          rows = (rows as unknown[]).slice(from, to + 1);
+          return builder;
+        },
+        in: (column: string, ids: string[]) => {
+          if (ids.length > 200) error = { message: "URI too long" };
+          rows = (rows as Record<string, unknown>[]).filter((row) =>
+            ids.includes(row[column] as string),
+          );
+          return builder;
+        },
         is: () => builder,
-        maybeSingle: async () => result,
+        maybeSingle: async () => result(),
         then: (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) =>
-          Promise.resolve(result).then(resolve, reject),
+          Promise.resolve(result()).then(resolve, reject),
       };
       return builder;
     },
@@ -184,6 +201,28 @@ describe("notifyPublishedShiftChanges", () => {
 
     expect(sendNotificationsToMany).toHaveBeenCalledTimes(1);
     expect(sent()).toHaveLength(30);
+  });
+
+  it("alerts everyone about every day when a publish passes 1,000 changes (F-303)", async () => {
+    const people = Array.from({ length: 260 }, (_, index) => index);
+    const days = ["2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23"];
+
+    await run({
+      employees: people.map((index) => ({ id: `emp-${index}`, user_id: `user-${index}` })),
+      organization_memberships: people.map((index) => ({
+        user_id: `user-${index}`,
+        org_role: "user",
+        admin_permissions: null,
+      })),
+      organizations: { staff_see_shift_changes: true },
+      schedule_publish_changes: people.flatMap((index) =>
+        days.map((day) => changeRow(`emp-${index}`, day, worked(1), worked(2))),
+      ),
+    });
+
+    expect(loggerError).not.toHaveBeenCalled();
+    expect(sent()).toHaveLength(260);
+    expect(sent().every((alert) => (alert.metadata?.dates as string[]).length === 5)).toBe(true);
   });
 
   const noteRow = (empId: string, date: string, kind: "new" | "deleted") => {

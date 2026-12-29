@@ -121,6 +121,8 @@ describe("delete dependency checks", () => {
     chain.is = passthrough;
     chain.eq = passthrough;
     chain.contains = passthrough;
+    chain.order = passthrough;
+    chain.range = passthrough;
     chain.maybeSingle = async () => ({ data: null, error: null });
     chain.then = (resolve: (v: { data: unknown[]; count: number; error: null }) => unknown) =>
       resolve({ data: [], count: 0, error: null });
@@ -219,7 +221,7 @@ describe("deleting only what nothing uses", () => {
       from: (table: string) => {
         const chain: Record<string, unknown> = {};
         const passthrough = () => chain;
-        for (const method of ["select", "eq", "is", "in", "order", "limit", "not"]) {
+        for (const method of ["select", "eq", "is", "in", "order", "limit", "not", "range"]) {
           chain[method] = passthrough;
         }
         chain.contains = (column: string, values: unknown) => {
@@ -285,6 +287,30 @@ describe("deleting only what nothing uses", () => {
       expect(writes).toEqual([{ table, op: "update" }]);
     },
   );
+
+  it("archives a shift only a recurring schedule past the first 1,000 names (F-308)", async () => {
+    const { writes } = referenceClient([]);
+    const client = getServiceClient() as { from: (table: string) => Record<string, unknown> };
+    const from = client.from;
+    const rows = Array.from({ length: 1_100 }, (_, index) => ({
+      id: `rec-${index}`,
+      state: { kind: "worked", segments: [{ shiftId: index === 1_099 ? 5 : 6, jobId: 7 }] },
+    }));
+    client.from = (table) => {
+      const chain = from(table);
+      if (table === "recurring_shifts") {
+        chain.range = async (start: number, end: number) => ({
+          data: rows.slice(start, Math.min(end + 1, start + 1_000)),
+          error: null,
+        });
+      }
+      return chain;
+    };
+
+    await remove("deleteShiftCategory", 5);
+
+    expect(writes).toEqual([{ table: "shift_categories", op: "update" }]);
+  });
 
   it("archives the absence Schedule Rules saved as the day off absence", async () => {
     const { writes } = referenceClient([], 9);
