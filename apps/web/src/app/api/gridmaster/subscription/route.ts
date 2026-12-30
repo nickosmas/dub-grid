@@ -155,11 +155,13 @@ export async function POST(req: NextRequest) {
 
   try {
     // Get org's subscription
-    const { data: sub } = await admin
+    const { data: sub, error: subError } = await admin
       .from("subscriptions")
       .select("stripe_subscription_id")
       .eq("org_id", orgId)
-      .single();
+      .maybeSingle();
+    // Read as "no subscription", a failure would change DubGrid and leave Stripe charging.
+    if (subError) throw subError;
 
     if (action === "set_trial_days" || action === "end_trial" || action === "expire_trial") {
       const { data: orgRow, error: orgError } = await admin

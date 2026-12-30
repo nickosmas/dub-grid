@@ -7,6 +7,7 @@ import logger from "@/lib/logger";
 import { getStripe } from "@/lib/stripe";
 import {
   findAccessProblems,
+  findArchivedStillBilled,
   findStripeProblems,
   type PlatformProblem,
   type ProblemEmployee,
@@ -79,14 +80,25 @@ async function readStripeProblems(
   db: SupabaseClient,
   organizations: ProblemOrganization[],
 ): Promise<ProblemsReport> {
-  const recorded = await fetchAllRows<RecordedSubscription & { status: string }>((from, to) =>
-    // eslint-disable-next-line design/no-raw-tenant-query -- compared across every organization, for the DubGrid team only
-    db
-      .from("subscriptions")
-      .select("org_id, stripe_subscription_id, quantity, status")
-      .order("org_id")
-      .range(from, to),
-  );
+  const [recorded, archived] = await Promise.all([
+    fetchAllRows<RecordedSubscription & { status: string }>((from, to) =>
+      // eslint-disable-next-line design/no-raw-tenant-query -- compared across every organization, for the DubGrid team only
+      db
+        .from("subscriptions")
+        .select("org_id, stripe_subscription_id, quantity, status")
+        .order("org_id")
+        .range(from, to),
+    ),
+    fetchAllRows<ProblemOrganization>((from, to) =>
+      db
+        .from("organizations")
+        .select("id, name, trial_started_at")
+        .eq("workspace_kind", "real")
+        .not("archived_at", "is", null)
+        .order("id")
+        .range(from, to),
+    ),
+  ]);
   let live: StripeSubscriptionFacts[] | null;
   try {
     live = await readLiveSubscriptions();
@@ -96,17 +108,20 @@ async function readStripeProblems(
   }
   return {
     problems: live
-      ? findStripeProblems(
-          organizations,
-          recorded.filter((row) => isLiveSubscriptionStatus(row.status)),
-          live,
-        )
+      ? [
+          ...findStripeProblems(
+            organizations,
+            recorded.filter((row) => isLiveSubscriptionStatus(row.status)),
+            live,
+          ),
+          ...findArchivedStillBilled(archived, recorded, live),
+        ]
       : [],
     stripeUnchecked: false,
   };
 }
 
-/** Everything that doesn't add up in open organizations, about people, billing or both. */
+/** Everything that doesn't add up about people, billing or both. */
 export async function readProblems(
   db: SupabaseClient,
   about: { people: boolean; billing: boolean },

@@ -6,6 +6,7 @@
 
 import * as Sentry from "@sentry/nextjs";
 import { scrubServerEvent } from "@/lib/sentry-server-scrub";
+import { addressScrubber, scrubSpan } from "@/lib/telemetry-scrub";
 import { errorReportingEnabled, errorReportingEnabledNow } from "@/lib/sentry-switch";
 
 Sentry.init({
@@ -19,6 +20,9 @@ Sentry.init({
 
   // Enable Sentry structured logs
   enableLogs: true,
+
+  integrations: [addressScrubber],
+  beforeSendSpan: scrubSpan,
 
   // The Gridmaster's Error Reporting switch covers what the SDK sends itself.
   beforeSend: async (event) => ((await errorReportingEnabled()) ? scrubServerEvent(event) : null),

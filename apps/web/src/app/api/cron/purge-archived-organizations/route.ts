@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { API_ERRORS } from "@dubgrid/client-errors";
+import { isLiveSubscriptionStatus } from "@dubgrid/domain";
 import { getServiceClient } from "@/lib/supabase-service";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
@@ -7,7 +8,7 @@ import { readHeldOrganizations } from "@/lib/db/legal-holds";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { serverEnv } from "@/lib/env.server";
 import { bearerMatchesSecret } from "@/lib/cron-auth";
-import { recordedJob } from "@/features/gridmaster/server/job-runs";
+import { noteJobProblem, recordedJob } from "@/features/gridmaster/server/job-runs";
 import { deleteUserAccountWithCleanup } from "@/features/account/server/account-deletion";
 import { readPlatformLead } from "@/lib/platform-team";
 
@@ -17,6 +18,22 @@ export const maxDuration = 60;
 const RETENTION_DAYS = 90;
 /** A run's share of work, so one run stays well inside its time limit. */
 const ORGANIZATIONS_PER_RUN = 5;
+
+/** Organizations due to go whose subscription never ended: deleting one would lose the only link to it. */
+async function readStillBilled(
+  db: ReturnType<typeof getServiceClient>,
+  cutoff: string,
+): Promise<string[]> {
+  const { data, error } = await db
+    .from("subscriptions")
+    .select("org_id, status, organizations!inner(archived_at)")
+    .not("stripe_subscription_id", "is", null)
+    .lte("organizations.archived_at", cutoff);
+  if (error) throw error;
+  return (data ?? [])
+    .filter((row) => isLiveSubscriptionStatus(row.status as string))
+    .map((row) => row.org_id as string);
+}
 
 /**
  * Whether deleting `userId` loses nothing: no membership in any other
@@ -60,11 +77,20 @@ async function run(req: NextRequest) {
 
   const db = getServiceClient();
   const cutoff = new Date(Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
-  let held: string[];
+  let kept: string[];
   try {
-    held = await readHeldOrganizations(db);
+    const [held, billed] = await Promise.all([
+      readHeldOrganizations(db),
+      readStillBilled(db, cutoff),
+    ]);
+    if (billed.length > 0) {
+      noteJobProblem(
+        `Kept ${billed.length} archived ${billed.length === 1 ? "organization" : "organizations"} still subscribed in Stripe.`,
+      );
+    }
+    kept = [...new Set([...held, ...billed])];
   } catch (error) {
-    logger.error({ error }, "purge-archived-organizations: reading legal holds failed");
+    logger.error({ error }, "purge-archived-organizations: reading what to keep failed");
     return NextResponse.json({ error: API_ERRORS.UNEXPECTED }, { status: 500 });
   }
   const archived = db
@@ -74,7 +100,7 @@ async function run(req: NextRequest) {
     .not("archived_at", "is", null)
     .lte("archived_at", cutoff);
   const { data: due, error } = await (
-    held.length > 0 ? archived.not("id", "in", `(${held.join(",")})`) : archived
+    kept.length > 0 ? archived.not("id", "in", `(${kept.join(",")})`) : archived
   )
     .order("archived_at", { ascending: true })
     .limit(ORGANIZATIONS_PER_RUN);

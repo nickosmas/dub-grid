@@ -7832,9 +7832,15 @@ function SchedulerContent({
       const previousShifts = shiftsRef.current;
       const previousNotes = notesRef.current;
       // RPC reads fresh data from DB — no stale closures for recurringShifts/shifts
-      const { generated, skipped } = await applyRecurringSchedules(org.id, startDate, endDate);
-      const skippedLine =
-        skipped.length > 0 ? ` ${recurringOverlapSkippedLine(skipped.length)}` : "";
+      const { generated, skipped, occupied } = await applyRecurringSchedules(
+        org.id,
+        startDate,
+        endDate,
+      );
+      const skippedLine = [
+        skipped.length > 0 ? ` ${recurringOverlapSkippedLine(skipped.length)}` : "",
+        occupied.length > 0 ? ` ${recurringSkippedLine(occupied.length)}` : "",
+      ].join("");
 
       if (generated.length > 0) {
         // Refetch to get accurate state (including from_recurring flags)

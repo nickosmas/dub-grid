@@ -144,7 +144,7 @@ describe("POST /api/gridmaster/subscription", () => {
         return {
           select: vi.fn(() => ({
             eq: vi.fn(() => ({
-              single: subscriptionSingle,
+              maybeSingle: subscriptionSingle,
             })),
           })),
           update: subscriptionUpdate,

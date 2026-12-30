@@ -629,3 +629,30 @@ export function mapNormalizedScheduleCellRowToScheduleEntry(
     updatedAt: row.updated_at ?? null,
   });
 }
+
+/**
+ * Strips the unpublished half of a cell for a caller who may not see drafts.
+ *
+ * The mapper hands back both snapshots regardless of `isScheduler` (the editor
+ * client needs the pair to render a diff), so a viewer's response carried the
+ * draft even when `effective` correctly resolved to the published one. Rebuild
+ * the draft-derived fields from `published` alone rather than deleting keys, so
+ * the entry keeps the shape every consumer already expects.
+ */
+export function redactDraftForViewer(entry: ScheduleCellStateEntry): ScheduleCellStateEntry {
+  const published = entry.published ?? null;
+  return {
+    ...entry,
+    draft: null,
+    draftKind: null,
+    isDraft: false,
+    isDelete: false,
+    // Both fall back through the draft in buildScheduleCellEntry, so a cell
+    // published outside a series but drafted into one would otherwise leak the
+    // pending series through these two fields alone.
+    seriesId: published?.seriesId ?? null,
+    fromRecurring: published?.fromRecurring ?? false,
+    createdBy: null,
+    updatedBy: null,
+  };
+}

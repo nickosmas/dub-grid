@@ -231,7 +231,7 @@ describe("POST /api/schedule/manage", () => {
     userRpc.mockResolvedValue({ data: 0, error: null });
     resolveEffectiveOrgId.mockImplementation((_req, _userId, orgId) => Promise.resolve(orgId));
     requireOrgPermissions.mockImplementation(async (_req, orgId) => ({
-      userClient: { rpc: userRpc },
+      userClient: { rpc: userRpc, from: serviceFrom },
       serviceClient: { from: serviceFrom, rpc: serviceRpc },
       actor: { id: "actor-user" },
       scheduleVisibility: { showChangeDetails: true, showPublisher: true, showAbsenceNames: true },
@@ -1459,6 +1459,41 @@ describe("POST /api/schedule/manage", () => {
         "write_schedule_cell_snapshot_with_keys",
         expect.objectContaining({ p_emp_id: empId }),
       );
+    });
+
+    it("keeps a shift someone added to an empty day while it ran, and fills the rest", async () => {
+      const other = "55555555-5555-4555-8555-555555555555";
+      const { cellsQuery } = mockTables(
+        [],
+        [{ ...recurringShiftRow(), id: "rec-other", emp_id: other }],
+      );
+      Object.assign(cellsQuery, {
+        maybeSingle: async () => ({ data: { version: 1 }, error: null }),
+      });
+      userRpc.mockImplementation(async (_fn: string, args: { p_emp_id: string }) =>
+        args.p_emp_id === other
+          ? { data: null, error: { message: "Optimistic lock failed" } }
+          : { data: null, error: null },
+      );
+
+      const response = await POST(
+        makeRequest({
+          action: "applyRecurringSchedules",
+          orgId,
+          startDate: dateKey,
+          endDate: dateKey,
+        }),
+      );
+
+      expect(userRpc).toHaveBeenCalledWith(
+        "write_schedule_cell_snapshot_with_keys",
+        expect.objectContaining({ p_emp_id: other }),
+      );
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        generated: [{ empId }],
+        occupied: [{ empId: other, date: dateKey }],
+      });
     });
 
     it("does not resurrect a cell whose draft was explicitly deleted, and paginates the existing-cells lookup", async () => {

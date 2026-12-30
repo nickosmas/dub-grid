@@ -32,7 +32,11 @@ import { requireAuthenticatedUser } from "@/lib/api-auth";
 import { refuseRunawayUse } from "@/lib/busy-route-limit";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { fetchAssignmentIdByPairMap, fetchShiftChangeResolvers } from "@/app/api/shared/schedule";
-import { mapNormalizedScheduleCellRowToScheduleEntry } from "@/lib/schedule-cells";
+import {
+  mapNormalizedScheduleCellRowToScheduleEntry,
+  redactDraftForViewer,
+} from "@/lib/schedule-cells";
+import { maskCellRowAbsences, resolveAbsenceNameMask } from "@/lib/server/absence-visibility";
 import { employeeToRow, rowToEmployee, rowToInvitation } from "@/lib/db/mappers";
 import { EMPLOYEE_COLS, fetchAllRows } from "@/lib/db/shared";
 import { getEmployeeContactConflict } from "@/lib/employee-contact-conflicts";
@@ -1225,7 +1229,15 @@ export async function POST(req: NextRequest) {
         }
         const assignmentLabelMap = new Map<number, string>(data.assignmentLabels);
         const absenceTypeMap = new Map<number, string>(data.absenceTypeLabels ?? []);
-        const assignmentIdByPair = await fetchAssignmentIdByPairMap(auth.serviceClient, data.orgId);
+        // As the schedule itself decides it: drafts are for whoever edits shifts.
+        const isScheduler = auth.permissions.canEditShifts;
+        const [assignmentIdByPair, absenceMask] = await Promise.all([
+          fetchAssignmentIdByPairMap(auth.serviceClient, data.orgId),
+          resolveAbsenceNameMask(auth.serviceClient, data.orgId, {
+            showAbsenceNames: auth.scheduleVisibility.showAbsenceNames,
+            userId: auth.actor.id,
+          }),
+        ]);
 
         let query = orgDb(auth.serviceClient, data.orgId)
           .query("schedule_cells", (rows) =>
@@ -1241,6 +1253,9 @@ export async function POST(req: NextRequest) {
         if (data.endDate) {
           query = query.lte("date", data.endDate);
         }
+        if (!isScheduler) {
+          query = query.eq("snapshots.snapshot_kind", "published");
+        }
 
         const { data: rows, error } = await query;
         if (error) {
@@ -1249,14 +1264,12 @@ export async function POST(req: NextRequest) {
 
         const shifts: Record<string, unknown> = {};
         for (const row of (rows ?? []) as DbScheduleCell[]) {
-          const entry = mapNormalizedScheduleCellRowToScheduleEntry(row, {
-            isScheduler: true,
-            assignmentLabelMap,
-            assignmentIdByPair,
-            absenceTypeMap,
-          });
+          const entry = mapNormalizedScheduleCellRowToScheduleEntry(
+            maskCellRowAbsences(absenceMask, row),
+            { isScheduler, assignmentLabelMap, assignmentIdByPair, absenceTypeMap },
+          );
           if (entry) {
-            shifts[`${row.emp_id}_${row.date}`] = entry;
+            shifts[`${row.emp_id}_${row.date}`] = isScheduler ? entry : redactDraftForViewer(entry);
           }
         }
 

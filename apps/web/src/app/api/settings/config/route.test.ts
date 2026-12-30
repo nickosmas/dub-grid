@@ -122,6 +122,8 @@ describe("delete dependency checks", () => {
     chain.eq = passthrough;
     chain.contains = passthrough;
     chain.order = passthrough;
+    chain.or = passthrough;
+    chain.limit = passthrough;
     chain.range = passthrough;
     chain.maybeSingle = async () => ({ data: null, error: null });
     chain.then = (resolve: (v: { data: unknown[]; count: number; error: null }) => unknown) =>
@@ -227,7 +229,7 @@ describe("deleting only what nothing uses", () => {
       from: (table: string) => {
         const chain: Record<string, unknown> = {};
         const passthrough = () => chain;
-        for (const method of ["select", "eq", "is", "in", "order", "limit", "not", "range"]) {
+        for (const method of ["select", "eq", "is", "in", "or", "order", "limit", "not", "range"]) {
           chain[method] = passthrough;
         }
         chain.contains = (column: string, values: unknown) => {
@@ -256,7 +258,9 @@ describe("deleting only what nothing uses", () => {
           resolve(
             table === failingTable
               ? { data: null, count: null, error: { message: "statement timeout" } }
-              : { data: [], count: usedTables.includes(table) ? 1 : 0, error: null },
+              : usedTables.includes(table)
+                ? { data: [{ id: 1 }], count: 1, error: null }
+                : { data: [], count: 0, error: null },
           );
         return chain;
       },
@@ -282,6 +286,20 @@ describe("deleting only what nothing uses", () => {
     );
     expect(res?.status).toBe(200);
   }
+
+  it.each([
+    ["deleteShiftCategory", "shift_categories", "day_staffing_needs"],
+    ["deleteJobDefinition", "jobs", "day_staffing_needs"],
+    ["deleteFocusArea", "focus_areas", "day_staffing_needs"],
+    ["deleteShiftCategory", "shift_categories", "schedule_publish_changes"],
+    ["deleteJobDefinition", "jobs", "shift_request_changes"],
+    ["deleteAbsenceType", "absence_types", "schedule_cell_corrections"],
+    ["deleteAbsenceType", "absence_types", "shift_requests"],
+  ])("%s never deletes a row of %s that %s names", async (action, table, usedBy) => {
+    const { writes } = referenceClient([usedBy]);
+    await remove(action, 5);
+    expect(writes).not.toContainEqual({ table, op: "delete" });
+  });
 
   it.each([
     ["deleteShiftCategory", "shift_categories", "employee_shift_preferences", "shift_ids"],

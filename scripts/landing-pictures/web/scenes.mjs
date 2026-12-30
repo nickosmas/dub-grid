@@ -380,7 +380,9 @@ const build = {
       answers: {
         "manage:upsertShifts": (request) => saveDraft(cells, viewerId, request),
         "/schedule/published-ranges": () => ({ ranges: publishedRanges }),
-        "/shifts/publish": () => {
+        "/shifts/publish": (request) => {
+          // Opening the review asks what it is about to publish.
+          if (request.method() === "GET") return { reviewed: "0".repeat(32) };
           for (const [key, saved] of Object.entries(cells)) cells[key] = publish(saved);
           publishedRanges[0].endDate = "2027-01-16";
           return { summary: {}, discardedPastChanges: 0 };

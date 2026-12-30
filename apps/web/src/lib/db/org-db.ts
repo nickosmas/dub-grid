@@ -54,6 +54,7 @@ export const TENANT_TABLES = [
   "calendar_feed_tokens",
   "certifications",
   "coverage_requirements",
+  "day_staffing_needs",
   "departments",
   "employee_job_preferences",
   "employee_shift_preferences",

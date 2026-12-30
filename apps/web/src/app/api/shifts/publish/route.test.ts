@@ -59,12 +59,15 @@ vi.mock("@/features/employees/server/org-today", () => ({
   fetchOrgToday: (...args: unknown[]) => fetchOrgToday(...args),
 }));
 const fetchScheduleDraftsFingerprint = vi.fn();
+const findOverlappingDrafts = vi.fn();
 class DraftsChangedSinceReviewError extends Error {}
 vi.mock("@/lib/server/schedule-draft-safety", () => ({
   get DraftsChangedSinceReviewError() {
     return DraftsChangedSinceReviewError;
   },
   fetchScheduleDraftsFingerprint: (...args: unknown[]) => fetchScheduleDraftsFingerprint(...args),
+  isOverlapConflictError: (error: Error) => error.message.includes("overlapping"),
+  findOverlappingDrafts: (...args: unknown[]) => findOverlappingDrafts(...args),
   fetchScheduleDraftBreakdown: (...args: unknown[]) => fetchScheduleDraftBreakdown(...args),
   publishScheduleDirect: (...args: unknown[]) => publishScheduleDirect(...args),
   fetchPendingNotePublishChanges: (...args: unknown[]) => fetchPendingNotePublishChanges(...args),
@@ -297,6 +300,29 @@ describe("POST /api/shifts/publish", () => {
       expect.any(DraftsChangedSinceReviewError),
       expect.anything(),
     );
+  });
+
+  it("says whose shifts overlap, and when, instead of failing without a reason", async () => {
+    fetchScheduleDraftBreakdown.mockResolvedValue({ totalChanges: 5 });
+    publishScheduleDirect.mockRejectedValue(new Error("Worked segments 0 and 1 overlapping"));
+    const request = {
+      orgId: "11111111-1111-4111-8111-111111111111",
+      startDate: "2026-04-12",
+      endDate: "2026-04-18",
+    };
+    const overlap = (name: string) => ({ name, date: "2026-04-14" });
+    findOverlappingDrafts.mockResolvedValue(["Ana", "Ben", "Cy", "Di", "Eve"].map(overlap));
+
+    const response = await POST(makeRequest(request));
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toEqual({
+      error:
+        "Overlapping shifts can't be published: Ana on Tue, Apr 14; Ben on Tue, Apr 14; Cy on Tue, Apr 14; 2 more. Change them, then publish.",
+    });
+    expect(auditInsert).not.toHaveBeenCalled();
+
+    findOverlappingDrafts.mockResolvedValue([]);
+    expect((await POST(makeRequest(request))).status).toBe(500);
   });
 
   it("names the drafts a publish would put out", async () => {

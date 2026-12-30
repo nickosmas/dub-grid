@@ -69,11 +69,12 @@ describe("GET /api/organizations/export", () => {
     expect(buildOrganizationArchive).not.toHaveBeenCalled();
   });
 
-  it("works while billing has the organization locked (F-353)", async () => {
+  it("works while billing has the organization locked, or setup reads as unfinished", async () => {
     await GET(request());
 
     expect(requireOrgPermissions.mock.calls[0]![3]).toMatchObject({
       allowLockedOrganization: true,
+      allowDuringSetup: true,
     });
   });
 

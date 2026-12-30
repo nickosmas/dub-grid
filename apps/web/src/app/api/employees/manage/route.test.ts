@@ -86,6 +86,7 @@ vi.mock("@/features/employees/server/reorder-seniority", () => ({
 }));
 
 vi.mock("@/lib/db/mappers", () => ({
+  rowToAbsenceType: vi.fn((row: unknown) => row),
   employeeToRow: vi.fn(),
   rowToEmployee: (...args: unknown[]) => rowToEmployee(...args),
   rowToInvitation: vi.fn(),
@@ -1241,6 +1242,97 @@ describe("POST /api/employees/manage fetchEmployeeShifts", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ shifts: {} });
     expect(tables).not.toContain("schedule_cells");
+  });
+});
+
+describe("POST /api/employees/manage fetchEmployeeShifts, drafts", () => {
+  const snapshot = (kind: string) => ({
+    snapshot_kind: kind,
+    state_kind: "absence",
+    absence_type_id: 7,
+    custom_start_time: null,
+    custom_end_time: null,
+    absence_start_time: null,
+    absence_end_time: null,
+    segments: [],
+  });
+  const cell = {
+    id: 1,
+    emp_id: EMPLOYEE_ID,
+    date: "2026-12-30",
+    org_id: ORG_ID,
+    version: 1,
+    series_id: null,
+    from_recurring: false,
+    created_by: VIEWER_USER_ID,
+    updated_by: VIEWER_USER_ID,
+    created_at: "2026-12-30T00:00:00Z",
+    updated_at: "2026-12-30T00:00:00Z",
+    snapshots: [snapshot("published"), snapshot("draft")],
+  };
+
+  async function read(canEditShifts: boolean, showAbsenceNames = true) {
+    const filters: unknown[][] = [];
+    const from = (table: string) => {
+      const query: Record<string, unknown> = {};
+      for (const method of ["select", "eq", "in", "is", "order", "gte", "lte", "maybeSingle"]) {
+        query[method] = (...args: unknown[]) => {
+          if (table === "schedule_cells" && method === "eq") filters.push(args);
+          return query;
+        };
+      }
+      query.then = (resolve: (value: unknown) => unknown) =>
+        Promise.resolve({ data: table === "schedule_cells" ? [cell] : [], error: null }).then(
+          resolve,
+        );
+      return query;
+    };
+    requireOrgPermissions.mockResolvedValue({
+      permissions: { isGridmaster: false, isSuperAdmin: false, canEditShifts },
+      scheduleVisibility: { showAbsenceNames },
+      serviceClient: { from },
+      actor: { id: VIEWER_USER_ID },
+      orgId: ORG_ID,
+    });
+    const response = await POST(
+      new NextRequest("http://localhost/api/employees/manage", {
+        method: "POST",
+        body: JSON.stringify({
+          action: "fetchEmployeeShifts",
+          orgId: ORG_ID,
+          employeeId: EMPLOYEE_ID,
+          assignmentLabels: [],
+          absenceTypeLabels: [[7, "Sick"]],
+        }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    const { shifts } = (await response.json()) as { shifts: Record<string, { draft: unknown }> };
+    return { entry: shifts[`${EMPLOYEE_ID}_2026-12-30`]!, filters };
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    validateCsrfOrigin.mockReturnValue(null);
+    requireAuthenticatedUser.mockResolvedValue({ user: { id: VIEWER_USER_ID } });
+    resolveEffectiveOrgId.mockResolvedValue(ORG_ID);
+  });
+
+  it("gives someone who can't edit shifts only what was published", async () => {
+    const { entry, filters } = await read(false);
+    expect(entry.draft).toBeNull();
+    expect(filters).toContainEqual(["snapshots.snapshot_kind", "published"]);
+  });
+
+  it("gives a scheduler the draft too", async () => {
+    const { entry, filters } = await read(true);
+    expect(entry.draft).not.toBeNull();
+    expect(filters).not.toContainEqual(["snapshots.snapshot_kind", "published"]);
+  });
+
+  it("hides an absence's name where the organization does", async () => {
+    expect(JSON.stringify((await read(false)).entry)).toContain("Sick");
+    expect(JSON.stringify((await read(false, false)).entry)).not.toContain("Sick");
   });
 });
 
