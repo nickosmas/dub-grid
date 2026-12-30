@@ -1417,7 +1417,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:6e54b4bd03260e95e2f9f9fc9cb9ed423024c48110f7265b9868730c8a25fd87"
+      "evidenceFingerprint": "sha256:a7737b3edc057286e5ff54356831e91ff90ec71e430117343fbec0d745cb0d99"
     },
     {
       "id": "alerts",
@@ -1642,7 +1642,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:183286fc6541dffeb71bbfa0d493ae7c1a95e21074d947ac8bab4c71055b1f44"
+      "evidenceFingerprint": "sha256:108ffa8a2ea26515ec993a36232ce565e42808f647b271e5c7cd6cdccb53cd53"
     },
     {
       "id": "security-sessions",
@@ -1726,7 +1726,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:583c0e918abfc4477bf47bb920213786e8d4cc4b1f811676109820e7beb334ad"
+      "evidenceFingerprint": "sha256:7d774690bc55cd3b3c9baf7e219ef711b4d0c2c5a6d7c55fc413aabc239a158b"
     },
     {
       "id": "privacy-controls",

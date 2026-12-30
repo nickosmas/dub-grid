@@ -15,6 +15,7 @@ import { AppSplashScreen } from "../components/AppSplashScreen";
 import {
   appLockRequired,
   appLockUnsupported,
+  canCheckDeviceOwner,
   getAppLockEnabledSnapshot,
   getAppLockStateSnapshot,
   isSettingsDeviceCheckOpen,
@@ -101,11 +102,7 @@ export function AppLockProvider({ children }: PropsWithChildren) {
     setAuthenticating(true);
     setFailed(false);
     try {
-      const [hasHardware, isEnrolled] = await Promise.all([
-        LocalAuthentication.hasHardwareAsync(),
-        LocalAuthentication.isEnrolledAsync(),
-      ]);
-      if (!hasHardware || !isEnrolled) {
+      if (!(await canCheckDeviceOwner())) {
         // Device can't satisfy the lock, so don't strand the user behind it.
         setUnlockedFor(lockIdentity);
         return;

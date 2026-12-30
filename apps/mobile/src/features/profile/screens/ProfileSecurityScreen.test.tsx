@@ -79,8 +79,7 @@ vi.mock("../../../shared/providers/ToastProvider", () => ({
   }),
 }));
 
-const hasHardwareAsync = vi.fn();
-const isEnrolledAsync = vi.fn();
+const getEnrolledLevelAsync = vi.fn();
 const authenticateAsync = vi.fn();
 
 const clearSavedStepUpPassword = vi.fn();
@@ -89,8 +88,8 @@ vi.mock("../../../shared/lib/biometric-step-up", () => ({
 }));
 
 vi.mock("expo-local-authentication", () => ({
-  hasHardwareAsync: (...args: unknown[]) => hasHardwareAsync(...args),
-  isEnrolledAsync: (...args: unknown[]) => isEnrolledAsync(...args),
+  SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 },
+  getEnrolledLevelAsync: (...args: unknown[]) => getEnrolledLevelAsync(...args),
   authenticateAsync: (...args: unknown[]) => authenticateAsync(...args),
 }));
 
@@ -125,10 +124,8 @@ describe("ProfileSecurityScreen", () => {
     useAccessToken.mockReset();
     useBootstrap.mockReset();
     pushToast.mockReset();
-    hasHardwareAsync.mockReset();
-    isEnrolledAsync.mockReset();
-    hasHardwareAsync.mockResolvedValue(true);
-    isEnrolledAsync.mockResolvedValue(true);
+    getEnrolledLevelAsync.mockReset();
+    getEnrolledLevelAsync.mockResolvedValue(3);
     clearSavedStepUpPassword.mockReset();
     authenticateAsync.mockReset();
     authenticateAsync.mockResolvedValue({ success: true });
@@ -238,14 +235,26 @@ describe("ProfileSecurityScreen", () => {
     });
 
     await waitFor(() => {
-      expect(hasHardwareAsync).toHaveBeenCalled();
-      expect(isEnrolledAsync).toHaveBeenCalled();
+      expect(getEnrolledLevelAsync).toHaveBeenCalled();
       expect(appLockSwitch).toBeChecked();
     });
   });
 
+  it("turns on app lock when the device has only a passcode", async () => {
+    getEnrolledLevelAsync.mockResolvedValue(1);
+    render(<ProfileSecurityScreen />);
+    const appLockSwitch = screen.getByLabelText("App lock");
+
+    await act(async () => {
+      fireEvent.click(appLockSwitch);
+    });
+
+    await waitFor(() => expect(appLockSwitch).toBeChecked());
+    expect(pushToast).not.toHaveBeenCalled();
+  });
+
   it("refuses to enable app lock when the device has no biometrics/passcode enrolled", async () => {
-    isEnrolledAsync.mockResolvedValue(false);
+    getEnrolledLevelAsync.mockResolvedValue(0);
 
     render(<ProfileSecurityScreen />);
 

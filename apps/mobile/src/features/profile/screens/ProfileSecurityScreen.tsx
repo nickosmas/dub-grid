@@ -1,6 +1,5 @@
 import { useReturnToSplit } from "../../../shared/layout/useReturnToSplit";
 import { useState } from "react";
-import * as LocalAuthentication from "expo-local-authentication";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "../../../shared/components/Button";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
@@ -8,6 +7,7 @@ import { StatusBanner } from "../../../shared/components/StatusBanner";
 import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import {
   appLockUnsupported,
+  canCheckDeviceOwner,
   confirmDeviceOwner,
   setAppLockEnabled,
 } from "../../../shared/lib/app-lock";
@@ -116,11 +116,7 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
     setAppLockToggling(true);
     try {
       if (next) {
-        const [hasHardware, isEnrolled] = await Promise.all([
-          LocalAuthentication.hasHardwareAsync(),
-          LocalAuthentication.isEnrolledAsync(),
-        ]);
-        if (!hasHardware || !isEnrolled) {
+        if (!(await canCheckDeviceOwner())) {
           pushToast({
             tone: "error",
             title: "Couldn't turn on app lock",
