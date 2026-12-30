@@ -76,8 +76,9 @@ async function captureScreens(browser, session, theme, { scene, size, run, isSig
   page.setDefaultTimeout(60_000);
   // The dev server compiles each page the first time it opens.
   page.setDefaultNavigationTimeout(180_000);
-  const take = async (name, { crop, root = "body", marks = {} }) => {
+  const take = async (name, { crop, root = "body", marks = {}, pointAt }) => {
     await tidy(page);
+    if (pointAt) await page.locator(pointAt).first().hover();
     // A preview shows the page itself, not a hint that happens to be open on it.
     await page.locator(".dg-coach").evaluateAll((hints) => {
       for (const hint of hints) hint.style.visibility = "hidden";

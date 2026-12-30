@@ -161,6 +161,7 @@ export async function openScene(browser, { theme, width, height, session, scene 
       completedAt: NOW,
       tooltipToursCompleted: { "first-draft": NOW },
     },
+    "/api/platform-messages": { messages: [] },
     ...session.answers,
     ...defaultAnswers({ shifts: () => ({}), staff: [], needs: [], coverage: [], ...scene }),
     ...scene.answers,

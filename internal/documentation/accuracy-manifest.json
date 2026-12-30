@@ -394,7 +394,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:09e3d192813b027bff29d99ec89bd7430dcb75974292a5ab09c1a8c244f67a7b"
+      "evidenceFingerprint": "sha256:93f3b0566d4a44575db7ad9acf0ce9876923a5ab235d90b97f24bdf9fc1ecb80"
     },
     {
       "id": "schedule-grid",
@@ -474,7 +474,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:aa2cf1f9ab20d0bd7b8e96fa3a4f29176e139d6c42ce88c6582675499a7d01a6"
+      "evidenceFingerprint": "sha256:0a0aa30cae7120c50132288b90aece7f4afb22a9b22277a05ee270cd1b765134"
     },
     {
       "id": "draft-publish",
