@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Alert, type AlertButton } from "react-native";
+import { isAppLockEngaged } from "../lib/app-lock";
 import { hapticImpact } from "../lib/haptics";
 import { confirmationAlertSpec } from "./confirmation-alert";
 import type { ConfirmationModalProps } from "./ConfirmationModal";
@@ -19,6 +20,12 @@ export function ConfirmationModal(props: ConfirmationModalProps) {
   const shownRef = useRef(false);
   const confirm = () => {
     const current = latest.current;
+    // The system draws its alert above the app lock, so it can only be backed
+    // out of there.
+    if (isAppLockEngaged()) {
+      current.onCancel();
+      return;
+    }
     if (current.confirmTone === "danger") hapticImpact("medium");
     void Promise.resolve()
       .then(() => current.onConfirm())
@@ -42,7 +49,8 @@ export function ConfirmationModal(props: ConfirmationModalProps) {
         button.kind === "cancel"
           ? current.onCancel
           : button.kind === "secondary"
-            ? () => void current.secondaryAction?.onPress()
+            ? () =>
+                isAppLockEngaged() ? current.onCancel() : void current.secondaryAction?.onPress()
             : confirm,
     }));
     Alert.alert(spec.title, spec.message, buttons, {
