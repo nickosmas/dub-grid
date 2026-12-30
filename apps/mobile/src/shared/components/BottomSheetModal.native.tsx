@@ -21,6 +21,7 @@ import BottomSheet, {
   BottomSheetView,
 } from "@expo/ui/community/bottom-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useVisibleOutsideAppLock } from "../lib/app-lock";
 import { useSheetColors } from "../providers/ThemeModeProvider";
 import { mobileSpace } from "../theme/tokens";
 import { ButtonSizeContext } from "./Button";
@@ -99,9 +100,9 @@ function InsideNativeSheet({ children }: { children: ReactNode }) {
  * Liquid Glass on iOS 26) and Material 3's ModalBottomSheet on Android,
  * closed by a swipe down or the scrim. On iOS a gate (consent, terms) is the
  * native sheet too, with no grabber or close button and its answers kept at
- * its foot. The app lock, which must hide what is behind it, keeps the drawn
- * sheet, whose cover backdrop a native sheet can't give, and so do Android's
- * gates.
+ * its foot. A sheet with a cover backdrop, which a native sheet can't give,
+ * keeps the drawn one, and so do Android's gates. The app lock covers an open
+ * sheet from above (`AppLockWindow`).
  */
 export function BottomSheetModal(props: BottomSheetModalProps) {
   const mobileColors = useSheetColors();
@@ -129,8 +130,9 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
       : windowHeight * SCROLL_BODY_MAX_SHARE;
   // The native sheet reports every dismissal, including one the caller made by
   // hiding it; only a dismissal while it should be showing is the person's.
-  const visibleRef = useRef(props.visible);
-  visibleRef.current = props.visible;
+  const visible = useVisibleOutsideAppLock(props.visible);
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
   const [sizes, setSizes] = useState<SheetSizes>({ header: 0, content: 0, footer: 0 });
   const measure = (part: keyof SheetSizes, size: { width: number; height: number }) => {
     if (!isSheetMeasurement({ wide, windowWidth, width: size.width })) return;
@@ -151,7 +153,6 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
   }
 
   const {
-    visible,
     onDismiss,
     dismissDisabled = false,
     hasUnsavedChanges = false,
