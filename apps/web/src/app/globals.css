@@ -202,6 +202,9 @@
   --dg-btn-px-xs: 10px;
   --dg-btn-gap: 8px;
   --dg-btn-icon: 14px;
+  /* How much of a filled button's color is left while it can't be pressed. Only
+     the fill fades, so its label still reads. The phone's FADED_FILL. */
+  --dg-btn-faded-fill: 72%;
   --dg-fs-page-title: 32px;
   --dg-fs-section-title: 24px;
   --dg-fs-card-title: 20px;
@@ -785,6 +788,11 @@ button {
 }
 .dg-btn-primary:active:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-brand-hover);
+}
+.dg-btn-primary:disabled,
+.dg-btn-primary[aria-disabled="true"] {
+  opacity: 1;
+  background: color-mix(in srgb, var(--dg-color-brand) var(--dg-btn-faded-fill), transparent);
 }
 /* Secondary */
 .dg-btn-secondary {
