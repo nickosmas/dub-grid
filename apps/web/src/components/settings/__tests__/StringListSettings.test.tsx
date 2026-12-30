@@ -426,3 +426,12 @@ describe("StringListSettings — role certification requirements", () => {
     expect(screen.queryByText("Cosmetic only", { exact: true })).not.toBeInTheDocument();
   });
 });
+
+describe("StringListSettings: removing a row", () => {
+  it("offers Archive for a saved item and Delete for one not saved yet", () => {
+    renderCertifications([rn(), { ...lpn(), id: -1 }]);
+
+    expect(screen.getAllByRole("button", { name: "Archive" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Delete" })).toHaveLength(1);
+  });
+});

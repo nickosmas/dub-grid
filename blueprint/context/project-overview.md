@@ -609,12 +609,13 @@ one it names.
 
 ### Staff status (item 51)
 
-- Statuses are named Active, Away, Suspended and Archived (reached by
-  Offboard); code keeps `inactive` and `removed`. Suspension, the return date,
+- Statuses are named Active, Away, Suspended and Offboarded
+  (owner, 2026-12-29, replacing "Archived", which is for organizations and
+  settings); code keeps `inactive` and `removed`. Suspension, the return date,
   a planned status change and the first day are their own columns, so a
   Suspended person stays `active` and schedulable.
 - Seats: an Away person takes one only while they can manage, a Suspended one
-  always does, an Archived one never does.
+  always does, an Offboarded one never does.
 - Anyone who can change a status can suspend, with the self and tier guards.
   Only a Super Admin offboards or restores a Super Admin.
 - Suspension stops push and schedule emails (one notice email; in-app alerts
@@ -628,7 +629,7 @@ one it names.
   (2026-10-29).
 - Any status change can start on a later date, Away and Suspended can end on
   one, and a new hire can start on their first day (2026-10-27). A last day
-  archives automatically. First day is offered only while it's ahead, or as Set
+  offboards automatically. First day is offered only while it's ahead, or as Set
   first day for someone Active with no shift yet (2026-10-28).
 - Staff copy names only their state and its date and calls the product "the
   app", not DubGrid (2026-10-26). A "requests only" state waits for a real
@@ -1405,7 +1406,7 @@ apps/web` draws the files.
 - department or schedule-area assignment, role, and certifications
 - `employment_status` - active, inactive, or removed; only active staff can be
   scheduled and count toward billing. Item 51 names them Active, Away and
-  Archived and adds suspended access, a return date, a planned status
+  Offboarded and adds suspended access, a return date, a planned status
   change with its dates (51g) and a first day (`first_day`, 51g4); an Away
   person keeps sign-in and counts toward billing only while they can manage,
   and a Suspended one stays active and schedulable but can't sign in
@@ -1510,7 +1511,7 @@ receive a trial beginning on the first Super Admin login, then grace days
 before the organization locks: 14 and 3 days by default, set by the platform
 billing policy with per-organization overrides. An Away person takes a seat
 only while they can manage; a Suspended person always takes one, and an
-Archived one never does (item 51).
+Offboarded one never does (item 51).
 
 > TODO: exact per-seat prices and tier breaks remain unconfirmed.
 

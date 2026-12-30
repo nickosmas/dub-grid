@@ -391,7 +391,7 @@ function IndicatorRow({
                       loading={deleting}
                       className="dg-btn dg-btn-danger dg-btn-sm"
                     >
-                      Delete
+                      Archive
                     </Button>
                   ) : undefined
                 }
