@@ -78,7 +78,7 @@ describe.skipIf(!db)("reads behind a refused delete or publish", () => {
     );
     const publishId = await one<string>(
       `INSERT INTO publish_history (org_id, published_by, start_date, end_date)
-       SELECT $1, id, $2, $2 FROM auth.users LIMIT 1 RETURNING id`,
+       SELECT $1, id, $2, $2 FROM auth.users ORDER BY id LIMIT 1 RETURNING id`,
       [orgId, DAY],
     );
     await db!.query(
