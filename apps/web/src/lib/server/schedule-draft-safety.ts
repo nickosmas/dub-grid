@@ -101,21 +101,54 @@ export async function fetchScheduleDraftBreakdown(input: {
   };
 }
 
+/** The drafts no longer match the ones the publisher reviewed; nothing was published. */
+export class DraftsChangedSinceReviewError extends Error {
+  constructor() {
+    super("Schedule drafts changed since they were reviewed");
+    this.name = "DraftsChangedSinceReviewError";
+  }
+}
+
+/** Names the exact drafts and schedule notes a publish of these days would put out. */
+export async function fetchScheduleDraftsFingerprint(input: {
+  orgId: string;
+  startDate: string;
+  endDate: string;
+  client: SupabaseClient;
+}): Promise<string> {
+  const { data, error } = await input.client.rpc("schedule_drafts_fingerprint", {
+    p_org_id: input.orgId,
+    p_start_date: input.startDate,
+    p_end_date: input.endDate,
+  });
+  if (error) throw error;
+  if (typeof data !== "string") throw new Error("No fingerprint for the schedule's drafts");
+  return data;
+}
+
 export async function publishScheduleDirect(input: {
   orgId: string;
   startDate: string;
   endDate: string;
   actorId?: string;
+  /** From `fetchScheduleDraftsFingerprint`: publish only these drafts, or nothing. */
+  reviewed?: string;
   client?: SupabaseClient;
 }): Promise<string | null> {
   const client = input.client ?? getServiceClient();
-  const { data, error } = await client.rpc("publish_schedule", {
+  const period = {
     p_org_id: input.orgId,
     p_start_date: input.startDate,
     p_end_date: input.endDate,
     p_actor_id: input.actorId ?? null,
-  });
+  };
+  const { data, error } = input.reviewed
+    ? await client.rpc("publish_reviewed_schedule", { ...period, p_reviewed: input.reviewed })
+    : await client.rpc("publish_schedule", period);
 
+  if (error?.message?.includes("drafts changed since they were reviewed")) {
+    throw new DraftsChangedSinceReviewError();
+  }
   if (error) throw error;
   // The RPC returns the publish_history row it created, which the note-change
   // rows have to hang off.

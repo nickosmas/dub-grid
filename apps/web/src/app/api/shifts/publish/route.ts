@@ -10,7 +10,9 @@ import { validateCsrfOrigin } from "@/lib/csrf";
 import { requireAuthenticatedUser } from "@/lib/api-auth";
 import {
   fetchPendingNotePublishChanges,
+  DraftsChangedSinceReviewError,
   fetchScheduleDraftBreakdown,
+  fetchScheduleDraftsFingerprint,
   publishScheduleDirect,
   recordNotePublishChanges,
 } from "@/lib/server/schedule-draft-safety";
@@ -28,11 +30,77 @@ export const maxDuration = 60;
 const PAST_PERIOD_ERROR =
   "These days have passed, so their drafts can't be published. Discard them, and use Correct this day to change a past day.";
 
+const DRAFTS_CHANGED_ERROR =
+  "The schedule changed while you were reviewing. Check the changes, then publish.";
+
 const bodySchema = z.object({
   orgId: z.guid(),
   startDate: z.string(),
   endDate: z.string(),
+  /** What the publisher reviewed, from GET. Pages opened before it existed send none. */
+  reviewed: z
+    .string()
+    .regex(/^[0-9a-f]{32}$/)
+    .optional(),
 });
+
+const reviewQuerySchema = z.object({
+  orgId: z.guid(),
+  startDate: z.iso.date(),
+  endDate: z.iso.date(),
+});
+
+/**
+ * GET /api/shifts/publish
+ * Names the drafts a publish of these days would put out, so the publish can
+ * refuse if they change after the publisher reviews them.
+ */
+export async function GET(req: NextRequest) {
+  const auth = await requireAuthenticatedUser(req);
+  if ("response" in auth) return auth.response;
+
+  const { limited, reset, misconfigured } = await checkRateLimit(apiLimiter, auth.user.id);
+  if (misconfigured) {
+    return NextResponse.json({ error: API_ERRORS.SERVICE_UNAVAILABLE }, { status: 503 });
+  }
+  if (limited) {
+    return NextResponse.json(
+      { error: API_ERRORS.RATE_LIMITED },
+      { status: 429, headers: { "Retry-After": String(retryAfterSeconds(reset)) } },
+    );
+  }
+
+  const parsed = reviewQuerySchema.safeParse(Object.fromEntries(req.nextUrl.searchParams));
+  if (!parsed.success) {
+    return NextResponse.json({ error: API_ERRORS.INVALID_INPUT }, { status: 400 });
+  }
+  const { orgId: requestedOrgId, startDate, endDate } = parsed.data;
+
+  try {
+    const orgAuth = await requireOrgPermissions(
+      req,
+      requestedOrgId,
+      (permissions) =>
+        permissions.isGridmaster || permissions.isSuperAdmin || permissions.canPublishSchedule,
+      { actor: auth.user },
+    );
+    if ("response" in orgAuth) return orgAuth.response;
+
+    const reviewed = await fetchScheduleDraftsFingerprint({
+      orgId: orgAuth.orgId,
+      startDate,
+      endDate,
+      client: orgAuth.serviceClient,
+    });
+    return NextResponse.json({ reviewed });
+  } catch (err) {
+    Sentry.captureException(err, {
+      extra: { context: "shifts/publish/review", orgId: requestedOrgId },
+    });
+    logger.error({ error: err, orgId: requestedOrgId }, "Reading the drafts to review failed");
+    return NextResponse.json({ error: API_ERRORS.UNEXPECTED }, { status: 500 });
+  }
+}
 
 /**
  * POST /api/shifts/publish
@@ -73,7 +141,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: API_ERRORS.INVALID_INPUT }, { status: 400 });
   }
 
-  const { orgId: requestedOrgId, startDate, endDate } = parsed.data;
+  const { orgId: requestedOrgId, startDate, endDate, reviewed } = parsed.data;
 
   try {
     // ── Permission check ──────────────────────────────────────────────
@@ -136,6 +204,7 @@ export async function POST(req: NextRequest) {
       startDate: publishStart,
       endDate,
       actorId: user.id,
+      reviewed,
       client: serviceClient,
     });
 
@@ -192,6 +261,12 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, summary: publishedSummary, discardedPastChanges });
   } catch (err) {
+    if (err instanceof DraftsChangedSinceReviewError) {
+      return NextResponse.json(
+        { error: DRAFTS_CHANGED_ERROR, code: "DRAFTS_CHANGED" },
+        { status: 409 },
+      );
+    }
     Sentry.captureException(err, {
       extra: { context: "shifts/publish", orgId: requestedOrgId },
     });
