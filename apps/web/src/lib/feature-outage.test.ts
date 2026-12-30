@@ -19,25 +19,30 @@ describe("describeOutage", () => {
   });
 
   it("tells only the people who use the feature", () => {
-    const off = { ...ON, stripe: false, email: false, reports: false, csvImport: false };
+    const off = { ...ON, stripe: false, reports: false, csvImport: false };
     expect(describeOutage(off, NOTHING)).toBeNull();
     expect(describeOutage(off, { ...NOTHING, canSeeBilling: true })?.features).toEqual(["stripe"]);
     expect(describeOutage(off, { ...NOTHING, canOpenReports: true })?.features).toEqual([
       "reports",
     ]);
     expect(describeOutage(off, { ...NOTHING, canManageStaff: true })?.features).toEqual([
-      "email",
       "csvImport",
     ]);
   });
 
-  it("leaves exports and printing to their own buttons", () => {
-    expect(describeOutage({ ...ON, csvExport: false, printing: false }, EVERYTHING)).toBeNull();
+  it("tells everyone, staff included, about what everyone uses", () => {
+    const off = { ...ON, email: false, csvExport: false, printing: false };
+    expect(describeOutage(off, NOTHING)?.message).toBe(
+      "Email, exports and printing are unavailable right now. We're working to bring them back.",
+    );
+    expect(describeOutage({ ...ON, printing: false }, NOTHING)?.message).toBe(
+      "Printing is unavailable right now. We're working to bring it back.",
+    );
   });
 
   it("says what still works when one thing is off", () => {
     expect(describeOutage({ ...ON, email: false }, EVERYTHING)?.message).toBe(
-      "Email isn't sending right now, and we're working to fix it. You can still add staff and invite them later.",
+      "Email isn't sending right now, and we're working to fix it. Your alerts still arrive in the app.",
     );
   });
 
