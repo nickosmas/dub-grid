@@ -63,7 +63,6 @@
     "script:root:test:load": { "audience": "developer", "status": "internal" },
     "script:root:test:load:auth": { "audience": "developer", "status": "internal" },
     "script:root:test:load:schedule": { "audience": "developer", "status": "internal" },
-    "script:root:test:load:phone": { "audience": "developer", "status": "internal" },
     "script:root:test:load:stress": { "audience": "developer", "status": "internal" },
     "script:root:test:mobile": { "audience": "ci", "status": "supported" },
     "script:root:test:web": { "audience": "ci", "status": "supported" },

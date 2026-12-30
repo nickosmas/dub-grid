@@ -10,6 +10,8 @@ import { assertCredentialsConfigured, BASE_URL, TEST_EMAILS, TEST_PASSWORD } fro
  * its answer (`prefetchHomeQueries`), then the weeks either side 1.5 seconds
  * later (`usePrefetchAdjacentHomeWeeks`). Keep it in step with those two.
  *
+ * Run it with `k6 run load-tests/phone-open.js`.
+ *
  * RATE is opens per second, held for DURATION. Opens keep arriving when the
  * server falls behind, as people do, so a queue shows as time and failures.
  * BURST instead opens that many phones in the same second, once.

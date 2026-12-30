@@ -232,7 +232,6 @@ seed.ts                             # Root seed runner (executes the SQL seed fi
 | `npm run test:e2e:production`         | Run Playwright against a local production build               |
 | `npm run test:load`                   | Run the k6 schedule load test                                 |
 | `npm run test:load:auth`              | Run the k6 auth-flow load test                                |
-| `npm run test:load:phone`             | Run the k6 test of people opening the phone app               |
 | `npm run test:load:stress`            | Run the k6 schedule load test in stress mode                  |
 | `npm run test:load:schedule`          | Run the k6 schedule load test with signed-in users            |
 | `npm run measure:auth:web`            | Measure web sign-in entry timings with Playwright             |
