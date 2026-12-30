@@ -13,7 +13,7 @@ import {
   normalizeStaffNotes,
 } from "@dubgrid/contracts";
 import { toast } from "sonner";
-import { Clock } from "lucide-react";
+
 import { EMAIL_UNAVAILABLE_MESSAGE } from "@dubgrid/client-errors";
 
 import { Form } from "@/components/Form";
@@ -758,7 +758,7 @@ export function ProfilePanel({
                   <div className="mt-2">
                     <Banner
                       tone="warning"
-                      icon={Clock}
+                      icon="pending"
                       action={
                         <Button
                           type="button"

@@ -148,7 +148,7 @@ export default function Modal({
                     onClick={onBack}
                     aria-label="Back"
                   >
-                    <ChevronLeft size={20} strokeWidth={2.25} aria-hidden="true" />
+                    <ChevronLeft size={18} strokeWidth={2.25} aria-hidden="true" />
                   </button>
                 ) : null}
                 {AlertIcon ? (

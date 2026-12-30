@@ -1,6 +1,6 @@
 "use client";
 
-import { Monitor, CalendarClock } from "lucide-react";
+import { CalendarClock } from "lucide-react";
 import { Button } from "@/components/Button";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import Modal from "@/components/Modal";
@@ -21,8 +21,8 @@ export function ScheduleSessionWarning({
     sessionCount === 1 ? "1 other tab or device" : `${sessionCount} other tabs or devices`;
 
   return (
-    <div className="dg-draft-banner dg-draft-banner--danger no-print" role="alert">
-      <BannerIcon tone="danger" icon={Monitor} />
+    <div className="dg-draft-banner no-print" role="alert">
+      <BannerIcon tone="danger" icon="elsewhere" />
       <div className="dg-draft-banner-body">
         <strong>Schedule open elsewhere</strong>
         <span>It&apos;s open in {sessionLabel}. Close it there before you edit here.</span>

@@ -1,14 +1,19 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import { X, type LucideIcon } from "lucide-react";
-import { Button } from "@/components/Button";
-import { StatusIcon } from "./StatusIcon";
+import { CloseButton } from "./CloseButton";
+import { NaturalIcon, type NaturalIconName } from "./NaturalIcon";
 
 export type BannerTone = "info" | "success" | "warning" | "danger";
 
-const BOX_ICON_SIZE = 20;
-const BAR_ICON_SIZE = 25;
+const ICON_SIZE = { box: 30, strip: 24, bar: 28 } as const;
 
-const TONE_CLASSES: Record<BannerTone, string> = {
+const TONE_ICONS: Record<BannerTone, NaturalIconName> = {
+  info: "info",
+  success: "done",
+  warning: "warning",
+  danger: "error",
+};
+
+const STRIP_TONE_CLASSES: Record<BannerTone, string> = {
   info: "border-[var(--dg-color-banner-info-border)] bg-[var(--dg-color-banner-info-bg)]",
   success: "border-[var(--dg-color-banner-success-border)] bg-[var(--dg-color-banner-success-bg)]",
   warning: "border-[var(--dg-color-banner-warning-border)] bg-[var(--dg-color-banner-warning-bg)]",
@@ -25,31 +30,14 @@ const BAR_TONE_CLASSES: Record<BannerTone, string> = {
     "bg-[var(--dg-color-banner-danger-vivid-bg)] text-[var(--dg-color-banner-danger-vivid-text)]",
 };
 
-// Only the icon carries the tone; the text stays neutral. Whole class names,
-// so Tailwind sees them.
-const ICON_CLASSES: Record<BannerTone, string> = {
-  info: "text-[var(--dg-color-banner-info-icon)]",
-  success: "text-[var(--dg-color-banner-success-icon)]",
-  warning: "text-[var(--dg-color-banner-warning-icon)]",
-  danger: "text-[var(--dg-color-banner-danger-icon)]",
-};
-
-// A bar's icon takes the bar's text colour too.
-const BAR_ICON_CLASSES: Record<BannerTone, string> = {
-  info: "text-[var(--dg-color-banner-info-vivid-text)]",
-  success: "text-[var(--dg-color-banner-success-vivid-text)]",
-  warning: "text-[var(--dg-color-banner-warning-vivid-text)]",
-  danger: "text-[var(--dg-color-banner-danger-vivid-text)]",
-};
+/** The card a box banner sits on, for a notice that lays out its own content. */
+export const BANNER_SURFACE =
+  "rounded-[var(--dg-btn-radius)] border border-[var(--dg-color-border)] bg-[var(--dg-color-surface)] shadow-[var(--dg-shadow-banner)] text-[var(--dg-color-text-primary)]";
 
 export interface BannerProps {
   tone: BannerTone;
-  /**
-   * A glyph that fits the meaning, such as `Clock` for a time limit, drawn
-   * solid when it has a solid form and in a tone circle otherwise. Defaults
-   * to the tone's own shape.
-   */
-  icon?: LucideIcon;
+  /** A drawing that fits the meaning, such as `pending` for a time limit. Defaults to the tone's own. */
+  icon?: NaturalIconName;
   /** Optional bold first line. */
   title?: ReactNode;
   children?: ReactNode;
@@ -57,7 +45,7 @@ export interface BannerProps {
   action?: ReactNode;
   /**
    * `bar` spans the top of a page edge to edge in a solid fill that calls for
-   * attention; `strip` spans it in the box's quiet tint.
+   * attention; `strip` spans it in a quiet tint, for what DubGrid itself says.
    */
   layout?: "box" | "bar" | "strip";
   role?: "note" | "status" | "alert";
@@ -65,7 +53,7 @@ export interface BannerProps {
   className?: string;
 }
 
-/** Every banner and notice in the app: a tinted fill and border, a tone icon and neutral text. */
+/** Every banner and notice in the app: a plain card whose icon carries the tone, with neutral text. */
 export function Banner({
   tone,
   icon,
@@ -77,35 +65,28 @@ export function Banner({
   "aria-label": ariaLabel,
   className,
 }: BannerProps) {
-  const shape =
+  const look =
     layout === "bar"
-      ? "items-center justify-center px-4 py-2"
+      ? `min-h-[50px] justify-center gap-2.5 px-4 py-2 ${BAR_TONE_CLASSES[tone]}`
       : layout === "strip"
-        ? "items-center border-b px-[var(--dg-page-gutter)] py-2"
-        : "items-start rounded-[var(--dg-btn-radius)] border px-[13px] py-[11px]";
+        ? `min-h-11 justify-center gap-2.5 border-b px-[var(--dg-page-gutter)] py-[5px] text-[var(--dg-color-text-primary)] ${STRIP_TONE_CLASSES[tone]}`
+        : `min-h-[50px] gap-3 py-2 pl-3.5 pr-3 ${action ? "max-sm:flex-wrap" : ""} ${BANNER_SURFACE}`;
 
   return (
     <div
       role={role}
       aria-label={ariaLabel}
-      className={`flex gap-2.5 text-[13px] font-normal leading-[1.5] ${shape} ${layout === "bar" ? BAR_TONE_CLASSES[tone] : `${TONE_CLASSES[tone]} text-[var(--dg-color-text-primary)]`} ${className ?? ""}`}
+      data-tone={tone}
+      className={`flex items-center text-[13px] font-normal leading-[1.5] ${look} ${className ?? ""}`}
     >
-      <span className="flex shrink-0">
-        <StatusIcon
-          tone={tone}
-          icon={icon}
-          size={layout === "bar" ? BAR_ICON_SIZE : BOX_ICON_SIZE}
-          className={layout === "bar" ? BAR_ICON_CLASSES[tone] : ICON_CLASSES[tone]}
-        />
-      </span>
-      <div className={`flex min-w-0 flex-col gap-1 ${layout === "bar" ? "" : "flex-1"}`}>
+      <NaturalIcon name={icon ?? TONE_ICONS[tone]} size={ICON_SIZE[layout]} />
+      <div className={`flex min-w-0 flex-col gap-1 py-1 ${layout === "box" ? "flex-1" : ""}`}>
         {title ? <span className="font-semibold">{title}</span> : null}
         {children}
       </div>
-      {/* The negative margin keeps a button from growing a one-line box past the icon. */}
       {action ? (
         <div
-          className={`flex shrink-0 items-center self-center ${layout === "bar" ? "" : "-my-[7px]"}`}
+          className={`flex shrink-0 items-center ${layout === "box" ? "max-sm:w-full max-sm:*:flex-1" : ""}`}
         >
           {action}
         </div>
@@ -114,31 +95,21 @@ export function Banner({
   );
 }
 
-/** A banner's icon on its own, for a notice that lays out its own row on a banner tint. */
-export function BannerIcon({ tone, icon }: { tone: BannerTone; icon?: LucideIcon }) {
-  return (
-    <StatusIcon
-      tone={tone}
-      icon={icon}
-      size={BOX_ICON_SIZE}
-      className={`shrink-0 ${ICON_CLASSES[tone]}`}
-    />
-  );
+/** A banner's icon on its own, for a notice that lays out its own row on a banner surface. */
+export function BannerIcon({ tone, icon }: { tone: BannerTone; icon?: NaturalIconName }) {
+  return <NaturalIcon name={icon ?? TONE_ICONS[tone]} size={ICON_SIZE.box} />;
 }
 
-/** Dismisses a banner: a ghost button the size of the buttons beside it. */
 export function BannerDismissButton({
   className,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <Button
-      type="button"
+    <CloseButton
+      size="md"
       aria-label="Dismiss"
-      className={`dg-btn dg-btn-ghost dg-btn-icon dg-btn-sm dg-banner-dismiss ${className ?? ""}`}
+      className={`dg-banner-dismiss ${className ?? ""}`}
       {...props}
-    >
-      <X aria-hidden="true" />
-    </Button>
+    />
   );
 }

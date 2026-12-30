@@ -19,7 +19,7 @@ import { PersonAvatar } from "@/components/ui/person-avatar";
 import ProgressBar from "@/components/ProgressBar";
 import { extractErrorMessage } from "@/lib/error-handling";
 import { queryKeys } from "@/lib/query-keys";
-import { Inbox, Trash2 } from "lucide-react";
+import { Inbox } from "lucide-react";
 import { Banner } from "@/components/ui/Banner";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
@@ -192,7 +192,7 @@ function ProfileUpdateDetails({
 
 function AccountDeletionDetails({ request }: { request: ProfileChangeRequest }) {
   return (
-    <Banner tone="danger" icon={Trash2} title="Account deletion request">
+    <Banner tone="danger" icon="delete" title="Account deletion request">
       Approving will permanently delete this user&apos;s account and remove them from your
       organization. This can&apos;t be undone. If they also use this account with another
       organization, they&apos;re offboarded from your organization and the account stays.

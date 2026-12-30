@@ -1,5 +1,4 @@
 "use client";
-import { VenetianMask } from "lucide-react";
 
 import { useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -96,7 +95,7 @@ export default function ImpersonationBanner() {
 
   return (
     <Banner
-      icon={VenetianMask}
+      icon="mask"
       layout="bar"
       tone="danger"
       action={

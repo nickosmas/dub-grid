@@ -199,7 +199,7 @@ supabase/
 
 e2e/                                # Playwright specs (route states, role variance, auth qualification, typography)
 eslint-rules/                       # Custom ESLint rules (busy buttons, mobile metrics, copy, icons)
-load-tests/                         # k6 scripts (schedule load, auth flow)
+load-tests/                         # k6 scripts (schedule load, auth flow, phone app opens)
 scripts/                            # Env, migration-readiness, remote reset, mobile capture, supply-chain tooling
 seed.ts                             # Root seed runner (executes the SQL seed files)
 ```

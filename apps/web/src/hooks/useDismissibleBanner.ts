@@ -40,13 +40,11 @@ function writeDismissed(key: string, signature: string | null): void {
  * `signature` identifies *what* was dismissed. Dismissing stores it, and the
  * banner reappears on its own once the signature changes — so closing "4
  * changes published" doesn't also swallow tomorrow's 40-change notice. Omit it
- * for banners whose content never meaningfully changes. `covers` widens the
- * match, for a banner whose content can shrink without being news.
+ * for banners whose content never meaningfully changes.
  */
 export function useDismissibleBanner(
   key: string,
   signature?: string | null,
-  covers: (dismissed: string, current: string) => boolean = Object.is,
 ): {
   isDismissed: boolean;
   dismiss: () => void;
@@ -65,5 +63,5 @@ export function useDismissibleBanner(
     setDismissedToken(null);
   }, [key]);
 
-  return { isDismissed: dismissedToken != null && covers(dismissedToken, token), dismiss, reset };
+  return { isDismissed: dismissedToken === token, dismiss, reset };
 }

@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, MailX } from "lucide-react";
 import { Button } from "@/components/Button";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import { Banner } from "@/components/ui/Banner";
+import { StatusCard } from "@/components/ui/StatusCard";
 import type { Invitation } from "@/types";
 import { INVITATION_ACTION_COPY } from "./useInvitationActionConfirm";
 import { OUTAGE_REASONS } from "@/lib/feature-outage";
@@ -33,7 +32,7 @@ function formatInvitationTime(value: string): string {
 }
 
 /**
- * Shared "Invitation pending" warning card used everywhere a staff member's
+ * Shared "Invitation pending" card used everywhere a staff member's
  * open invitation needs to be visible, expired ones included: the full detail page, the slideover,
  * and the edit-details panel. Owns its own confirm-before-revoke dialog so
  * every caller gets the same safe behavior without re-implementing it.
@@ -73,18 +72,29 @@ export function PendingInvitationBanner({
 
   return (
     <>
-      <Banner
-        tone="warning"
-        icon={expired ? MailX : Mail}
+      <StatusCard
+        aria-label="Invitation"
+        icon={expired ? "mailExpired" : "mail"}
         title={expired ? "Invitation expired" : "Invitation pending"}
+        wrapAction
+        detail={
+          <>
+            Sent to {pendingInvitation.email}
+            <br />
+            <span>
+              Sent {formatInvitationTime(pendingInvitation.createdAt)}.{" "}
+              {expired ? "Expired" : "Expires"} {formatInvitationTime(pendingInvitation.expiresAt)}.
+            </span>
+          </>
+        }
         action={
-          <div className="flex gap-1.5">
+          <>
             {onReinvite && (
               <MaybeHint content={resendOff}>
                 <Button
                   disabled={resendOff !== null}
                   onClick={() => setPendingAction("reinvite")}
-                  className="dg-btn dg-btn-secondary dg-btn-xs"
+                  className="dg-btn dg-btn-secondary dg-btn-sm"
                 >
                   Resend
                 </Button>
@@ -93,25 +103,16 @@ export function PendingInvitationBanner({
             <Button
               disabled={isInSandbox}
               onClick={() => setPendingAction("revoke")}
-              className="dg-btn dg-btn-danger dg-btn-xs"
+              className="dg-btn dg-btn-danger dg-btn-sm"
               title={
                 isInSandbox ? "Revoking invitations isn't available in Practice Mode." : undefined
               }
             >
               Revoke
             </Button>
-          </div>
+          </>
         }
-      >
-        <span className="font-normal">
-          Sent to {pendingInvitation.email}
-          <br />
-          <span className="dg-tabular-nums">
-            Sent {formatInvitationTime(pendingInvitation.createdAt)}.{" "}
-            {expired ? "Expired" : "Expires"} {formatInvitationTime(pendingInvitation.expiresAt)}.
-          </span>
-        </span>
-      </Banner>
+      />
       {pendingAction && (
         <ConfirmDialog
           title={copy.title(pendingInvitation.email)}
