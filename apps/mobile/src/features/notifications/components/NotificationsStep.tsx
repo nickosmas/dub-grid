@@ -203,7 +203,7 @@ function NotificationsStepScreen({
       >
         <DayPageForm look={day.look}>
           <View style={styles.actions}>
-            <Button label="Turn on notifications" loading={busy} onPress={() => handleTurnOn()} />
+            <Button label="Turn on" loading={busy} onPress={() => handleTurnOn()} />
             <Button disabled={busy} label="Not now" onPress={() => handleLater()} tone="link" />
           </View>
         </DayPageForm>

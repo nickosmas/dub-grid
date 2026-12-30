@@ -756,7 +756,7 @@ function ShiftCategoriesSettings({
                 loading={isDeletingThis}
                 className="dg-btn dg-btn-danger dg-btn-sm"
               >
-                Delete
+                Archive
               </Button>
             ) : undefined
           }

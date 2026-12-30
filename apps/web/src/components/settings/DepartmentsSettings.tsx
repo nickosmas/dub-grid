@@ -273,7 +273,7 @@ function FocusAreaRows({
                   e.currentTarget.style.background = "none";
                 }}
               >
-                Delete
+                {fa.id < 0 ? "Delete" : "Archive"}
               </Button>
             )}
           </div>
@@ -1129,7 +1129,7 @@ function DepartmentSection({
                         e.currentTarget.style.background = "none";
                       }}
                     >
-                      Delete
+                      {dept.id <= 0 ? "Delete" : "Archive"}
                     </Button>
                   )}
                 </div>
