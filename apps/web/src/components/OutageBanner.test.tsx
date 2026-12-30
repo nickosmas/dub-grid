@@ -34,10 +34,10 @@ describe("OutageBanner", () => {
   });
   afterEach(cleanup);
 
-  it("stays away while everything works, and from staff", () => {
+  it("stays away while everything works, and from people the outage doesn't affect", () => {
     const { rerender } = render(<OutageBanner />);
     expect(screen.queryByRole("status")).toBeNull();
-    state.flags = { ...ALL_ON, email: false };
+    state.flags = { ...ALL_ON, stripe: false };
     state.perms = {};
     rerender(<OutageBanner />);
     expect(screen.queryByRole("status")).toBeNull();
@@ -52,6 +52,20 @@ describe("OutageBanner", () => {
     state.perms = { isSuperAdmin: true, isUserViewActive: true };
     rerender(<OutageBanner />);
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("tells staff about what they use too", () => {
+    state.perms = {};
+    for (const [feature, says] of [
+      ["printing", "Printing is unavailable"],
+      ["csvExport", "Exports are unavailable"],
+      ["email", "Email isn't sending"],
+    ]) {
+      state.flags = { ...ALL_ON, [feature!]: false };
+      const { unmount } = render(<OutageBanner />);
+      expect(screen.getByRole("status").textContent).toContain(says);
+      unmount();
+    }
   });
 
   it("stays closed until something else goes off", () => {

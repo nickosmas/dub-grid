@@ -1,6 +1,6 @@
 import { PAYMENTS_RETURN_DAYS } from "@dubgrid/domain";
 import { ACCOUNTS_DELETED_A_DAY } from "./deleted-accounts";
-import { OUTAGE_REASONS, outageMessage } from "@/lib/feature-outage";
+import { outageMessage } from "@/lib/feature-outage";
 
 /**
  * Every switch the code checks, in the order the Gridmaster page lists them.
@@ -50,8 +50,8 @@ export const PLATFORM_SWITCHES: readonly PlatformSwitch[] = [
     kind: "feature",
     label: "Outbound Email",
     whenOff:
-      "No invitations, alert emails or billing emails go out, and they aren't sent later. People who manage staff see a notice.",
-    notice: { audience: "People who manage staff will see", message: outageMessage("email") },
+      "No invitations, alert emails or billing emails go out, and they aren't sent later. Everyone on the web sees a notice.",
+    notice: { audience: "Everyone on the web will see", message: outageMessage("email") },
   },
   {
     key: "reports",
@@ -71,15 +71,18 @@ export const PLATFORM_SWITCHES: readonly PlatformSwitch[] = [
     key: "csv_export",
     kind: "feature",
     label: "CSV Export",
-    whenOff: "Every CSV export is disabled, and its button says why.",
-    notice: { audience: "The disabled button will say", message: OUTAGE_REASONS.export },
+    whenOff: "Every CSV export is disabled. Everyone on the web sees a notice.",
+    notice: { audience: "Everyone on the web will see", message: outageMessage("csvExport") },
   },
   {
     key: "printing",
     kind: "feature",
     label: "Schedule Printing",
-    whenOff: "Printing is disabled, and its button says why.",
-    notice: { audience: "The disabled button will say", message: OUTAGE_REASONS.print },
+    whenOff: "Printing is disabled. Everyone on the web sees a notice.",
+    notice: {
+      audience: "Everyone on the web will see",
+      message: outageMessage("printing"),
+    },
   },
   {
     key: "sentry",
