@@ -57,4 +57,13 @@ describe("RequestDeletionCard", () => {
     expect(await screen.findByRole("button", { name: "Request account deletion" })).toBeEnabled();
     expect(fetchOwnProfileChangeRequests).not.toHaveBeenCalled();
   });
+
+  it("offers nothing to send while a manager looks at the app as a User", async () => {
+    render(<RequestDeletionCard orgId="org-1" isOrgMember isUserViewActive />);
+
+    expect(await screen.findByRole("button", { name: "Request account deletion" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
 });

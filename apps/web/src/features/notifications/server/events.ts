@@ -810,13 +810,19 @@ async function notifyShiftRequestApprovers(input: {
   message: string;
   /** The alert and email as the requester reads them, when they can approve too. */
   requesterIntro?: string;
+  /** Someone's own request is not theirs to decide; the open shift a call-off left is. */
+  requesterDecides: boolean;
   facts: RequestEmailFacts;
 }) {
   const adminIds = await getAdminsWithPermission(input.orgId, "canApproveShiftRequests");
 
   await Promise.all(
     adminIds
-      .filter((id) => id !== input.actorUserId)
+      .filter(
+        (id) =>
+          id !== input.actorUserId &&
+          (input.requesterDecides || id !== input.facts.requesterUserId),
+      )
       .map((adminId) =>
         sendNotification(
           adminId,
@@ -1028,6 +1034,7 @@ async function dispatchNotificationEventInternal(
           requestType,
           title: `${capitalize(typeLabel)} request to approve`,
           message: `${requestInfo.requesterName} sent a ${typeLabel} request.${approvalReasonSuffix(event.approvalReason)}`,
+          requesterDecides: false,
           facts,
         });
       }
@@ -1046,7 +1053,8 @@ async function dispatchNotificationEventInternal(
         requestType: "pickup",
         title: "Pickup request to approve",
         message: `${targetName} offered to pick up ${requesterName}'s shift.${approvalReasonSuffix(event.approvalReason)}`,
-        requesterIntro: `${targetName} offered to pick up your shift.`,
+        requesterIntro: `${targetName} offered to pick up the shift you called off.`,
+        requesterDecides: requestInfo.parentRequestId != null,
         facts: await getRequestEmailFacts(event.orgId, requestInfo, "pickup"),
       });
       return;
@@ -1067,7 +1075,7 @@ async function dispatchNotificationEventInternal(
           requestType,
           title: `${capitalize(typeLabel)} request to approve`,
           message: `${requestInfo.targetName} accepted ${requestInfo.requesterName}'s ${typeLabel} request.${approvalReasonSuffix(event.approvalReason)}`,
-          requesterIntro: `${requestInfo.targetName} accepted your ${typeLabel} request.`,
+          requesterDecides: false,
           facts,
         });
         return;
@@ -1864,9 +1872,10 @@ async function dispatchNotificationEventInternal(
     }
 
     case "employee_email_blocked": {
-      const [superAdmins, empName, holderName] = await Promise.all([
+      const [superAdmins, empName, empUserId, holderName] = await Promise.all([
         getOrgSuperAdmins(event.orgId),
         getEmployeeName(event.orgId, event.empId),
+        getEmployeeUserId(event.orgId, event.empId),
         event.holderEmpId ? getEmployeeName(event.orgId, event.holderEmpId) : null,
       ]);
       await Promise.all(
@@ -1875,8 +1884,8 @@ async function dispatchNotificationEventInternal(
             userId,
             event.orgId,
             "employee_profile_changed" as NotificationType,
-            `${empName}'s email needs a fix`,
-            emailBlockedBody(event.signInEmail, holderName),
+            userId === empUserId ? "Your email needs a fix" : `${empName}'s email needs a fix`,
+            emailBlockedBody(event.signInEmail, holderName, { self: userId === empUserId }),
             { empId: event.empId, signInEmail: event.signInEmail },
             event.holderEmpId
               ? {
@@ -2128,9 +2137,13 @@ export function trialExpiredBody(
   return `Your free trial ended on ${endedOn}, so your organization is on hold. Add a payment method to reopen it.`;
 }
 
-export function emailBlockedBody(signInEmail: string, holderName: string | null): string {
+export function emailBlockedBody(
+  signInEmail: string,
+  holderName: string | null,
+  { self = false } = {},
+): string {
   const holder = holderName ? `${holderName}'s staff record` : "another staff record";
-  return `They now sign in with ${signInEmail}, but ${holder} already uses it. Change that record's email and theirs will update within a day.`;
+  return `${self ? "You" : "They"} now sign in with ${signInEmail}, but ${holder} already uses it. Change that record's email and ${self ? "yours" : "theirs"} will update within a day.`;
 }
 
 export function paymentsReturnedBody(

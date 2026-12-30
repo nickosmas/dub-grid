@@ -313,6 +313,7 @@ export default function ShiftDetailScreen({
   const source = readParam(params.source) === "team" ? "team" : "mine";
   const linkedEmployeeId = bootstrapQuery.data?.linkedEmployee?.id ?? null;
   const canApproveShiftRequests = Boolean(bootstrapQuery.data?.permissions.canApproveShiftRequests);
+  const requestViewer = { employeeId: linkedEmployeeId, canApprove: canApproveShiftRequests };
   const linkedEmployeeFocusAreaIds = bootstrapQuery.data?.linkedEmployee?.focusAreaIds ?? [];
   const timeZone = bootstrapQuery.data?.currentOrg.timezone;
   const todayDateKey = getCurrentDateTimeParts(timeZone).dateKey;
@@ -1593,7 +1594,7 @@ export default function ShiftDetailScreen({
                         if (request) {
                           return (
                             <PendingRequestBanner
-                              banner={describePendingRequestBanner(request, linkedEmployeeId)}
+                              banner={describePendingRequestBanner(request, requestViewer)}
                               onPress={() => openShiftRequest(request.id)}
                             />
                           );
@@ -1745,7 +1746,11 @@ export default function ShiftDetailScreen({
                 of your own it sits in that shift's own section instead. */}
             {pendingRequest && !(isOwnShift && hasSplitShift) ? (
               <PendingRequestBanner
-                banner={describePendingRequestBanner(pendingRequest, linkedEmployeeId)}
+                banner={describePendingRequestBanner(
+                  pendingRequest,
+                  requestViewer,
+                  shiftEntry?.employeeId ?? null,
+                )}
                 onPress={() => openShiftRequest(pendingRequest.id)}
               />
             ) : null}

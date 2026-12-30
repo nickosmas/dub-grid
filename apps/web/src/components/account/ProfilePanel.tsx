@@ -51,7 +51,12 @@ import {
   fetchOrganizationUsers,
   updateOrganizationMembershipGuarded,
 } from "@/features/organization/client";
-import { EmployeeProfileConflictError, updateEmployee } from "@/features/employees/client";
+import {
+  EmployeeProfileConflictError,
+  FocusAreaShiftsCancelledError,
+  updateEmployee,
+} from "@/features/employees/client";
+import { useFocusAreaShiftsQuestion } from "@/hooks/useFocusAreaShiftsQuestion";
 import { AddManagementUserToScheduleModal } from "@/components/staff/AddManagementUserToScheduleModal";
 import { MemberAccessControls } from "@/components/staff/MemberAccessControls";
 import { EmployeeManagementAccessEditor } from "@/components/staff/EmployeeManagementAccessModal";
@@ -69,6 +74,7 @@ import type {
 import type { User } from "@supabase/supabase-js";
 import type { Dispatch, SetStateAction } from "react";
 import { ButtonLoading } from "@/components/ButtonSpinner";
+import { EXIT_USER_VIEW_HINT } from "./RequestDeletionCard";
 import { Banner } from "@/components/ui/Banner";
 import { changedElsewhereMessage, ADMINISTRATIVE_TEAM_LABELS } from "@dubgrid/domain";
 
@@ -84,6 +90,8 @@ interface ProfilePanelProps {
   isOrgMember: boolean;
   orgId: string | null;
   canEditProfileDirectly: boolean;
+  /** A manager looking at the app as a User: requests an admin decides aren't theirs to send. */
+  isUserViewActive?: boolean;
   isGridmaster: boolean;
   /** What someone on the DubGrid team may do there. */
   teamAccess?: PlatformAccess | null;
@@ -171,6 +179,7 @@ export function ProfilePanel({
   isOrgMember,
   orgId,
   canEditProfileDirectly,
+  isUserViewActive = false,
   isGridmaster,
   teamAccess = null,
   role,
@@ -423,6 +432,9 @@ export function ProfilePanel({
   const canAddToSchedule =
     canManageScheduleEmployees && !isOnSchedule && showManagementAccess && !!employee?.userId;
 
+  const { optionsFor: focusAreaSaveOptions, dialog: focusAreaDialog } =
+    useFocusAreaShiftsQuestion();
+
   // Saves the staff record with the personal details typed in this card.
   async function savePersonalDetails(currentEmployee: Employee): Promise<Employee> {
     return saveStaffRecord({
@@ -445,7 +457,12 @@ export function ProfilePanel({
     if (!orgId || !employee) {
       throw new Error("This account is not linked to an organization staff profile.");
     }
-    const savedEmployee = await updateEmployee(nextEmployee, orgId, employee.version);
+    const savedEmployee = await updateEmployee(
+      nextEmployee,
+      orgId,
+      employee.version,
+      focusAreaSaveOptions(`${nextEmployee.firstName} ${nextEmployee.lastName}`, { self: true }),
+    );
     setEmployee(savedEmployee);
     if (canEditProfileDirectly) {
       setProfile((current) =>
@@ -658,6 +675,8 @@ export function ProfilePanel({
         toast.error(changedElsewhereMessage("your work details"));
         return false;
       }
+      // Closing the question leaves the form as it was.
+      if (err instanceof FocusAreaShiftsCancelledError) return false;
       toast.error(extractErrorMessage(err, "Couldn't save your work details. Try again."));
       return false;
     } finally {
@@ -715,11 +734,19 @@ export function ProfilePanel({
                     {displayName}
                   </span>
                   {pendingNameRequest ? null : (
-                    <MaybeHint content={!orgId ? "Available inside an organization" : null}>
+                    <MaybeHint
+                      content={
+                        !orgId
+                          ? "Available inside an organization"
+                          : isUserViewActive
+                            ? EXIT_USER_VIEW_HINT
+                            : null
+                      }
+                    >
                       <Button
                         type="button"
                         onClick={() => setRequestingNameChange(true)}
-                        disabled={!orgId}
+                        disabled={!orgId || isUserViewActive}
                         className="dg-btn dg-btn-secondary dg-btn-sm"
                       >
                         Request a name change
@@ -922,6 +949,7 @@ export function ProfilePanel({
           orgId={orgId}
           managementDepartments={allManagementDepartments}
           directoryPerson={selfDirectoryPerson}
+          isSelf
           onDirtyChange={setManagementAccessDirty}
           onClose={closeManagementAccessEditor}
           requestClose={requestManagementAccessClose}
@@ -952,6 +980,7 @@ export function ProfilePanel({
           orgId={orgId}
           person={employee}
           employee={employee}
+          isSelf
           focusAreas={focusAreas}
           certifications={certifications}
           roles={roles}
@@ -1054,6 +1083,7 @@ export function ProfilePanel({
         />
       )}
       {stepUp.dialog}
+      {focusAreaDialog}
     </>
   );
 }

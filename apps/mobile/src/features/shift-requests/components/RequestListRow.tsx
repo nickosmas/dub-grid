@@ -29,6 +29,7 @@ import {
   getOpenShiftFocusAreaName,
   getOpenShiftTimeRange,
 } from "../../schedule/lib/openShiftPresentation";
+import { requestAskerFace } from "../lib/request-parties";
 import {
   getPresentationFocusAreaName,
   getPresentationShiftLabel,
@@ -124,7 +125,9 @@ export function describeRequestListRow(
           ? copy.title
           : request.type === "swap"
             ? copy.title
-            : `${copy.title} \u2192 ${target}`,
+            : request.parentRequestId != null
+              ? copy.title
+              : `${copy.title} \u2192 ${target}`,
     swapsWith: section !== "yours" && request.type === "swap" ? target : null,
     detail: isSwap
       ? line(
@@ -254,15 +257,7 @@ export function RequestListRow({
         section: row.section,
         showsArea: row.showsArea,
       })}
-      face={
-        row.showsFace
-          ? {
-              id: request.requesterEmpId,
-              name: request.requesterName,
-              avatarColor: request.requesterAvatarColor,
-            }
-          : null
-      }
+      face={row.showsFace ? requestAskerFace(request) : null}
       mark={describeShiftRequestMark(request)}
     />
   );

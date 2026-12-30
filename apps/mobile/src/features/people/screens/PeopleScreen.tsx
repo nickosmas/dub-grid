@@ -293,6 +293,22 @@ export default function PeopleScreen() {
       });
     },
   });
+  // Nobody answers their own: they can only take it back.
+  const cancelRequestMutation = useMutation({
+    mutationFn: (requestId: string) =>
+      updateProfileChangeRequest(accessToken!, requestId, { action: "cancel" }),
+    onSuccess: async () => {
+      await profileRequestsQuery.refetch();
+      pushToast({ tone: "success", message: "Request canceled" });
+    },
+    onError: (error) => {
+      pushClientFriendlyErrorToast(pushToast, {
+        error,
+        title: "Couldn't cancel request",
+        fallbackMessage: "Try again.",
+      });
+    },
+  });
   const inviteManagementUserMutation = useMutation({
     mutationFn: (body: MobileManagementUserInviteBody) =>
       inviteMobileManagementUser(accessToken!, body),
@@ -1119,36 +1135,51 @@ export default function PeopleScreen() {
                     <Text style={styles.personSubtitle}>{describeProfileRequest(request)}</Text>
                   </View>
                 </View>
-                <ActionButtons
-                  primaryAction={
+                {request.requesterUserId === bootstrapQuery.data?.user?.id ? (
+                  <>
+                    <Text style={styles.personSubtitle}>
+                      Someone else has to answer your request.
+                    </Text>
+                    <Button
+                      compact
+                      disabled={cancelRequestMutation.isPending}
+                      label="Cancel request"
+                      onPress={() => cancelRequestMutation.mutate(request.id)}
+                      tone="neutral"
+                    />
+                  </>
+                ) : (
+                  <ActionButtons
+                    primaryAction={
+                      <Button
+                        compact
+                        disabled={resolveRequestMutation.isPending}
+                        label="Approve"
+                        tone={request.type === "account_deletion" ? "danger" : "primary"}
+                        onPress={() => {
+                          setProfileRequestConfirmation({
+                            request,
+                            action: "approve",
+                          });
+                        }}
+                      />
+                    }
+                    style={styles.requestActions}
+                  >
                     <Button
                       compact
                       disabled={resolveRequestMutation.isPending}
-                      label="Approve"
-                      tone={request.type === "account_deletion" ? "danger" : "primary"}
+                      label="Decline"
                       onPress={() => {
                         setProfileRequestConfirmation({
                           request,
-                          action: "approve",
+                          action: "reject",
                         });
                       }}
+                      tone="neutral"
                     />
-                  }
-                  style={styles.requestActions}
-                >
-                  <Button
-                    compact
-                    disabled={resolveRequestMutation.isPending}
-                    label="Decline"
-                    onPress={() => {
-                      setProfileRequestConfirmation({
-                        request,
-                        action: "reject",
-                      });
-                    }}
-                    tone="neutral"
-                  />
-                </ActionButtons>
+                  </ActionButtons>
+                )}
                 {index < profileRequests.length - 1 && IS_NATIVE_LIST ? (
                   <View style={styles.requestDivider} />
                 ) : null}

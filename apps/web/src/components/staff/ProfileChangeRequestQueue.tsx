@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { Department, Employee, FocusArea, NamedItem } from "@/types";
+import { useAuth } from "@/components/AuthProvider";
 import { Button } from "@/components/Button";
 import {
+  cancelOwnProfileChangeRequest,
   fetchPeopleProfileChangeRequests,
   requireCredentialAssurance,
   resolvePeopleProfileChangeRequest,
@@ -262,6 +264,7 @@ export function ProfileChangeRequestQueue({
 }: ProfileChangeRequestQueueProps) {
   const queryClient = useQueryClient();
   const stepUp = useStepUpAction();
+  const { user } = useAuth();
   const [pendingResolution, setPendingResolution] = useState<{
     request: ProfileChangeRequest;
     action: "approve" | "reject";
@@ -312,6 +315,21 @@ export function ProfileChangeRequestQueue({
     },
     onError: (error) => {
       toast.error(extractErrorMessage(error, "Couldn't update that request. Try again."));
+    },
+  });
+
+  // Nobody answers their own: they can only take it back.
+  const cancelMutation = useMutation({
+    mutationFn: (requestId: string) => cancelOwnProfileChangeRequest(requestId),
+    onSuccess: (_, requestId) => {
+      queryClient.setQueryData<ProfileChangeRequest[]>(
+        queryKeys.org.peopleChangeRequests(orgId, "pending"),
+        (current) => (current ?? []).filter((request) => request.id !== requestId),
+      );
+      toast.success("Request canceled.");
+    },
+    onError: (error) => {
+      toast.error(extractErrorMessage(error, "Couldn't cancel that request. Try again."));
     },
   });
 
@@ -415,24 +433,40 @@ export function ProfileChangeRequestQueue({
                 </div>
               ) : null}
 
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  disabled={resolvingId === request.id}
-                  className="dg-btn dg-btn-secondary dg-btn-sm"
-                  onClick={() => setPendingResolution({ request, action: "reject" })}
-                >
-                  Decline
-                </Button>
-                <Button
-                  type="button"
-                  disabled={resolvingId === request.id}
-                  className={`dg-btn dg-btn-sm ${request.type === "account_deletion" ? "dg-btn-danger" : "dg-btn-primary"}`}
-                  onClick={() => setPendingResolution({ request, action: "approve" })}
-                >
-                  <ButtonLoading loading={resolvingId === request.id}>Approve</ButtonLoading>
-                </Button>
-              </div>
+              {request.requesterUserId === user?.id ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button
+                    type="button"
+                    disabled={cancelMutation.isPending}
+                    className="dg-btn dg-btn-secondary dg-btn-sm"
+                    onClick={() => cancelMutation.mutate(request.id)}
+                  >
+                    <ButtonLoading loading={cancelMutation.isPending}>Cancel request</ButtonLoading>
+                  </Button>
+                  <span className="text-[13px] text-[var(--dg-color-text-muted)]">
+                    Someone else has to answer your request.
+                  </span>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    disabled={resolvingId === request.id}
+                    className="dg-btn dg-btn-secondary dg-btn-sm"
+                    onClick={() => setPendingResolution({ request, action: "reject" })}
+                  >
+                    Decline
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={resolvingId === request.id}
+                    className={`dg-btn dg-btn-sm ${request.type === "account_deletion" ? "dg-btn-danger" : "dg-btn-primary"}`}
+                    onClick={() => setPendingResolution({ request, action: "approve" })}
+                  >
+                    <ButtonLoading loading={resolvingId === request.id}>Approve</ButtonLoading>
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
         ))

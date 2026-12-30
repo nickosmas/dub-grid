@@ -1,13 +1,10 @@
 "use client";
 
+import { useAuth } from "@/components/AuthProvider";
 import { useCallback, useMemo } from "react";
 import { CalendarCheck } from "lucide-react";
 import { addDaysToIsoDate, getIsoDateInTimeZone } from "@dubgrid/schedule-core";
-import {
-  DEFAULT_ORGANIZATION_LABELS,
-  shiftDisplayNamesById,
-  singularLabelNoun,
-} from "@dubgrid/domain";
+import { DEFAULT_ORGANIZATION_LABELS, singularLabelNoun } from "@dubgrid/domain";
 import type { ShiftRecordLookups } from "@/lib/shift-records";
 import { formatDateKey, getEmployeeDisplayName } from "@/lib/utils";
 import type { ShiftRequest } from "@/types";
@@ -42,6 +39,7 @@ export default function TeamSections({
   ...props
 }: DashboardContentProps & { role: TeamRole; part: "needs-you" | "rest" }) {
   const { org, permissions, focusAreas, periodDates, viewMode } = props;
+  const { user } = useAuth();
   const isSuperAdmin = role === "super-admin";
   const canAnswer = isSuperAdmin || permissions.canApproveShiftRequests;
   const showCoverage = isSuperAdmin || permissions.canViewSchedule;
@@ -55,20 +53,29 @@ export default function TeamSections({
     org.focusAreaLabel || DEFAULT_ORGANIZATION_LABELS.focusArea,
   ).toLowerCase()}`;
 
+  // Plain names: the row ends with the area.
   const shiftLabelById = useMemo(
-    () => shiftDisplayNamesById(props.shiftCategories, focusAreas),
-    [props.shiftCategories, focusAreas],
+    () => new Map(props.shiftCategories.map((shift) => [shift.id, shift.name])),
+    [props.shiftCategories],
   );
   const areaNameById = useMemo(
     () => new Map(focusAreas.map((area) => [area.id, area.name])),
     [focusAreas],
   );
   const nameById = useMemo(
-    () => new Map(props.employees.map((emp) => [emp.id, getEmployeeDisplayName(emp)])),
-    [props.employees],
+    () =>
+      new Map(
+        props.employees.map((emp) => [
+          emp.id,
+          emp.id === props.currentEmpId ? "You" : getEmployeeDisplayName(emp),
+        ]),
+      ),
+    [props.employees, props.currentEmpId],
   );
   const personOf = useMemo(() => {
-    const byId = new Map(props.employees.map((emp) => [emp.id, emp]));
+    const byId = new Map(
+      props.employees.map((emp) => [emp.id, { ...emp, fullName: getEmployeeDisplayName(emp) }]),
+    );
     return (empId: string) => byId.get(empId) ?? { id: empId };
   }, [props.employees]);
   const requestMetaOf = useCallback(
@@ -131,12 +138,12 @@ export default function TeamSections({
     );
   }
 
+  const publisherName =
+    props.publishHistory?.publishedBy != null && props.publishHistory.publishedBy === user?.id
+      ? "you"
+      : (props.publishHistory?.publishedByName ?? null);
   const published = props.publishHistory
-    ? formatLastPublished(
-        props.publishHistory.publishedAt,
-        props.publishHistory.publishedByName,
-        timeZone,
-      )
+    ? formatLastPublished(props.publishHistory.publishedAt, publisherName, timeZone)
     : null;
 
   return (

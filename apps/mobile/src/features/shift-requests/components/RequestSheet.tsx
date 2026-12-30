@@ -41,7 +41,7 @@ import {
 import { getSplitShiftSegmentsFromPresentation } from "../../schedule/lib/schedule";
 import { useWorkingShifts, type RequestDay, type WorkingDay } from "../hooks/useWorkingShifts";
 import { facesGiveWay } from "../lib/faces-give-way";
-import { requestDays, shiftRosterKey } from "../lib/request-parties";
+import { requestAskerFace, requestDays, shiftRosterKey } from "../lib/request-parties";
 import {
   getPresentationFocusAreaName,
   getPresentationShiftLabel,
@@ -181,7 +181,12 @@ function OpenRequestSheet({
       accessibilityLabel="Close request"
       body={
         people.length > 0 ? (
-          <WorkingList day={day} days={working.days ?? []} namesDay={days.length > 1} />
+          <WorkingList
+            day={day}
+            days={working.days ?? []}
+            linkedEmployeeId={linkedEmployeeId}
+            namesDay={days.length > 1}
+          />
         ) : null
       }
       footer={actions.length > 0 ? <RequestCardActions actions={actions} /> : undefined}
@@ -296,6 +301,7 @@ export function RequestPaneView({
             <WorkingList
               day={day}
               days={working.days}
+              linkedEmployeeId={linkedEmployeeId}
               namesDay={working.days.length > 1}
               style={styles.paneList}
             />
@@ -348,12 +354,7 @@ function RequestSummary({
   return (
     <>
       <View style={styles.who}>
-        <PersonAvatar
-          avatarColor={request.requesterAvatarColor}
-          id={request.requesterEmpId}
-          name={request.requesterName}
-          size={ASKER_FACE_SIZE}
-        >
+        <PersonAvatar {...requestAskerFace(request)} size={ASKER_FACE_SIZE}>
           <RequestMarkBadge
             faceSize={ASKER_FACE_SIZE}
             ground={mobileColors.background}
@@ -455,12 +456,7 @@ export function PastRequestReceipt({
   return (
     <View style={styles.header}>
       <View style={styles.receiptHead}>
-        <PersonAvatar
-          avatarColor={request.requesterAvatarColor}
-          id={request.requesterEmpId}
-          name={request.requesterName}
-          size={RECEIPT_FACE_SIZE}
-        >
+        <PersonAvatar {...requestAskerFace(request)} size={RECEIPT_FACE_SIZE}>
           <RequestMarkBadge
             faceSize={RECEIPT_FACE_SIZE}
             ground={mobileColors.background}
@@ -712,8 +708,10 @@ function WorkingList({
   days,
   day,
   namesDay,
+  linkedEmployeeId,
   style,
 }: {
+  linkedEmployeeId: string | null;
   days: readonly WorkingDay[];
   day: (date: string) => string;
   namesDay: boolean;
@@ -740,7 +738,9 @@ function WorkingList({
                   name={person.name}
                   size={PERSON_FACE_SIZE}
                 />
-                <Text style={styles.personName}>{person.name}</Text>
+                <Text style={styles.personName}>
+                  {person.employeeId === linkedEmployeeId ? "You" : person.name}
+                </Text>
                 <View style={styles.personAside}>
                   {person.focusArea ? (
                     <Text style={styles.listAside}>{person.focusArea}</Text>

@@ -1,6 +1,6 @@
 "use client";
 
-import { describeShiftRequestMark } from "@dubgrid/domain";
+import { describeShiftRequestMark, shiftRequestAsker } from "@dubgrid/domain";
 import type { AvatarPerson } from "@/components/ui/person-avatar";
 import type { ShiftRequest } from "@/types";
 import { RequestFace } from "./RequestFace";
@@ -27,7 +27,7 @@ export function RequesterFace({
 }) {
   return (
     <RequestFace
-      person={{ ...requesterOf(request), name: request.requesterName }}
+      person={{ ...requesterOf(request), name: shiftRequestAsker(request).name }}
       mark={describeShiftRequestMark(request)}
       size={REQUESTER_FACE_SIZE}
     />
