@@ -16,12 +16,18 @@ describe("public legal-policy copy", () => {
   });
 
   it("describes consented analytics and Sentry user context accurately", () => {
-    expect(privacyPolicy).toContain("user ID and email address");
+    const flat = (page: string) => page.replace(/\s+/g, " ");
+    expect(flat(privacyPolicy)).toContain("Sentry the user ID and organization ID");
+    expect(flat(privacyPolicy)).toContain(
+      "These IDs identify you in an error report, not your name or email address.",
+    );
+    expect(flat(privacyPolicy)).not.toMatch(/Sentry[^.]*email address/);
     expect(privacyPolicy).not.toContain("anonymized usage data");
     expect(privacyPolicy).not.toContain("Personally identifiable information is not included");
     expect(cookiePolicy).toContain("enable Analytics in its Customize view");
     expect(cookiePolicy).toContain("Cookie-free page-view beacon");
-    expect(cookiePolicy).toContain("Sentry receives the user ID and email address");
+    expect(flat(cookiePolicy)).toContain("Sentry receives the user ID and organization ID");
+    expect(flat(cookiePolicy)).not.toContain("user ID and email address");
   });
 
   it("says the theme cookie waits for a choice", () => {
