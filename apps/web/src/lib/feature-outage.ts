@@ -6,10 +6,10 @@ import type { ClientFeatureFlags } from "@/lib/feature-flags";
  * from here, so what the Gridmaster is shown is what people see.
  */
 
-/** The features announced across the app. The rest are explained where they are used. */
+/** The features announced across the app. */
 export type AnnouncedFeature = Extract<
   keyof ClientFeatureFlags,
-  "stripe" | "email" | "reports" | "csvImport"
+  "stripe" | "email" | "reports" | "csvImport" | "csvExport" | "printing"
 >;
 
 export interface OutageViewer {
@@ -26,6 +26,8 @@ interface Announcement {
   sees: (viewer: OutageViewer) => boolean;
 }
 
+const everyone = () => true;
+
 // In the order a sentence names them.
 const ANNOUNCEMENTS: readonly Announcement[] = [
   {
@@ -39,8 +41,8 @@ const ANNOUNCEMENTS: readonly Announcement[] = [
     feature: "email",
     name: "email",
     message:
-      "Email isn't sending right now, and we're working to fix it. You can still add staff and invite them later.",
-    sees: (viewer) => viewer.canManageStaff,
+      "Email isn't sending right now, and we're working to fix it. Your alerts still arrive in the app.",
+    sees: everyone,
   },
   {
     feature: "reports",
@@ -52,9 +54,20 @@ const ANNOUNCEMENTS: readonly Announcement[] = [
   {
     feature: "csvImport",
     name: "importing staff",
-    message:
-      "Importing staff is unavailable right now, and we're working to bring it back. You can still add people one at a time.",
+    message: "Importing staff is unavailable right now. We're working to bring it back.",
     sees: (viewer) => viewer.canManageStaff,
+  },
+  {
+    feature: "csvExport",
+    name: "exports",
+    message: "Exports are unavailable right now. We're working to bring them back.",
+    sees: everyone,
+  },
+  {
+    feature: "printing",
+    name: "printing",
+    message: "Printing is unavailable right now. We're working to bring it back.",
+    sees: everyone,
   },
 ];
 
@@ -85,8 +98,7 @@ export function describeOutage(
 
 /** Why a control is off, said at the control. */
 export const OUTAGE_REASONS = {
-  import:
-    "Importing is unavailable right now, and we're working to bring it back. You can still add people one at a time.",
+  import: "Importing is unavailable right now. We're working to bring it back.",
   export: "Exports are unavailable right now. We're working to bring them back.",
   print: "Printing is unavailable right now. We're working to bring it back.",
   invite:
