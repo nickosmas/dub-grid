@@ -29,7 +29,9 @@ person it is about.
 
 - Migration 207 refuses, in the public `resolve_shift_request` and
   `cancel_shift_request`, an answer to your own request, a decline by whoever
-  accepted or claimed it, and a cancel by whoever was asked. Automatic
+  accepted or claimed it, and a cancel by whoever was asked. It also refuses
+  whoever called off a shift canceling the open shift that left, and says
+  nothing to a session in another organization. Automatic
   approvals don't pass through them.
 - `shiftRequestDecisions` in `@dubgrid/domain` decides which answers a manager
   gets, for both apps: whoever accepted keeps Approve and loses Decline.

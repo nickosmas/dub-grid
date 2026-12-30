@@ -8,6 +8,7 @@
  * Skipped when the local Postgres is unreachable (CI without Supabase).
  */
 
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Client } from "pg";
@@ -189,8 +190,28 @@ describe.skipIf(!reachable)("207 requests decided by others", () => {
         ]),
       ).toBeNull();
       expect(await requestStatus(db, rows[0].id)).toBe("pending_approval");
+      expect(await attempt(fx, fx.superAdmin, CANCEL, [rows[0].id, fx.superAdmin.empId])).toBe(
+        "You called off this shift, so you can't cancel its open shift.",
+      );
       expect(await attempt(fx, fx.superAdmin, RESOLVE, [rows[0].id, false])).toBeNull();
       expect(await requestStatus(db, rows[0].id)).toBe("open");
+    });
+  });
+
+  it("says nothing about a request to a session in another organization", async () => {
+    await inTransaction(async (fx) => {
+      const id = await swapBetween(fx, fx.superAdmin, fx.peer);
+      await db.query("SAVEPOINT elsewhere");
+      await asUser(db, fx.superAdmin, randomUUID());
+      await expect(db.query(RESOLVE, [id, false])).rejects.toThrow("Request not found.");
+      await db.query("ROLLBACK TO SAVEPOINT elsewhere");
+      await asSuperuser(db);
+    });
+  });
+
+  it("can be applied again", async () => {
+    await inTransaction(async () => {
+      await expect(db.query(MIGRATION)).resolves.toBeDefined();
     });
   });
 

@@ -370,7 +370,14 @@ describe.skipIf(!reachable)("callers act in their session's organization", () =>
       ).toMatch(/Request not found/);
     });
 
-    it("lets an approver settle it in their own session", async () => {
+    it("lets an approver settle someone else's in their own session", async () => {
+      const colleague = await one<string>(
+        `INSERT INTO public.employees
+           (org_id, employee_number, first_name, last_name, status, seniority)
+         VALUES ($1, 999999, 'Someone', 'Else', 'active', 1) RETURNING id`,
+        [orgA],
+      );
+      request = await pendingRequest(orgA, colleague);
       await signedInTo(orgA);
 
       await db.query(`SELECT public.resolve_shift_request($1, FALSE)`, [request]);
