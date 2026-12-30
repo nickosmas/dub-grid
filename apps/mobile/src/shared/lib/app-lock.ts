@@ -92,13 +92,20 @@ export async function withDeviceCheckOpen<T>(check: () => Promise<T>): Promise<T
 
 export type DeviceCheckResult = "passed" | "failed" | "unavailable";
 
+/**
+ * True when the phone has a passcode, a screen lock or biometrics. The unlock
+ * prompt takes any of them, so asking only about biometrics refused a phone
+ * with a passcode and let anyone past the lock once Face ID was turned off.
+ */
+export async function canCheckDeviceOwner(): Promise<boolean> {
+  return (
+    (await LocalAuthentication.getEnrolledLevelAsync()) !== LocalAuthentication.SecurityLevel.NONE
+  );
+}
+
 /** Asks the device owner to confirm with biometrics or the passcode. */
 export async function confirmDeviceOwner(promptMessage: string): Promise<DeviceCheckResult> {
-  const [hasHardware, isEnrolled] = await Promise.all([
-    LocalAuthentication.hasHardwareAsync(),
-    LocalAuthentication.isEnrolledAsync(),
-  ]);
-  if (!hasHardware || !isEnrolled) return "unavailable";
+  if (!(await canCheckDeviceOwner())) return "unavailable";
 
   try {
     const result = await withDeviceCheckOpen(() =>
