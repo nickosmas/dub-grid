@@ -22,23 +22,23 @@
   },
   "status": { "status": { "crop": [0, 0, 540, 640] } },
   "schedule": {
-    "openShifts": { "crop": [0, 138, 960, 532], "goesOn": true, "corner": [0, 138, 752, 288] },
+    "openShifts": { "crop": [0, 138, 960, 543], "goesOn": true, "corner": [0, 138, 844, 308] },
     "gridParts": {
-      "crop": [0, 133, 652, 537],
+      "crop": [0, 133, 649, 548],
       "goesOn": true,
       "points": {
-        "open": [17, 246, 635, 78],
-        "person": [17, 324, 635, 52],
-        "shift": [356, 324, 99, 52],
-        "request": [454, 376, 99, 52],
-        "absence": [356, 584, 296, 52],
-        "counts": [17, 636, 635, 34]
+        "open": [17, 246, 632, 44],
+        "person": [17, 290, 632, 52],
+        "shift": [355, 290, 98, 52],
+        "request": [453, 342, 98, 52],
+        "absence": [355, 550, 294, 52],
+        "counts": [17, 602, 632, 67]
       }
     },
     "requestMarks": {
-      "crop": [353, 325, 297, 205],
+      "crop": [353, 291, 294, 205],
       "goesOn": true,
-      "points": { "manager": [454, 376, 99, 52], "claimer": [454, 428, 99, 52] }
+      "points": { "manager": [453, 342, 98, 52], "claimer": [453, 394, 98, 52] }
     },
     "toolbarDates": {
       "crop": [2, 0, 464, 97],
