@@ -8,6 +8,13 @@ import {
   fetchNotificationPreferences,
   saveNotificationPreferences,
 } from "@/features/account/server";
+import {
+  PHONE_ACCOUNT_CATEGORIES,
+  storedPreference,
+  type NotificationPreferenceChannels,
+  type NotificationPreferenceMap,
+  type StoredNotificationPreferences,
+} from "@/features/account/shared/preferences";
 import { requireMobileAuth } from "@/features/mobile/server";
 
 const DEFAULT_PREFS: MobileNotificationPreferences = {
@@ -16,23 +23,50 @@ const DEFAULT_PREFS: MobileNotificationPreferences = {
   system: { in_app: true, email: false },
 };
 
+type Channel = keyof NotificationPreferenceChannels;
+
 function normalizeMobileNotificationPreferences(
-  prefs: Record<string, { in_app?: boolean; email?: boolean }> | null,
+  prefs: StoredNotificationPreferences,
 ): MobileNotificationPreferences {
+  const read = (category: "schedule" | "shift_requests", channel: Channel) =>
+    storedPreference(prefs, category, channel) ?? DEFAULT_PREFS[category][channel];
+  // One row on the phone for two on the web: on while either is.
+  const account = (channel: Channel) =>
+    PHONE_ACCOUNT_CATEGORIES.some(
+      (category) => storedPreference(prefs, category, channel) ?? DEFAULT_PREFS.system[channel],
+    );
   return {
-    schedule: {
-      in_app: prefs?.schedule?.in_app ?? DEFAULT_PREFS.schedule.in_app,
-      email: prefs?.schedule?.email ?? DEFAULT_PREFS.schedule.email,
-    },
+    schedule: { in_app: read("schedule", "in_app"), email: read("schedule", "email") },
     shift_requests: {
-      in_app: prefs?.shift_requests?.in_app ?? DEFAULT_PREFS.shift_requests.in_app,
-      email: prefs?.shift_requests?.email ?? DEFAULT_PREFS.shift_requests.email,
+      in_app: read("shift_requests", "in_app"),
+      email: read("shift_requests", "email"),
     },
-    system: {
-      in_app: prefs?.system?.in_app ?? DEFAULT_PREFS.system.in_app,
-      email: prefs?.system?.email ?? DEFAULT_PREFS.system.email,
-    },
+    system: { in_app: account("in_app"), email: account("email") },
   };
+}
+
+/**
+ * The phone sends every row on each save, so its account row reaches the two
+ * web categories only when it changed; otherwise a save about the schedule
+ * would flatten a difference someone set on the web.
+ */
+function toStoredPreferences(
+  sent: MobileNotificationPreferences,
+  stored: StoredNotificationPreferences,
+): NotificationPreferenceMap {
+  const shown = normalizeMobileNotificationPreferences(stored).system;
+  const next: NotificationPreferenceMap = {
+    schedule: sent.schedule,
+    shift_requests: sent.shift_requests,
+  };
+  for (const category of PHONE_ACCOUNT_CATEGORIES) {
+    const choice = (channel: Channel) =>
+      sent.system[channel] !== shown[channel]
+        ? sent.system[channel]
+        : (storedPreference(stored, category, channel) ?? DEFAULT_PREFS.system[channel]);
+    next[category] = { in_app: choice("in_app"), email: choice("email") };
+  }
+  return next;
 }
 
 export async function GET(req: NextRequest) {
@@ -67,7 +101,11 @@ export async function PUT(req: NextRequest) {
     );
   }
 
-  const prefs = await saveNotificationPreferences(auth.user.id, parsed.data.prefs);
+  const stored = await fetchNotificationPreferences(auth.user.id);
+  const prefs = await saveNotificationPreferences(
+    auth.user.id,
+    toStoredPreferences(parsed.data.prefs, stored),
+  );
 
   return NextResponse.json(
     mobileNotificationPreferencesResponseSchema.parse({

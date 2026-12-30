@@ -18,6 +18,13 @@ import { getSupabaseSecretKey, getSupabaseUrl } from "@/lib/supabase-keys";
 import { serverEnv } from "@/lib/env.server";
 import { mapInBatches } from "@/lib/async-batch";
 import { fetchAllRows } from "@/lib/db/shared";
+import { storedPreference } from "@/features/account/shared/preferences";
+import {
+  hiddenAlertStamp,
+  loadAlertPreferences,
+  showsInApp,
+  type AlertPreferences,
+} from "./alert-preferences";
 import {
   chunkIds,
   contactChannels,
@@ -179,10 +186,13 @@ export async function sendNotification(
   const category = NOTIFICATION_CATEGORIES[type] ?? "system";
   // A security alert is about the DubGrid sign-in, which no organization owns.
   const orgScopedId = category === "security" ? null : orgId;
-  const channels = contactChannels(await loadContactFacts(supabase, userId, orgScopedId), {
-    orgScoped: orgScopedId !== null,
-  });
+  const facts = await loadContactFacts(supabase, userId, orgScopedId);
+  const channels = contactChannels(facts, { orgScoped: orgScopedId !== null });
   const writeInApp = options.writeInApp !== false && channels.inApp;
+
+  const prefs = await loadAlertPreferences(supabase, writeInApp || channels.email ? [userId] : []);
+  // Practice Mode's lessons need their alerts, whatever the real account chose.
+  const shown = facts?.sandbox === true || showsInApp(prefs, userId, category);
 
   // 1. Create the in-app notification unless the caller opted out.
   let insertedNotificationId: string | null = null;
@@ -200,6 +210,7 @@ export async function sendNotification(
             title,
             message,
             metadata,
+            ...hiddenAlertStamp(shown),
           })
           .select("id")
           .maybeSingle(),
@@ -227,27 +238,16 @@ export async function sendNotification(
 
   if (!channels.email) return;
 
-  // 2. Check user preferences for email
-  const { data: prefs, error: prefsError } = await withDeliveryRetries(
-    async () =>
-      await supabase
-        .from("notification_preferences")
-        .select("prefs")
-        .eq("user_id", userId)
-        .maybeSingle(),
-    ({ value, error }) => error !== undefined || isTransientDbError(value?.error),
-  );
+  // 2. Check user preferences for email.
   // They may have turned this email off, so an unread choice sends none.
-  if (prefsError && category !== "security") {
-    logger.error({ error: prefsError, userId, type }, "Couldn't read email preferences");
-    return;
-  }
+  if (prefs.unread.has(userId) && category !== "security") return;
 
-  const userPrefs = prefs?.prefs as Record<string, { in_app?: boolean; email?: boolean }> | null;
   // Security alerts are always on, whatever an older save may have stored.
   const emailEnabled =
     category === "security" ||
-    (userPrefs?.[category]?.email ?? DEFAULT_EMAIL_ENABLED[category] ?? false);
+    (storedPreference(prefs.prefsFor.get(userId), category, "email") ??
+      DEFAULT_EMAIL_ENABLED[category] ??
+      false);
 
   if (!emailEnabled) return;
 
@@ -353,16 +353,18 @@ export async function sendNotificationsToMany(
     ]),
   );
 
+  const prefs = await loadAlertPreferences(supabase, userIds);
   const notificationIdFor = await insertInAppRows(
     supabase,
     orgId,
     type,
     category,
     items.filter((item) => channelsFor.get(item.userId)?.inApp),
+    (userId) => facts?.get(userId)?.sandbox === true || showsInApp(prefs, userId, category),
   );
 
   const emailUsers = userIds.filter((id) => channelsFor.get(id)?.email);
-  const emailing = await loadEmailReaders(supabase, orgId, category, emailUsers);
+  const emailing = await loadEmailReaders(supabase, orgId, category, emailUsers, prefs);
 
   const records = await mapInBatches(items, BULK_SEND_CONCURRENCY, async (item) => {
     const channels = channelsFor.get(item.userId)!;
@@ -407,6 +409,7 @@ async function insertInAppRows(
   type: NotificationType,
   category: string,
   items: BulkNotification[],
+  isShown: (userId: string) => boolean,
 ): Promise<Map<string, string>> {
   const ids = new Map<string, string>();
   if (items.length === 0) return ids;
@@ -422,6 +425,7 @@ async function insertInAppRows(
         title: item.title,
         message: item.message,
         metadata: item.metadata ?? {},
+        ...hiddenAlertStamp(isShown(item.userId)),
       })),
     )
     .select("id, user_id");
@@ -443,6 +447,7 @@ async function loadEmailReaders(
   orgId: string,
   category: string,
   userIds: string[],
+  prefs: AlertPreferences,
 ): Promise<{
   readers: Set<string>;
   firstNames: Map<string, string | null>;
@@ -453,20 +458,7 @@ async function loadEmailReaders(
   if (userIds.length === 0) return { readers, firstNames, context: null };
 
   const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const [prefRows, sentRows, profileRows, context] = await Promise.all([
-    Promise.all(
-      chunkIds(userIds).map(async (ids) => ({
-        ids,
-        ...(await withDeliveryRetries(
-          async () =>
-            await supabase
-              .from("notification_preferences")
-              .select("user_id, prefs")
-              .in("user_id", ids),
-          ({ value, error }) => error !== undefined || isTransientDbError(value?.error),
-        )),
-      })),
-    ),
+  const [sentRows, profileRows, context] = await Promise.all([
     Promise.all(
       chunkIds(userIds).map((ids) =>
         fetchAllRows<{ user_id: string }>((from, to) =>
@@ -496,18 +488,6 @@ async function loadEmailReaders(
     getEmailContext(supabase, orgId, category),
   ]);
 
-  const prefsFor = new Map<string, Record<string, { email?: boolean }> | null>();
-  // They may have turned this email off, so an unread choice sends none.
-  const unread = new Set<string>();
-  for (const page of prefRows) {
-    if (page.error) {
-      logger.error({ error: page.error, orgId, category }, "Couldn't read email preferences");
-      page.ids.forEach((id) => unread.add(id));
-    }
-    for (const row of (page.data ?? []) as { user_id: string; prefs: unknown }[]) {
-      prefsFor.set(row.user_id, row.prefs as Record<string, { email?: boolean }> | null);
-    }
-  }
   const sentThisHour = new Map<string, number>();
   for (const row of sentRows.flat()) {
     sentThisHour.set(row.user_id, (sentThisHour.get(row.user_id) ?? 0) + 1);
@@ -519,8 +499,12 @@ async function loadEmailReaders(
   }
 
   for (const id of userIds) {
-    if (unread.has(id)) continue;
-    const enabled = prefsFor.get(id)?.[category]?.email ?? DEFAULT_EMAIL_ENABLED[category] ?? false;
+    // They may have turned this email off, so an unread choice sends none.
+    if (prefs.unread.has(id)) continue;
+    const enabled =
+      storedPreference(prefs.prefsFor.get(id), category, "email") ??
+      DEFAULT_EMAIL_ENABLED[category] ??
+      false;
     if (!enabled) continue;
     if ((sentThisHour.get(id) ?? 0) >= MAX_EMAILS_PER_HOUR) {
       logger.info({ userId: id, category }, "Email throttled — max hourly limit reached");

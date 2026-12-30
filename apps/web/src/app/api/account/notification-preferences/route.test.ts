@@ -107,8 +107,16 @@ describe("PUT /api/account/notification-preferences", () => {
     expect(saveNotificationPreferences).toHaveBeenCalledWith("user-id", webPrefs);
   });
 
+  // The page has no row for it; a tab open since before still sends it.
+  it("saves without the old system category", async () => {
+    const { system: _system, ...current } = VALID_PREFS;
+    const res = await PUT(putRequest({ prefs: current }));
+    expect(res.status).toBe(200);
+    expect(saveNotificationPreferences).toHaveBeenCalledWith("user-id", current);
+  });
+
   it("rejects when a category is missing", async () => {
-    const { system: _system, ...incomplete } = VALID_PREFS;
+    const { schedule: _schedule, ...incomplete } = VALID_PREFS;
     const res = await PUT(putRequest({ prefs: incomplete }));
     expect(res.status).toBe(400);
     expect(saveNotificationPreferences).not.toHaveBeenCalled();

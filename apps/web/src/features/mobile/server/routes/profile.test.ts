@@ -544,27 +544,59 @@ describe("mobile profile preference and session routes", () => {
     expect(payload.prefs.schedule).toEqual({ in_app: true, email: false });
   });
 
-  it("saves user-scoped notification preferences", async () => {
+  function savePreferences(prefs: unknown) {
+    return import("./profile-notification-preferences").then(({ PUT }) =>
+      PUT(
+        new Request("http://localhost/api/mobile/v1/profile/notification-preferences", {
+          method: "PUT",
+          body: JSON.stringify({ prefs }),
+        }) as never,
+      ),
+    );
+  }
+
+  it("saves the account row as the two categories account alerts read", async () => {
+    fetchNotificationPreferences.mockResolvedValue(null);
+    saveNotificationPreferences.mockImplementation(async (_id: string, prefs: unknown) => prefs);
     const prefs = {
       schedule: { in_app: true, email: false },
       shift_requests: { in_app: false, email: true },
-      system: { in_app: true, email: false },
+      system: { in_app: false, email: false },
     };
-    saveNotificationPreferences.mockResolvedValue(prefs);
 
-    const { PUT } = await import("./profile-notification-preferences");
-    const response = await PUT(
-      new Request("http://localhost/api/mobile/v1/profile/notification-preferences", {
-        method: "PUT",
-        body: JSON.stringify({ prefs }),
-      }) as never,
-    );
+    const response = await savePreferences(prefs);
 
     expect(response.status).toBe(200);
     expect(saveNotificationPreferences).toHaveBeenCalledWith(
       "8af6f242-c060-4920-a7db-91b4cb66fd26",
-      prefs,
+      {
+        schedule: prefs.schedule,
+        shift_requests: prefs.shift_requests,
+        membership: { in_app: false, email: false },
+        account: { in_app: false, email: false },
+      },
     );
+    expect((await response.json()).prefs).toEqual(prefs);
+  });
+
+  it("keeps a difference set on the web when the account row didn't change", async () => {
+    fetchNotificationPreferences.mockResolvedValue({
+      membership: { in_app: true, email: true },
+      account: { in_app: false, email: false },
+    });
+    saveNotificationPreferences.mockImplementation(async (_id: string, prefs: unknown) => prefs);
+
+    await savePreferences({
+      schedule: { in_app: false, email: false },
+      shift_requests: { in_app: true, email: false },
+      system: { in_app: true, email: true },
+    });
+
+    expect(saveNotificationPreferences.mock.calls[0]![1]).toMatchObject({
+      schedule: { in_app: false, email: false },
+      membership: { in_app: true, email: true },
+      account: { in_app: false, email: false },
+    });
   });
 
   it("loads and revokes user-scoped sessions, marking the caller's own session current", async () => {
