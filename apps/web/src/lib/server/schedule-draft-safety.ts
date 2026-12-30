@@ -126,6 +126,83 @@ export async function fetchScheduleDraftsFingerprint(input: {
   return data;
 }
 
+/** Whether the database refused two shifts in one day for overlapping. */
+export function isOverlapConflictError(error: unknown): boolean {
+  const message = (error as { message?: unknown } | null)?.message;
+  return typeof message === "string" && message.includes("have overlapping time ranges");
+}
+
+/** The drafts whose own two shifts overlap, by the database's rule, to name in its refusal. */
+export async function findOverlappingDrafts(input: {
+  orgId: string;
+  startDate: string;
+  endDate: string;
+  client: SupabaseClient;
+}): Promise<Array<{ name: string; date: string }>> {
+  type Row = {
+    emp_id: string;
+    date: string;
+    drafts: Array<{
+      custom_start_time: string | null;
+      custom_end_time: string | null;
+      segments: Array<{ position: number; shift_id: number | null; job_id: number }>;
+    }>;
+  };
+  const rows = await fetchAllRows<Row>(
+    (from, to) =>
+      orgDb(input.client, input.orgId)
+        .query("schedule_cells", (cells) =>
+          cells.select(
+            "id, emp_id, date, drafts:schedule_cell_snapshots!inner(custom_start_time, custom_end_time, segments:schedule_cell_segments(position, shift_id, job_id))",
+          ),
+        )
+        .eq("drafts.snapshot_kind", "draft")
+        .gte("date", input.startDate)
+        .lte("date", input.endDate)
+        .order("date")
+        .order("id")
+        .range(from, to) as unknown as PromiseLike<PagedQueryResult<Row>>,
+  );
+  const doubles = rows.flatMap((row) =>
+    row.drafts.filter((draft) => draft.segments.length > 1).map((draft) => ({ row, draft })),
+  );
+  const overlapping: Row[] = [];
+  const AT_ONCE = 8;
+  for (let i = 0; i < doubles.length; i += AT_ONCE) {
+    await Promise.all(
+      doubles.slice(i, i + AT_ONCE).map(async ({ row, draft }) => {
+        const segments = [...draft.segments].sort((a, b) => a.position - b.position);
+        const { error } = await input.client.rpc("assert_non_overlapping_work_assignment_times", {
+          p_org_id: input.orgId,
+          p_shift_ids: segments.map((segment) => segment.shift_id),
+          p_job_ids: segments.map((segment) => segment.job_id),
+          p_custom_start: draft.custom_start_time,
+          p_custom_end: draft.custom_end_time,
+        });
+        if (isOverlapConflictError(error)) overlapping.push(row);
+        else if (error) throw error;
+      }),
+    );
+  }
+  if (overlapping.length === 0) return [];
+
+  const { data: people, error: peopleError } = await orgDb(input.client, input.orgId)
+    .query("employees", (employees) => employees.select("id, first_name, last_name"))
+    .in("id", [...new Set(overlapping.map((row) => row.emp_id))]);
+  if (peopleError) throw peopleError;
+  const names = new Map(
+    (
+      (people ?? []) as Array<{ id: string; first_name: string | null; last_name: string | null }>
+    ).map((person) => [
+      person.id,
+      [person.first_name, person.last_name].filter(Boolean).join(" ") || "Someone",
+    ]),
+  );
+  return overlapping
+    .map((row) => ({ name: names.get(row.emp_id) ?? "Someone", date: row.date }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+}
+
 export async function publishScheduleDirect(input: {
   orgId: string;
   startDate: string;

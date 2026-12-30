@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   findAccessProblems,
+  findArchivedStillBilled,
   findStripeProblems,
   type ProblemEmployee,
   type ProblemMember,
@@ -92,5 +93,14 @@ describe("what is recorded, against Stripe", () => {
     expect(findStripeProblems([org], [row], [live, { ...live, id: "sub_2" }])).toMatchObject([
       { kind: "stripe_unknown" },
     ]);
+  });
+
+  it("finds an archived organization Stripe still charges, however it is known", () => {
+    expect(findArchivedStillBilled([org], [row], [{ ...live, orgId: null }])).toMatchObject([
+      { kind: "archived_still_billed", orgId: org.id },
+    ]);
+    expect(findArchivedStillBilled([org], [], [live])).toHaveLength(1);
+    expect(findArchivedStillBilled([org], [row], [])).toEqual([]);
+    expect(findArchivedStillBilled([], [row], [live])).toEqual([]);
   });
 });

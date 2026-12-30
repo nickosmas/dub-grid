@@ -2,6 +2,7 @@ import { redirectBodyOrgIds } from "@/app/api/shared/redirect-org-ids";
 import { auditOrigin } from "@/lib/audit/origin";
 import { writeAuditLog } from "@/lib/audit/write";
 import { orgDb } from "@/lib/db/org-db";
+import { isNamedInHistory } from "@/lib/server/history-references";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import type { User } from "@supabase/supabase-js";
@@ -1242,6 +1243,19 @@ async function anyPreferenceUses(
   return (count ?? 0) > 0;
 }
 
+/** An open shift added to a day goes with its shift, job or area (161), so it counts as a use. */
+async function anyDayStaffingNeed(
+  orgId: string,
+  column: "shift_id" | "job_id" | "focus_area_id",
+  id: number,
+): Promise<boolean> {
+  const { count, error } = await orgDb(getServiceClient(), orgId)
+    .query("day_staffing_needs", (rows) => rows.select("id", { count: "exact", head: true }))
+    .eq(column, id);
+  if (error) throw error;
+  return (count ?? 0) > 0;
+}
+
 /** Whether Schedule Rules saved this absence as the day off absence. */
 async function isSavedDayOffAbsence(orgId: string, absenceTypeId: number): Promise<boolean> {
   const { data, error } = await getServiceClient()
@@ -1287,14 +1301,21 @@ async function focusAreaHasAnyReferencesForOrg(
         .contains("focus_area_ids", [focusAreaId]),
     ]);
   throwIfAnyFailed(shiftCatRes, scheduleCellRes, scheduleNoteRes, coverageRes, employeeRes, jobRes);
-  return (
+  if (
     (shiftCatRes.count ?? 0) > 0 ||
     (scheduleCellRes.count ?? 0) > 0 ||
     (scheduleNoteRes.count ?? 0) > 0 ||
     (coverageRes.count ?? 0) > 0 ||
     (employeeRes.count ?? 0) > 0 ||
     (jobRes.count ?? 0) > 0
-  );
+  ) {
+    return true;
+  }
+  const [dayNeed, named] = await Promise.all([
+    anyDayStaffingNeed(orgId, "focus_area_id", focusAreaId),
+    isNamedInHistory(orgId, "area", focusAreaId),
+  ]);
+  return dayNeed || named;
 }
 
 type DepartmentRefCheck = {
@@ -1383,12 +1404,14 @@ async function jobHasAnyReferencesForOrg(jobId: number, orgId: string): Promise<
   throwIfAnyFailed(coverageRes);
   if ((coverageRes.count ?? 0) > 0) return true;
 
-  const [cellHasJob, preferred, recurring] = await Promise.all([
+  const [cellHasJob, dayNeed, named, preferred, recurring] = await Promise.all([
     anyScheduleCellSegment(orgId, "job_id", jobId),
+    anyDayStaffingNeed(orgId, "job_id", jobId),
+    isNamedInHistory(orgId, "job", jobId),
     anyPreferenceUses(orgId, "employee_job_preferences", "job_ids", jobId),
     loadAllRecurringStates(orgId),
   ]);
-  if (cellHasJob || preferred) return true;
+  if (cellHasJob || dayNeed || named || preferred) return true;
   return recurring.some((row) => recurringStateUsesJob(row.state, jobId));
 }
 
@@ -1403,12 +1426,14 @@ async function shiftCategoryHasAnyReferencesForOrg(
   throwIfAnyFailed(coverageRes);
   if ((coverageRes.count ?? 0) > 0) return true;
 
-  const [cellHasShift, preferred, recurring] = await Promise.all([
+  const [cellHasShift, dayNeed, named, preferred, recurring] = await Promise.all([
     anyScheduleCellSegment(orgId, "shift_id", categoryId),
+    anyDayStaffingNeed(orgId, "shift_id", categoryId),
+    isNamedInHistory(orgId, "shift", categoryId),
     anyPreferenceUses(orgId, "employee_shift_preferences", "shift_ids", categoryId),
     loadAllRecurringStates(orgId),
   ]);
-  if (cellHasShift || preferred) return true;
+  if (cellHasShift || dayNeed || named || preferred) return true;
   return recurring.some((row) => recurringStateUsesShift(row.state, categoryId));
 }
 
@@ -1423,12 +1448,13 @@ async function absenceTypeHasAnyReferencesForOrg(
   throwIfAnyFailed(shiftReqRes);
   if ((shiftReqRes.count ?? 0) > 0) return true;
 
-  const [cellHasAbsence, dayOff, recurring] = await Promise.all([
+  const [cellHasAbsence, named, dayOff, recurring] = await Promise.all([
     anyScheduleCellSnapshot(orgId, absenceTypeId),
+    isNamedInHistory(orgId, "absence", absenceTypeId),
     isSavedDayOffAbsence(orgId, absenceTypeId),
     loadAllRecurringStates(orgId),
   ]);
-  if (cellHasAbsence || dayOff) return true;
+  if (cellHasAbsence || named || dayOff) return true;
   return recurring.some((row) => recurringStateUsesAbsenceType(row.state, absenceTypeId));
 }
 

@@ -1,6 +1,7 @@
 import { redirectBodyOrgIds } from "@/app/api/shared/redirect-org-ids";
 import { auditOrigin } from "@/lib/audit/origin";
 import { orgDb } from "@/lib/db/org-db";
+import { isOverlapConflictError } from "@/lib/server/schedule-draft-safety";
 import { dayStaffingNeedFromRow, type DbDayStaffingNeed } from "@/lib/day-staffing-needs";
 import { maskCellRowAbsences, resolveAbsenceNameMask } from "@/lib/server/absence-visibility";
 import { NextRequest, NextResponse, after } from "next/server";
@@ -46,7 +47,10 @@ import {
   fetchAssignmentIdByPairMap,
 } from "@/app/api/shared/schedule";
 import { rowToShiftRequest } from "@/lib/db/mappers";
-import { mapNormalizedScheduleCellRowToScheduleEntry } from "@/lib/schedule-cells";
+import {
+  redactDraftForViewer,
+  mapNormalizedScheduleCellRowToScheduleEntry,
+} from "@/lib/schedule-cells";
 import { formatDateKey, iterateDateRange } from "@/lib/utils";
 import { RECURRING_SHIFT_COLS, fetchAllRows, type PagedQueryResult } from "@/lib/db/shared";
 import { fetchOrgToday } from "@/features/employees/server/org-today";
@@ -419,19 +423,6 @@ class OptimisticLockConflictError extends Error {
 }
 
 /**
- * True for the `assert_non_overlapping_work_assignment_times` rejection raised by
- * `write_schedule_cell_snapshot`. Only orgs with `enforce_conflict_prevention` on
- * can hit it, so it is a scheduling rule the admin turned on, not a server fault.
- */
-function isOverlapConflictError(error: unknown): boolean {
-  if (typeof error !== "object" || error === null) {
-    return false;
-  }
-  const message = (error as { message?: unknown }).message;
-  return typeof message === "string" && message.includes("have overlapping time ranges");
-}
-
-/**
  * True for 092's refusal of an absence beside a shift that covers no time, or
  * overlaps the time worked: an edit to put right, not a server fault.
  */
@@ -509,33 +500,6 @@ async function fetchJobsTakingNoNewWork(
       )
       .map((job) => job.id),
   );
-}
-
-/**
- * Strips the unpublished half of a cell for a caller who may not see drafts.
- *
- * The mapper hands back both snapshots regardless of `isScheduler` (the editor
- * client needs the pair to render a diff), so a viewer's response carried the
- * draft even when `effective` correctly resolved to the published one. Rebuild
- * the draft-derived fields from `published` alone rather than deleting keys, so
- * the entry keeps the shape every consumer already expects.
- */
-function redactDraftForViewer(entry: ScheduleCellStateEntry): ScheduleCellStateEntry {
-  const published = entry.published ?? null;
-  return {
-    ...entry,
-    draft: null,
-    draftKind: null,
-    isDraft: false,
-    isDelete: false,
-    // Both fall back through the draft in buildScheduleCellEntry, so a cell
-    // published outside a series but drafted into one would otherwise leak the
-    // pending series through these two fields alone.
-    seriesId: published?.seriesId ?? null,
-    fromRecurring: published?.fromRecurring ?? false,
-    createdBy: null,
-    updatedBy: null,
-  };
 }
 
 function assertDateRange(startDate?: string, endDate?: string): void {
@@ -2850,6 +2814,8 @@ export async function POST(req: NextRequest) {
           absenceTypeId?: number;
         }> = [];
         const skipped: Array<{ empId: string; date: string }> = [];
+        // Days someone scheduled while this ran: theirs stays.
+        const occupied: Array<{ empId: string; date: string }> = [];
 
         const writeJobs: Array<() => Promise<void>> = [];
 
@@ -2903,13 +2869,17 @@ export async function POST(req: NextRequest) {
                   employeeId: template.emp_id,
                   date: dateKey,
                   state: normalizedInput,
-                  expectedVersion: existingCell?.version,
+                  expectedVersion: existingCell?.version ?? -1,
                 });
               } catch (error) {
                 // A double shift can overlap the day before or after: that day
                 // is skipped, not the rest of the fill.
                 if (isOverlapConflictError(error)) {
                   skipped.push({ empId: template.emp_id, date: dateKey });
+                  return;
+                }
+                if (error instanceof OptimisticLockConflictError) {
+                  occupied.push({ empId: template.emp_id, date: dateKey });
                   return;
                 }
                 throw error;
@@ -2967,7 +2937,7 @@ export async function POST(req: NextRequest) {
           });
         }
 
-        return NextResponse.json({ generated, skipped });
+        return NextResponse.json({ generated, skipped, occupied });
       }
 
       case "upsertScheduleNote": {

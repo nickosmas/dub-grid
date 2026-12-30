@@ -7,7 +7,8 @@ export type PlatformProblemKind =
   | "active_cannot_sign_in"
   | "stripe_differs"
   | "stripe_ended"
-  | "stripe_unknown";
+  | "stripe_unknown"
+  | "archived_still_billed";
 
 /** Whose job each one is. */
 export const PROBLEM_ROLES: Record<PlatformProblemKind, PlatformStaffRole> = {
@@ -17,6 +18,7 @@ export const PROBLEM_ROLES: Record<PlatformProblemKind, PlatformStaffRole> = {
   stripe_differs: "billing",
   stripe_ended: "billing",
   stripe_unknown: "billing",
+  archived_still_billed: "billing",
 };
 
 export interface ProblemPerson {
@@ -168,4 +170,27 @@ export function findStripeProblems(
     }
     return problems;
   });
+}
+
+/** Archived organizations Stripe still charges. `recorded` holds every subscription DubGrid knows, ended or not. */
+export function findArchivedStillBilled(
+  archived: readonly Pick<ProblemOrganization, "id" | "name">[],
+  recorded: readonly RecordedSubscription[],
+  live: readonly StripeSubscriptionFacts[],
+): PlatformProblem[] {
+  const liveIds = new Set(live.map((sub) => sub.id));
+  const billed = new Set([
+    ...live.map((sub) => sub.orgId),
+    ...recorded
+      .filter((row) => row.stripe_subscription_id && liveIds.has(row.stripe_subscription_id))
+      .map((row) => row.org_id),
+  ]);
+  return archived
+    .filter((org) => billed.has(org.id))
+    .map((org) => ({
+      kind: "archived_still_billed",
+      orgId: org.id,
+      orgName: org.name,
+      people: [],
+    }));
 }

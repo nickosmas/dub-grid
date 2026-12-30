@@ -13,6 +13,8 @@ import {
   DraftsChangedSinceReviewError,
   fetchScheduleDraftBreakdown,
   fetchScheduleDraftsFingerprint,
+  findOverlappingDrafts,
+  isOverlapConflictError,
   publishScheduleDirect,
   recordNotePublishChanges,
 } from "@/lib/server/schedule-draft-safety";
@@ -21,6 +23,7 @@ import { notifyPublishedShiftChanges } from "@/features/notifications/server/pub
 import * as Sentry from "@/lib/sentry";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { addDaysToIsoDate } from "@dubgrid/schedule-core";
+import { formatDayLabel } from "@/lib/publish-notice";
 import { fetchOrgToday } from "@/features/employees/server/org-today";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +35,18 @@ const PAST_PERIOD_ERROR =
 
 const DRAFTS_CHANGED_ERROR =
   "The schedule changed while you were reviewing. Check the changes, then publish.";
+
+/** Days named in a refusal before the rest are counted. */
+const NAMED_OVERLAPS = 3;
+
+function describeOverlaps(overlaps: ReadonlyArray<{ name: string; date: string }>): string {
+  const named = overlaps
+    .slice(0, NAMED_OVERLAPS)
+    .map(({ name, date }) => `${name} on ${formatDayLabel(date)}`);
+  const more = overlaps.length - named.length;
+  const list = [...named, ...(more > 0 ? [`${more} more`] : [])].join("; ");
+  return `Overlapping shifts can't be published: ${list}. Change them, then publish.`;
+}
 
 const bodySchema = z.object({
   orgId: z.guid(),
@@ -199,14 +214,28 @@ export async function POST(req: NextRequest) {
     });
 
     // ── Execute publish ─────────────────────────────────────────────
-    const publishHistoryId = await publishScheduleDirect({
-      orgId,
-      startDate: publishStart,
-      endDate,
-      actorId: user.id,
-      reviewed,
-      client: serviceClient,
-    });
+    let publishHistoryId: string | null;
+    try {
+      publishHistoryId = await publishScheduleDirect({
+        orgId,
+        startDate: publishStart,
+        endDate,
+        actorId: user.id,
+        reviewed,
+        client: serviceClient,
+      });
+    } catch (publishError) {
+      // Block overlapping shifts can be turned on after such a draft was saved.
+      if (!isOverlapConflictError(publishError)) throw publishError;
+      const overlaps = await findOverlappingDrafts({
+        orgId,
+        startDate: publishStart,
+        endDate,
+        client: serviceClient,
+      });
+      if (overlaps.length === 0) throw publishError;
+      return NextResponse.json({ error: describeOverlaps(overlaps) }, { status: 409 });
+    }
 
     // Note history is written here rather than in publish_schedule: an RPC edit
     // never reaches a provisioned database without a full reset. A failure to

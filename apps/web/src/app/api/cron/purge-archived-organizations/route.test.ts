@@ -7,6 +7,7 @@ const deleteUserAccountWithCleanup = vi.fn();
 const isFeatureEnabled = vi.fn(async (_key: string) => true);
 const dueQuery = vi.fn();
 let dueOrganizations: { data: unknown; error: unknown };
+let subscriptions: { data: unknown; error: unknown };
 let membershipCounts: Record<string, number>;
 let profiles: Record<string, { platform_role: string; is_internal: boolean }>;
 
@@ -34,6 +35,9 @@ vi.mock("@/lib/supabase-service", () => ({
     rpc: (...args: unknown[]) => rpc(...args),
     from: (table: string) => {
       if (table === "organizations") return chain(() => dueOrganizations);
+      if (table === "subscriptions") {
+        return { select: () => ({ not: () => ({ lte: async () => subscriptions }) }) };
+      }
       if (table === "organization_memberships") {
         return {
           select: () => ({
@@ -91,6 +95,7 @@ describe("GET /api/cron/purge-archived-organizations", () => {
     process.env.CRON_SECRET = SECRET;
     isFeatureEnabled.mockResolvedValue(true);
     dueOrganizations = { data: [{ id: "org-old" }], error: null };
+    subscriptions = { data: [], error: null };
     membershipCounts = {};
     profiles = {
       "only-here": { platform_role: "none", is_internal: false },
@@ -166,6 +171,20 @@ describe("GET /api/cron/purge-archived-organizations", () => {
 
     expect(deleteUserAccountWithCleanup).toHaveBeenCalledTimes(2);
     expect(await response.json()).toMatchObject({ purged: 1, accountsDeleted: 1 });
+  });
+
+  it("keeps an organization Stripe still bills, and one it can't tell about", async () => {
+    subscriptions.data = [
+      { org_id: "org-billed", status: "active" },
+      { org_id: "org-ended", status: "canceled" },
+    ];
+    await GET(request());
+    expect(dueQuery).toHaveBeenCalledWith("not", "id", "in", "(org-billed)");
+
+    rpc.mockClear();
+    subscriptions = { data: null, error: { message: "timeout" } };
+    expect((await GET(request())).status).toBe(500);
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("leaves out organizations on a legal hold", async () => {

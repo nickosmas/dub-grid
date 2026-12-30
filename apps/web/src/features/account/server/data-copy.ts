@@ -21,6 +21,21 @@ const SESSION_COLUMNS =
 const REQUEST_COLUMNS =
   "id, org_id, type, status, requester_shift_date, absence_type_id, created_at, resolved_at";
 
+/** Who else it touched and whether the DubGrid team was in the account are not theirs. */
+const ACTIVITY_COLUMNS =
+  "id, org_id, action, resource_type, resource_id, details, ip_address, user_agent, created_at";
+
+/**
+ * What the person did, with the particulars only where it was done to
+ * themself: an entry about a colleague holds that colleague's shifts,
+ * absences or staff record.
+ */
+function ownActivity(rows: Row[], ownIds: ReadonlySet<string>): Row[] {
+  return rows.map(({ resource_id, details, ...entry }) =>
+    ownIds.has(String(resource_id)) ? { ...entry, resource_id, details } : entry,
+  );
+}
+
 /**
  * Everything held about one person, as the file they are given. A read that
  * fails throws, so nobody is sent a copy that is missing something.
@@ -66,7 +81,7 @@ export async function buildDataCopy(
     // eslint-disable-next-line design/no-raw-tenant-query -- a person's data in every organization
     all(() => db.from("employees").select(EMPLOYEE_COLUMNS).eq("user_id", userId)),
 
-    all(() => db.from("audit_log_full").select("*").eq("actor_id", userId)),
+    all(() => db.from("audit_log_full").select(ACTIVITY_COLUMNS).eq("actor_id", userId)),
     all(() => db.from("cookie_consents").select("*").eq("user_id", userId)),
     all(() => db.from("terms_acceptances").select("*").eq("user_id", userId)),
     all(() => db.from("notification_preferences").select("*").eq("user_id", userId)),
@@ -139,7 +154,7 @@ export async function buildDataCopy(
     employees,
     schedule_cells: scheduleCells,
     shift_requests: shiftRequests,
-    audit_log: activity,
+    audit_log: ownActivity(activity, new Set([userId, ...employeeIds])),
     cookie_consents: consents,
     terms_acceptances: terms,
     notification_preferences: preferences,
