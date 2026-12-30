@@ -88,7 +88,8 @@ test.describe("interactive states", () => {
 
       for (const testCase of CASES.filter((candidate) => candidate.route === route)) {
         const selected = page.locator(testCase.selected).first();
-        if ((await selected.count()) === 0) continue;
+        // The network goes quiet before the page has drawn on a slow runner.
+        await expect(selected, `${testCase.name} never appeared`).toBeVisible({ timeout: 30_000 });
         await selected.scrollIntoViewIfNeeded();
 
         await unhover(page);
