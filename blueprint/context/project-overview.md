@@ -1172,13 +1172,15 @@ one it names.
 ### When DubGrid turns a feature off (owner, 2026-12-27)
 
 - People are told plainly, never as their connection or their access: what is
-  unavailable, that we're working on it, and what still works. No time estimate
-  and no "it's back".
+  unavailable and that we're working on it. What still works is said only when
+  they couldn't see it for themselves (owner, 2026-12-29). No time estimate and
+  no "it's back".
 - One quiet amber strip under the header says it across the web app, naming
-  everything that is off in one sentence, only to those who use it: billing to
-  Super Admins, email and importing to people who manage staff, reports to
-  people who open Reports. Staff see none, nor does Practice Mode or View as a
-  User. Closing it lasts until something else goes off.
+  everything that is off in one sentence, to everyone it affects. Every feature
+  that is off has one (owner, 2026-12-29): email, exports and printing for
+  everyone, staff included; billing for Super Admins, importing for people who
+  manage staff, reports for people who open Reports. Practice Mode and View as a
+  User show none. Closing it lasts until something else goes off.
 - A control that is off stays in place, disabled, and says why. The phone app
   shows a full screen that opens the schedule on the web.
 - While payments are off, nobody is locked out for a deadline that passed in the
