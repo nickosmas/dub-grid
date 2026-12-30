@@ -73,6 +73,30 @@ export function timesOverlap(a: TimeRange[], b: TimeRange[]): boolean {
   return a.some((r1) => b.some((r2) => sameDayRangesOverlap(r1, r2)));
 }
 
+/**
+ * Whether shifts on one day overlap shifts the day before or after: a night
+ * shift ends the next morning. As `works_overlapping_adjacent_day` checks it.
+ */
+export function overlapsAdjacentDays(
+  shifts: TimeRange[],
+  adjacent: { before: TimeRange[]; after: TimeRange[] },
+): boolean {
+  const DAY = 24 * 60;
+  const span = (range: TimeRange, dayOffset: number) => {
+    const start = minutesOf(range.start) + dayOffset * DAY;
+    const end = minutesOf(range.end) + dayOffset * DAY;
+    return { start, end: end <= start ? end + DAY : end };
+  };
+  const held = [
+    ...adjacent.before.map((range) => span(range, -1)),
+    ...adjacent.after.map((range) => span(range, 1)),
+  ];
+  return shifts.some((shift) => {
+    const taken = span(shift, 0);
+    return held.some((other) => taken.start < other.end && other.start < taken.end);
+  });
+}
+
 function formatIsoDateUtc(value: Date): string {
   return value.toISOString().slice(0, 10);
 }
