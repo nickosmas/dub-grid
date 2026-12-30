@@ -3,7 +3,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import { fetchHiddenInternalUserIds } from "@dubgrid/data-access";
 import { INTERNAL_IDS, VIEWERS, internalProfilesFrom } from "@/__tests__/helpers/internal-people";
-import { fetchActiveEmployeeIds, getQualifiedJobIds, getSwapOptions } from "./shift-swap-options";
+import {
+  fetchActiveEmployeeIds,
+  getCoverableJobIds,
+  getQualifiedJobIds,
+  getSwapOptions,
+} from "./shift-swap-options";
 
 function entry(input: {
   employeeId: string;
@@ -110,6 +115,65 @@ describe("getSwapOptions", () => {
       me: jobIds(candidate),
       them: jobIds(requester),
       absent: [],
+    });
+  });
+
+  describe("nights that cross midnight", () => {
+    const early = entry({ employeeId: "me", date: "2026-04-20", start: "05:00", end: "13:00" });
+    const night = (employeeId: string, date: string) =>
+      entry({ employeeId, date, start: "23:00", end: "07:00" });
+    const offer = (requesterEntry: MobileScheduleEntry, entries: MobileScheduleEntry[]) =>
+      getSwapOptions({
+        requesterEntry,
+        activeEmployeeIds: ACTIVE,
+        entries: [requesterEntry, ...entries],
+        range: { startDate: "2026-04-20", endDate: "2026-04-30" },
+      });
+
+    it("drops a swap when their night shift runs into the shift they'd take", () => {
+      const candidate = entry({ employeeId: "them", date: "2026-04-25" });
+      expect(offer(early, [candidate])).toEqual([candidate]);
+      expect(offer(early, [candidate, night("them", "2026-04-19")])).toEqual([]);
+    });
+
+    it("drops a swap when the requester's next morning meets the night they'd take", () => {
+      const candidate = night("them", "2026-04-25");
+      const morning = entry({
+        employeeId: "me",
+        date: "2026-04-26",
+        start: "05:00",
+        end: "13:00",
+      });
+      expect(offer(early, [candidate])).toEqual([candidate]);
+      expect(offer(early, [candidate, morning])).toEqual([]);
+    });
+
+    it("ignores the shift each person gives away", () => {
+      const candidate = night("them", "2026-04-21");
+      expect(offer(night("me", "2026-04-20"), [candidate])).toEqual([candidate]);
+      const theirEarly = entry({
+        employeeId: "them",
+        date: "2026-04-21",
+        start: "05:00",
+        end: "13:00",
+      });
+      expect(offer(night("me", "2026-04-20"), [theirEarly])).toEqual([theirEarly]);
+    });
+
+    it("reads the day before the range without offering it", () => {
+      expect(offer(early, [entry({ employeeId: "them", date: "2026-04-19" })])).toEqual([]);
+    });
+
+    it("says who could cover a shift beside their own", () => {
+      const cover = (entries: MobileScheduleEntry[]) =>
+        getCoverableJobIds({
+          requesterEntry: early,
+          entries,
+          activeEmployeeIds: ACTIVE,
+          qualifies: () => true,
+        });
+      expect(cover([])).toEqual({ them: [20] });
+      expect(cover([night("them", "2026-04-19")])).toEqual({ them: [] });
     });
   });
 

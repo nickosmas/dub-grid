@@ -12,7 +12,12 @@ import {
 import { withoutHiddenStaff } from "@dubgrid/data-access";
 import type { DbEmployee, DbJobDefinition, DbNamedItem } from "@dubgrid/db-types";
 import { withScheduleVisibility } from "@dubgrid/mobile-api-core";
-import { timesOverlap, type TimeRange } from "@dubgrid/schedule-core";
+import {
+  addDaysToIsoDate,
+  overlapsAdjacentDays,
+  timesOverlap,
+  type TimeRange,
+} from "@dubgrid/schedule-core";
 import {
   fetchLinkedEmployeeForUser,
   fetchMobileHiddenPeople,
@@ -107,9 +112,34 @@ function getEntryJobIds(entry: MobileScheduleEntry): number[] {
     : [];
 }
 
+/**
+ * Someone's shifts the day before and after `date`. The shift a swap takes off
+ * them doesn't count; of two that day either may be the one, so both stay.
+ */
+function getAdjacentRanges(
+  entriesByEmployeeDate: ReadonlyMap<string, MobileScheduleEntry>,
+  employeeId: string,
+  date: string,
+  leavingDate?: string,
+) {
+  const rangesOn = (day: string) => {
+    const entry = entriesByEmployeeDate.get(`${employeeId}:${day}`);
+    if (!entry || !isWorkedShiftEntry(entry)) return [];
+    const ranges = getEntryTimeRanges(entry);
+    return day === leavingDate && ranges.length === 1 ? [] : ranges;
+  };
+  return {
+    before: rangesOn(addDaysToIsoDate(date, -1)),
+    after: rangesOn(addDaysToIsoDate(date, 1)),
+  };
+}
+
 export function getSwapOptions(input: {
   requesterEntry: MobileScheduleEntry;
+  /** The days on offer, plus one either side for nights that cross midnight. */
   entries: MobileScheduleEntry[];
+  /** The days on offer; every day in `entries` when left out. */
+  range?: { startDate: string; endDate: string };
   /** Past shifts of staff who have left stay on the schedule; they cannot take a swap. */
   activeEmployeeIds: ReadonlySet<string>;
   /** Days someone already has a request waiting on, as `personDayKey`; the server refuses a second. */
@@ -131,6 +161,8 @@ export function getSwapOptions(input: {
   return input.entries.filter((entry) => {
     if (
       entry.employeeId === input.requesterEntry.employeeId ||
+      (input.range != null &&
+        (entry.date < input.range.startDate || entry.date > input.range.endDate)) ||
       !input.activeEmployeeIds.has(entry.employeeId) ||
       input.waitingDays?.has(personDayKey(entry.employeeId, entry.date)) ||
       !isWorkedShiftEntry(entry) ||
@@ -146,6 +178,21 @@ export function getSwapOptions(input: {
     }
 
     const targetRanges = getEntryTimeRanges(entry);
+    const requesterId = input.requesterEntry.employeeId;
+    const requesterDate = input.requesterEntry.date;
+    if (
+      overlapsAdjacentDays(
+        targetRanges,
+        getAdjacentRanges(entriesByEmployeeDate, requesterId, entry.date, requesterDate),
+      ) ||
+      overlapsAdjacentDays(
+        requesterRanges,
+        getAdjacentRanges(entriesByEmployeeDate, entry.employeeId, requesterDate, entry.date),
+      )
+    ) {
+      return false;
+    }
+
     if (entry.date === input.requesterEntry.date) {
       return !timesOverlap(requesterRanges, targetRanges);
     }
@@ -253,6 +300,44 @@ export function getQualifiedJobIds(input: {
   );
 }
 
+/** Which of the requester's shifts each teammate could cover beside their own, the nights either side included. */
+export function getCoverableJobIds(input: {
+  requesterEntry: MobileScheduleEntry;
+  entries: MobileScheduleEntry[];
+  activeEmployeeIds: ReadonlySet<string>;
+  qualifies: (employeeId: string, jobId: number) => boolean;
+}): Record<string, number[]> {
+  const { requesterEntry } = input;
+  const entriesByEmployeeDate = buildEntriesByEmployeeAndDate(input.entries);
+  const allRanges = getEntryTimeRanges(requesterEntry);
+  // A shift with no job named on its times is held to the whole day's hours.
+  const rangesForJob = (jobId: number) => {
+    const ranges = requesterEntry.presentation.segments.flatMap((segment) => {
+      const range = toTimeRange(
+        segment.startTime ?? segment.shiftStartTime,
+        segment.endTime ?? segment.shiftEndTime,
+      );
+      return segment.jobId === jobId && range ? [range] : [];
+    });
+    return ranges.length > 0 ? ranges : allRanges;
+  };
+  return Object.fromEntries(
+    [...input.activeEmployeeIds]
+      .filter((employeeId) => employeeId !== requesterEntry.employeeId)
+      .map((employeeId) => {
+        const adjacent = getAdjacentRanges(entriesByEmployeeDate, employeeId, requesterEntry.date);
+        return [
+          employeeId,
+          getEntryJobIds(requesterEntry).filter(
+            (jobId) =>
+              input.qualifies(employeeId, jobId) &&
+              !overlapsAdjacentDays(rangesForJob(jobId), adjacent),
+          ),
+        ];
+      }),
+  );
+}
+
 export async function GET(req: NextRequest) {
   const auth = await requireMobileAuth(req);
   if ("response" in auth) return auth.response;
@@ -292,7 +377,8 @@ export async function GET(req: NextRequest) {
   const [entries, activeEmployeeIds, waitingDays, qualifies] = await Promise.all([
     fetchMobileScheduleEntries(auth.serviceClient, {
       orgId: auth.currentOrg.id,
-      ...range,
+      startDate: addDaysToIsoDate(range.startDate, -1),
+      endDate: addDaysToIsoDate(range.endDate, 1),
       absenceViewer: mobileAbsenceViewer(auth),
       viewerUserId: auth.user.id,
     }),
@@ -311,7 +397,14 @@ export async function GET(req: NextRequest) {
 
   const options =
     requesterEntry && isWorkedShiftEntry(requesterEntry)
-      ? getSwapOptions({ requesterEntry, entries, activeEmployeeIds, waitingDays, qualifies })
+      ? getSwapOptions({
+          requesterEntry,
+          entries,
+          range,
+          activeEmployeeIds,
+          waitingDays,
+          qualifies,
+        })
       : [];
 
   return NextResponse.json(
@@ -322,6 +415,9 @@ export async function GET(req: NextRequest) {
       entries: withScheduleVisibility(options, auth.permissions, auth.currentOrg),
       qualifiedJobIds: requesterEntry
         ? getQualifiedJobIds({ requesterEntry, options, activeEmployeeIds, qualifies })
+        : {},
+      coverableJobIds: requesterEntry
+        ? getCoverableJobIds({ requesterEntry, entries, activeEmployeeIds, qualifies })
         : {},
     }),
   );

@@ -555,6 +555,7 @@ export default function ShiftDetailScreen({
     return seniorityById;
   }, [peopleQuery.data?.people, teamScheduleQuery.data?.entries]);
   const qualifiedJobIds = swapOptionsQuery.data?.qualifiedJobIds;
+  const coverableJobIds = swapOptionsQuery.data?.coverableJobIds;
   const requesterJobId = shiftEntry
     ? getActionSegmentOptions(shiftEntry)[selectedRequesterSegmentIndex]?.segment.jobId
     : undefined;
@@ -563,6 +564,14 @@ export default function ShiftDetailScreen({
     (employeeId: string, jobId: number | null | undefined) =>
       jobId == null || qualifiedJobIds == null || !!qualifiedJobIds[employeeId]?.includes(jobId),
     [qualifiedJobIds],
+  );
+  /** Qualified, and free of an overlapping shift the night before or morning after. */
+  const canCoverJob = useCallback(
+    (employeeId: string, jobId: number | null | undefined) =>
+      jobId == null || coverableJobIds == null
+        ? qualifiesForJob(employeeId, jobId)
+        : !!coverableJobIds[employeeId]?.includes(jobId),
+    [coverableJobIds, qualifiesForJob],
   );
   /** A teammate's shifts the reader could take: not started, and one they qualify for. */
   const getSwappableSegmentOptions = useCallback(
@@ -735,7 +744,7 @@ export default function ShiftDetailScreen({
           entry.publishedAt != null &&
           getScheduleEntryAbsenceTypeId(entry) != null &&
           canWorkRequiredFocusAreas(entry.employeeFocusAreaIds, requesterRequiredFocusAreaIds) &&
-          qualifiesForJob(entry.employeeId, requesterJobId) &&
+          canCoverJob(entry.employeeId, requesterJobId) &&
           !isInWaitingRequestOn(loadedRequests, entry.employeeId, entry.date)
         );
       })
@@ -758,7 +767,7 @@ export default function ShiftDetailScreen({
     employeeSeniorityById,
     linkedEmployeeId,
     loadedRequests,
-    qualifiesForJob,
+    canCoverJob,
     requesterJobId,
     shiftEntry,
     swapOptionsQuery.data,

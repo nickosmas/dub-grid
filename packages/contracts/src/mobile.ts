@@ -762,6 +762,8 @@ export const mobileShiftSwapOptionsResponseSchema = z.object({
    * requester's own jobs that day, the requester only those in `entries`.
    */
   qualifiedJobIds: z.record(z.string(), z.array(z.number().int())).optional(),
+  /** Of the requester's jobs that day, those each teammate could also cover beside their own shifts. */
+  coverableJobIds: z.record(z.string(), z.array(z.number().int())).optional(),
 });
 
 /** One step a request took (175): who took it, by their part in it, and when. */

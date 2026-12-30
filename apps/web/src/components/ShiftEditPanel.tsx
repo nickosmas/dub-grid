@@ -166,6 +166,7 @@ import {
   formatShiftChangeHours,
   formatShiftClockChange,
   getShiftClockChange,
+  overlapsAdjacentDays,
   shiftChangeItemMinutes,
   workLimitSentences,
   type WorkLimitBreak,
@@ -1905,12 +1906,53 @@ export default function ShiftEditPanel({
     lineHeight: "var(--dg-type-content-group-heading-line-height)",
   };
 
+  /** The shift being asked about, or every shift that day when one has no hours. */
+  const getRequesterRanges = useCallback(
+    (which: "asked" | "kept") => {
+      const ranges = getShiftTimeRanges?.(modal.empId, modal.date) ?? [];
+      if (ranges.length === 1) return which === "asked" ? ranges : [];
+      if (ranges.length !== currentSegments.length) return ranges;
+      const index = getRequestSegmentOptions(currentSegments)[requesterSegmentIndex]?.segmentIndex;
+      return ranges.filter((_, position) => (position === index) === (which === "asked"));
+    },
+    [currentSegments, getShiftTimeRanges, modal.date, modal.empId, requesterSegmentIndex],
+  );
+  /** Whether taking the requester's shift would overlap a night before or morning after. */
+  const overlapsBesideRequest = useCallback(
+    (employeeId: string, leavingDate?: string) => {
+      const requestDate = new Date(`${requestShiftDate}T00:00:00`);
+      const rangesOn = (date: Date) => {
+        const ranges = getShiftTimeRanges?.(employeeId, date) ?? [];
+        return formatDateKey(date) === leavingDate && ranges.length === 1 ? [] : ranges;
+      };
+      return overlapsAdjacentDays(getRequesterRanges("asked"), {
+        before: rangesOn(addDaysUtil(requestDate, -1)),
+        after: rangesOn(addDaysUtil(requestDate, 1)),
+      });
+    },
+    [getRequesterRanges, getShiftTimeRanges, requestShiftDate],
+  );
+
   const hasSwapTimeConflict = useCallback(
     (targetEmpId: string, targetDate: string): boolean => {
       if (!getShiftTimeRanges) return false;
 
       const viewDateObj = new Date(`${targetDate}T00:00:00`);
       const requestDateObj = new Date(`${requestShiftDate}T00:00:00`);
+      const requesterRangesOn = (date: Date) =>
+        formatDateKey(date) === requestShiftDate
+          ? getRequesterRanges("kept")
+          : getShiftTimeRanges(modal.empId, date);
+
+      if (
+        overlapsBesideRequest(targetEmpId, targetDate) ||
+        overlapsAdjacentDays(getShiftTimeRanges(targetEmpId, viewDateObj), {
+          before: requesterRangesOn(addDaysUtil(viewDateObj, -1)),
+          after: requesterRangesOn(addDaysUtil(viewDateObj, 1)),
+        })
+      ) {
+        return true;
+      }
 
       if (targetDate === requestShiftDate) {
         const requesterTimes = getShiftTimeRanges(modal.empId, requestDateObj);
@@ -1945,7 +1987,14 @@ export default function ShiftEditPanel({
 
       return false;
     },
-    [getAbsenceTypeIdForKey, getShiftTimeRanges, modal.empId, requestShiftDate],
+    [
+      getAbsenceTypeIdForKey,
+      getRequesterRanges,
+      getShiftTimeRanges,
+      modal.empId,
+      overlapsBesideRequest,
+      requestShiftDate,
+    ],
   );
 
   const canWorkRequiredFocusAreas = useCallback(
@@ -2172,7 +2221,8 @@ export default function ShiftEditPanel({
             employee.status !== "active" ||
             absenceTypeId == null ||
             !canWorkRequiredFocusAreas(employee.focusAreaIds, requesterShiftFocusAreaIds) ||
-            !qualifiesForJob(employee, requesterJobId)
+            !qualifiesForJob(employee, requesterJobId) ||
+            overlapsBesideRequest(employee.id)
           ) {
             return [];
           }
@@ -2212,6 +2262,7 @@ export default function ShiftEditPanel({
       getFallbackRequiredFocusAreaIds,
       getShiftFocusAreaIds,
       modal.empId,
+      overlapsBesideRequest,
       qualifiesForJob,
       requesterJobId,
     ],

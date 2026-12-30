@@ -3829,6 +3829,33 @@ describe("ShiftEditPanel", () => {
       expect(screen.queryByRole("button", { name: /Bob Jones/i })).not.toBeInTheDocument();
     });
 
+    it("leaves out a teammate whose night shift runs into the shift they'd take", () => {
+      // They work the night of May 3; the requester's early shift is on May 4.
+      const swapWith = (nightEnds: string) =>
+        renderRequestPanel({
+          modalOverride: { ...modal, date: new Date(2037, 4, 4), requestMode: "swap" },
+          isRequestableShift: (empId, date) => empId === "emp-2" && date.getDate() === 6,
+          getShiftSegments: () => [],
+          getShiftTimeRanges: (empId, date) => {
+            if (empId === "emp-2" && date.getDate() === 3) {
+              return [{ start: "23:00", end: nightEnds }];
+            }
+            if (empId === "emp-2" && date.getDate() === 6)
+              return [{ start: "07:00", end: "15:00" }];
+            return empId !== "emp-2" && date.getDate() === 4
+              ? [{ start: "05:00", end: "13:00" }]
+              : [];
+          },
+        });
+
+      const { unmount } = swapWith("05:00");
+      expect(screen.getAllByRole("button", { name: /Bob Jones/i }).length).toBeGreaterThan(0);
+      unmount();
+
+      swapWith("07:00");
+      expect(screen.queryByRole("button", { name: /Bob Jones/i })).not.toBeInTheDocument();
+    });
+
     it("offers only the shifts of a teammate's day the requester can work", () => {
       renderRequestPanel({
         modalOverride: { ...modal, date: new Date(2037, 4, 4), requestMode: "swap" },

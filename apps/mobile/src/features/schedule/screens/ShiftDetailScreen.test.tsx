@@ -3308,6 +3308,21 @@ describe("ShiftDetailScreen", () => {
       expect(screen.queryByText("Jordan Lee")).not.toBeInTheDocument();
     });
 
+    it("leaves out a teammate whose own shift beside it would overlap", () => {
+      openTwoShiftDay({
+        data: {
+          entries: [],
+          qualifiedJobIds: { "emp-1": [], "emp-6": [1, 2], "emp-8": [1, 2] },
+          coverableJobIds: { "emp-6": [1], "emp-8": [1, 2] },
+        },
+      });
+      fireEvent.click(screen.getAllByText("Drop shift")[1]);
+      fireEvent.click(screen.getByText("Offer for pickup"));
+
+      expect(screen.getByText("Zoe Adams")).toBeInTheDocument();
+      expect(screen.queryByText("Jordan Lee")).not.toBeInTheDocument();
+    });
+
     it("lists no teammate to cover until it knows who can", () => {
       openTwoShiftDay({ error: new Error("offline") });
       fireEvent.click(screen.getAllByText("Drop shift")[1]);
