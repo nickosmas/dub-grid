@@ -294,7 +294,11 @@ function MemberPage({ member }: { member: PlatformTeamMember }) {
             ) : null
           }
         >
-          {invited ? invitationState(member.invitedUntil) : "They set it themselves"}
+          {invited
+            ? invitationState(member.invitedUntil)
+            : isYou
+              ? "You set it yourself"
+              : "They set it themselves"}
         </FactRow>
         {allowed.manage ? (
           <FactRow

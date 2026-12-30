@@ -29,6 +29,12 @@ describe("describeApprovalDraftWarning", () => {
     ]);
   });
 
+  it("says you for the reader's own days", () => {
+    expect(
+      describeApprovalDraftWarning(swap, [{ empId: "emp-2", date: "2026-10-28" }], "emp-2"),
+    ).toEqual(["You have unpublished changes on Wed, Oct 28.", REPLACES]);
+  });
+
   it("gives each person their own line, requester first, days in order", () => {
     expect(
       describeApprovalDraftWarning(swap, [

@@ -614,6 +614,28 @@ describe("resolveProfileChangeRequest", () => {
     );
   });
 
+  it.each(["approve", "reject"] as const)(
+    "refuses to let someone %s a request they made before they became a manager",
+    async (action) => {
+      const requestRow = makeRequestRow({ requester_user_id: ACTOR_ID });
+      const serviceClient = {
+        from: vi.fn((table: string) => {
+          if (table === "profile_change_requests") return makeSelectMaybeSingleBuilder(requestRow);
+          throw new Error(`Unexpected table: ${table}`);
+        }),
+      } as unknown as SupabaseClient;
+      await expect(
+        resolveProfileChangeRequest({
+          serviceClient,
+          actor: { id: ACTOR_ID, email: "manager@example.com" } as User,
+          orgId: ORG_ID,
+          requestId: REQUEST_ID,
+          action,
+        }),
+      ).rejects.toThrow("Unauthorized: you can't answer your own request.");
+    },
+  );
+
   it("refuses an account deletion decision from anyone below super admin", async () => {
     const requestRow = makeRequestRow({ request_type: "account_deletion", requested_changes: {} });
     const serviceClient = {
