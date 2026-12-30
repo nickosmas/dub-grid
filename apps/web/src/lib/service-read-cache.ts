@@ -45,7 +45,6 @@ export const READ_ONLY_RPCS: ReadonlySet<string> = new Set([
   "shift_series_days_away",
   "shift_without_job_usage",
   "sign_in_organizations_for_email",
-  "team_schedule_in_range",
   "upcoming_focus_area_shifts",
 ]);
 

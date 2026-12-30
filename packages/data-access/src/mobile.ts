@@ -1208,13 +1208,19 @@ export async function fetchTeamScheduleRows(
     hiddenUserIds?: readonly string[];
   },
 ): Promise<MobileScheduleCellRow[]> {
-  const { data, error } = await serviceClient.rpc("team_schedule_in_range", {
-    p_org_id: input.orgId,
-    p_start_date: input.startDate,
-    p_end_date: input.endDate,
-    p_emp_id: input.employeeId ?? null,
-    p_hidden_user_ids: input.hiddenUserIds ?? [],
-  });
+  // A GET, which the client retries when a connection drops; it never retries a
+  // POST. A GET would send null as text, so an absent person is left out.
+  const { data, error } = await serviceClient.rpc(
+    "team_schedule_in_range",
+    {
+      p_org_id: input.orgId,
+      p_start_date: input.startDate,
+      p_end_date: input.endDate,
+      p_emp_id: input.employeeId,
+      p_hidden_user_ids: input.hiddenUserIds ?? [],
+    },
+    { get: true },
+  );
   if (error) throw error;
 
   return groupTeamSchedule(data as TeamSchedule);

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   fetchMobileAbsenceTypeRows,
   fetchMobileAcceptedInvitationRows,
@@ -600,7 +600,7 @@ describe("fetchTeamScheduleRows", () => {
   const none = [null, null, null, null] as const;
 
   function makeClient(result: { data: TeamSchedule | null; error: unknown }) {
-    const rpc = vi.fn(async (_name: string, _args: unknown) => result);
+    const rpc = vi.fn(async (_name: string, _args: unknown, _options: unknown) => result);
     return { client: { rpc } as unknown as SupabaseClient, rpc };
   }
 
@@ -711,12 +711,40 @@ describe("fetchTeamScheduleRows", () => {
     });
 
     expect(rows).toEqual([]);
-    expect(rpc).toHaveBeenCalledExactlyOnceWith("team_schedule_in_range", {
+    expect(rpc).toHaveBeenCalledExactlyOnceWith(
+      "team_schedule_in_range",
+      {
+        p_org_id: "org-1",
+        p_start_date: "2026-09-01",
+        p_end_date: "2026-09-30",
+        p_emp_id: "emp-7",
+        p_hidden_user_ids: ["qa-1", "qa-2"],
+      },
+      { get: true },
+    );
+  });
+
+  it("reads with a GET, so a dropped connection is retried, and never sends null as text", async () => {
+    const requests: Array<{ method?: string; url: URL }> = [];
+    const client = createClient("http://localhost:1", "key", {
+      auth: { persistSession: false },
+      global: {
+        fetch: async (url, init) => {
+          requests.push({ method: init?.method, url: new URL(String(url)) });
+          return Response.json({ shifts: [], staff: [] });
+        },
+      },
+    });
+
+    await fetchTeamScheduleRows(client, input);
+
+    expect(requests).toHaveLength(1);
+    expect(requests[0].method).toBe("GET");
+    expect(Object.fromEntries(requests[0].url.searchParams)).toEqual({
       p_org_id: "org-1",
       p_start_date: "2026-09-01",
       p_end_date: "2026-09-30",
-      p_emp_id: "emp-7",
-      p_hidden_user_ids: ["qa-1", "qa-2"],
+      p_hidden_user_ids: "{}",
     });
   });
 

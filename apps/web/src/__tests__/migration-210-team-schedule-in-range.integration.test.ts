@@ -115,6 +115,27 @@ describe.runIf(reachable)("team_schedule_in_range (210, live DB)", () => {
     expect(absence?.slice(10)).toEqual([null, null, null, null, null]);
   });
 
+  it("returns a day's two shifts in order, beside the draft that changes them", async () => {
+    await db.query(
+      `SELECT public.write_schedule_cell_snapshot_internal(
+         $1, $2, $3::date, 'published', 'worked', ARRAY[$4::bigint, $4::bigint],
+         ARRAY[$5::bigint, $5::bigint], NULL, NULL, NULL, NULL, FALSE, $6::bigint, NULL, $7,
+         ARRAY[false, true])`,
+      [
+        ...[fx.orgId, fx.outsider.empId, fx.date, fx.shiftId, fx.jobId, fx.focusAreaId],
+        fx.superAdmin.userId,
+      ],
+    );
+
+    const { shifts } = await read({ empId: fx.outsider.empId });
+
+    expect(shifts.map((shift) => [shift[3], shift[10], shift[13]])).toEqual([
+      ["draft", 0, false],
+      ["published", 0, false],
+      ["published", 1, true],
+    ]);
+  });
+
   it("keeps to the days, the person and the organization asked for", async () => {
     expect(days(await read({ endDate: fx.date }))).toHaveLength(2);
     expect(days(await read({ empId: fx.outsider.empId }))).toEqual([
