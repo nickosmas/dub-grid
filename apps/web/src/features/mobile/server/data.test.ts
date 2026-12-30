@@ -145,6 +145,41 @@ function buildMockJobRows(
   });
 }
 
+/** What `team_schedule_in_range` answers for the cells a test describes. */
+function teamSchedule(scheduleCells: unknown[]) {
+  const cells = scheduleCells as Array<{
+    emp_id: string;
+    date: string;
+    focus_area_id: number | null;
+    snapshots: Array<Record<string, unknown> & { segments: Array<Record<string, unknown>> }>;
+    employees: { id: string };
+  }>;
+  return {
+    shifts: cells.flatMap((cell) =>
+      cell.snapshots.flatMap((snapshot) =>
+        (snapshot.segments.length > 0 ? snapshot.segments : [{}]).map((segment) => [
+          cell.emp_id,
+          cell.date,
+          cell.focus_area_id,
+          snapshot.snapshot_kind,
+          snapshot.state_kind,
+          snapshot.absence_type_id ?? null,
+          snapshot.custom_start_time ?? null,
+          snapshot.custom_end_time ?? null,
+          snapshot.absence_start_time ?? null,
+          snapshot.absence_end_time ?? null,
+          segment.position ?? null,
+          segment.shift_id ?? null,
+          segment.job_id ?? null,
+          segment.is_mentored ?? null,
+          segment.shift_key ?? null,
+        ]),
+      ),
+    ),
+    staff: cells.map((cell) => cell.employees),
+  };
+}
+
 function createServiceClientForSchedule(
   employeeRelation: unknown,
   options?: {
@@ -303,53 +338,50 @@ function createServiceClientForSchedule(
     ],
     error: null,
   });
-  const scheduleCellsQuery = createThenableQuery({
-    data: options?.scheduleCells ?? [
-      {
-        id: "cell-1",
-        emp_id: "196d610f-2283-486c-a9e0-197852969a31",
-        date: "2026-04-18",
-        org_id: "org-1",
-        focus_area_id:
-          options && "shiftFocusAreaId" in options ? (options.shiftFocusAreaId ?? null) : 12,
-        version: 1,
-        series_id: null,
-        from_recurring: false,
-        created_by: null,
-        updated_by: null,
-        created_at: null,
-        updated_at: null,
-        snapshots: [
-          {
-            id: "published-snapshot",
-            cell_id: "cell-1",
-            org_id: "org-1",
-            snapshot_kind: "published",
-            state_kind: options?.absenceTypeId != null ? "absence" : "worked",
-            absence_type_id: options?.absenceTypeId ?? options?.restOfDayAbsenceTypeId ?? null,
-            custom_start_time: options?.customStartTime ?? null,
-            custom_end_time: options?.customEndTime ?? null,
-            absence_start_time: options?.absenceStartTime ?? null,
-            absence_end_time: options?.absenceEndTime ?? null,
-            segments:
-              options?.absenceTypeId != null
-                ? []
-                : (options?.assignmentIds ?? [44]).map((assignmentId, index) => ({
-                    id: `segment-${index}`,
-                    snapshot_id: "published-snapshot",
-                    org_id: "org-1",
-                    position: index,
-                    shift_id: options?.shiftIds?.[index] ?? null,
-                    job_id: options?.jobIds?.[index] ?? 91,
-                    is_mentored: options?.mentoredFlags?.[index] ?? false,
-                  })),
-          },
-        ],
-        employees: employeeRelation,
-      },
-    ],
-    error: null,
-  });
+  const scheduleCells = options?.scheduleCells ?? [
+    {
+      id: "cell-1",
+      emp_id: "196d610f-2283-486c-a9e0-197852969a31",
+      date: "2026-04-18",
+      org_id: "org-1",
+      focus_area_id:
+        options && "shiftFocusAreaId" in options ? (options.shiftFocusAreaId ?? null) : 12,
+      version: 1,
+      series_id: null,
+      from_recurring: false,
+      created_by: null,
+      updated_by: null,
+      created_at: null,
+      updated_at: null,
+      snapshots: [
+        {
+          id: "published-snapshot",
+          cell_id: "cell-1",
+          org_id: "org-1",
+          snapshot_kind: "published",
+          state_kind: options?.absenceTypeId != null ? "absence" : "worked",
+          absence_type_id: options?.absenceTypeId ?? options?.restOfDayAbsenceTypeId ?? null,
+          custom_start_time: options?.customStartTime ?? null,
+          custom_end_time: options?.customEndTime ?? null,
+          absence_start_time: options?.absenceStartTime ?? null,
+          absence_end_time: options?.absenceEndTime ?? null,
+          segments:
+            options?.absenceTypeId != null
+              ? []
+              : (options?.assignmentIds ?? [44]).map((assignmentId, index) => ({
+                  id: `segment-${index}`,
+                  snapshot_id: "published-snapshot",
+                  org_id: "org-1",
+                  position: index,
+                  shift_id: options?.shiftIds?.[index] ?? null,
+                  job_id: options?.jobIds?.[index] ?? 91,
+                  is_mentored: options?.mentoredFlags?.[index] ?? false,
+                })),
+        },
+      ],
+      employees: employeeRelation,
+    },
+  ];
   const employeesQuery = createThenableQuery({
     data:
       employeeRelation && typeof employeeRelation === "object" && !Array.isArray(employeeRelation)
@@ -393,15 +425,15 @@ function createServiceClientForSchedule(
       if (table === "profiles") {
         return profilesQuery;
       }
-      if (table === "schedule_cells") {
-        return scheduleCellsQuery;
-      }
 
       throw new Error(`Unexpected table ${table}`);
     }),
     rpc: vi.fn((fn: string) => {
       if (fn === "day_staffing_needs_in_range") {
         return createThenableQuery({ data: [], error: null });
+      }
+      if (fn === "team_schedule_in_range") {
+        return createThenableQuery({ data: teamSchedule(scheduleCells), error: null });
       }
       throw new Error(`Unexpected rpc ${fn}`);
     }),
@@ -672,10 +704,7 @@ function createServiceClientForOpenShifts(options?: {
     ],
     error: null,
   });
-  const scheduleCellsQuery = createThenableQuery({
-    data: options?.scheduleCells ?? [],
-    error: null,
-  });
+  const scheduleCells = options?.scheduleCells ?? [];
   const shiftRequestsQuery = createThenableQuery({
     data: options?.shiftRequests ?? [],
     error: null,
@@ -710,9 +739,6 @@ function createServiceClientForOpenShifts(options?: {
       if (table === "employees") {
         return employeesQuery;
       }
-      if (table === "schedule_cells") {
-        return scheduleCellsQuery;
-      }
       if (table === "shift_requests") {
         return shiftRequestsQuery;
       }
@@ -722,6 +748,9 @@ function createServiceClientForOpenShifts(options?: {
     rpc: vi.fn((fn: string) => {
       if (fn === "day_staffing_needs_in_range") {
         return createThenableQuery({ data: options?.staffingNeeds ?? [], error: null });
+      }
+      if (fn === "team_schedule_in_range") {
+        return createThenableQuery({ data: teamSchedule(scheduleCells), error: null });
       }
       throw new Error(`Unexpected rpc ${fn}`);
     }),
@@ -933,17 +962,6 @@ describe("fetchMobileScheduleEntries", () => {
         last_name: "Kosmas",
         org_id: "b7c335a0-6218-4f4e-9a82-1d5f7c8e2b90",
       },
-    },
-    {
-      name: "array relations from legacy/mock callers",
-      employeeRelation: [
-        {
-          id: "196d610f-2283-486c-a9e0-197852969a31",
-          first_name: "Nic",
-          last_name: "Kosmas",
-          org_id: "b7c335a0-6218-4f4e-9a82-1d5f7c8e2b90",
-        },
-      ],
     },
     {
       name: "a removed employee relation",
@@ -2638,11 +2656,14 @@ describe("fetchPublishedCoverageSnapshots", () => {
     });
 
     const tablesRead = client.from.mock.calls.map(([table]) => table);
-    for (const table of ["coverage_requirements", "schedule_cells", "publish_history"]) {
+    for (const table of ["coverage_requirements", "publish_history"]) {
       expect(tablesRead.filter((read) => read === table)).toHaveLength(1);
     }
     expect(tablesRead).not.toContain("shift_requests");
-    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(client.rpc.mock.calls.map(([fn]) => fn).sort()).toEqual([
+      "day_staffing_needs_in_range",
+      "team_schedule_in_range",
+    ]);
     expect(snapshots.map((snapshot) => snapshot.date.getDate())).toEqual([16]);
     expect(snapshots[0].status).toMatchObject({ required: 1, actual: 1, isMet: true });
   });
@@ -2658,7 +2679,10 @@ describe("fetchPublishedCoverageSnapshots", () => {
       draft_needed: null,
     }));
     const ranges: Array<[number, number]> = [];
-    client.rpc.mockImplementation(() => {
+    client.rpc.mockImplementation((fn: string) => {
+      if (fn === "team_schedule_in_range") {
+        return createThenableQuery({ data: { shifts: [], staff: [] }, error: null }) as never;
+      }
       const chain = createThenableQuery({ data: [], error: null });
       chain.range.mockImplementation(((from: number, to: number) => {
         ranges.push([from, to]);
