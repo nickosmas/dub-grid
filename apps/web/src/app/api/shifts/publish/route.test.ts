@@ -58,7 +58,13 @@ const fetchOrgToday = vi.fn(async (..._args: unknown[]) => "2026-04-01");
 vi.mock("@/features/employees/server/org-today", () => ({
   fetchOrgToday: (...args: unknown[]) => fetchOrgToday(...args),
 }));
+const fetchScheduleDraftsFingerprint = vi.fn();
+class DraftsChangedSinceReviewError extends Error {}
 vi.mock("@/lib/server/schedule-draft-safety", () => ({
+  get DraftsChangedSinceReviewError() {
+    return DraftsChangedSinceReviewError;
+  },
+  fetchScheduleDraftsFingerprint: (...args: unknown[]) => fetchScheduleDraftsFingerprint(...args),
   fetchScheduleDraftBreakdown: (...args: unknown[]) => fetchScheduleDraftBreakdown(...args),
   publishScheduleDirect: (...args: unknown[]) => publishScheduleDirect(...args),
   fetchPendingNotePublishChanges: (...args: unknown[]) => fetchPendingNotePublishChanges(...args),
@@ -168,7 +174,7 @@ vi.mock("@/lib/supabase-service", () => ({
   }),
 }));
 
-import { POST } from "@/app/api/shifts/publish/route";
+import { GET, POST } from "@/app/api/shifts/publish/route";
 
 function makeRequest(body: Record<string, unknown>) {
   return new NextRequest("http://localhost/api/shifts/publish", {
@@ -267,6 +273,45 @@ describe("POST /api/shifts/publish", () => {
         }),
       }),
     );
+  });
+
+  it("publishes only the drafts the publisher reviewed", async () => {
+    fetchScheduleDraftBreakdown.mockResolvedValue({ totalChanges: 1 });
+    publishScheduleDirect.mockRejectedValue(new DraftsChangedSinceReviewError());
+    const reviewed = "0123456789abcdef0123456789abcdef";
+
+    const response = await POST(
+      makeRequest({
+        orgId: "11111111-1111-4111-8111-111111111111",
+        startDate: "2026-04-12",
+        endDate: "2026-04-18",
+        reviewed,
+      }),
+    );
+
+    expect(publishScheduleDirect).toHaveBeenCalledWith(expect.objectContaining({ reviewed }));
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toMatchObject({ code: "DRAFTS_CHANGED" });
+    expect(auditInsert).not.toHaveBeenCalled();
+    expect(captureException).not.toHaveBeenCalledWith(
+      expect.any(DraftsChangedSinceReviewError),
+      expect.anything(),
+    );
+  });
+
+  it("names the drafts a publish would put out", async () => {
+    fetchScheduleDraftsFingerprint.mockResolvedValue("0123456789abcdef0123456789abcdef");
+    const query = "startDate=2026-04-12&endDate=2026-04-18";
+    const url =
+      "http://localhost:3000/api/shifts/publish?orgId=11111111-1111-4111-8111-111111111111";
+
+    const response = await GET(new NextRequest(`${url}&${query}`));
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      reviewed: "0123456789abcdef0123456789abcdef",
+    });
+
+    expect((await GET(new NextRequest(url))).status).toBe(400);
   });
 
   // F-253: a day before today changes only through Correct this day.

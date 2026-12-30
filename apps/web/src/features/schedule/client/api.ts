@@ -1214,10 +1214,36 @@ export function applyRecurringSchedules(
   }).then((data) => ({ generated: data.generated, skipped: data.skipped ?? [] }));
 }
 
+/** The drafts changed after the publisher reviewed them; nothing was published. */
+export class DraftsChangedError extends Error {
+  constructor() {
+    super("Schedule drafts changed since they were reviewed");
+    this.name = "DraftsChangedError";
+  }
+}
+
+/** Names the drafts these days hold now; `publishSchedule` publishes only those. */
+export async function fetchPublishReview(
+  orgId: string,
+  startDate: Date,
+  endDate: Date,
+): Promise<string> {
+  const query = new URLSearchParams({
+    orgId,
+    startDate: formatDateKey(startDate),
+    endDate: formatDateKey(endDate),
+  });
+  const { reviewed } = await requestScheduleJson<{ reviewed: string }>(
+    `/api/shifts/publish?${query}`,
+  );
+  return reviewed;
+}
+
 export async function publishSchedule(
   orgId: string,
   startDate: Date,
   endDate: Date,
+  reviewed: string,
 ): Promise<{ summary: DraftBreakdown; discardedPastChanges: number }> {
   const response = await fetchScheduleSave(
     "/api/shifts/publish",
@@ -1229,6 +1255,7 @@ export async function publishSchedule(
         // See applyRecurringSchedules above: must format in local tz.
         startDate: formatDateKey(startDate),
         endDate: formatDateKey(endDate),
+        reviewed,
       }),
     },
     PERIOD_SAVE_TIMEOUT_MS,
@@ -1237,7 +1264,9 @@ export async function publishSchedule(
     summary?: DraftBreakdown;
     discardedPastChanges?: number;
     error?: string;
+    code?: string;
   } | null;
+  if (body?.code === "DRAFTS_CHANGED") throw new DraftsChangedError();
   if (!response.ok || !body?.summary) {
     throw new Error(
       formatClientErrorMessage(body?.error, "Couldn't publish the schedule. Try again."),

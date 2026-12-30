@@ -36,6 +36,7 @@ vi.mock("@/features/employees/server/org-today", () => ({
   fetchOrgToday: (...args: unknown[]) => fetchOrgToday(...args),
 }));
 vi.mock("@/lib/server/schedule-draft-safety", () => ({
+  DraftsChangedSinceReviewError: class extends Error {},
   fetchScheduleDraftBreakdown: (...args: unknown[]) => fetchScheduleDraftBreakdown(...args),
   publishScheduleDirect: (...args: unknown[]) => publishScheduleDirect(...args),
   fetchPendingNotePublishChanges: (...args: unknown[]) => fetchPendingNotePublishChanges(...args),

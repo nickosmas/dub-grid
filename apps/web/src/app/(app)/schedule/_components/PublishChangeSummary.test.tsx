@@ -253,3 +253,31 @@ describe("work limits (60b)", () => {
     expect(screen.queryByRole("region", { name: "Work limits" })).toBeNull();
   });
 });
+
+describe("a schedule that changed while it was reviewed", () => {
+  const words = { personName: (id: string) => (id === "me" ? "You" : `Person ${id}`) };
+
+  it("names up to three changed days and counts the rest", () => {
+    render(
+      <PublishChangeSummary
+        editorRows={[row()]}
+        workLimitWords={words}
+        changed
+        changedDays={["me_2026-12-28", "a_2026-12-29", "b_2026-12-30", "c_2026-12-31"]}
+      />,
+    );
+    const notice = screen.getByRole("status");
+    expect(notice).toHaveTextContent(
+      "The schedule changed while you were reviewing. Check the changes, then publish.",
+    );
+    expect(within(notice).getByText("You")).toBeInTheDocument();
+    expect(within(notice).getByText("Mon, Dec 28")).toBeInTheDocument();
+    expect(notice).toHaveTextContent("1 more day changed.");
+    expect(notice).not.toHaveTextContent("Person c");
+  });
+
+  it("says nothing while the drafts stay the same", () => {
+    render(<PublishChangeSummary editorRows={[row()]} workLimitWords={words} />);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+});

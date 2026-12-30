@@ -150,21 +150,22 @@ Each cron is also behind a `platform_feature_flags` kill switch (`cron_expire_re
 
 ### Schedule
 
-| Method | Path                                   | Purpose                                                                                            |
-| ------ | -------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| POST   | `/api/schedule/manage`                 | Write schedule cell changes (draft + publish); recurring/series keys also require `canEditShifts`  |
-| POST   | `/api/shifts/publish`                  | Publish a draft schedule range                                                                     |
-| POST   | `/api/shifts/discard`                  | Discard unpublished draft cells                                                                    |
-| POST   | `/api/shifts/repeat-overwrites`        | Detect conflicts before applying a recurring shift                                                 |
-| GET    | `/api/schedule/published-ranges`       | List published date ranges (`publishedBy` withheld from viewers who cannot open publish history)   |
-| GET    | `/api/schedule/publish-history`        | Full publish history (management read)                                                             |
-| GET    | `/api/schedule/publish-history/recent` | Most-recent publish entries (`publishedBy` withheld from viewers who cannot open publish history)  |
-| POST   | `/api/schedule/actor-names`            | Resolve actor display names for publish history (org-scoped ids only)                              |
-| GET    | `/api/schedule/presence-profiles`      | Display details for the editors currently present on the schedule                                  |
-| GET    | `/api/schedule/editor-sessions`        | Report the caller's schedule editor session state (also allowed during setup or a locked org)      |
-| POST   | `/api/schedule/editor-sessions`        | End one of the caller's own editor sessions (tombstoned in `schedule_editor_session_terminations`) |
-| POST   | `/api/schedule/recurring`              | Apply recurring shift templates to a date range                                                    |
-| POST   | `/api/schedule/requests`               | Create a shift request (pickup/swap/calloff)                                                       |
+| Method | Path                                   | Purpose                                                                                                             |
+| ------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/api/schedule/manage`                 | Write schedule cell changes (draft + publish); recurring/series keys also require `canEditShifts`                   |
+| POST   | `/api/shifts/publish`                  | Publish a draft schedule range                                                                                      |
+| GET    | `/api/shifts/publish`                  | Name the drafts a publish would put out, so it can refuse if they change (`reviewed` on POST; 409 `DRAFTS_CHANGED`) |
+| POST   | `/api/shifts/discard`                  | Discard unpublished draft cells                                                                                     |
+| POST   | `/api/shifts/repeat-overwrites`        | Detect conflicts before applying a recurring shift                                                                  |
+| GET    | `/api/schedule/published-ranges`       | List published date ranges (`publishedBy` withheld from viewers who cannot open publish history)                    |
+| GET    | `/api/schedule/publish-history`        | Full publish history (management read)                                                                              |
+| GET    | `/api/schedule/publish-history/recent` | Most-recent publish entries (`publishedBy` withheld from viewers who cannot open publish history)                   |
+| POST   | `/api/schedule/actor-names`            | Resolve actor display names for publish history (org-scoped ids only)                                               |
+| GET    | `/api/schedule/presence-profiles`      | Display details for the editors currently present on the schedule                                                   |
+| GET    | `/api/schedule/editor-sessions`        | Report the caller's schedule editor session state (also allowed during setup or a locked org)                       |
+| POST   | `/api/schedule/editor-sessions`        | End one of the caller's own editor sessions (tombstoned in `schedule_editor_session_terminations`)                  |
+| POST   | `/api/schedule/recurring`              | Apply recurring shift templates to a date range                                                                     |
+| POST   | `/api/schedule/requests`               | Create a shift request (pickup/swap/calloff)                                                                        |
 
 ---
 

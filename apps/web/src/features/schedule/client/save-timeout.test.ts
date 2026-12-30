@@ -50,7 +50,7 @@ describe("schedule save timeouts", () => {
 
   it("gives publishing longer than the server's own minute, and leaves reads alone", async () => {
     await expect(
-      publishSchedule("org-1", new Date(2026, 11, 27), new Date(2026, 11, 28)),
+      publishSchedule("org-1", new Date(2026, 11, 27), new Date(2026, 11, 28), "reviewed"),
     ).rejects.toBeInstanceOf(ScheduleSaveTimeoutError);
     expect(timeouts[0]).toBeGreaterThan(60_000);
 

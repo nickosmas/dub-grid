@@ -1,8 +1,10 @@
 "use client";
 
-import type { WorkLimitPerson } from "@dubgrid/schedule-core";
+import { parseLocalDateKey, type WorkLimitPerson } from "@dubgrid/schedule-core";
 import DraftReviewSummary from "@/components/DraftReviewSummary";
 import { WorkLimitBox, type WorkLimitWords } from "@/components/schedule/work-limit-box";
+import { BANNER_SURFACE, BannerIcon } from "@/components/ui/Banner";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { UNATTRIBUTED_EDITOR_ID, type EditorDraftBreakdown } from "@/lib/publish-attribution";
 
 export interface PublishEditorRow extends EditorDraftBreakdown {
@@ -102,11 +104,67 @@ export function publishSummaryPoints({
   return points;
 }
 
+const DAYS_NAMED = 3;
+const SHORT_DAY = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+});
+
+/** What moved while the publisher was reading, so they check it before it goes live. */
+function ChangedWhileReviewing({
+  days,
+  words,
+}: {
+  days: readonly string[];
+  words: WorkLimitWords;
+}) {
+  const more = days.length - DAYS_NAMED;
+  return (
+    <section
+      role="status"
+      className={`${BANNER_SURFACE} px-3.5 py-3 text-[13px] font-normal leading-[1.45]`}
+    >
+      <div className="flex items-center gap-2.5">
+        <BannerIcon tone="warning" />
+        <span>
+          <span className="font-semibold">The schedule changed while you were reviewing.</span>{" "}
+          Check the changes, then publish.
+        </span>
+      </div>
+      {days.length > 0 ? (
+        <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
+          {days.slice(0, DAYS_NAMED).map((day) => {
+            const [employeeId = "", dateKey = ""] = day.split("_");
+            const name = words.personName(employeeId);
+            return (
+              <li key={day} className="flex items-center gap-2.5">
+                <PersonAvatar
+                  person={words.personAvatar?.(employeeId) ?? { id: employeeId }}
+                  name={name}
+                  size={28}
+                />
+                <span className="min-w-0 flex-1 font-semibold">{name}</span>
+                <span className="dg-tabular-nums text-[var(--dg-color-text-muted)]">
+                  {SHORT_DAY.format(parseLocalDateKey(dateKey))}
+                </span>
+              </li>
+            );
+          })}
+          {more > 0 ? <li>{`${more} more ${more === 1 ? "day" : "days"} changed.`}</li> : null}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
 export function PublishChangeSummary({
   editorRows,
   points = [],
   workLimits = [],
   workLimitWords = { personName: () => "Someone" },
+  changed = false,
+  changedDays = [],
 }: {
   editorRows: PublishEditorRow[];
   /** From `publishSummaryPoints`; only a lone point is written into the message. */
@@ -114,9 +172,15 @@ export function PublishChangeSummary({
   /** Everyone the publish leaves over a work limit; listed, never blocking. */
   workLimits?: ReadonlyArray<WorkLimitPerson>;
   workLimitWords?: WorkLimitWords;
+  /** The drafts moved after the popup opened. */
+  changed?: boolean;
+  /** Which days, as `empId_YYYY-MM-DD`. */
+  changedDays?: readonly string[];
 }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      {changed ? <ChangedWhileReviewing days={changedDays} words={workLimitWords} /> : null}
+
       {points.length === 1 ? (
         <p
           style={{
