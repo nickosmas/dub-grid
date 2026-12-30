@@ -16,7 +16,6 @@ import {
   fetchHiddenEmployeeIds,
 } from "@dubgrid/data-access";
 import {
-  fetchLinkedEmployeeForUser,
   fetchMobileCoverageSummary,
   fetchMobileHiddenPeople,
   fetchMobileOpenShiftContext,
@@ -24,6 +23,7 @@ import {
   requireMobileAuth,
   resolveMobileDateRange,
 } from "@/features/mobile/server";
+import { fetchOwnEmployeeForRead } from "@/features/mobile/server/own-employee";
 import { formatLocalDateKey } from "@dubgrid/schedule-core";
 import { createMobileOptionsHandler, withMobileCors } from "./cors";
 
@@ -142,7 +142,7 @@ export async function GET(req: NextRequest) {
         },
         fetchMobileAcceptedInvitationRows,
         fetchProfileNameRowsByIds,
-        fetchLinkedEmployeeForUser,
+        fetchLinkedEmployeeForUser: fetchOwnEmployeeForRead,
       },
     );
     return json(mobileDashboardResponseSchema.parse(payload));

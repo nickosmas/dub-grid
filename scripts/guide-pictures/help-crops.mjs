@@ -66,6 +66,17 @@ const REQUEST_MARKS = {
     claimer: [piece("day-2-1"), piece("day-2-2")],
   }),
 };
+/** The pointer is on the row; in a row with no open shifts, on one day of it. */
+const openRow = (button) => ({
+  addButton: {
+    top: css(".dg-grid-sticky-group"),
+    bottom: piece("row-0"),
+    right: piece("day-0-3"),
+    points: { open: css(".dg-open-shifts-row > *", 0), add: button },
+  },
+});
+const OPEN_ROW = openRow(css(".dg-open-shift-add", 2));
+const OPEN_ROW_EMPTY = openRow(css(".dg-open-shift-add"));
 const DRAFT_MARKS = {
   draftMarks: marks(2, {
     changed: piece("day-0-0"),
@@ -321,6 +332,10 @@ export const GUIDE_CROPS = {
 export const HELP_CROPS = {
   requestMarks: REQUEST_MARKS,
   requestMarksNames: REQUEST_MARKS,
+  openRow: OPEN_ROW,
+  openRowNames: OPEN_ROW,
+  openRowEmpty: OPEN_ROW_EMPTY,
+  openRowEmptyNames: OPEN_ROW_EMPTY,
   draftMarks: DRAFT_MARKS,
   draftMarksNames: DRAFT_MARKS,
   publishedMarks: PUBLISHED_MARKS,

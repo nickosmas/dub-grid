@@ -25,7 +25,7 @@ interface HelpPicture {
   /** What the picture shows, in a few words under it. */
   caption?: string;
   /** The same parts as they look elsewhere, by the picture's name in `crops.json`. */
-  other?: { of: string; name: string; caption: string };
+  other?: { of: string; named?: string; name: string; caption: string };
 }
 
 const PAGE_WIDTH = 640;
@@ -221,6 +221,21 @@ export const HELP_PICTURES = {
       shift: "The open shift, and why it is open.",
       free: "Someone who can work it, and what they have that day.",
       assign: "Put the person you select on the draft.",
+    },
+  }),
+  addButton: help("openRow", {
+    named: "openRowNames",
+    widest: PAGE_WIDTH,
+    key: {
+      open: "Point to the Open Shifts row.",
+      add: "Select the button on the day that needs more people.",
+    },
+    caption: "When the row already has open shifts",
+    other: {
+      of: "openRowEmpty",
+      named: "openRowEmptyNames",
+      name: "addButton",
+      caption: "When it has none",
     },
   }),
   addOpen: help("addOpen", {
@@ -667,7 +682,8 @@ export function helpShot(name: HelpPictureName, hasNames = false): HelpShot {
     })
     .sort(inReadingOrder)
     .map((part, index) => ({ ...part, number: index + 1 }));
-  const elsewhere = other && MEASURED[from][other.of][other.name];
+  const otherOf = (hasNames && other?.named) || other?.of;
+  const elsewhere = other && otherOf && MEASURED[from][otherOf][other.name];
   return {
     from,
     of,
@@ -680,7 +696,7 @@ export function helpShot(name: HelpPictureName, hasNames = false): HelpShot {
       elsewhere && {
         other: {
           from,
-          of: other.of,
+          of: otherOf,
           crop: elsewhere.crop as Box,
           widest: elsewhere.crop[2],
           caption: other.caption,

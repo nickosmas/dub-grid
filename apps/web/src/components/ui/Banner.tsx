@@ -48,6 +48,8 @@ export interface BannerProps {
    * attention; `strip` spans it in a quiet tint, for what DubGrid itself says.
    */
   layout?: "box" | "bar" | "strip";
+  /** Puts a bar's action under its message on a phone, where both don't fit in one row. */
+  stackOnPhone?: boolean;
   role?: "note" | "status" | "alert";
   "aria-label"?: string;
   className?: string;
@@ -61,13 +63,14 @@ export function Banner({
   children,
   action,
   layout = "box",
+  stackOnPhone = false,
   role = "note",
   "aria-label": ariaLabel,
   className,
 }: BannerProps) {
   const look =
     layout === "bar"
-      ? `min-h-[50px] justify-center gap-2.5 px-4 py-2 ${BAR_TONE_CLASSES[tone]}`
+      ? `min-h-[50px] justify-center gap-2.5 px-4 py-2 ${stackOnPhone ? "max-sm:flex-wrap" : ""} ${BAR_TONE_CLASSES[tone]}`
       : layout === "strip"
         ? `min-h-11 justify-center gap-2.5 border-b px-[var(--dg-page-gutter)] py-[5px] text-[var(--dg-color-text-primary)] ${STRIP_TONE_CLASSES[tone]}`
         : `min-h-[50px] gap-3 py-2 pl-3.5 pr-3 ${action ? "max-sm:flex-wrap" : ""} ${BANNER_SURFACE}`;
@@ -80,13 +83,15 @@ export function Banner({
       className={`flex items-center text-[13px] font-normal leading-[1.5] ${look} ${className ?? ""}`}
     >
       <NaturalIcon name={icon ?? TONE_ICONS[tone]} size={ICON_SIZE[layout]} />
-      <div className={`flex min-w-0 flex-col gap-1 py-1 ${layout === "box" ? "flex-1" : ""}`}>
+      <div
+        className={`flex min-w-0 flex-col gap-1 py-1 [overflow-wrap:anywhere] ${layout === "box" ? "flex-1" : stackOnPhone ? "max-sm:flex-1" : ""}`}
+      >
         {title ? <span className="font-semibold">{title}</span> : null}
         {children}
       </div>
       {action ? (
         <div
-          className={`flex shrink-0 items-center ${layout === "box" ? "max-sm:w-full max-sm:*:flex-1" : ""}`}
+          className={`flex shrink-0 items-center ${layout === "box" ? "max-sm:w-full max-sm:*:flex-1" : stackOnPhone ? "max-sm:w-full max-sm:justify-center" : ""}`}
         >
           {action}
         </div>

@@ -7,13 +7,13 @@ import {
   MobileApiAuthorizationError,
 } from "@dubgrid/mobile-api-core";
 import {
-  fetchLinkedEmployeeForUser,
   fetchMobileHiddenPeople,
   fetchMobileScheduleEntries,
   fetchMobileScheduleNotes,
   requireMobileAuth,
   resolveMobileDateRange,
 } from "@/features/mobile/server";
+import { fetchOwnEmployeeForRead } from "@/features/mobile/server/own-employee";
 import {
   fetchMobileRequestResults,
   seesEveryRequestResult,
@@ -61,7 +61,7 @@ export async function GET(req: NextRequest) {
     if (seesEveryRequestResult(auth.permissions)) {
       requestResults = await fetchMobileRequestResults(auth, null, range);
     } else {
-      const own = await fetchLinkedEmployeeForUser(
+      const own = await fetchOwnEmployeeForRead(
         auth.serviceClient,
         auth.currentOrg.id,
         auth.user.id,
