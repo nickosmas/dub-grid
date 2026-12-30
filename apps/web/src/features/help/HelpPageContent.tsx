@@ -25,10 +25,13 @@ import { HelpArticle } from "./HelpArticle";
 import { HelpPeek } from "./pictures/HelpPictures";
 import { indexHelp, searchHelp, type HelpMatch } from "./search";
 import { helpHref, type HelpGroup, type HelpPageContent as HelpPage } from "./types";
+import { useCurrentSection } from "./useCurrentSection";
 
 type OpenHelp = (event: MouseEvent<HTMLAnchorElement>) => void;
 
 const MAX_RESULTS = 12;
+/** Kept clear above and below the marked section when the list itself scrolls. */
+const ROOM_IN_LIST = 40;
 const LIST_CARD =
   "overflow-hidden rounded-[var(--dg-radius-lg)] border border-[var(--dg-color-border)] bg-[var(--dg-color-surface)]";
 const LINK_ROW =
@@ -389,27 +392,56 @@ function HelpPageView({
   );
 }
 
-function OnThisPage({ page, onOpen }: { page: HelpPage; onOpen: OpenHelp }) {
+/** The page's sections, with the one being read marked in color, quieter than the title above. */
+function OnThisPage({
+  page,
+  current,
+  onOpen,
+}: {
+  page: HelpPage;
+  current: string | null;
+  onOpen: OpenHelp;
+}) {
+  const listRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const list = listRef.current;
+    const link = list?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (!list || !link) return;
+    // Only the list moves: scrollIntoView would move the page being read too.
+    const top = link.offsetTop - ROOM_IN_LIST;
+    const bottom = link.offsetTop + link.offsetHeight + ROOM_IN_LIST - list.clientHeight;
+    if (list.scrollTop > top) list.scrollTop = top;
+    else if (list.scrollTop < bottom) list.scrollTop = bottom;
+  }, [current]);
   const sections = page.blocks.flatMap((block) =>
     block.type === "section" || block.type === "subsection" ? [block] : [],
   );
   if (sections.length < 2) return null;
   return (
     <nav
+      ref={listRef}
       aria-label="On this page"
-      className="sticky top-0 mt-2.5 hidden max-h-[calc(100vh-120px)] w-[200px] flex-none flex-col gap-2.5 self-start overflow-y-auto pb-4 text-[length:var(--dg-fs-label)] leading-[1.4] lg:flex"
+      className="sticky top-0 mt-2.5 hidden max-h-[calc(100vh-120px)] w-[200px] flex-none flex-col self-start overflow-y-auto pb-4 text-[length:var(--dg-fs-label)] leading-[1.4] lg:flex"
     >
-      <span className="font-semibold text-[var(--dg-color-text-primary)]">On this page</span>
-      {sections.map(({ id, text, type }) => (
-        <a
-          key={id}
-          href={helpHref(page.slug, id)}
-          onClick={onOpen}
-          className={`text-[var(--dg-color-text-muted)] no-underline hover:text-[var(--dg-color-text-primary)] ${type === "subsection" ? "pl-3" : ""}`}
-        >
-          {text}
-        </a>
-      ))}
+      <span className="mb-2 font-semibold text-[var(--dg-color-text-primary)]">On this page</span>
+      {sections.map(({ id, text, type }) => {
+        const isCurrent = id === current;
+        return (
+          <a
+            key={id}
+            href={helpHref(page.slug, id)}
+            onClick={onOpen}
+            aria-current={isCurrent ? "location" : undefined}
+            className={`border-l py-[5px] no-underline transition-colors ${type === "subsection" ? "pl-6" : "pl-3"} ${
+              isCurrent
+                ? "border-[var(--dg-color-brand)] text-[var(--dg-color-link)]"
+                : "border-[var(--dg-color-border)] text-[var(--dg-color-text-muted)] hover:text-[var(--dg-color-text-primary)]"
+            }`}
+          >
+            {text}
+          </a>
+        );
+      })}
     </nav>
   );
 }
@@ -454,6 +486,8 @@ function HelpContent() {
     if (heading && scroller.contains(heading)) heading.scrollIntoView();
     else scroller.scrollTop = 0;
   }, [asked, section, isLoaded, isSearching]);
+
+  const current = useCurrentSection(scrollerRef, page, section);
 
   useEffect(() => {
     // Back and Forward follow the address, not the last link chosen.
@@ -522,7 +556,7 @@ function HelpContent() {
         <main className={`${isHome ? "max-w-[960px]" : "max-w-[720px]"} min-w-0 flex-1`}>
           {content}
         </main>
-        {page && !isMobile && <OnThisPage page={page} onOpen={open} />}
+        {page && !isMobile && <OnThisPage page={page} current={current} onOpen={open} />}
       </div>
     </div>
   );

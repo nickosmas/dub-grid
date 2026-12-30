@@ -8,6 +8,7 @@ import {
   setupScene,
 } from "./help-scenes.mjs";
 import { takeSchedulingWindows } from "./help-schedule-windows.mjs";
+import { MARK_SCREENS } from "./help-marks.mjs";
 import { MARGIN, takeBelow, takeWindow } from "./help-takes.mjs";
 import { NEXT_WEEK, PERSON, staffScene } from "./scenes.mjs";
 import { asRegularUser, boxOf, chooseView } from "./screens.mjs";
@@ -45,6 +46,7 @@ const ALERT_LINK = ':is(button, a):has-text("on the schedule")';
 
 /** The screens only the Help page shows, by the scene they share. */
 export const HELP_SCREENS = {
+  ...MARK_SCREENS,
   account: {
     scene: accountScene,
     size: [WIDTH, HEIGHT],
@@ -69,10 +71,13 @@ export const HELP_SCREENS = {
       await openProfile(page, origin, "alerts");
       await takeBelow(page, take, "alertSettings", { from: CARD, to: CARD });
       await openProfile(page, origin, "security");
-      await takeBelow(page, take, "security", { from: CARD, to: CARD, height: 480 });
+      await takeBelow(page, take, "security", { from: CARD, to: CARD });
       await openProfile(page, origin, "schedule");
       const calendar = '[role="tabpanel"] .dg-card:has-text("Calendar subscription")';
       await takeBelow(page, take, "calendar", { from: calendar, to: calendar });
+      await page.getByRole("button", { name: "Create private link" }).click();
+      await page.getByText("Apple Calendar").waitFor();
+      await takeBelow(page, take, "calendarLinks", { from: calendar, to: calendar });
       await openProfile(page, origin, "privacy");
       await takeBelow(page, take, "privacy", { from: CARD, to: CARD });
     },
@@ -139,6 +144,9 @@ export const HELP_SCREENS = {
       await take("recurring", {
         crop: [left - MARGIN, top - MARGIN, RECURRING_WIDTH - left + MARGIN, 460],
       });
+      // Its window closes when the page changes size, so the page is tall enough before it opens.
+      await page.setViewportSize({ width: RECURRING_WIDTH, height: 1_800 });
+      await page.waitForTimeout(800);
       const days = page.locator('[role="gridcell"], td button, [role="button"]');
       await days.filter({ hasText: /^X$/ }).first().click();
       await takeWindow(page, take, "recurringDay");
@@ -170,7 +178,7 @@ export const HELP_SCREENS = {
     size: [WIDTH, 1_400],
     async run({ page, origin, take }) {
       await takeSetting(page, origin, take, "billing", "org-billing", {
-        height: 900,
+        height: 1_100,
         ready: "Seats in use",
       });
       await takeSetting(page, origin, take, "deleteOrganization", "org-danger");

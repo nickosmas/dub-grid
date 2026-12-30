@@ -1,7 +1,7 @@
 import { measure } from "./measure.mjs";
 import { contentOf, cornerOf, settle } from "./settle.mjs";
 
-/** Clear space between a part a crop ends at and the crop's edge. */
+/** Clear space between a part a crop ends at and the crop's edge, unless it asks for its own. */
 const ROOM = 12;
 
 const inside = (box, [left, top, width, height]) => ({
@@ -18,7 +18,9 @@ const inside = (box, [left, top, width, height]) => ({
 export async function cropScreen(page, pictures, { crop: [x, y, width, height], root, pieces }) {
   const content = contentOf(pieces);
   const result = {};
-  for (const [name, { points = {}, around, corner, ...edges }] of Object.entries(pictures)) {
+  for (const [name, { points = {}, around, corner, room = ROOM, ...edges }] of Object.entries(
+    pictures,
+  )) {
     const targets = {
       ...Object.fromEntries(
         Object.entries(points).map(([key, target]) => [`point ${key}`, target]),
@@ -49,10 +51,10 @@ export async function cropScreen(page, pictures, { crop: [x, y, width, height], 
     const frame =
       around === undefined || !parts.length
         ? {
-            left: at.left ? at.left.left - ROOM : 0,
-            top: at.top ? at.top.top - ROOM : 0,
+            left: at.left ? at.left.left - room : 0,
+            top: at.top ? at.top.top - room : 0,
             right: at.right ? at.right.right : width,
-            bottom: at.bottom ? at.bottom.bottom + ROOM : height,
+            bottom: at.bottom ? at.bottom.bottom + room : height,
           }
         : {
             left: Math.min(...parts.map((box) => box.left)) - around,
@@ -63,7 +65,6 @@ export async function cropScreen(page, pictures, { crop: [x, y, width, height], 
     const settled = settle(frame, content, [width, height]);
     result[name] = {
       crop: settled,
-      ...(settled[1] + settled[3] < height - ROOM && { goesOn: true }),
       ...(corner && { corner: cornerOf(settled, content, corner) }),
       ...(Object.keys(points).length && {
         points: Object.fromEntries(
