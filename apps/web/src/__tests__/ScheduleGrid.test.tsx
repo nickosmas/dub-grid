@@ -5824,8 +5824,16 @@ describe("ScheduleGrid", () => {
     expect(screen.queryByRole("button", { name: /^Add open shift/ })).toBeNull();
   });
 
-  it("labels the add button on an empty day and narrows it beside an open shift", () => {
+  it("folds a plain add button under every day once the row holds an open shift", () => {
     observedWidth = 1600;
+
+    const plain = renderGrid({ todayKey: "2024-01-09", onAddOpenShift: vi.fn() });
+    const labeled = within(screen.getByLabelText("North schedule grid")).getByRole("button", {
+      name: "Add open shift, North, Thursday, January 11",
+    });
+    expect(labeled).not.toHaveClass("dg-open-shift-add--folded");
+    expect(labeled.textContent).toMatch(/^Add( open shift)?$/);
+    plain.unmount();
 
     renderGrid({
       todayKey: "2024-01-09",
@@ -5847,16 +5855,11 @@ describe("ScheduleGrid", () => {
     });
 
     const north = screen.getByLabelText("North schedule grid");
-    const empty = within(north).getByRole("button", {
-      name: "Add open shift, North, Thursday, January 11",
-    });
-    expect(empty).not.toHaveClass("dg-open-shift-add--beside");
-    expect(empty.textContent).toMatch(/^Add( open shift)?$/);
-    const beside = within(north).getByRole("button", {
-      name: "Add open shift, North, Wednesday, January 10",
-    });
-    expect(beside).toHaveClass("dg-open-shift-add--beside");
-    expect(beside.textContent).toBe("");
+    for (const day of ["Wednesday, January 10", "Thursday, January 11"]) {
+      const add = within(north).getByRole("button", { name: `Add open shift, North, ${day}` });
+      expect(add).toHaveClass("dg-open-shift-add--folded");
+      expect(add.textContent).toBe("");
+    }
   });
 
   it("colors covered category totals green and short staffing red", () => {
