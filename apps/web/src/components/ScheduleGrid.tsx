@@ -2113,6 +2113,7 @@ const SectionBlock = memo(function SectionBlock({
               weekDates.some((date) => canAddOpenShiftOn(formatDateKey(date)))) && (
               <div
                 role="row"
+                className="dg-open-shifts-row"
                 data-tour={hasOpenShifts ? "schedule-open-shifts" : undefined}
                 style={{
                   ...rowGrid,
@@ -2210,7 +2211,8 @@ const SectionBlock = memo(function SectionBlock({
                           !hasOpenShifts && isPastDateKey(dateKey, todayKey)
                             ? "var(--dg-color-past-wash)"
                             : undefined,
-                        padding: "6px",
+                        // The folded add button's line leaves the gap under the last card.
+                        padding: hasOpenShifts && canAddHere ? "6px 6px 0" : "6px",
                         display: "flex",
                         flexWrap: "wrap",
                         alignContent: "flex-start",
@@ -2371,16 +2373,14 @@ const SectionBlock = memo(function SectionBlock({
                       {canAddHere && sectionId != null ? (
                         <MaybeHint
                           content="Add open shift"
-                          disabled={cellOpenShifts.length === 0 && dayColumnWidth >= 120}
+                          disabled={!hasOpenShifts && dayColumnWidth >= 120}
                         >
                           <button
                             type="button"
                             className={
-                              cellOpenShifts.length === 0
-                                ? "dg-open-shift-add"
-                                : dayColumnWidth < 92
-                                  ? "dg-open-shift-add dg-open-shift-add--below"
-                                  : "dg-open-shift-add dg-open-shift-add--beside"
+                              hasOpenShifts
+                                ? "dg-open-shift-add dg-open-shift-add--folded"
+                                : "dg-open-shift-add"
                             }
                             aria-label={`Add open shift, ${sectionName}, ${date.toLocaleDateString(
                               "en-US",
@@ -2389,7 +2389,7 @@ const SectionBlock = memo(function SectionBlock({
                             onClick={() => onAddOpenShift?.(sectionId, dateKey)}
                           >
                             <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
-                            {cellOpenShifts.length > 0 ? null : (
+                            {hasOpenShifts ? null : (
                               <span>{dayColumnWidth >= 120 ? "Add open shift" : "Add"}</span>
                             )}
                           </button>

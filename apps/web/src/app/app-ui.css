@@ -3746,9 +3746,9 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   outline: 2px solid var(--dg-color-border-focus);
   outline-offset: -2px;
 }
-/* A day's add button shows under the pointer: shift-sized on an empty day, a
-   narrow plus beside the day's open shifts (under them when the day is too
-   narrow), always shown where nothing hovers. */
+/* With no open shifts, a day's add button shows under the pointer. A row that
+   holds open shifts folds its buttons away and opens a line of them, one under
+   every day, while it is pointed at. Both always show where nothing hovers. */
 .dg-grid-slot > .dg-open-shift-add {
   flex: 1 1 100%;
   align-self: stretch;
@@ -3774,13 +3774,6 @@ html:has(.dg-own-scroll) .dg-header-gutter {
     opacity 100ms ease,
     background-color 100ms ease;
 }
-.dg-grid-slot > .dg-open-shift-add--beside {
-  flex: 0 0 28px;
-  padding: 0;
-}
-.dg-grid-slot > .dg-open-shift-add--below {
-  min-height: 24px;
-}
 .dg-grid-slot--open:hover > .dg-open-shift-add,
 .dg-open-shift-add:focus-visible {
   opacity: 1;
@@ -3793,13 +3786,38 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   outline: 2px solid var(--dg-color-border-focus);
   outline-offset: -2px;
 }
+/* The delay keeps the grid still when the pointer only crosses the row. */
+.dg-open-shifts-row .dg-open-shift-add--folded {
+  align-self: flex-start;
+  height: 0;
+  min-height: 0;
+  margin-bottom: 0;
+  opacity: 0;
+  transition:
+    height 160ms var(--dg-ease-out) 120ms,
+    margin-bottom 160ms var(--dg-ease-out) 120ms,
+    opacity 160ms ease 120ms,
+    background-color 100ms ease;
+}
+.dg-open-shifts-row:hover .dg-open-shift-add--folded,
+.dg-open-shifts-row:has(:focus-visible) .dg-open-shift-add--folded {
+  height: 28px;
+  margin-bottom: 6px;
+  opacity: 1;
+}
 @media (hover: none) {
   .dg-grid-slot > .dg-open-shift-add {
     opacity: 1;
   }
+  .dg-open-shifts-row .dg-open-shift-add--folded {
+    height: 28px;
+    margin-bottom: 6px;
+    opacity: 1;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dg-grid-slot > .dg-open-shift-add {
+  .dg-grid-slot > .dg-open-shift-add,
+  .dg-open-shifts-row .dg-open-shift-add--folded {
     transition: none;
   }
 }
