@@ -207,6 +207,25 @@ describe("sendNotificationsToMany", () => {
     expect(emailed).toEqual(["active@x.test"]);
   });
 
+  it("keeps an alert off the Alerts page for someone who turned In-App off, and still pushes it", async () => {
+    person("shown");
+    person("hidden");
+    db.notification_preferences = db.notification_preferences.map((row) =>
+      row.user_id === "hidden" ? { ...row, prefs: { schedule: { in_app: false } } } : row,
+    );
+
+    await sendNotificationsToMany(ORG, "shift_change", ["shown", "hidden"].map(alertFor));
+
+    const [shown, hidden] = inserts[0]!;
+    expect(shown).not.toHaveProperty("archived_at");
+    expect(hidden).toMatchObject({
+      channel: "in_app",
+      read_at: expect.any(String),
+      archived_at: expect.any(String),
+    });
+    expect(sendMobilePushNotifications).toHaveBeenCalledTimes(2);
+  });
+
   it("refuses security alerts and a second alert for one person", async () => {
     await expect(sendNotificationsToMany(ORG, "security_new_device", [])).rejects.toThrow();
     await expect(
