@@ -3519,6 +3519,9 @@ function SchedulerContent({
       ),
     [shiftFetchEnd, shiftFetchStart],
   );
+  // A swap is checked against the nights either side, so the days at the edges
+  // of what's loaded can't be offered yet.
+  const offeredSwapDates = useMemo(() => availableSwapDates.slice(1, -1), [availableSwapDates]);
   const week1 = useMemo(() => dates.slice(0, 7), [dates]);
   const week2 = useMemo(() => (spanWeeks === 2 ? dates.slice(7, 14) : []), [dates, spanWeeks]);
   const publishedDateSet = useMemo(
@@ -11864,7 +11867,7 @@ function SchedulerContent({
               shiftForKey={shiftForKey}
               shiftNameForKey={shiftNameForKey}
               isRequestableShift={isPublishedRequestableShift}
-              availableSwapDates={availableSwapDates}
+              availableSwapDates={offeredSwapDates}
               isShiftStarted={isPublishedShiftStarted}
               hasWaitingRequest={hasWaitingRequest}
               isSwapListLoading={isSwapListLoading}
