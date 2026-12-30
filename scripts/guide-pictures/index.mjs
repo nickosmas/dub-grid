@@ -94,7 +94,7 @@ async function captureScreens(browser, session, theme, { scene, size, run, isSig
       fs.writeFileSync(path.join(shots, `${name}-${theme}.json`), JSON.stringify(crops));
       await page.screenshot({
         path: path.join(shots, `${name}-${theme}.png`),
-        clip: { x, y, width: w, height: Math.min(h, height - y) },
+        clip: { x, y, width: w, height: Math.min(h, page.viewportSize().height - y) },
       });
     }
     const [x, y, w, h] = crop;

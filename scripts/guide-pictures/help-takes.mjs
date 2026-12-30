@@ -28,3 +28,13 @@ export async function takeWindow(page, take, name, height = Infinity) {
   const [x, y, width, whole] = await boxOf(page, root);
   await take(name, { crop: [x, y, width, Math.min(whole, height)], root });
 }
+
+/** A window with everything in it on screen at once, however far it scrolls. */
+export async function takeTall(page, take, name) {
+  const size = page.viewportSize();
+  await page.setViewportSize({ ...size, height: 1_800 });
+  await page.waitForTimeout(800);
+  await takeWindow(page, take, name);
+  await page.setViewportSize(size);
+  await page.waitForTimeout(800);
+}

@@ -20,6 +20,7 @@ const NAMES_WIDTH = 1500;
 /** Home stands its week beside the shift, and Settings its sidebar, only on a wider page. */
 const WIDE_WIDTH = 1100;
 const WIDE_HEIGHT = 730;
+export const WEEK_WIDTH = { codes: SCHEDULE_WIDTH, names: NAMES_WIDTH };
 const SHIFT_DAY = '[aria-label^="Diane Patterson, Mon 28"]';
 const PAST_DAY = '[aria-label^="Diane Patterson, Mon 21"]';
 const PAGE_MARGIN = 17;
@@ -34,8 +35,8 @@ export const boxOf = async (page, selector, { last = false } = {}) => {
   return [box.x, box.y, box.width, box.height];
 };
 
-async function openNextWeek(page) {
-  await page.getByText(FIRST_NAME).first().waitFor({ timeout: 60_000 });
+export async function openNextWeek(page, firstName = FIRST_NAME) {
+  await page.getByText(firstName).first().waitFor({ timeout: 60_000 });
   await page.waitForTimeout(1_000);
   // A wide window opens on two weeks.
   await chooseView(page, "1 Week");
@@ -44,7 +45,7 @@ async function openNextWeek(page) {
 }
 
 /** Names each row, and each day in it, so a preview can move them apart. */
-const nameRows = (page) =>
+export const nameRows = (page) =>
   page.evaluate(() => {
     const open = document.querySelector('[data-tour="schedule-open-shifts"]');
     const grid = document.querySelector('[data-tour~="schedule-row"]').closest('[role="grid"]');
@@ -58,16 +59,33 @@ const nameRows = (page) =>
     });
   });
 
-async function takeSchedule(page, take, name) {
-  // A reload can keep how far the page was scrolled.
+/** Down to the end of the first area's counts, whichever way its shifts are named. */
+const SCHEDULE_HEIGHT = 745;
+
+/** The schedule from its toolbar down, without what floats over it. */
+export async function scheduleCrop(page) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(300);
-  await nameRows(page);
   // Full names make the days too wide for the page, which offers to scroll.
-  await page.getByRole("button", { name: "More days" }).evaluateAll((buttons) => {
+  await page.locator('button[aria-label^="Scroll "]').evaluateAll((buttons) => {
     for (const button of buttons) button.style.visibility = "hidden";
   });
   const [, top] = await boxOf(page, '[data-tour="schedule-period"]');
+  return { crop: [0, top - TOOLBAR_GAP, SCHEDULE_WIDTH, SCHEDULE_HEIGHT] };
+}
+
+/** The toolbar where there is room for its buttons to say what they are. */
+async function takeWideToolbar(page, take) {
+  const [, top, , height] = await boxOf(page, '[data-tour="schedule-period"]');
+  await take("toolbarWide", {
+    crop: [0, top - TOOLBAR_GAP, NAMES_WIDTH, height + TOOLBAR_GAP * 2],
+  });
+}
+
+async function takeSchedule(page, take, name) {
+  // A reload can keep how far the page was scrolled.
+  const { crop } = await scheduleCrop(page);
+  await nameRows(page);
   const marks = {
     period: await boxOf(page, '[data-tour="schedule-period"]'),
     requests: await boxOf(page, '[data-tour="schedule-requests"]'),
@@ -81,7 +99,7 @@ async function takeSchedule(page, take, name) {
     marks.openShifts = await boxOf(page, '[data-tour="schedule-open-shifts"]');
     marks.openShift = await boxOf(page, ".dg-open-shift-btn");
   }
-  await take(name, { crop: [0, top - TOOLBAR_GAP, SCHEDULE_WIDTH, 700], marks });
+  await take(name, { crop, marks });
 }
 
 const DIALOG = '[data-capture-dialog=""]';
@@ -136,6 +154,16 @@ async function takeDay(page, take) {
   await take("day", { crop: [x, y, width, 640], root: DIALOG });
   await page.keyboard.press("Escape");
   await page.waitForTimeout(600);
+}
+
+/** Tall enough for any window to show without scrolling. */
+const TALL = 1_500;
+
+/** The window that is open, from its title down to its buttons. */
+async function takeWhole(page, take, name) {
+  await page.waitForTimeout(600);
+  await panelCrop(page);
+  await take(name, { crop: await boxOf(page, DIALOG), root: DIALOG });
 }
 
 /** One thing on its own, such as a menu. */
@@ -232,7 +260,9 @@ async function takeViews(page, take) {
   ]) {
     await chooseView(page, view);
     const [, top] = await boxOf(page, '[data-tour="schedule-period"]');
-    await take(name, { crop: [0, top - TOOLBAR_GAP, SCHEDULE_WIDTH, 700] });
+    await take(name, {
+      crop: [0, top - TOOLBAR_GAP, SCHEDULE_WIDTH, view === "Month" ? 800 : 700],
+    });
   }
 }
 
@@ -320,6 +350,13 @@ async function takePeople(page, take) {
     marks: { email: await boxOf(page, '[data-tour="add-staff-email"]') },
   });
 
+  // One person's row and nothing more, down to the button that adds them.
+  for (const row of [3, 2]) {
+    await page.getByRole("button", { name: `Remove staff member row ${row}` }).click();
+  }
+  await page.setViewportSize({ width: PAGE_WIDTH, height: TALL });
+  await takeWhole(page, take, "addOne");
+
   // The invite box alone, as narrow as the card that shows it.
   await page.setViewportSize({ width: 432, height: 900 });
   await page.waitForTimeout(800);
@@ -350,6 +387,8 @@ async function takePerson(page, take) {
   await page.locator('[data-tour="person-status"] button').first().click();
   await page.locator('[data-choice="markAway"]').click();
   await take("status", await panelCrop(page));
+  await page.setViewportSize({ width: PAGE_WIDTH, height: TALL });
+  await takeWhole(page, take, "statusWindow");
 }
 
 /** Shows the page as a regular user sees it: the account is an administrator's. */
@@ -475,6 +514,7 @@ export const SCREENS = {
       await page.goto(`${origin}/schedule`, { waitUntil: "domcontentloaded" });
       await openNextWeek(page);
       await takeSchedule(page, take, "scheduleNames");
+      await takeWideToolbar(page, take);
       await takeBuilt(page, take, "builtNames");
     },
   },

@@ -92,6 +92,13 @@ describe("the part of a screen a help picture shows", () => {
     }
   });
 
+  it("shows as much with full names as with short codes", () => {
+    for (const name of names) {
+      const lines = (isNamed: boolean) => helpShot(name, isNamed).parts.map(({ line }) => line);
+      expect(lines(true).sort(), name).toEqual(lines(false).sort());
+    }
+  });
+
   // A part the app no longer has is null, and leaves the key by itself.
   it("has a line for every part the picture scripts look for, and no other", () => {
     const measured: Record<string, Record<string, { crop: number[]; points?: object }>> = {

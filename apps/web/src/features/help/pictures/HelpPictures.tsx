@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useShowsShiftNames } from "@/features/guides/useShowsShiftNames";
-import { hasKey, helpShot, type HelpPictureName } from "./crops";
+import { helpShot, type HelpPictureName, type HelpShot } from "./crops";
 import "./help-pictures.css";
 
 // The screens are markup, so they load when first shown. Each picture keeps its
@@ -14,9 +14,13 @@ const PhoneScreen = dynamic(() => import("./PhoneScreen").then((module) => modul
 });
 
 /** Part of a screen, as wide as its place. */
-function HelpPicture({ name, isPeek }: { name: HelpPictureName; isPeek?: true }) {
-  const hasNames = useShowsShiftNames();
-  const { from, of, crop, corner } = helpShot(name, hasNames);
+function HelpPicture({
+  shot: { from, of, crop, corner },
+  isPeek,
+}: {
+  shot: HelpShot;
+  isPeek?: true;
+}) {
   const [left, top, width, height] = (isPeek && corner) || crop;
   const frameRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
@@ -48,25 +52,19 @@ function HelpPicture({ name, isPeek }: { name: HelpPictureName; isPeek?: true })
 const NUMBER =
   "flex size-[22px] flex-none items-center justify-center rounded-full bg-[var(--dg-color-brand)] text-[12px] leading-none font-semibold text-white tabular-nums";
 
-/** A close-up with its parts numbered, and what each number is beside it. */
-function CloseUp({ name }: { name: HelpPictureName }) {
-  const hasNames = useShowsShiftNames();
-  const { crop, widest, parts } = helpShot(name, hasNames);
+/** A picture with its parts numbered, and what it shows under it. */
+function Numbered({ shot }: { shot: HelpShot }) {
+  const { crop, widest, parts, caption } = shot;
   const [cropLeft, cropTop, cropWidth, cropHeight] = crop;
   const across = (x: number) => `${(x / cropWidth) * 100}%`;
   const down = (y: number) => `${(y / cropHeight) * 100}%`;
   return (
-    <div className="dg-help-close-up">
-      <div
-        className="dg-help-close-up__picture"
-        style={{ flexBasis: widest, maxWidth: widest }}
-        aria-hidden
-        inert
-      >
-        <HelpPicture name={name} />
-        {parts.map(({ line, box: [left, top, width, height] }, index) => (
+    <figure className="dg-help-figure" style={{ maxWidth: widest }}>
+      <div className="relative" aria-hidden inert>
+        <HelpPicture shot={shot} />
+        {parts.map(({ number, box: [left, top, width, height] }) => (
           <div
-            key={line}
+            key={number}
             className="dg-help-point"
             style={{
               left: across(left - cropLeft),
@@ -75,20 +73,36 @@ function CloseUp({ name }: { name: HelpPictureName }) {
               height: down(height),
             }}
           >
-            <span className={NUMBER}>{index + 1}</span>
+            <span className={NUMBER}>{number}</span>
           </div>
         ))}
       </div>
-      <ol className="dg-help-close-up__key">
-        {parts.map(({ line }, index) => (
-          <li key={line}>
-            <span className={NUMBER} aria-hidden>
-              {index + 1}
-            </span>
-            {line}
-          </li>
-        ))}
-      </ol>
+      {caption && <figcaption>{caption}</figcaption>}
+    </figure>
+  );
+}
+
+/** A close-up, how it looks elsewhere, and what each number is beside them. */
+function CloseUp({ shot }: { shot: HelpShot }) {
+  const { widest, parts, other } = shot;
+  return (
+    <div className="dg-help-close-up">
+      <div className="dg-help-close-up__pictures" style={{ flexBasis: widest, maxWidth: widest }}>
+        <Numbered shot={shot} />
+        {other && <Numbered shot={other} />}
+      </div>
+      {parts.length > 0 && (
+        <ol className="dg-help-close-up__key">
+          {parts.map(({ line, number }) => (
+            <li key={number}>
+              <span className={NUMBER} aria-hidden>
+                {number}
+              </span>
+              {line}
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   );
 }
@@ -96,40 +110,28 @@ function CloseUp({ name }: { name: HelpPictureName }) {
 /** What a section is about, on the app's own screens. */
 export function HelpPictures({ names }: { names: HelpPictureName[] }) {
   const hasNames = useShowsShiftNames();
-  if (names.every(hasKey)) {
-    return (
-      <div className="dg-help-stage dg-help-stage--close-ups">
-        {names.map((name) => (
-          <CloseUp key={name} name={name} />
-        ))}
-      </div>
-    );
-  }
-  const isPhones = names.every((name) => helpShot(name).from === "phone");
+  const shots = names.map((name) => ({ name, shot: helpShot(name, hasNames) }));
+  const phones = shots.filter(({ shot }) => shot.from === "phone");
   return (
-    <div className={`dg-help-stage ${isPhones ? "dg-help-stage--phones" : ""}`} aria-hidden inert>
-      {names.map((name) => {
-        const { crop, widest, goesOn } = helpShot(name, hasNames);
-        const [, , width, height] = crop;
-        return (
-          <div
-            key={name}
-            className={goesOn ? "dg-help-stage__goes-on" : undefined}
-            style={{ flexGrow: width / height, maxWidth: widest }}
-          >
-            <HelpPicture name={name} />
-          </div>
-        );
-      })}
+    <div className="dg-help-stage">
+      {shots.map(({ name, shot }) => shot.from !== "phone" && <CloseUp key={name} shot={shot} />)}
+      {phones.length > 0 && (
+        <div className="dg-help-phones">
+          {phones.map(({ name, shot }) => (
+            <Numbered key={name} shot={shot} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
 /** The corner of a screen, looking into the card that opens the pages about it. */
 export function HelpPeek({ name }: { name: HelpPictureName }) {
+  const hasNames = useShowsShiftNames();
   return (
     <div className="dg-help-peek" aria-hidden inert>
-      <HelpPicture name={name} isPeek />
+      <HelpPicture shot={helpShot(name, hasNames)} isPeek />
     </div>
   );
 }
