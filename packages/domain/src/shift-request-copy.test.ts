@@ -149,10 +149,19 @@ describe("describeShiftRequest", () => {
     expect(describeShiftRequest(open, null).subtitle).toBe(
       "Called off this shift, so it's open for pickup",
     );
-    expect(
-      describeShiftRequest({ ...open, targetEmpId: "emp-2", targetName: "Jane Morgan" }, "emp-2")
-        .subtitle,
-    ).toBe("Called off this shift, and you claimed it");
+    const claimed = { ...open, targetEmpId: "emp-2", targetName: "Jane Morgan" };
+    expect(describeShiftRequest(claimed, "emp-2")).toMatchObject({
+      title: "You",
+      subtitle: "Asked to pick up the shift Laura Marshall called off",
+    });
+    expect(describeShiftRequest(claimed, claimed.requesterEmpId)).toMatchObject({
+      title: "Jane Morgan",
+      subtitle: "Asked to pick up the shift you called off",
+      requesterShiftLabel: "Open shift",
+    });
+    expect(describeShiftRequest({ ...claimed, status: "approved" }, null).subtitle).toBe(
+      "Picked up the shift Laura Marshall called off",
+    );
   });
 
   it("keeps a trailing s possessive readable", () => {

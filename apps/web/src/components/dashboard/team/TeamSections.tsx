@@ -4,11 +4,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useCallback, useMemo } from "react";
 import { CalendarCheck } from "lucide-react";
 import { addDaysToIsoDate, getIsoDateInTimeZone } from "@dubgrid/schedule-core";
-import {
-  DEFAULT_ORGANIZATION_LABELS,
-  shiftDisplayNamesById,
-  singularLabelNoun,
-} from "@dubgrid/domain";
+import { DEFAULT_ORGANIZATION_LABELS, singularLabelNoun } from "@dubgrid/domain";
 import type { ShiftRecordLookups } from "@/lib/shift-records";
 import { formatDateKey, getEmployeeDisplayName } from "@/lib/utils";
 import type { ShiftRequest } from "@/types";
@@ -57,9 +53,10 @@ export default function TeamSections({
     org.focusAreaLabel || DEFAULT_ORGANIZATION_LABELS.focusArea,
   ).toLowerCase()}`;
 
+  // Plain names: the row ends with the area.
   const shiftLabelById = useMemo(
-    () => shiftDisplayNamesById(props.shiftCategories, focusAreas),
-    [props.shiftCategories, focusAreas],
+    () => new Map(props.shiftCategories.map((shift) => [shift.id, shift.name])),
+    [props.shiftCategories],
   );
   const areaNameById = useMemo(
     () => new Map(focusAreas.map((area) => [area.id, area.name])),

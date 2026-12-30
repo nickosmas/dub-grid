@@ -41,7 +41,7 @@ import {
 import { getSplitShiftSegmentsFromPresentation } from "../../schedule/lib/schedule";
 import { useWorkingShifts, type RequestDay, type WorkingDay } from "../hooks/useWorkingShifts";
 import { facesGiveWay } from "../lib/faces-give-way";
-import { requestDays, shiftRosterKey } from "../lib/request-parties";
+import { requestAskerFace, requestDays, shiftRosterKey } from "../lib/request-parties";
 import {
   getPresentationFocusAreaName,
   getPresentationShiftLabel,
@@ -354,12 +354,7 @@ function RequestSummary({
   return (
     <>
       <View style={styles.who}>
-        <PersonAvatar
-          avatarColor={request.requesterAvatarColor}
-          id={request.requesterEmpId}
-          name={request.requesterName}
-          size={ASKER_FACE_SIZE}
-        >
+        <PersonAvatar {...requestAskerFace(request)} size={ASKER_FACE_SIZE}>
           <RequestMarkBadge
             faceSize={ASKER_FACE_SIZE}
             ground={mobileColors.background}
@@ -461,12 +456,7 @@ export function PastRequestReceipt({
   return (
     <View style={styles.header}>
       <View style={styles.receiptHead}>
-        <PersonAvatar
-          avatarColor={request.requesterAvatarColor}
-          id={request.requesterEmpId}
-          name={request.requesterName}
-          size={RECEIPT_FACE_SIZE}
-        >
+        <PersonAvatar {...requestAskerFace(request)} size={RECEIPT_FACE_SIZE}>
           <RequestMarkBadge
             faceSize={RECEIPT_FACE_SIZE}
             ground={mobileColors.background}

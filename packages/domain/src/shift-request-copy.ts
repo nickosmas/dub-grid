@@ -96,6 +96,18 @@ export function describeShiftRequest(
   const requesterIsViewer = viewerEmpId != null && request.requesterEmpId === viewerEmpId;
   const targetIsViewer = viewerEmpId != null && request.targetEmpId === viewerEmpId;
   const requester = requesterIsViewer ? "You" : request.requesterName;
+
+  if (request.parentRequestId != null && request.targetEmpId != null && request.targetName) {
+    return {
+      title: targetIsViewer ? "You" : request.targetName,
+      subtitle: `${request.status === "approved" ? "Picked up" : "Asked to pick up"} the shift ${
+        requesterIsViewer ? "you" : request.requesterName
+      } called off`,
+      requesterShiftLabel: "Open shift",
+      targetShiftLabel: null,
+    };
+  }
+
   const target = targetIsViewer ? "you" : request.targetName;
 
   // A volunteer asked for an open shift, which was nobody's.
@@ -114,11 +126,9 @@ export function describeShiftRequest(
     subtitle = "Asked to call off this shift";
   } else if (request.parentRequestId != null) {
     const closed = request.status === "cancelled" || request.status === "expired";
-    subtitle = target
-      ? `Called off this shift, and ${target} claimed it`
-      : closed
-        ? "Called off this shift, and nobody picked it up"
-        : "Called off this shift, so it's open for pickup";
+    subtitle = closed
+      ? "Called off this shift, and nobody picked it up"
+      : "Called off this shift, so it's open for pickup";
   } else if (target && request.absenceTypeId === null && request.status !== "open") {
     // A claim moves the request on to a manager, so one still open waits on
     // the person it names and reads as an ask, as its status line says.

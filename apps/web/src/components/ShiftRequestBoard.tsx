@@ -361,8 +361,10 @@ export default function ShiftRequestBoard({
     // Staff only search their own requests, so a colleague is no suggestion.
     knownNames: canReviewOrg ? staffOptions.map(({ name }) => name) : [],
   });
-  const requesterOf = (request: ShiftRequest) =>
-    staffById.get(request.requesterEmpId) ?? { id: request.requesterEmpId };
+  const requesterOf = (request: ShiftRequest) => {
+    const { employeeId } = shiftRequestAsker(request);
+    return staffById.get(employeeId) ?? { id: employeeId };
+  };
   const { isSearching } = requestSearch;
   const suggestions = useMemo(
     () => buildRequestSearchSuggestions(active, sections["needs-you"], todayIso),
@@ -661,7 +663,9 @@ export default function ShiftRequestBoard({
           ? copy.title
           : req.type === "swap"
             ? copy.title
-            : `${copy.title} \u2192 ${target}`;
+            : req.parentRequestId != null
+              ? copy.title
+              : `${copy.title} \u2192 ${target}`;
     const swapsWith = listedIn !== "yours" && req.type === "swap" ? target : null;
     // Your requests leads with the kind, and every row of Open shifts is one.
     let what =
@@ -1635,12 +1639,7 @@ export default function ShiftRequestBoard({
                   renderPill={renderRequestPill}
                   renderFace={(req) => (
                     <RequestFace
-                      person={
-                        staffById.get(req.requesterEmpId) ?? {
-                          id: req.requesterEmpId,
-                          name: req.requesterName,
-                        }
-                      }
+                      person={{ ...requesterOf(req), name: shiftRequestAsker(req).name }}
                       mark={describeShiftRequestMark(req)}
                       size={isMobile ? 28 : 32}
                     />
