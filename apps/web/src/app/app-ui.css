@@ -165,6 +165,16 @@
 .dg-btn-danger-filled:active:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-danger-solid) 90%, black);
 }
+.dg-btn-danger-filled:disabled,
+.dg-btn-danger-filled[aria-disabled="true"] {
+  opacity: 1;
+  background: color-mix(
+    in srgb,
+    var(--dg-color-danger-solid) var(--dg-btn-faded-fill),
+    transparent
+  );
+  border-color: transparent;
+}
 /* Solid, not tinted: this is the affirmative action on a staff record, and the
    pale fill read as disabled. */
 .dg-btn-success {
@@ -177,6 +187,16 @@
 }
 .dg-btn-success:active:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-success-solid) 90%, black);
+}
+.dg-btn-success:disabled,
+.dg-btn-success[aria-disabled="true"] {
+  opacity: 1;
+  background: color-mix(
+    in srgb,
+    var(--dg-color-success-solid) var(--dg-btn-faded-fill),
+    transparent
+  );
+  border-color: transparent;
 }
 /* Info (soft, for a secondary button in its toggled-on state) */
 .dg-btn-info {
@@ -240,6 +260,12 @@
 }
 .dg-btn-warning-filled:active:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-warning) 90%, black);
+}
+.dg-btn-warning-filled:disabled,
+.dg-btn-warning-filled[aria-disabled="true"] {
+  opacity: 1;
+  background: color-mix(in srgb, var(--dg-color-warning) var(--dg-btn-faded-fill), transparent);
+  border-color: transparent;
 }
 /* Dashed outline (add item) */
 .dg-btn-dashed {
