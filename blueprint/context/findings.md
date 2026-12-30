@@ -103,6 +103,7 @@
 **Update 2026-12-08:** re-checked: @snaplet/copycat 6.0.0 is still the newest release and still pins @faker-js/faker ^8.4.1; the allowlist entry was renewed to 2027-03-01 on 2026-12-02. Clearing it now means replacing the seed data generator.
 **Resolution:**
 **Update 2026-12-18:** re-checked: @snaplet/copycat 6.0.0 (published 2025-01-14) is still the newest release and still declares @faker-js/faker ^8.4.1, while faker itself is at 10.6.0. The lockfile still carries faker 8.4.1 under copycat, so nothing upstream clears it; the allowlist entry holds to 2027-03-01.
+**Update 2026-12-29:** @snaplet/seed is gone: nothing used it, and it alone brought in tar, minimatch and zod 3 at versions with advisories. Faker still arrives through @snaplet/copycat, which `seed.ts` calls directly, so this stays open.
 
 ### F-127 [P3] closed - braces, node-forge and sprintf-js have no fix the mobile toolchain can take
 
