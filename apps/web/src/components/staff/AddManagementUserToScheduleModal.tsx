@@ -43,6 +43,8 @@ interface AddManagementUserToScheduleModalProps {
   focusAreaLabel?: string;
   certificationLabel?: string;
   roleLabel?: string;
+  /** The viewer is adding themself. */
+  isSelf?: boolean;
   onClose: () => void;
   onAdded: (employee: Employee) => void;
 }
@@ -57,6 +59,7 @@ export function AddManagementUserToScheduleModal({
   focusAreaLabel = DEFAULT_ORGANIZATION_LABELS.focusArea,
   certificationLabel = "Certification",
   roleLabel = "Roles",
+  isSelf = false,
   onClose,
   onAdded,
 }: AddManagementUserToScheduleModalProps) {
@@ -149,10 +152,15 @@ export function AddManagementUserToScheduleModal({
     } catch (err) {
       if (err instanceof EmployeeProfileConflictError) {
         onAdded(err.latestEmployee);
-        toast.error(changedElsewhereMessage("their details"));
+        toast.error(changedElsewhereMessage(isSelf ? "your details" : "their details"));
         return;
       }
-      toast.error(formatClientErrorMessage(err, "Couldn't add them to the schedule. Try again."));
+      toast.error(
+        formatClientErrorMessage(
+          err,
+          `Couldn't add ${isSelf ? "you" : "them"} to the schedule. Try again.`,
+        ),
+      );
     } finally {
       setSaving(false);
     }
@@ -193,15 +201,23 @@ export function AddManagementUserToScheduleModal({
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <Banner tone="info">
-            <span>
-              Put{" "}
-              <strong>
-                {person.firstName || person.lastName
-                  ? `${person.firstName} ${person.lastName}`.trim()
-                  : person.email}
-              </strong>{" "}
-              on the schedule so you can assign them shifts. They'll keep their account and access.
-            </span>
+            {isSelf ? (
+              <span>
+                Put yourself on the schedule so you can be assigned shifts. You&apos;ll keep your
+                account and access.
+              </span>
+            ) : (
+              <span>
+                Put{" "}
+                <strong>
+                  {person.firstName || person.lastName
+                    ? `${person.firstName} ${person.lastName}`.trim()
+                    : person.email}
+                </strong>{" "}
+                on the schedule so you can assign them shifts. They&apos;ll keep their account and
+                access.
+              </span>
+            )}
           </Banner>
 
           <div>

@@ -648,7 +648,11 @@ export function MeHeroCard({
         );
   const pendingBanner = pendingRequest ? (
     <PendingRequestBanner
-      banner={describePendingRequestBanner(pendingRequest, featuredItem.entry.employeeId)}
+      banner={describePendingRequestBanner(pendingRequest, {
+        employeeId: featuredItem.entry.employeeId,
+        // Only their own shifts are here, and nobody decides their own.
+        canApprove: false,
+      })}
       onPress={() => openRequest(pendingRequest.id)}
     />
   ) : null;

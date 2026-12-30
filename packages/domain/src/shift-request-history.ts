@@ -123,12 +123,16 @@ const AUTO_APPROVAL_WINDOW_MS = 10_000;
 /** The note the database leaves when it approves a request as it is asked (migration 144). */
 const AUTO_APPROVAL_NOTE = /^Auto-approved: /;
 
+export function isAutoApprovalNote(note: string | null | undefined): boolean {
+  return AUTO_APPROVAL_NOTE.test(note?.trim() ?? "");
+}
+
 function approvedAsAsked(request: {
   createdAt: string;
   resolvedAt: string | null;
   adminNote?: string | null;
 }): boolean {
-  if (AUTO_APPROVAL_NOTE.test(request.adminNote?.trim() ?? "")) return true;
+  if (isAutoApprovalNote(request.adminNote)) return true;
   return (
     request.resolvedAt != null &&
     Date.parse(request.resolvedAt) - Date.parse(request.createdAt) < AUTO_APPROVAL_WINDOW_MS

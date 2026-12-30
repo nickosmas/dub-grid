@@ -22,13 +22,16 @@ const swap = {
   targetShiftDate: "2026-12-24",
 } as unknown as ShiftRequest;
 
-function renderCard(onResolve: (id: string, approved: boolean, note?: string) => Promise<boolean>) {
+function renderCard(
+  onResolve: (id: string, approved: boolean, note?: string) => Promise<boolean>,
+  { request = swap, currentEmpId = null as string | null } = {},
+) {
   render(
     <TeamNeedsYouCard
-      requests={[swap]}
+      requests={[request]}
       draftTotal={0}
       orgId="org-1"
-      currentEmpId={null}
+      currentEmpId={currentEmpId}
       requestMetaOf={() => "Fri, Dec 18 · Day Shift"}
       personOf={(id) => ({ id })}
       onResolve={onResolve}
@@ -56,5 +59,33 @@ describe("TeamNeedsYouCard", () => {
     await screen.findByLabelText("Note to Jennifer and Martha (optional)");
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
     await waitFor(() => expect(onResolve).toHaveBeenCalledWith("req-1", true, undefined));
+  });
+
+  it("keeps the note when the answer fails", async () => {
+    const onResolve = vi.fn(async () => false);
+    renderCard(onResolve);
+    fireEvent.click(screen.getByRole("button", { name: /^Decline / }));
+    const note = await screen.findByLabelText("Note to Jennifer and Martha (optional)");
+    fireEvent.change(note, { target: { value: "We're short that day" } });
+    fireEvent.click(screen.getByRole("button", { name: "Decline" }));
+    await waitFor(() => expect(onResolve).toHaveBeenCalled());
+    expect(screen.getByLabelText("Note to Jennifer and Martha (optional)")).toHaveValue(
+      "We're short that day",
+    );
+  });
+
+  it("lets a manager who accepted approve it, never decline it", () => {
+    renderCard(async () => true, { currentEmpId: "emp-2" });
+    expect(
+      screen.getByRole("button", { name: "Approve Swap · Jennifer Davis and you" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Decline / })).not.toBeInTheDocument();
+  });
+
+  it("names whoever claimed a called-off shift, and writes the note to them", async () => {
+    const claim = { ...swap, type: "pickup", parentRequestId: "call-off" } as ShiftRequest;
+    renderCard(async () => true, { request: claim, currentEmpId: "emp-1" });
+    fireEvent.click(screen.getByRole("button", { name: "Decline Pickup · Martha Harris" }));
+    expect(await screen.findByLabelText("Note to Martha (optional)")).toBeInTheDocument();
   });
 });

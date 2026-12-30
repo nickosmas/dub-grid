@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:e66308e99c1d4999dcf1faa63f4042c3e7f23a9b791cf2372b1054fa60ceb4ee",
+  "sourceDigest": "sha256:bf2e7cf5e9f5753591d67a95e8209bacb7454c259559bb396a2fd9fb6dec02a1",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6574,6 +6574,16 @@
       "sha256": "64575e2e8adac2a4aa9872ad6288f3ed6214cab44e197cee7f7ee907374ea6c2",
       "source": {
         "path": "supabase/migrations/206_legal_holds_keep_notes.sql"
+      }
+    },
+    {
+      "id": "migration:207_requests_decided_by_others.sql",
+      "version": "207",
+      "name": "requests_decided_by_others",
+      "file": "207_requests_decided_by_others.sql",
+      "sha256": "de296e6a225696c01f3111366195587c6a49867fa0f2fe34c2ed2b4c937176f4",
+      "source": {
+        "path": "supabase/migrations/207_requests_decided_by_others.sql"
       }
     }
   ],

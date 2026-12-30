@@ -96,6 +96,18 @@ export function describeShiftRequest(
   const requesterIsViewer = viewerEmpId != null && request.requesterEmpId === viewerEmpId;
   const targetIsViewer = viewerEmpId != null && request.targetEmpId === viewerEmpId;
   const requester = requesterIsViewer ? "You" : request.requesterName;
+
+  if (request.parentRequestId != null && request.targetEmpId != null && request.targetName) {
+    return {
+      title: targetIsViewer ? "You" : request.targetName,
+      subtitle: `${request.status === "approved" ? "Picked up" : "Asked to pick up"} the shift ${
+        requesterIsViewer ? "you" : request.requesterName
+      } called off`,
+      requesterShiftLabel: "Open shift",
+      targetShiftLabel: null,
+    };
+  }
+
   const target = targetIsViewer ? "you" : request.targetName;
 
   // A volunteer asked for an open shift, which was nobody's.
@@ -114,11 +126,9 @@ export function describeShiftRequest(
     subtitle = "Asked to call off this shift";
   } else if (request.parentRequestId != null) {
     const closed = request.status === "cancelled" || request.status === "expired";
-    subtitle = target
-      ? `Called off this shift, and ${target} claimed it`
-      : closed
-        ? "Called off this shift, and nobody picked it up"
-        : "Called off this shift, so it's open for pickup";
+    subtitle = closed
+      ? "Called off this shift, and nobody picked it up"
+      : "Called off this shift, so it's open for pickup";
   } else if (target && request.absenceTypeId === null && request.status !== "open") {
     // A claim moves the request on to a manager, so one still open waits on
     // the person it names and reads as an ask, as its status line says.
@@ -205,16 +215,39 @@ export function describeShiftRequestPill(
 }
 
 /**
+ * Whoever is really asking: a claim on the open shift a call-off left is the
+ * claimer's, though it is filed under the person who called off.
+ */
+export function shiftRequestAsker(
+  request: Pick<
+    ShiftRequestCopyInput,
+    "requesterEmpId" | "requesterName" | "targetEmpId" | "targetName" | "parentRequestId"
+  >,
+): { employeeId: string; name: string } {
+  return request.parentRequestId != null && request.targetEmpId != null && request.targetName
+    ? { employeeId: request.targetEmpId, name: request.targetName }
+    : { employeeId: request.requesterEmpId, name: request.requesterName };
+}
+
+/**
  * Who reads a manager's note: the requester, and on a swap or claimed pickup
- * the other person too. First names only, so it fits a field placeholder.
+ * the other person too, but never the manager writing it. Whoever called a
+ * shift off hears nothing of a claim on it. First names only, so it fits a
+ * field placeholder.
  */
 export function describeShiftRequestNoteRecipients(
-  request: Pick<ShiftRequestCopyInput, "requesterName" | "targetName">,
+  request: Pick<
+    ShiftRequestCopyInput,
+    "requesterEmpId" | "requesterName" | "targetEmpId" | "targetName" | "parentRequestId"
+  >,
+  viewerEmpId: string | null,
 ): string {
-  const first = (name: string) => name.trim().split(/\s+/)[0] ?? name;
-  return request.targetName
-    ? `${first(request.requesterName)} and ${first(request.targetName)}`
-    : first(request.requesterName);
+  const { requesterEmpId, requesterName, targetEmpId, targetName } = request;
+  if (!targetName) return firstName(requesterName);
+  if (request.parentRequestId != null) return firstName(targetName);
+  if (viewerEmpId != null && viewerEmpId === targetEmpId) return firstName(requesterName);
+  if (viewerEmpId != null && viewerEmpId === requesterEmpId) return firstName(targetName);
+  return `${firstName(requesterName)} and ${firstName(targetName)}`;
 }
 
 export type ShiftRequestQueueInput = Pick<ShiftRequestCopyInput, "type" | "targetEmpId"> & {
@@ -227,6 +260,41 @@ export type ShiftRequestQueueInput = Pick<ShiftRequestCopyInput, "type" | "targe
  */
 export function isAwaitingRecipient(request: ShiftRequestQueueInput): boolean {
   return request.status === "open" && request.targetEmpId != null;
+}
+
+/**
+ * Whoever asked can withdraw their request. A manager can withdraw one still
+ * waiting on a teammate, but not on themself: they answer it.
+ */
+export function canCancelShiftRequest(
+  request: ShiftRequestQueueInput & { requesterEmpId: string; parentRequestId?: string | null },
+  viewer: { employeeId: string | null; canApprove: boolean },
+): boolean {
+  if (isOwnShiftRequest(request, viewer.employeeId)) {
+    return request.status === "open" || request.status === "pending_approval";
+  }
+  return (
+    viewer.canApprove && isAwaitingRecipient(request) && request.targetEmpId !== viewer.employeeId
+  );
+}
+
+/**
+ * Which answers a manager may give a request waiting on one. Nobody decides
+ * their own, and a yes is final: whoever accepted or claimed it can still
+ * approve it, but not decline it.
+ */
+export function shiftRequestDecisions(
+  request: ShiftRequestQueueInput & { requesterEmpId: string; parentRequestId?: string | null },
+  viewer: { employeeId: string | null; canApprove: boolean },
+): { approve: boolean; decline: boolean } {
+  const approve =
+    viewer.canApprove &&
+    request.status === "pending_approval" &&
+    !isOwnShiftRequest(request, viewer.employeeId);
+  return {
+    approve,
+    decline: approve && (viewer.employeeId == null || request.targetEmpId !== viewer.employeeId),
+  };
 }
 
 function firstName(name: string): string {

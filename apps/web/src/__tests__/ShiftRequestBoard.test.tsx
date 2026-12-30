@@ -1243,6 +1243,44 @@ describe("ShiftRequestBoard", () => {
     expect(onCancel).toHaveBeenCalledWith("sw-2", "emp-1", "Covered another way");
   });
 
+  it("asks a manager to answer a swap aimed at them, never to cancel it", async () => {
+    const user = userEvent.setup();
+    const swap = makeRequest({
+      type: "swap",
+      status: "open",
+      targetEmpId: "manager-1",
+      targetName: "Mina Diaz",
+      targetShiftDate: "2026-04-17",
+      targetAssignmentDefinitionIds: [2],
+      targetShiftLabel: "Night",
+    });
+    renderBoard({ approvalQueue: [swap], canApprove: true, currentEmpId: "manager-1" });
+
+    await openDetails(user);
+    expect(screen.getByText("Waiting for your answer")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Accept / })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Decline / })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Cancel request / })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: /^Note to / })).not.toBeInTheDocument();
+  });
+
+  it("addresses a manager's note to the other person when they are on the request", async () => {
+    const user = userEvent.setup();
+    const swap = makeRequest({
+      type: "swap",
+      status: "pending_approval",
+      targetEmpId: "manager-1",
+      targetName: "Mina Diaz",
+      targetShiftDate: "2026-04-17",
+      targetAssignmentDefinitionIds: [2],
+      targetShiftLabel: "Night",
+    });
+    renderBoard({ approvalQueue: [swap], canApprove: true, currentEmpId: "manager-1" });
+
+    await openDetails(user);
+    expect(screen.getByLabelText("Note to Alice (optional)")).toBeInTheDocument();
+  });
+
   it("opens with the request from a shift marked and its details open", () => {
     const shown = makeRequest({ id: "mine-1", requesterEmpId: "emp-2" });
     const other = makeRequest({ id: "mine-2", requesterEmpId: "emp-2" });
