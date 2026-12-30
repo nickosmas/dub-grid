@@ -83,6 +83,7 @@ export function describeFocusAreaShiftsQuestion(
     message: `${self ? "You" : "They"} have ${shiftsIn(areas)}, ${dateRange(areas)}.`,
     points: [
       "Cleared shifts come off in the draft and leave the schedule when it's published.",
+      "A day that also has another shift or an absence is cleared completely.",
       "Open requests for those shifts are closed.",
     ],
     clearLabel: FOCUS_AREA_SHIFTS_CLEAR_LABEL,

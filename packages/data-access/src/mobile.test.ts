@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   fetchMobileAbsenceTypeRows,
   fetchMobileAcceptedInvitationRows,
@@ -10,7 +10,7 @@ import {
   fetchMobileNotificationsPage,
   fetchMobilePeopleRows,
   fetchMobileRoleRows,
-  fetchScheduleCellQueryRows,
+  fetchTeamScheduleRows,
   fetchPublishedMobileScheduleRows,
   fetchMobileScheduleNoteRows,
   fetchMobileIndicatorTypeRows,
@@ -21,6 +21,7 @@ import {
   insertMobileAuditLogEntry,
   type MobilePeopleQueryRow,
   type MobileShiftRequestQueryRow,
+  type TeamSchedule,
 } from "./mobile";
 
 function makeRow(n: number): MobilePeopleQueryRow {
@@ -593,80 +594,164 @@ describe("fetchMobilePublishHistoryRows", () => {
   });
 });
 
-describe("fetchScheduleCellQueryRows", () => {
+describe("fetchTeamScheduleRows", () => {
   const input = { orgId: "org-1", startDate: "2026-09-01", endDate: "2026-09-30" };
+  const ana = { id: "emp-1", first_name: "Ana", last_name: "Ruiz", org_id: "org-1" };
+  const none = [null, null, null, null] as const;
 
-  function makeCellClient(pages: Array<{ data: unknown[] | null; error: unknown }>) {
-    const range = vi.fn(async () => pages.shift() ?? { data: [], error: null });
-    const chain = {
-      select: vi.fn((_columns: string) => chain),
-      eq: vi.fn(() => chain),
-      gte: vi.fn(() => chain),
-      lte: vi.fn(() => chain),
-      or: vi.fn((_filter: string, _options?: unknown) => chain),
-      order: vi.fn((_column: string) => chain),
-      range,
-    };
-    const from = vi.fn(() => chain);
-    return { client: { from } as unknown as SupabaseClient, chain, range };
+  function makeClient(result: { data: TeamSchedule | null; error: unknown }) {
+    const rpc = vi.fn(async (_name: string, _args: unknown, _options: unknown) => result);
+    return { client: { rpc } as unknown as SupabaseClient, rpc };
   }
 
-  it("concatenates every page until a short one, in a total order", async () => {
-    const cell = (n: number) => ({ id: `cell-${n}`, emp_id: `emp-${n % 3}`, date: "2026-09-01" });
-    const { client, chain, range } = makeCellClient([
-      { data: [cell(1), cell(2)], error: null },
-      { data: [cell(3), cell(4)], error: null },
-      { data: [cell(5)], error: null },
-    ]);
+  it("puts a day's shifts, drafts and absences back together under their person", async () => {
+    const { client } = makeClient({
+      data: {
+        shifts: [
+          [
+            "emp-1",
+            "2026-09-01",
+            12,
+            "draft",
+            "deleted",
+            null,
+            ...none,
+            null,
+            null,
+            null,
+            null,
+            null,
+          ],
+          [
+            "emp-1",
+            "2026-09-01",
+            12,
+            "published",
+            "worked",
+            7,
+            null,
+            null,
+            "11:00",
+            "15:00",
+            0,
+            101,
+            91,
+            false,
+            "key-a",
+          ],
+          [
+            "emp-1",
+            "2026-09-01",
+            12,
+            "published",
+            "worked",
+            7,
+            null,
+            null,
+            "11:00",
+            "15:00",
+            1,
+            null,
+            92,
+            true,
+            "key-b",
+          ],
+          [
+            "emp-1",
+            "2026-09-02",
+            null,
+            "published",
+            "absence",
+            8,
+            ...none,
+            null,
+            null,
+            null,
+            null,
+            null,
+          ],
+        ],
+        staff: [ana],
+      },
+      error: null,
+    });
 
-    const result = await fetchScheduleCellQueryRows(client, input, 2);
+    const rows = await fetchTeamScheduleRows(client, input);
 
-    expect(result.map((row) => row.id)).toEqual(["cell-1", "cell-2", "cell-3", "cell-4", "cell-5"]);
-    expect(range).toHaveBeenCalledTimes(3);
-    expect(range).toHaveBeenNthCalledWith(1, 0, 1);
-    expect(range).toHaveBeenNthCalledWith(2, 2, 3);
-    expect(range).toHaveBeenNthCalledWith(3, 4, 5);
-    expect(chain.order.mock.calls.slice(0, 3).map(([column]) => column)).toEqual([
-      "date",
-      "emp_id",
-      "id",
+    expect(rows.map((row) => [row.emp_id, row.date, row.focus_area_id, row.employees])).toEqual([
+      ["emp-1", "2026-09-01", 12, ana],
+      ["emp-1", "2026-09-02", null, ana],
     ]);
-    expect(chain.eq).not.toHaveBeenCalledWith("emp_id", expect.anything());
+    expect(rows[0].snapshots).toEqual([
+      expect.objectContaining({ snapshot_kind: "draft", state_kind: "deleted", segments: [] }),
+      expect.objectContaining({
+        snapshot_kind: "published",
+        state_kind: "worked",
+        absence_type_id: 7,
+        absence_start_time: "11:00",
+        absence_end_time: "15:00",
+        segments: [
+          { position: 0, shift_id: 101, job_id: 91, is_mentored: false, shift_key: "key-a" },
+          { position: 1, shift_id: null, job_id: 92, is_mentored: true, shift_key: "key-b" },
+        ],
+      }),
+    ]);
+    expect(rows[1].snapshots).toEqual([
+      expect.objectContaining({ state_kind: "absence", absence_type_id: 8, segments: [] }),
+    ]);
   });
 
-  it("stops after one page when the range fits in it, and scopes to one employee", async () => {
-    const { client, chain, range } = makeCellClient([{ data: [{ id: "cell-1" }], error: null }]);
+  it("asks for one organization, one person and nobody hidden", async () => {
+    const { client, rpc } = makeClient({ data: { shifts: [], staff: [] }, error: null });
 
-    const result = await fetchScheduleCellQueryRows(client, { ...input, employeeId: "emp-7" }, 2);
+    const rows = await fetchTeamScheduleRows(client, {
+      ...input,
+      employeeId: "emp-7",
+      hiddenUserIds: ["qa-1", "qa-2"],
+    });
 
-    expect(result).toHaveLength(1);
-    expect(range).toHaveBeenCalledTimes(1);
-    expect(chain.eq).toHaveBeenCalledWith("emp_id", "emp-7");
+    expect(rows).toEqual([]);
+    expect(rpc).toHaveBeenCalledExactlyOnceWith(
+      "team_schedule_in_range",
+      {
+        p_org_id: "org-1",
+        p_start_date: "2026-09-01",
+        p_end_date: "2026-09-30",
+        p_emp_id: "emp-7",
+        p_hidden_user_ids: ["qa-1", "qa-2"],
+      },
+      { get: true },
+    );
   });
 
-  it("leaves out the shifts of hidden people through the staff embed", async () => {
-    const { client, chain } = makeCellClient([{ data: [], error: null }]);
+  it("reads with a GET, so a dropped connection is retried, and never sends null as text", async () => {
+    const requests: Array<{ method?: string; url: URL }> = [];
+    const client = createClient("http://localhost:1", "key", {
+      auth: { persistSession: false },
+      global: {
+        fetch: async (url, init) => {
+          requests.push({ method: init?.method, url: new URL(String(url)) });
+          return Response.json({ shifts: [], staff: [] });
+        },
+      },
+    });
 
-    await fetchScheduleCellQueryRows(client, { ...input, hiddenUserIds: ["qa-1", "qa-2"] }, 2);
+    await fetchTeamScheduleRows(client, input);
 
-    expect(chain.select.mock.calls[0]?.[0]).toMatch(/employees!inner\(id, user_id,/);
-    expect(chain.or).toHaveBeenCalledWith("user_id.is.null,user_id.not.in.(qa-1,qa-2)", {
-      referencedTable: "employees",
+    expect(requests).toHaveLength(1);
+    expect(requests[0].method).toBe("GET");
+    expect(Object.fromEntries(requests[0].url.searchParams)).toEqual({
+      p_org_id: "org-1",
+      p_start_date: "2026-09-01",
+      p_end_date: "2026-09-30",
+      p_hidden_user_ids: "{}",
     });
   });
 
-  it("filters nothing when no one is hidden", async () => {
-    const { client, chain } = makeCellClient([{ data: [], error: null }]);
+  it("surfaces an error instead of returning an empty schedule", async () => {
+    const { client } = makeClient({ data: null, error: { message: "boom" } });
 
-    await fetchScheduleCellQueryRows(client, { ...input, hiddenUserIds: [] }, 2);
-
-    expect(chain.or).not.toHaveBeenCalled();
-  });
-
-  it("surfaces a page error instead of returning a partial range", async () => {
-    const { client } = makeCellClient([{ data: null, error: { message: "boom" } }]);
-
-    await expect(fetchScheduleCellQueryRows(client, input, 2)).rejects.toEqual({ message: "boom" });
+    await expect(fetchTeamScheduleRows(client, input)).rejects.toEqual({ message: "boom" });
   });
 });
 
@@ -854,44 +939,31 @@ describe("fetchMobileManagementRosterRows", () => {
 
 describe("fetchPublishedMobileScheduleRows", () => {
   it("keeps a worked cell's rest-of-day absence in its state (item 45)", async () => {
-    const row = {
-      id: "cell-1",
-      emp_id: "emp-1",
-      date: "2026-04-14",
-      org_id: "org-1",
-      version: 1,
-      focus_area_id: null,
-      employees: { id: "emp-1", first_name: "Ada", last_name: "Lane", org_id: "org-1" },
-      snapshots: [
-        {
-          id: "snap-1",
-          cell_id: "cell-1",
-          org_id: "org-1",
-          snapshot_kind: "published",
-          state_kind: "worked",
-          absence_type_id: 9,
-          custom_start_time: "07:00",
-          custom_end_time: "11:00",
-          absence_start_time: "11:00",
-          absence_end_time: "15:00",
-          segments: [
-            {
-              id: "seg-1",
-              snapshot_id: "snap-1",
-              org_id: "org-1",
-              position: 0,
-              shift_id: 1,
-              job_id: 10,
-            },
-          ],
-        },
+    const data: TeamSchedule = {
+      shifts: [
+        [
+          "emp-1",
+          "2026-04-14",
+          null,
+          "published",
+          "worked",
+          9,
+          "07:00",
+          "11:00",
+          "11:00",
+          "15:00",
+          0,
+          1,
+          10,
+          null,
+          null,
+        ],
       ],
+      staff: [{ id: "emp-1", first_name: "Ada", last_name: "Lane", org_id: "org-1" }],
     };
-    const chain: Record<string, unknown> = {};
-    for (const method of ["select", "eq", "gte", "lte", "order"])
-      chain[method] = vi.fn(() => chain);
-    chain.range = vi.fn(async () => ({ data: [row], error: null }));
-    const client = { from: vi.fn(() => chain) } as unknown as SupabaseClient;
+    const client = {
+      rpc: vi.fn(async () => ({ data, error: null })),
+    } as unknown as SupabaseClient;
 
     const [published] = await fetchPublishedMobileScheduleRows(client, {
       orgId: "org-1",

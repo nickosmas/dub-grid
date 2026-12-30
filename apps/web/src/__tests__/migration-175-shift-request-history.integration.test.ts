@@ -88,6 +88,15 @@ async function actAs(userId: string | null): Promise<void> {
 }
 
 async function swap(): Promise<string> {
+  // Any two people must be able to swap here; 209 refuses one whose role or
+  // certification the job doesn't take.
+  await db.query(
+    `UPDATE public.jobs SET eligible_role_ids = '{}', required_certification_ids = '{}'
+      WHERE org_id = $1
+        AND id IN (SELECT (segment->>'jobId')::bigint
+                     FROM jsonb_array_elements($2::jsonb->'segments') segment)`,
+    [fx.orgId, JSON.stringify(fx.state)],
+  );
   const { rows } = await db.query<{ id: string }>(
     `INSERT INTO public.shift_requests
        (org_id, type, status, requester_emp_id, requester_shift_date, requester_state,

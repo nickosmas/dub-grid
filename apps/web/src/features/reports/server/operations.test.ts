@@ -2603,6 +2603,28 @@ describe("reports read each shift as it was worked", () => {
     expect(payload.reports.shiftPeriodSummary.totalShifts).toBe(2);
   });
 
+  it("leaves out a day where no single shift matches every filter", () => {
+    const source = buildSource({
+      shiftCategories: [
+        { id: 60, name: "Day", focus_area_id: 10 },
+        { id: 62, name: "Evening", focus_area_id: 20 },
+      ],
+      publishedRows: [
+        workedRow([
+          { shiftId: 60, jobId: 70, startTime: "07:00", endTime: "15:00" },
+          { shiftId: 62, jobId: 71, startTime: "15:00", endTime: "23:00" },
+        ]),
+      ],
+    });
+    for (const filters of [
+      { focusAreaIds: [10], jobIds: [71] },
+      { focusAreaIds: [10], shiftCategoryIds: [62] },
+    ]) {
+      const { staffHours } = buildOperationsReportPayload(source, day, filters).reports;
+      expect(staffHours[0]).toMatchObject({ shiftCount: 0, workedDays: 0, scheduledHours: 0 });
+    }
+  });
+
   it("lists an approved call-off once, not again as the absence it wrote", () => {
     const source = buildSource({
       publishedRows: [

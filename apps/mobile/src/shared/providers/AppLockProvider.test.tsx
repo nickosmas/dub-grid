@@ -5,13 +5,12 @@ import { createReactNativeModule } from "../../test/native";
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 
-const hasHardwareAsync = vi.fn();
-const isEnrolledAsync = vi.fn();
+const getEnrolledLevelAsync = vi.fn();
 const authenticateAsync = vi.fn();
 
 vi.mock("expo-local-authentication", () => ({
-  hasHardwareAsync: (...args: unknown[]) => hasHardwareAsync(...args),
-  isEnrolledAsync: (...args: unknown[]) => isEnrolledAsync(...args),
+  SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 },
+  getEnrolledLevelAsync: (...args: unknown[]) => getEnrolledLevelAsync(...args),
   authenticateAsync: (...args: unknown[]) => authenticateAsync(...args),
 }));
 
@@ -30,7 +29,9 @@ let lockStateOverride: string | null = null;
 const getAppLockStateSnapshot = () =>
   lockStateOverride ?? (appLockEnabled ? "enabled" : "disabled");
 
-vi.mock("../lib/app-lock", () => ({
+vi.mock("../lib/app-lock", async (importOriginal) => ({
+  canCheckDeviceOwner: (await importOriginal<typeof import("../lib/app-lock")>())
+    .canCheckDeviceOwner,
   appLockUnsupported: false,
   loadAppLockEnabled: () => loadAppLockEnabled(),
   getAppLockEnabledSnapshot: () => getAppLockEnabledSnapshot(),
@@ -66,8 +67,7 @@ describe("AppLockProvider", () => {
     lockStateOverride = null;
     appStateListener = null;
     useSessionState.mockReturnValue({ accessToken: "token-123", isLoading: false });
-    hasHardwareAsync.mockResolvedValue(true);
-    isEnrolledAsync.mockResolvedValue(true);
+    getEnrolledLevelAsync.mockResolvedValue(3);
     authenticateAsync.mockResolvedValue({ success: true });
 
     const { AppState } = await import("react-native");
@@ -114,9 +114,24 @@ describe("AppLockProvider", () => {
     });
   });
 
+  it("stays locked on a phone with only a passcode until it passes", async () => {
+    appLockEnabled = true;
+    getEnrolledLevelAsync.mockResolvedValue(1);
+    authenticateAsync.mockResolvedValue({ success: false, error: "user_cancel" });
+
+    render(
+      <AppLockProvider>
+        <div data-testid="app-content">content</div>
+      </AppLockProvider>,
+    );
+
+    await waitFor(() => expect(authenticateAsync).toHaveBeenCalled());
+    expect(screen.getByTestId("app-lock")).toBeInTheDocument();
+  });
+
   it("fails open when the device has no biometrics/passcode enrolled", async () => {
     appLockEnabled = true;
-    isEnrolledAsync.mockResolvedValue(false);
+    getEnrolledLevelAsync.mockResolvedValue(0);
 
     render(
       <AppLockProvider>

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:5bde3264cbc86a6ae1ab728c96799b490dedba167d71bfcf32123da13399ab95",
+  "sourceDigest": "sha256:5e998ea2954e732704367642e4030aed1db1b0f66be460f68b44572782d14938",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6604,6 +6604,16 @@
       "sha256": "82ff3d30f842ea7033051742491e23ff49d501844a22e879374a38f8fc328358",
       "source": {
         "path": "supabase/migrations/209_swaps_check_qualifications.sql"
+      }
+    },
+    {
+      "id": "migration:210_team_schedule_in_range.sql",
+      "version": "210",
+      "name": "team_schedule_in_range",
+      "file": "210_team_schedule_in_range.sql",
+      "sha256": "7156e906fd23bcf0cafe1d0330ced97dbef9ea1ce14aae9343ad26f5aff8c055",
+      "source": {
+        "path": "supabase/migrations/210_team_schedule_in_range.sql"
       }
     }
   ],

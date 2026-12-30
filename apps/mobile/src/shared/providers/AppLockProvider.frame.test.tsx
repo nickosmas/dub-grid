@@ -8,8 +8,8 @@ vi.mock("react-native", async () => createReactNativeModule(await import("react"
 vi.mock("../lib/auth-reset", () => ({ handleExpiredMobileSession: vi.fn() }));
 
 vi.mock("expo-local-authentication", () => ({
-  hasHardwareAsync: vi.fn(async () => true),
-  isEnrolledAsync: vi.fn(async () => true),
+  SecurityLevel: { NONE: 0 },
+  getEnrolledLevelAsync: vi.fn(async () => 3),
   // Never settles, so the lock stays up for the whole test.
   authenticateAsync: vi.fn(() => new Promise(() => undefined)),
 }));

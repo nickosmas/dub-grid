@@ -20,7 +20,7 @@ import type {
   DbNamedItem,
   DbOrganization,
   DbOrganizationMembership,
-  DbScheduleCell,
+  DbScheduleCellSegment,
   DbScheduleCellSnapshot,
   DbShiftCategory,
 } from "@dubgrid/db-types";
@@ -182,10 +182,53 @@ export interface MobileScheduleComparisonRow {
   employees: MobileEmbeddedEmployeeRow;
 }
 
-type MobileScheduleCellQueryRow = DbScheduleCell & {
+type MobileScheduleSegment = Pick<
+  DbScheduleCellSegment,
+  "position" | "shift_id" | "job_id" | "is_mentored" | "shift_key"
+>;
+
+type MobileScheduleSnapshot = Pick<
+  DbScheduleCellSnapshot,
+  | "snapshot_kind"
+  | "state_kind"
+  | "absence_type_id"
+  | "custom_start_time"
+  | "custom_end_time"
+  | "absence_start_time"
+  | "absence_end_time"
+> & { segments: MobileScheduleSegment[] };
+
+interface MobileScheduleCellRow {
+  emp_id: string;
+  date: string;
+  focus_area_id: number | null;
   employees: unknown;
-  snapshots?: DbScheduleCellSnapshot[] | null;
-};
+  snapshots: MobileScheduleSnapshot[];
+}
+
+/** One entry of `team_schedule_in_range`'s `shifts`, in the order migration 210 lists. */
+export type TeamScheduleShift = [
+  empId: string,
+  date: string,
+  focusAreaId: number | null,
+  snapshotKind: DbScheduleCellSnapshot["snapshot_kind"],
+  stateKind: DbScheduleCellSnapshot["state_kind"],
+  absenceTypeId: number | null,
+  customStartTime: string | null,
+  customEndTime: string | null,
+  absenceStartTime: string | null,
+  absenceEndTime: string | null,
+  position: number | null,
+  shiftId: number | null,
+  jobId: number | null,
+  isMentored: boolean | null,
+  shiftKey: string | null,
+];
+
+export interface TeamSchedule {
+  shifts: TeamScheduleShift[];
+  staff: Array<Pick<MobileEmbeddedEmployeeRow, "id" | "first_name" | "last_name" | "org_id">>;
+}
 
 export interface MobileAssignmentSeedRows {
   focusAreaRows: DbFocusArea[];
@@ -325,10 +368,6 @@ function normalizeMembershipOrganization(
 }
 
 function normalizeEmbeddedEmployee(value: unknown): MobileEmbeddedEmployeeRow | null {
-  if (Array.isArray(value)) {
-    return normalizeEmbeddedEmployee(value[0] ?? null);
-  }
-
   if (!value || typeof value !== "object") {
     return null;
   }
@@ -357,7 +396,7 @@ function normalizeEmbeddedEmployee(value: unknown): MobileEmbeddedEmployeeRow | 
 }
 
 function buildStateFromSnapshot(
-  snapshot: DbScheduleCellSnapshot,
+  snapshot: MobileScheduleSnapshot,
 ): MobilePublishedScheduleRow["state"] {
   const orderedSegments = [...(snapshot.segments ?? [])].sort(
     (left, right) => left.position - right.position,
@@ -395,10 +434,10 @@ function buildStateFromSnapshot(
 }
 
 function normalizePublishedScheduleRow(
-  row: MobileScheduleCellQueryRow,
+  row: MobileScheduleCellRow,
 ): MobilePublishedScheduleRow | null {
-  const publishedSnapshot = (row.snapshots ?? []).find(
-    (snapshot: DbScheduleCellSnapshot) => snapshot.snapshot_kind === "published",
+  const publishedSnapshot = row.snapshots.find(
+    (snapshot) => snapshot.snapshot_kind === "published",
   );
   if (!publishedSnapshot) {
     return null;
@@ -425,12 +464,12 @@ function normalizePublishedScheduleRow(
 // including unpublished edits" (e.g. the mobile overtime-watch computation)
 // match web instead of silently only counting published hours.
 function normalizeEffectiveScheduleRow(
-  row: MobileScheduleCellQueryRow,
+  row: MobileScheduleCellRow,
 ): MobilePublishedScheduleRow | null {
-  const snapshots = row.snapshots ?? [];
+  const snapshots = row.snapshots;
   const effectiveSnapshot =
-    snapshots.find((snapshot: DbScheduleCellSnapshot) => snapshot.snapshot_kind === "draft") ??
-    snapshots.find((snapshot: DbScheduleCellSnapshot) => snapshot.snapshot_kind === "published");
+    snapshots.find((snapshot) => snapshot.snapshot_kind === "draft") ??
+    snapshots.find((snapshot) => snapshot.snapshot_kind === "published");
   if (!effectiveSnapshot) {
     return null;
   }
@@ -450,15 +489,11 @@ function normalizeEffectiveScheduleRow(
 }
 
 function normalizeMobileScheduleComparisonRow(
-  row: MobileScheduleCellQueryRow,
+  row: MobileScheduleCellRow,
 ): MobileScheduleComparisonRow | null {
-  const snapshots = row.snapshots ?? [];
-  const draftSnapshot = snapshots.find(
-    (snapshot: DbScheduleCellSnapshot) => snapshot.snapshot_kind === "draft",
-  );
-  const publishedSnapshot = snapshots.find(
-    (snapshot: DbScheduleCellSnapshot) => snapshot.snapshot_kind === "published",
-  );
+  const snapshots = row.snapshots;
+  const draftSnapshot = snapshots.find((snapshot) => snapshot.snapshot_kind === "draft");
+  const publishedSnapshot = snapshots.find((snapshot) => snapshot.snapshot_kind === "published");
   const employee = normalizeEmbeddedEmployee(row.employees);
 
   if (!employee || (!draftSnapshot && !publishedSnapshot)) {
@@ -1157,12 +1192,12 @@ export async function fetchMobileScheduleNoteRows(
   return rows;
 }
 
-// Half PostgREST's 1,000-row cap: each cell carries its snapshots and
-// segments, so a page of these is a heavy response.
-const MOBILE_SCHEDULE_CELL_PAGE_SIZE = 500;
-
-/** Every cell in the range, paged so a large organization or a long range is never silently cut off. */
-export async function fetchScheduleCellQueryRows(
+/**
+ * Every cell in the range that holds a shift or an absence, drafts included, by
+ * date then person. One function call rather than an embed: this read took most
+ * of the database's time on a phone open (F-309).
+ */
+export async function fetchTeamScheduleRows(
   serviceClient: SupabaseClient,
   input: {
     orgId: string;
@@ -1172,92 +1207,86 @@ export async function fetchScheduleCellQueryRows(
     /** People whose shifts the viewer must not be shown. */
     hiddenUserIds?: readonly string[];
   },
-  pageSize: number = MOBILE_SCHEDULE_CELL_PAGE_SIZE,
-): Promise<MobileScheduleCellQueryRow[]> {
-  const rows: MobileScheduleCellQueryRow[] = [];
-  let from = 0;
-  for (;;) {
-    const page = await fetchScheduleCellQueryPage(serviceClient, input, from, from + pageSize - 1);
-    rows.push(...page);
-    if (page.length < pageSize) break;
-    from += pageSize;
-  }
-  return rows;
-}
-
-// A fresh builder per page: Supabase builders are single-use once awaited.
-async function fetchScheduleCellQueryPage(
-  serviceClient: SupabaseClient,
-  input: {
-    orgId: string;
-    startDate: string;
-    endDate: string;
-    employeeId?: string;
-    /** People whose shifts the viewer must not be shown. */
-    hiddenUserIds?: readonly string[];
-  },
-  from: number,
-  to: number,
-): Promise<MobileScheduleCellQueryRow[]> {
-  let query = serviceClient
-    .from("schedule_cells")
-    .select(
-      `
-        id,
-        emp_id,
-        date,
-        org_id,
-        focus_area_id,
-        version,
-        series_id,
-        from_recurring,
-        created_by,
-        updated_by,
-        created_at,
-        updated_at,
-        snapshots:schedule_cell_snapshots(
-          id,
-          cell_id,
-          org_id,
-          snapshot_kind,
-          state_kind,
-          absence_type_id,
-          custom_start_time,
-          custom_end_time,
-          absence_start_time,
-          absence_end_time,
-          segments:schedule_cell_segments(
-            id,
-            snapshot_id,
-            org_id,
-            position,
-            shift_id,
-            job_id,
-            is_mentored,
-            shift_key
-          )
-        ),
-        employees!inner(id, user_id, first_name, last_name, org_id, seniority, focus_area_ids, avatar_color)
-      `,
-    )
-    .eq("org_id", input.orgId)
-    .gte("date", input.startDate)
-    .lte("date", input.endDate);
-  query = withoutHiddenStaff(query, input.hiddenUserIds ?? [], "employees");
-
-  if (input.employeeId) {
-    query = query.eq("emp_id", input.employeeId);
-  }
-
-  const { data, error } = await query
-    // A total order, so consecutive pages never overlap or skip a row.
-    .order("date", { ascending: true })
-    .order("emp_id", { ascending: true })
-    .order("id", { ascending: true })
-    .range(from, to);
+): Promise<MobileScheduleCellRow[]> {
+  // A GET, which the client retries when a connection drops; it never retries a
+  // POST. A GET would send null as text, so an absent person is left out.
+  const { data, error } = await serviceClient.rpc(
+    "team_schedule_in_range",
+    {
+      p_org_id: input.orgId,
+      p_start_date: input.startDate,
+      p_end_date: input.endDate,
+      p_emp_id: input.employeeId,
+      p_hidden_user_ids: input.hiddenUserIds ?? [],
+    },
+    { get: true },
+  );
   if (error) throw error;
 
-  return (data ?? []) as MobileScheduleCellQueryRow[];
+  return groupTeamSchedule(data as TeamSchedule);
+}
+
+function groupTeamSchedule({ shifts, staff }: TeamSchedule): MobileScheduleCellRow[] {
+  const staffById = new Map(staff.map((person) => [person.id, person]));
+  const cells = new Map<string, MobileScheduleCellRow>();
+
+  for (const [
+    empId,
+    date,
+    focusAreaId,
+    snapshotKind,
+    stateKind,
+    absenceTypeId,
+    customStartTime,
+    customEndTime,
+    absenceStartTime,
+    absenceEndTime,
+    position,
+    shiftId,
+    jobId,
+    isMentored,
+    shiftKey,
+  ] of shifts) {
+    const key = `${date}:${empId}`;
+    let cell = cells.get(key);
+    if (!cell) {
+      cell = {
+        emp_id: empId,
+        date,
+        focus_area_id: focusAreaId,
+        employees: staffById.get(empId),
+        snapshots: [],
+      };
+      cells.set(key, cell);
+    }
+
+    let snapshot = cell.snapshots.find((entry) => entry.snapshot_kind === snapshotKind);
+    if (!snapshot) {
+      snapshot = {
+        snapshot_kind: snapshotKind,
+        state_kind: stateKind,
+        absence_type_id: absenceTypeId,
+        custom_start_time: customStartTime,
+        custom_end_time: customEndTime,
+        absence_start_time: absenceStartTime,
+        absence_end_time: absenceEndTime,
+        segments: [],
+      };
+      cell.snapshots.push(snapshot);
+    }
+
+    if (position !== null && jobId !== null) {
+      snapshot.segments.push({
+        position,
+        shift_id: shiftId,
+        job_id: jobId,
+        is_mentored: isMentored,
+        shift_key: shiftKey,
+      });
+    }
+  }
+
+  return [...cells.values()];
 }
 
 export async function fetchPublishedMobileScheduleRows(
@@ -1271,7 +1300,7 @@ export async function fetchPublishedMobileScheduleRows(
     hiddenUserIds?: readonly string[];
   },
 ): Promise<MobilePublishedScheduleRow[]> {
-  const rows = await fetchScheduleCellQueryRows(serviceClient, input);
+  const rows = await fetchTeamScheduleRows(serviceClient, input);
 
   return rows
     .map((row) => normalizePublishedScheduleRow(row))
@@ -1289,7 +1318,7 @@ export async function fetchMobileScheduleComparisonRows(
     hiddenUserIds?: readonly string[];
   },
 ): Promise<MobileScheduleComparisonRow[]> {
-  const rows = await fetchScheduleCellQueryRows(serviceClient, input);
+  const rows = await fetchTeamScheduleRows(serviceClient, input);
 
   return rows
     .map((row) => normalizeMobileScheduleComparisonRow(row))
@@ -1309,7 +1338,7 @@ export async function fetchMobileEffectiveScheduleRows(
     hiddenUserIds?: readonly string[];
   },
 ): Promise<MobilePublishedScheduleRow[]> {
-  const rows = await fetchScheduleCellQueryRows(serviceClient, input);
+  const rows = await fetchTeamScheduleRows(serviceClient, input);
 
   return rows
     .map((row) => normalizeEffectiveScheduleRow(row))
