@@ -4,23 +4,27 @@
 
 name: Merge Refreshed Pictures
 
+# refresh-pictures.yml starts this one. It can't wait on workflow_run: GitHub
+# never sends that for checks a workflow started, as these are.
 on:
-  workflow_run:
-    workflows: [CI, E2E Tests]
-    types: [completed]
-    branches: [chore/refresh-pictures]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: The commit with the new pictures
+        required: true
 
 permissions: {}
 
+# Newer pictures replace the ones still waiting for their checks.
 concurrency:
   group: merge-pictures
+  cancel-in-progress: true
 
 jobs:
   merge:
     name: Merge when green
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_dispatch'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 75
     permissions:
       actions: write
       checks: read
@@ -30,7 +34,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      SHA: ${{ github.event.workflow_run.head_sha }}
+      SHA: ${{ inputs.sha }}
     steps:
       - name: Merge the pictures
         run: |
@@ -50,13 +54,17 @@ jobs:
             exit 1
           fi
 
-          # Both runs have to be green, whichever of them finished last.
+          # Both runs have to be green.
           for workflow in ci.yml e2e.yml; do
-            result=$(gh run list --workflow "$workflow" --commit "$SHA" --event workflow_dispatch --limit 1 \
-              --json status,conclusion -q '.[0] | "\(.status) \(.conclusion)"')
+            for attempt in $(seq 1 120); do
+              result=$(gh run list --workflow "$workflow" --commit "$SHA" --event workflow_dispatch --limit 1 \
+                --json status,conclusion -q '.[0] | "\(.status) \(.conclusion)"') || result=""
+              case "$result" in completed*) break ;; esac
+              sleep 30
+            done
             if [ "$result" != "completed success" ]; then
-              echo "$workflow is not green yet: $result"
-              exit 0
+              echo "::error::Not merged: $workflow is $result"
+              exit 1
             fi
           done
           # The preview belongs to neither, and may still be building.

@@ -8,8 +8,9 @@ import {
   type PropsWithChildren,
 } from "react";
 import * as LocalAuthentication from "expo-local-authentication";
-import { AppState, StyleSheet, View } from "react-native";
+import { AppState, Keyboard, StyleSheet, View } from "react-native";
 import { AppLockSurface } from "../components/AppLockSurface";
+import { AppLockWindow } from "../components/AppLockWindow";
 import { AppSplashScreen } from "../components/AppSplashScreen";
 import {
   appLockRequired,
@@ -179,6 +180,11 @@ export function AppLockProvider({ children }: PropsWithChildren) {
     void attemptUnlock();
   }, [showLock, appActive, attemptUnlock]);
 
+  // The keyboard is a window above the lock, and would hide its buttons.
+  useEffect(() => {
+    if (showLock) Keyboard.dismiss();
+  }, [showLock]);
+
   // Before paint, so an open sheet never shows its content above the lock.
   useLayoutEffect(() => {
     setAppLockSurface(
@@ -200,20 +206,26 @@ export function AppLockProvider({ children }: PropsWithChildren) {
   return (
     <>
       {children}
-      {hydrating || showLock || (obscured && required && Boolean(accessToken)) ? (
+      {showLock || (obscured && required && Boolean(accessToken)) ? (
+        <AppLockWindow>
+          <View style={StyleSheet.absoluteFill} testID="app-lock-cover">
+            {showLock ? (
+              <View style={StyleSheet.absoluteFill} testID="app-lock">
+                <AppLockSurface
+                  failed={failed}
+                  retrying={authenticating}
+                  onRetry={() => void attemptUnlock()}
+                  onSignOut={() => void handleExpiredMobileSession()}
+                />
+              </View>
+            ) : (
+              <AppSplashScreen />
+            )}
+          </View>
+        </AppLockWindow>
+      ) : hydrating ? (
         <View style={StyleSheet.absoluteFill} testID="app-lock-cover">
-          {showLock ? (
-            <View style={StyleSheet.absoluteFill} testID="app-lock">
-              <AppLockSurface
-                failed={failed}
-                retrying={authenticating}
-                onRetry={() => void attemptUnlock()}
-                onSignOut={() => void handleExpiredMobileSession()}
-              />
-            </View>
-          ) : (
-            <AppSplashScreen />
-          )}
+          <AppSplashScreen />
         </View>
       ) : null}
     </>

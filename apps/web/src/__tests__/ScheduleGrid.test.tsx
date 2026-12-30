@@ -1738,6 +1738,46 @@ describe("ScheduleGrid", () => {
     expect(ghost?.getAttribute("aria-label")).not.toContain("Supervisor · Supervisor");
   });
 
+  it("draws a day's only shift gray once it is given away, and red once it is removed", () => {
+    observedWidth = 1600;
+    const inkOf = (approvalOutcome?: { label: string; title: string }) => {
+      const { unmount } = renderGrid({
+        shiftForKey: () => null,
+        assignmentIdsForKey: () => [],
+        showPublishDiffOverlay: true,
+        publishDiffForKey: () =>
+          ({
+            empId: "emp-1",
+            date: "2024-01-07",
+            kind: "deleted",
+            fromState: {
+              kind: "worked",
+              segments: [{ shiftId: 1, jobId: 101, position: 0 }],
+              absenceTypeId: null,
+              customStartTime: null,
+              customEndTime: null,
+              seriesId: null,
+              fromRecurring: false,
+            },
+            toState: null,
+            publishedAt: "2024-01-07T12:00:00.000Z",
+            publishedBy: "user-1",
+            approvalOutcome,
+          }) as never,
+      });
+      const pill = document.querySelector<HTMLElement>('[data-shift-pill="deleted"]')!;
+      const ink = pill.style.color;
+      expect(pill.textContent).toContain(approvalOutcome?.label ?? "Removed");
+      unmount();
+      return ink;
+    };
+
+    expect(inkOf()).toBe("var(--dg-color-danger-dark)");
+    expect(inkOf({ label: "Given away", title: "Given away to Aisha Khan" })).toBe(
+      "var(--dg-color-text-secondary)",
+    );
+  });
+
   it("renders cross-focus initials in a left-side strip for a single shift card", () => {
     observedWidth = 1600;
 
@@ -5784,8 +5824,16 @@ describe("ScheduleGrid", () => {
     expect(screen.queryByRole("button", { name: /^Add open shift/ })).toBeNull();
   });
 
-  it("labels the add button on an empty day and narrows it beside an open shift", () => {
+  it("folds a plain add button under every day once the row holds an open shift", () => {
     observedWidth = 1600;
+
+    const plain = renderGrid({ todayKey: "2024-01-09", onAddOpenShift: vi.fn() });
+    const labeled = within(screen.getByLabelText("North schedule grid")).getByRole("button", {
+      name: "Add open shift, North, Thursday, January 11",
+    });
+    expect(labeled).not.toHaveClass("dg-open-shift-add--folded");
+    expect(labeled.textContent).toMatch(/^Add( open shift)?$/);
+    plain.unmount();
 
     renderGrid({
       todayKey: "2024-01-09",
@@ -5807,16 +5855,11 @@ describe("ScheduleGrid", () => {
     });
 
     const north = screen.getByLabelText("North schedule grid");
-    const empty = within(north).getByRole("button", {
-      name: "Add open shift, North, Thursday, January 11",
-    });
-    expect(empty).not.toHaveClass("dg-open-shift-add--beside");
-    expect(empty.textContent).toMatch(/^Add( open shift)?$/);
-    const beside = within(north).getByRole("button", {
-      name: "Add open shift, North, Wednesday, January 10",
-    });
-    expect(beside).toHaveClass("dg-open-shift-add--beside");
-    expect(beside.textContent).toBe("");
+    for (const day of ["Wednesday, January 10", "Thursday, January 11"]) {
+      const add = within(north).getByRole("button", { name: `Add open shift, North, ${day}` });
+      expect(add).toHaveClass("dg-open-shift-add--folded");
+      expect(add.textContent).toBe("");
+    }
   });
 
   it("colors covered category totals green and short staffing red", () => {
