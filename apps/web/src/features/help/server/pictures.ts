@@ -66,6 +66,7 @@ export const SECTION_PICTURES: Record<string, Record<string, Option[]>> = {
     "add-a-note-or-repeat-a-shift/Schedule notes": [showIf(noteWriters, "shiftNotes")],
     "correct-a-past-day/Admins can correct": [showIf(publishers, "pastDayParts")],
     "filling-open-shifts/Choose someone": [showIf(schedulers, "assignOpen")],
+    "filling-open-shifts/To add an": [showIf(schedulers, "addButton")],
     "filling-open-shifts/If you can't edit": show("claim"),
     "more-tools": [showIf(schedulers, "tools")],
   },
@@ -81,6 +82,7 @@ export const SECTION_PICTURES: Record<string, Record<string, Option[]>> = {
     "suggestions/Apply all": [showIf(schedulers, "suggestions")],
     "if-you-can-edit-shifts/Publish when": [showIf(schedulers, "assignOpen")],
     "if-you-cant-edit-shifts/A manager approves": show("claim"),
+    "adding-open-shifts/In 1 Week": [showIf(schedulers, "addButton")],
     "adding-open-shifts/Select Add": [showIf(schedulers, "addOpen")],
   },
   "features/draft-publish": {

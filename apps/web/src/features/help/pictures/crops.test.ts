@@ -36,11 +36,13 @@ const contentOf = ({ groups }: Screen) =>
     );
 
 const names = Object.keys(HELP_PICTURES) as HelpPictureName[];
-/** Each picture as it is with short codes and, where that differs, with full names. */
+/** Each picture and how it looks elsewhere, with short codes and, where that differs, full names. */
 const shots = names.flatMap((name) => {
   const codes = helpShot(name);
   const full = helpShot(name, true);
-  return (full.of === codes.of ? [codes] : [codes, full]).map((shot) => ({ name, ...shot }));
+  return (full.of === codes.of ? [codes] : [codes, full])
+    .flatMap((shot) => (shot.other ? [shot, shot.other] : [shot]))
+    .map((shot) => ({ name, ...shot }));
 });
 const crops = shots.flatMap(({ name, from, of, crop, corner }) =>
   from === "phone"
@@ -96,6 +98,8 @@ describe("the part of a screen a help picture shows", () => {
     for (const name of names) {
       const lines = (isNamed: boolean) => helpShot(name, isNamed).parts.map(({ line }) => line);
       expect(lines(true).sort(), name).toEqual(lines(false).sort());
+      const { parts, other } = helpShot(name);
+      if (other) expect(other.parts.length, `${name} elsewhere`).toBe(parts.length);
     }
   });
 
