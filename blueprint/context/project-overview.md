@@ -1175,6 +1175,28 @@ one it names.
   (`refresh-pictures.yml`, `merge-pictures.yml`). Nothing about a picture is
   placed by hand.
 
+### Web banners (owner, 2026-12-29)
+
+- A banner on a page, panel or form is a plain card: the surface color, a fine
+  edge with a soft shadow, slightly rounded corners, neutral text and a 30px
+  color icon, which alone carries the tone. Banners stack, never side by side.
+- What DubGrid itself says (something switched off, a message to customers) is a
+  tinted strip across the page under the header, one to a row, so it never reads
+  as one of the page's own banners.
+- What changes who you are or where you are (impersonation, View as a User,
+  Practice Mode, being away) is a solid bar at the very top that stays there.
+- Where a staff status, an invitation or a suspended or archived organization
+  stands is one card, `StatusCard`: always white, its icon in color, a dashed
+  gray edge for what is only planned.
+- Banners, toasts and status cards draw `NaturalIcon`, a set of our own in
+  natural colors. Everything else on the web uses Lucide.
+- The Schedule has one banner for drafts and one for what was published, with
+  the other weeks in a menu on it. Only when the week on screen has none do the
+  other weeks get a banner of their own.
+- Every close button on the web is an outlined circle (`CloseButton`).
+- Design: "Banners from the ground up" canvas
+  (https://claude.ai/artifact/D1XQLeZY1A2Td3zJBhAtYc).
+
 ### When DubGrid turns a feature off (owner, 2026-12-27)
 
 - People are told plainly, never as their connection or their access: what is
@@ -1186,7 +1208,8 @@ one it names.
   that is off has one (owner, 2026-12-29): email, exports and printing for
   everyone, staff included; billing for Super Admins, importing for people who
   manage staff, reports for people who open Reports. Practice Mode and View as a
-  User show none. Closing it lasts until something else goes off.
+  User show none. It carries the road barricade and can't be closed: it goes when
+  the feature is back (owner, 2026-12-29).
 - A control that is off stays in place, disabled, and says why. The phone app
   shows a full screen that opens the schedule on the web.
 - While payments are off, nobody is locked out for a deadline that passed in the
@@ -1301,7 +1324,7 @@ apps/web` draws the files.
   data and go when it is erased (item 73e).
 - An Owner or Administrator can tell customers something across the top of the
   web app, in every organization or chosen ones, to everyone, managers or Super
-  Admins, through a day they pick. Closing it lasts as an outage strip's does.
+  Admins, through a day they pick. Closing one hides that message only.
   The phone app doesn't show it, and neither does Practice Mode or View as a
   User (item 73f).
 - Home finds records that contradict each other and says how to fix each: an

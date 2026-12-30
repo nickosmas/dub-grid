@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar1, Repeat } from "lucide-react";
+import { Repeat } from "lucide-react";
 import { formatDate } from "@dubgrid/schedule-core";
 import { Banner } from "@/components/ui/Banner";
 import type { ShiftSeriesPattern } from "@/types";
@@ -166,7 +166,7 @@ export function SeriesSummaryCard({
       />
 
       {changedHere ? (
-        <Banner tone="warning" icon={Calendar1}>
+        <Banner tone="warning" icon="day">
           <span>
             Changed on this day only.
             {seriesItemText ? ` The series is ${seriesItemText}.` : null}

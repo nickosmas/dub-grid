@@ -407,10 +407,7 @@
   /* A status card's amber status and icon: a step lighter than warning text,
      5:1 on white. */
   --dg-color-status-warning-text: #b45309;
-  --dg-color-toast-icon-success: #16a34a;
-  --dg-color-toast-icon-warning: #f59e0b;
   --dg-color-toast-icon-info: #2563eb;
-  --dg-color-toast-icon-danger: #dc2626;
   /* The sticky bars across the top of the page (Banner layout="bar") are
      solid so they call for attention, and stay the same in dark mode. White
      clears 4.8:1 on each fill; amber carries dark text at 7:1. */
@@ -470,6 +467,9 @@
   --tooltip-shadow: 0 0 18px rgba(0, 0, 0, 0.14), 0 0 36px rgba(0, 0, 0, 0.1);
   --dg-shadow-sidebar-toggle: 0 1px 4px rgba(0, 0, 0, 0.08);
   --dg-shadow-staff-detail: 0 8px 40px rgba(0, 0, 0, 0.16), 0 2px 12px rgba(0, 0, 0, 0.08);
+  --dg-shadow-banner: 0 5px 16px rgba(0, 0, 0, 0.1);
+  --dg-color-icon-shadow: rgba(15, 23, 42, 0.16);
+  --dg-color-close-outline: rgba(23, 23, 23, 0.3);
   --dg-shadow-auth-card: none;
 
   /* Keep shadcn primitives on the same neutral ramp as DubGrid components. */
@@ -644,6 +644,9 @@
   --tooltip-shadow: 0 0 18px rgba(0, 0, 0, 0.6), 0 0 36px rgba(0, 0, 0, 0.5);
   --dg-shadow-sidebar-toggle: 0 1px 4px rgba(0, 0, 0, 0.5);
   --dg-shadow-staff-detail: 0 8px 40px rgba(0, 0, 0, 0.7), 0 2px 12px rgba(0, 0, 0, 0.5);
+  --dg-shadow-banner: 0 5px 16px rgba(0, 0, 0, 0.45);
+  --dg-color-icon-shadow: rgba(0, 0, 0, 0.3);
+  --dg-color-close-outline: rgba(255, 255, 255, 0.34);
   --dg-shadow-auth-card: none;
   --background: var(--dg-color-bg);
   --foreground: var(--dg-color-text-primary);
@@ -1044,49 +1047,67 @@ button {
 .dg-role-requirement-measurer > span {
   display: inline-block;
 }
-/* Shared close/clear "X" button. Used by <CloseButton> (components/ui/CloseButton.tsx). */
+/* Every close and clear button on the web is an outlined circle. Used by
+   <CloseButton> (components/ui/CloseButton.tsx). In the base layer, so a
+   caller's own `absolute` still wins. */
+@layer base {
+  .dg-close-btn {
+    position: relative;
+  }
+}
 .dg-close-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  border: none;
+  padding: 0;
+  border: 1px solid var(--dg-color-close-outline);
+  border-radius: 50%;
   background: transparent;
-  color: var(--dg-color-text-muted);
+  color: var(--dg-color-text-primary);
   cursor: pointer;
-  border-radius: var(--dg-radius-sm);
-  transition:
-    background var(--dg-duration-fast) ease,
-    color var(--dg-duration-fast) ease,
-    border-color var(--dg-duration-fast) ease;
+  transition: background var(--dg-duration-fast) ease;
+}
+/* A finger's worth of room around the small circle. */
+.dg-close-btn::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
 }
 .dg-close-btn:hover {
-  background: color-mix(in srgb, var(--dg-color-text-primary) 12%, transparent);
-  color: var(--dg-color-text-primary);
+  background: color-mix(in srgb, var(--dg-color-text-primary) 9%, transparent);
 }
 .dg-close-btn:active {
-  background: color-mix(in srgb, var(--dg-color-text-primary) 20%, transparent);
+  background: color-mix(in srgb, var(--dg-color-text-primary) 16%, transparent);
 }
 .dg-close-btn:focus-visible {
   outline: 2px solid var(--dg-color-border-focus);
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
 .dg-close-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
   pointer-events: none;
 }
-.dg-close-btn--xs {
-  width: 24px;
-  height: 24px;
-}
+.dg-close-btn--xs,
 .dg-close-btn--sm {
-  width: 26px;
-  height: 26px;
+  width: 20px;
+  height: 20px;
+}
+.dg-close-btn--md {
+  width: 28px;
+  height: 28px;
+}
+.dg-close-btn--lg {
+  width: 32px;
+  height: 32px;
+}
+.dg-natural-icon {
+  filter: drop-shadow(0 1px 1px var(--dg-color-icon-shadow));
 }
 .dg-search-clear {
   position: absolute;
-  right: 4px;
+  right: 8px;
   top: 50%;
   transform: translateY(-50%);
 }
@@ -1115,37 +1136,6 @@ input[type="color"]::-webkit-color-swatch {
 input[type="color"]::-moz-color-swatch {
   border: none;
   border-radius: 4px;
-}
-.dg-close-btn--md,
-.dg-close-btn--lg {
-  border-radius: 8px;
-  border: 1px solid var(--dg-color-border);
-  background: var(--dg-color-surface);
-}
-.dg-close-btn--md {
-  width: 32px;
-  height: 32px;
-}
-.dg-close-btn--lg {
-  width: 40px;
-  height: 40px;
-}
-.dg-close-btn--md:hover,
-.dg-close-btn--lg:hover,
-.dg-close-btn--md:focus-visible,
-.dg-close-btn--lg:focus-visible {
-  border-color: var(--dg-color-border-strong);
-}
-@media (max-width: 767px) {
-  .dg-close-btn--xs,
-  .dg-close-btn--sm {
-    width: 32px;
-    height: 32px;
-  }
-  .dg-close-btn--lg {
-    width: 44px;
-    height: 44px;
-  }
 }
 .dg-open-shift-staffing-summary strong {
   width: 100%;
@@ -1376,7 +1366,7 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
 /* ── Form Layout Helpers ───────────────────────────────── */
 /* ── Toast Overrides (Sonner) ───────────────────────────── */
 /* A quiet neutral card for every type; only the icon carries the tone, as a
-   28px filled shape. The text, action and close center on the icon. */
+   28px color icon. The text, action and close center on the icon. */
 [data-sonner-toaster] {
   --width: min(400px, calc(100vw - 32px)) !important;
   --border-radius: var(--dg-radius-2xl) !important;
@@ -1389,7 +1379,7 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   border: 1px solid var(--dg-color-border) !important;
   border-radius: var(--dg-radius-2xl) !important;
   box-shadow: var(--shadow-menu) !important;
-  padding: 14px 8px 14px 14px !important;
+  padding: 14px 12px 14px 14px !important;
   width: var(--width) !important;
   align-items: center !important;
   gap: 12px !important;
@@ -1404,16 +1394,6 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   height: 28px !important;
   margin: 0 !important;
 }
-[data-sonner-toast][data-type="success"] [data-icon] {
-  color: var(--dg-color-toast-icon-success);
-}
-[data-sonner-toast][data-type="error"] [data-icon] {
-  color: var(--dg-color-toast-icon-danger);
-}
-[data-sonner-toast][data-type="warning"] [data-icon] {
-  color: var(--dg-color-toast-icon-warning);
-}
-[data-sonner-toast][data-type="info"] [data-icon],
 [data-sonner-toast][data-type="loading"] [data-icon] {
   color: var(--dg-color-toast-icon-info);
 }
@@ -1448,8 +1428,8 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
     color var(--dg-duration-fast) ease !important;
 }
 [data-sonner-toast] [data-button] {
-  /* 2px from the close button rather than the card's 12px gap. */
-  margin-right: -10px !important;
+  /* 6px from the close button rather than the card's 12px gap. */
+  margin-right: -6px !important;
   padding: 0 8px !important;
   color: var(--dg-color-link) !important;
   font-size: 14px !important;
@@ -1462,19 +1442,18 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   transform: none !important;
   width: 28px !important;
   padding: 0 !important;
-  color: var(--dg-color-text-subtle) !important;
+  border: 1px solid var(--dg-color-close-outline) !important;
+  border-radius: 50% !important;
+  color: var(--dg-color-text-primary) !important;
   opacity: 1 !important;
 }
 [data-sonner-toast] [data-close-button] svg {
-  width: 20px !important;
-  height: 20px !important;
+  width: 14px !important;
+  height: 14px !important;
 }
 [data-sonner-toast] [data-button]:hover,
 [data-sonner-toast]:hover [data-close-button]:hover {
   background: var(--dg-color-surface-hover) !important;
-}
-[data-sonner-toast]:hover [data-close-button]:hover {
-  color: var(--dg-color-text-primary) !important;
 }
 [data-sonner-toast] [data-button]:focus-visible,
 [data-sonner-toast] [data-close-button]:focus-visible {

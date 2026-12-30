@@ -5,6 +5,7 @@ import { orderFocusAreasByDepartment } from "@dubgrid/domain";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { Banner } from "@/components/ui/Banner";
+import { StatusCard } from "@/components/ui/StatusCard";
 import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
 import { UnderlineTabs, underlineTabPanelProps } from "@/components/ui/underline-tabs";
@@ -190,16 +191,20 @@ function OrganizationNotes({ organization }: { organization: Organization }) {
   return (
     <>
       {organization.archivedAt ? (
-        <Banner tone="warning">
-          Archived {formatDay(organization.archivedAt)}. Unless it is restored, it is deleted for
-          good on {purgeDate(organization.archivedAt)}, with its staff data.
-        </Banner>
+        <StatusCard
+          aria-label="Organization status"
+          icon="archived"
+          title={`Archived ${formatDay(organization.archivedAt)}`}
+          detail={`Unless it is restored, it is deleted for good on ${purgeDate(organization.archivedAt)}, with its staff data.`}
+        />
       ) : null}
       {organization.suspendedAt ? (
-        <Banner tone="warning">
-          Suspended {formatDay(organization.suspendedAt)}.{" "}
-          {organization.suspendedReason ? `Reason: ${organization.suspendedReason}` : null}
-        </Banner>
+        <StatusCard
+          aria-label="Organization status"
+          icon="suspended"
+          title={`Suspended ${formatDay(organization.suspendedAt)}`}
+          detail={organization.suspendedReason ? `Reason: ${organization.suspendedReason}` : null}
+        />
       ) : null}
     </>
   );

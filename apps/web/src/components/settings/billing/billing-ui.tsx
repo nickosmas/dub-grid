@@ -20,6 +20,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Banner } from "@/components/ui/Banner";
+import type { NaturalIconName } from "@/components/ui/NaturalIcon";
 import type { BillingIconKey, BillingStatTone } from "@/features/billing/overview";
 import { billingToneColors, type BillingToneColors } from "@/features/billing/trial-status";
 import { sectionHeaderStyle, sectionStyle } from "@/lib/styles";
@@ -42,6 +43,24 @@ export const BILLING_ICONS: Record<BillingIconKey, LucideIcon> = {
   check: CircleCheck,
   "user-plus": UserPlus,
   "user-minus": UserMinus,
+};
+
+/** The same meanings on a banner. One without a drawing takes the tone's own. */
+const BANNER_ICONS: Partial<Record<BillingIconKey, NaturalIconName>> = {
+  pending: "waiting",
+  paused: "paused",
+  locked: "locked",
+  suspended: "suspended",
+  card: "card",
+  alarm: "deadline",
+  "calendar-x": "conflict",
+  info: "info",
+  clock: "pending",
+  calendar: "planned",
+  receipt: "card",
+  check: "done",
+  "user-plus": "added",
+  "user-minus": "offboarded",
 };
 
 const NEUTRAL: BillingToneColors = {
@@ -120,7 +139,7 @@ export function BillingBanner({
   return (
     <Banner
       tone={tone === "neutral" ? "info" : tone}
-      icon={BILLING_ICONS[icon]}
+      icon={BANNER_ICONS[icon]}
       role={tone === "danger" ? "alert" : "status"}
     >
       {children}

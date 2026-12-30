@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clock } from "lucide-react";
+
 import { toast } from "sonner";
 import { Button } from "@/components/Button";
 import { MaybeHint } from "@/components/ui/hint";
@@ -95,7 +95,7 @@ export function RequestDeletionCard({
         {pending ? (
           <Banner
             tone="warning"
-            icon={Clock}
+            icon="pending"
             action={
               <Button
                 type="button"
