@@ -27,7 +27,7 @@ export const NOTIFICATION_CATEGORIES = [
     key: "system",
     icon: "permissions",
     title: "Account and sign-in",
-    detail: "When your access changes or a new device signs in.",
+    detail: "When your access or your details change.",
   },
 ] as const satisfies ReadonlyArray<{
   key: NotificationCategoryKey;

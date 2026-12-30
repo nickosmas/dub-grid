@@ -139,7 +139,7 @@ describe("NotificationPreferences", () => {
     await screen.findByText("Schedule changes");
     expect(screen.queryByText("Billing and payments")).not.toBeInTheDocument();
     expect(screen.getByText("Security alerts")).toBeInTheDocument();
-    expect(screen.getByText("Product updates")).toBeInTheDocument();
+    expect(screen.queryByText("Product updates")).not.toBeInTheDocument();
   });
 
   it("shows Billing & Payments to super_admins", async () => {
@@ -149,10 +149,10 @@ describe("NotificationPreferences", () => {
     expect(screen.getByText("Billing and payments")).toBeInTheDocument();
   });
 
-  it("shows only the system category to gridmasters", async () => {
+  it("shows a gridmaster only the alerts they get", async () => {
     render(<NotificationsPanel isGridmaster={true} isSuperAdmin={false} />);
 
-    await screen.findByText("Product updates");
+    await screen.findByText("Security alerts");
     expect(screen.queryByText("Schedule changes")).not.toBeInTheDocument();
     expect(screen.queryByText("Billing and payments")).not.toBeInTheDocument();
   });
@@ -161,7 +161,7 @@ describe("NotificationPreferences", () => {
     useIsInSandbox.mockReturnValueOnce(true).mockReturnValueOnce(true);
     render(<NotificationsPanel isGridmaster={false} isSuperAdmin={true} />);
 
-    await screen.findByText("Product updates");
+    await screen.findByText("Security alerts");
     expect(screen.getByText("Exit Practice Mode to change these.")).toBeInTheDocument();
     for (const control of screen.getAllByRole("switch")) expect(control).toBeDisabled();
   });

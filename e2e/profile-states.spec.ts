@@ -78,7 +78,7 @@ test.describe("profile states", () => {
       }
     }
     await page.goto(`${QA_CALM_HAVEN_ORIGIN}/profile?tab=alerts`);
-    await expect(page.getByText("Product updates").first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("Security alerts").first()).toBeVisible({ timeout: 15_000 });
     await page.goto(`${QA_CALM_HAVEN_ORIGIN}/profile?tab=security`);
     await expect(page.getByRole("heading", { name: "Devices", exact: true })).toBeVisible({
       timeout: 15_000,
