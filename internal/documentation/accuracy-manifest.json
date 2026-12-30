@@ -1562,7 +1562,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:50389b91452f245d7d417b75874bab045c3523bb82fc22ac02c021eb5c9b67c6"
+      "evidenceFingerprint": "sha256:1e7ff04183e3291d61f839ded88dc6d5bea59c39fb4f78d333bce38be5c82074"
     },
     {
       "id": "profile",
@@ -1726,7 +1726,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:583c0e918abfc4477bf47bb920213786e8d4cc4b1f811676109820e7beb334ad"
+      "evidenceFingerprint": "sha256:1d95ae91d6fb2404ef7101cdf5253a3a87d3915eb90ee06268ec1e638cad6bfd"
     },
     {
       "id": "privacy-controls",

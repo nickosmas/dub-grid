@@ -41,6 +41,7 @@ describe("describeFocusAreaShiftsQuestion", () => {
     );
     expect(question.points).toEqual([
       "Cleared shifts come off in the draft and leave the schedule when it's published.",
+      "A day that also has another shift or an absence is cleared completely.",
       "Open requests for those shifts are closed.",
     ]);
     expect(question.clearLabel).toBe("Clear shifts");
