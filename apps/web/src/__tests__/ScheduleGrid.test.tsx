@@ -1738,6 +1738,46 @@ describe("ScheduleGrid", () => {
     expect(ghost?.getAttribute("aria-label")).not.toContain("Supervisor · Supervisor");
   });
 
+  it("draws a day's only shift gray once it is given away, and red once it is removed", () => {
+    observedWidth = 1600;
+    const inkOf = (approvalOutcome?: { label: string; title: string }) => {
+      const { unmount } = renderGrid({
+        shiftForKey: () => null,
+        assignmentIdsForKey: () => [],
+        showPublishDiffOverlay: true,
+        publishDiffForKey: () =>
+          ({
+            empId: "emp-1",
+            date: "2024-01-07",
+            kind: "deleted",
+            fromState: {
+              kind: "worked",
+              segments: [{ shiftId: 1, jobId: 101, position: 0 }],
+              absenceTypeId: null,
+              customStartTime: null,
+              customEndTime: null,
+              seriesId: null,
+              fromRecurring: false,
+            },
+            toState: null,
+            publishedAt: "2024-01-07T12:00:00.000Z",
+            publishedBy: "user-1",
+            approvalOutcome,
+          }) as never,
+      });
+      const pill = document.querySelector<HTMLElement>('[data-shift-pill="deleted"]')!;
+      const ink = pill.style.color;
+      expect(pill.textContent).toContain(approvalOutcome?.label ?? "Removed");
+      unmount();
+      return ink;
+    };
+
+    expect(inkOf()).toBe("var(--dg-color-danger-dark)");
+    expect(inkOf({ label: "Given away", title: "Given away to Aisha Khan" })).toBe(
+      "var(--dg-color-text-secondary)",
+    );
+  });
+
   it("renders cross-focus initials in a left-side strip for a single shift card", () => {
     observedWidth = 1600;
 

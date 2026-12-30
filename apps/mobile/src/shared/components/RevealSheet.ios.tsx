@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSharedValue, withTiming } from "react-native-reanimated";
 import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useVisibleOutsideAppLock } from "../lib/app-lock";
 import { useSheetColors } from "../providers/ThemeModeProvider";
 import { mobileSpace } from "../theme/tokens";
 import { InsideSheetContext } from "./BottomSheetModal";
@@ -37,7 +38,7 @@ const SETTLE_STEP = 0.15;
  * keeps its full height, so the footer uncovers it rather than reflowing it.
  */
 export function RevealSheet({
-  visible,
+  visible: requested,
   onDismiss,
   open,
   onOpenChange,
@@ -45,6 +46,7 @@ export function RevealSheet({
   body,
   footer,
 }: RevealSheetProps) {
+  const visible = useVisibleOutsideAppLock(requested);
   const mobileColors = useSheetColors();
   const { width, height: windowHeight } = useWindowDimensions();
   const { top: topInset } = useSafeAreaInsets();
