@@ -56,10 +56,10 @@ export function describeMoveEmailMistake(
   if (!next) return null;
   const name = firstName.trim();
   if (next === normalize(currentEmail)) {
-    return `That's already ${name ? `${name}'s` : "their"} email. Shortest move ever.`;
+    return name ? `${name} already lives at this email.` : "They already live at this email.";
   }
   if (next === normalize(viewerEmail)) {
-    return `That's your email. ${name || "They"} can't move in with you.`;
+    return "That's your email. No roommates allowed.";
   }
   return null;
 }

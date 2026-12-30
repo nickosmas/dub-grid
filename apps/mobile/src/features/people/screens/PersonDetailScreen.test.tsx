@@ -2915,9 +2915,7 @@ describe("PersonDetailScreen", () => {
         target: { value: "Me@DubGrid.test" },
       });
 
-      expect(
-        screen.getByText(/^That's your email\. .+ can't move in with you\.$/),
-      ).toBeInTheDocument();
+      expect(screen.getByText("That's your email. No roommates allowed.")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Move and invite" })).toBeDisabled();
     });
 

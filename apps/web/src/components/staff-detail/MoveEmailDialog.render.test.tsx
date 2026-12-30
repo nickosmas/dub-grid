@@ -108,9 +108,7 @@ describe("MoveEmailDialog", () => {
     await user.click(screen.getByRole("button", { name: "Move to a new email" }));
     await user.type(screen.getByLabelText("New email"), "Me@DubGrid.test");
 
-    expect(screen.getByRole("alert").textContent).toBe(
-      "That's your email. Margaret can't move in with you.",
-    );
+    expect(screen.getByRole("alert").textContent).toBe("That's your email. No roommates allowed.");
     expect(
       screen.getByRole<HTMLButtonElement>("button", { name: "Move and invite" }).disabled,
     ).toBe(true);

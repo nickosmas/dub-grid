@@ -215,8 +215,8 @@ describe("POST /api/employees/move-email", () => {
   });
 
   it.each([
-    ["M@x.test", "That's your email. Margaret can't move in with you."],
-    ["Old@dubgrid.test", "That's already Margaret's email. Shortest move ever."],
+    ["M@x.test", "That's your email. No roommates allowed."],
+    ["Old@dubgrid.test", "Margaret already lives at this email."],
   ])("refuses moving someone to %s", async (email, message) => {
     const response = await post({ email });
 
