@@ -460,9 +460,11 @@ export const mobileNotificationPreferencesUpdateBodySchema = z.object({
 /**
  * Web shows three more categories than mobile. Security is absent on purpose:
  * security alerts are always on, so a stored preference for them means nothing.
+ * `system` is only sent by a page open since before its row was removed.
  */
 export const webNotificationPreferencesUpdateBodySchema = z.object({
   prefs: mobileNotificationPreferencesSchema.extend({
+    system: mobileNotificationPreferenceChannelsSchema.optional(),
     membership: mobileNotificationPreferenceChannelsSchema.optional(),
     account: mobileNotificationPreferenceChannelsSchema.optional(),
     billing: mobileNotificationPreferenceChannelsSchema.optional(),

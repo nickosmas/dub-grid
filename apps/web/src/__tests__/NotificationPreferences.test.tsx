@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { webNotificationPreferencesUpdateBodySchema } from "@dubgrid/contracts";
 import { NotificationPreferences } from "@/components/profile/NotificationPreferences";
 import { NotificationsPanel } from "@/components/account/NotificationsPanel";
 
@@ -103,6 +104,10 @@ describe("NotificationPreferences", () => {
     const saved = mockSaveNotificationPreferences.mock.calls[0]?.[0] as Record<string, unknown>;
     expect(saved).not.toHaveProperty("security");
     expect(saved).toHaveProperty("membership");
+    expect(
+      webNotificationPreferencesUpdateBodySchema.safeParse({ prefs: saved }).success,
+      "the server refuses what the page sends",
+    ).toBe(true);
   });
 
   it("shows a layout skeleton while notification preferences load", () => {
