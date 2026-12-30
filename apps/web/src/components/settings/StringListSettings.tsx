@@ -964,7 +964,7 @@ export default function StringListSettings({
                         e.currentTarget.style.background = "none";
                       }}
                     >
-                      Delete
+                      {item.id <= 0 ? "Delete" : "Archive"}
                     </Button>
                   )}
                 </div>

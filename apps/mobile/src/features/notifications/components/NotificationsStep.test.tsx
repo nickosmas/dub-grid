@@ -85,7 +85,7 @@ describe("NotificationsStep", () => {
     // Nothing the page already says: not who posts the schedule, nor where the settings are.
     expect(screen.queryByText(/posts your schedule/)).toBeNull();
     expect(screen.queryByText(/Profile/)).toBeNull();
-    expect(screen.getByRole("button", { name: "Turn on notifications" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Turn on" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Not now" })).toBeInTheDocument();
   });
 
@@ -131,11 +131,11 @@ describe("NotificationsStep", () => {
     expect(screen.queryByText("Turn on notifications")).not.toBeInTheDocument();
   });
 
-  it("Turn on notifications hands over to the OS prompt and keeps the answer", async () => {
+  it("Turn on hands over to the OS prompt and keeps the answer", async () => {
     await renderStep();
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Turn on notifications" }));
+      fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
     });
 
     expect(mocks.turnOn).toHaveBeenCalledTimes(1);
