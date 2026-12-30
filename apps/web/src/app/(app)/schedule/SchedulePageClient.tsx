@@ -95,6 +95,7 @@ import { OpenShiftStaffingModal } from "@/components/schedule/OpenShiftStaffingM
 import { Hint, MaybeHint } from "@/components/ui/hint";
 import {
   BannerPeriodButtons,
+  BannerPeriodMenu,
   orderBannerPeriods,
   otherPeriodsTitle,
 } from "@/components/ui/BannerPeriodButtons";
@@ -102,10 +103,7 @@ import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import { BannerDismissButton, BannerIcon } from "@/components/ui/Banner";
 import { hint } from "@/components/ui/hint.types";
 import {
-  CalendarCheck,
-  FilePen,
   Trash2,
-  Lock,
   X,
   CircleCheck,
   CalendarPlus,
@@ -10521,6 +10519,49 @@ function SchedulerContent({
     pending: [...pendingScheduleLoadsRef.current],
   });
 
+  const otherDraftPeriods = outOfWindowDraftsDismissed
+    ? []
+    : orderBannerPeriods(
+        outOfWindowDraftGroups.map((group, index) => ({
+          start: group.periodStart,
+          key: group.periodKey,
+          label: outOfWindowDraftGroupRanges[index],
+          count: group.count,
+          onSelect: () => {
+            setDayViewDate(null);
+            setWeekStart(group.periodStart);
+          },
+        })),
+        weekStart,
+      );
+  const otherPublishPeriods = outOfWindowPublishesDismissed
+    ? []
+    : orderBannerPeriods(
+        outOfWindowPublishGroups.map((group) => {
+          const [sy, sm, sd] = group.startDate.split("-").map(Number);
+          const startDate = new Date(sy, sm - 1, sd);
+          const [ey, em, ed] = group.endDate.split("-").map(Number);
+          const endDate = new Date(ey, em - 1, ed);
+          return {
+            start: startDate,
+            key: group.key,
+            label: `${formatDate(startDate)} - ${formatDate(endDate)}`,
+            count: group.changeCount,
+            // Snap to the current span's own period start. A
+            // raw publish start (a month's 1st, say) drops a
+            // 1-week grid onto an arbitrary weekday.
+            onSelect: () => {
+              setDayViewDate(null);
+              setWeekStart(viewPeriodStartOf(startDate));
+            },
+          };
+        }),
+        weekStart,
+      );
+  const showDraftBanner = !isBulkDeleteMode && canEditShifts && hasUnpublishedChanges;
+  const showPublishBanner =
+    !isBulkDeleteMode && showInWindowPublishBanner && !publishBannerDismissed;
+
   if (orgLoading || (scheduleLoading && !org)) {
     return <ScheduleLoadingScreen describeWait={describeScheduleWait} />;
   }
@@ -10566,7 +10607,7 @@ function SchedulerContent({
           >
             {isSessionEnded && (
               <div className="dg-draft-banner no-print" role="status">
-                <BannerIcon tone="warning" icon={Lock} />
+                <BannerIcon tone="warning" icon="locked" />
                 <strong>You're no longer editing in this tab</strong>
                 <span>Unsaved changes here were lost.</span>
                 <div className="dg-draft-banner-actions">
@@ -10588,8 +10629,8 @@ function SchedulerContent({
               />
             )}
             {isBulkDeleteMode && (
-              <div className="dg-draft-banner dg-draft-banner--danger no-print">
-                <BannerIcon tone="danger" icon={Trash2} />
+              <div className="dg-draft-banner no-print">
+                <BannerIcon tone="danger" icon="delete" />
                 <span style={{ fontWeight: 700 }}>Bulk delete</span>
                 <span style={{ fontSize: "var(--dg-fs-caption)", marginLeft: 4 }}>
                   {`${bulkDeleteSelectedKeys.size} selected of ${visibleBulkDeleteTargets.length} removable visible entr${visibleBulkDeleteTargets.length === 1 ? "y" : "ies"}`}
@@ -10602,9 +10643,8 @@ function SchedulerContent({
                   {bulkDeleteSelectedKeys.size > 0 ? (
                     <Button
                       type="button"
-                      className="dg-btn dg-btn-secondary"
+                      className="dg-btn dg-btn-secondary dg-btn-sm"
                       onClick={() => setBulkDeleteSelectedKeys(new Set())}
-                      style={{ fontSize: "var(--dg-fs-caption)", padding: "5px 12px" }}
                     >
                       Clear selection
                     </Button>
@@ -10619,10 +10659,9 @@ function SchedulerContent({
                     >
                       <Button
                         type="button"
-                        className="dg-btn dg-btn-secondary"
+                        className="dg-btn dg-btn-secondary dg-btn-sm"
                         onClick={handleSelectVisibleBulkDeleteEntries}
                         disabled={visibleBulkDeleteTargets.length === 0}
-                        style={{ fontSize: "var(--dg-fs-caption)", padding: "5px 12px" }}
                       >
                         Select all
                       </Button>
@@ -10638,26 +10677,24 @@ function SchedulerContent({
                   >
                     <Button
                       type="button"
-                      className="dg-btn dg-btn-danger"
+                      className="dg-btn dg-btn-danger dg-btn-sm"
                       onClick={() => setShowBulkDeleteReview(true)}
                       disabled={bulkDeleteSelectedKeys.size === 0}
-                      style={{ fontSize: "var(--dg-fs-caption)", padding: "5px 12px" }}
                     >
                       Review removal
                     </Button>
                   </MaybeHint>
                   <Button
                     type="button"
-                    className="dg-btn dg-btn-ghost"
+                    className="dg-btn dg-btn-ghost dg-btn-sm"
                     onClick={handleCancelBulkDeleteMode}
-                    style={{ fontSize: "var(--dg-fs-caption)" }}
                   >
                     Cancel
                   </Button>
                 </div>
               </div>
             )}
-            {!isBulkDeleteMode && canEditShifts && hasUnpublishedChanges && (
+            {showDraftBanner && (
               <DraftBanner
                 onPublish={() => setShowPublishConfirm(true)}
                 onCancel={openDiscardConfirm}
@@ -10665,6 +10702,8 @@ function SchedulerContent({
                 isCanceling={cancelingMode !== null}
                 breakdown={bannerBreakdown}
                 unpublishedNote={unpublishedBannerNote}
+                otherPeriods={otherDraftPeriods}
+                periodNoun={periodNoun}
                 canPublish={canPublishSchedule}
                 publishBlockedReason={
                   periodPassed
@@ -10684,10 +10723,10 @@ function SchedulerContent({
               org.workspaceKind !== "sandbox" && <FirstDraftHint orgId={org.id} />}
             {!isBulkDeleteMode &&
               canEditShifts &&
-              outOfWindowDraftGroups.length > 0 &&
-              !outOfWindowDraftsDismissed && (
+              !showDraftBanner &&
+              otherDraftPeriods.length > 0 && (
                 <div className="dg-draft-banner no-print" data-tour="draft-banner-other-weeks">
-                  <BannerIcon tone="warning" icon={FilePen} />
+                  <BannerIcon tone="warning" icon="draft" />
                   {/* Each button names its period and count; the title says
                       how many periods. Counted from the loaded dates only. */}
                   <span className="dg-draft-banner-title">
@@ -10697,19 +10736,7 @@ function SchedulerContent({
                     <BannerPeriodButtons
                       countNoun="draft"
                       buttonHint="Jump to this period to publish or discard its drafts"
-                      periods={orderBannerPeriods(
-                        outOfWindowDraftGroups.map((group, index) => ({
-                          start: group.periodStart,
-                          key: group.periodKey,
-                          label: outOfWindowDraftGroupRanges[index],
-                          count: group.count,
-                          onSelect: () => {
-                            setDayViewDate(null);
-                            setWeekStart(group.periodStart);
-                          },
-                        })),
-                        weekStart,
-                      )}
+                      periods={otherDraftPeriods}
                     />
                     <Hint
                       content={hint("Hide this banner for the rest of this session")}
@@ -10721,12 +10748,12 @@ function SchedulerContent({
                 </div>
               )}
             {!isBulkDeleteMode &&
-              outOfWindowPublishGroups.length > 0 &&
-              !outOfWindowPublishesDismissed &&
+              !showPublishBanner &&
+              otherPublishPeriods.length > 0 &&
               (() => {
                 return (
-                  <div className="dg-draft-banner dg-draft-banner--info no-print">
-                    <BannerIcon tone="info" icon={CalendarCheck} />
+                  <div className="dg-draft-banner no-print">
+                    <BannerIcon tone="info" icon="published" />
                     <span className="dg-draft-banner-title" style={{ fontWeight: 600 }}>
                       Recently published:
                     </span>
@@ -10741,28 +10768,7 @@ function SchedulerContent({
                       <BannerPeriodButtons
                         countNoun="change"
                         buttonHint="Jump to this period to view what changed"
-                        periods={orderBannerPeriods(
-                          outOfWindowPublishGroups.map((group) => {
-                            const [sy, sm, sd] = group.startDate.split("-").map(Number);
-                            const startDate = new Date(sy, sm - 1, sd);
-                            const [ey, em, ed] = group.endDate.split("-").map(Number);
-                            const endDate = new Date(ey, em - 1, ed);
-                            return {
-                              start: startDate,
-                              key: group.key,
-                              label: `${formatDate(startDate)} - ${formatDate(endDate)}`,
-                              count: group.changeCount,
-                              // Snap to the current span's own period start. A
-                              // raw publish start (a month's 1st, say) drops a
-                              // 1-week grid onto an arbitrary weekday.
-                              onSelect: () => {
-                                setDayViewDate(null);
-                                setWeekStart(viewPeriodStartOf(startDate));
-                              },
-                            };
-                          }),
-                          weekStart,
-                        )}
+                        periods={otherPublishPeriods}
                       />
                       <Hint
                         content={hint("Hide this banner for the rest of this session")}
@@ -10774,9 +10780,7 @@ function SchedulerContent({
                   </div>
                 );
               })()}
-            {!isBulkDeleteMode &&
-              showInWindowPublishBanner &&
-              !publishBannerDismissed &&
+            {showPublishBanner &&
               (() => {
                 // Approved requests are counted apart from publishes (57c).
                 const inWindowPublishes = inWindowPublishHistory.filter(
@@ -10796,8 +10800,8 @@ function SchedulerContent({
                     )) ||
                   inWindowPublishes[0];
                 return (
-                  <div className="dg-draft-banner dg-draft-banner--info no-print">
-                    <BannerIcon tone="info" icon={CalendarCheck} />
+                  <div className="dg-draft-banner no-print">
+                    <BannerIcon tone="info" icon="published" />
                     <span style={{ fontWeight: 600 }}>
                       {latest
                         ? publishBannerHeadline({
@@ -10825,13 +10829,17 @@ function SchedulerContent({
                     {latest && approvedRequestCount > 0 && (
                       <span style={{ marginLeft: 4 }}>and {approvedRequestsText}</span>
                     )}
+                    <BannerPeriodMenu
+                      periods={otherPublishPeriods}
+                      countNoun="change"
+                      periodNoun={periodNoun}
+                    />
                     <div className="dg-draft-banner-actions">
                       {!canNavigatePublishHistory ? (
                         canHighlightPublishChanges && (
                           <Button
                             onClick={() => setShowPublishDiff((visible) => !visible)}
-                            className={`dg-btn ${showPublishDiff ? "dg-btn-info" : "dg-btn-secondary"}`}
-                            style={{ fontSize: "var(--dg-fs-caption)", padding: "5px 12px" }}
+                            className={`dg-btn dg-btn-sm ${showPublishDiff ? "dg-btn-info" : "dg-btn-secondary"}`}
                           >
                             {showPublishDiff ? "Hide changes" : "Highlight changes"}
                           </Button>
@@ -10843,11 +10851,7 @@ function SchedulerContent({
                         showPublishDiff ? (
                           <Button
                             onClick={() => setShowPublishDiff(false)}
-                            className="dg-btn dg-btn-info"
-                            style={{
-                              fontSize: "var(--dg-fs-caption)",
-                              padding: "5px 12px",
-                            }}
+                            className="dg-btn dg-btn-info dg-btn-sm"
                           >
                             Hide changes
                           </Button>
@@ -10871,11 +10875,7 @@ function SchedulerContent({
                               <Button
                                 data-tour={showPublishDiff ? "hide-changes" : "highlight-changes"}
                                 onClick={() => setShowPublishDiff((v) => !v)}
-                                className={`dg-btn ${showPublishDiff ? "dg-btn-info" : "dg-btn-secondary"}`}
-                                style={{
-                                  fontSize: "var(--dg-fs-caption)",
-                                  padding: "5px 12px",
-                                }}
+                                className={`dg-btn dg-btn-sm ${showPublishDiff ? "dg-btn-info" : "dg-btn-secondary"}`}
                               >
                                 {showPublishDiff ? "Hide changes" : "Highlight changes"}
                               </Button>
@@ -10897,11 +10897,7 @@ function SchedulerContent({
                           <Button
                             data-tour="publish-history"
                             onClick={() => setShowPublishHistory(true)}
-                            className="dg-btn dg-btn-secondary"
-                            style={{
-                              fontSize: "var(--dg-fs-caption)",
-                              padding: "5px 12px",
-                            }}
+                            className="dg-btn dg-btn-secondary dg-btn-sm"
                           >
                             Publish history
                           </Button>

@@ -22,6 +22,7 @@ function MessageStrip({ message }: { message: ShownMessage }) {
   return (
     <Banner
       tone="info"
+      icon="message"
       layout="strip"
       role="status"
       className="no-print"

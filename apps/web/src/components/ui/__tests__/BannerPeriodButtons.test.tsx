@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
   BannerPeriodButtons,
+  BannerPeriodMenu,
   bannerPeriodHint,
   MAX_BANNER_BUTTONS,
   orderBannerPeriods,
@@ -98,5 +99,35 @@ describe("a period button's hint", () => {
     expect(bannerPeriodHint({ label: "Jan 3 - 9", count: 1 }, "change", "Jump")[0]).toBe(
       "Jan 3 - 9: 1 change",
     );
+  });
+});
+
+describe("the menu of other periods", () => {
+  it("counts them, lists each with its count, and goes to the one chosen", () => {
+    const go = vi.fn();
+    render(
+      <BannerPeriodMenu
+        countNoun="draft"
+        periodNoun="week"
+        periods={[period("a", "10/25 - 10/31", 16, go), period("b", "11/1 - 11/7", 1)]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "2 other weeks" }));
+    expect(screen.getByRole("menuitem", { name: /11\/1 - 11\/7\s*1 draft$/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: /10\/25 - 10\/31\s*16 drafts/ }));
+    expect(go).toHaveBeenCalledOnce();
+  });
+
+  it("counts one in the singular and is absent with none", () => {
+    const { rerender, container } = render(
+      <BannerPeriodMenu
+        countNoun="draft"
+        periodNoun="pay period"
+        periods={[period("a", "x", 1)]}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "1 other pay period" })).toBeInTheDocument();
+    rerender(<BannerPeriodMenu countNoun="draft" periodNoun="pay period" periods={[]} />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

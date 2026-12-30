@@ -110,19 +110,7 @@ import { hint } from "@/components/ui/hint.types";
 import { panelChipHint } from "@/components/shift-panel/panelChipHint";
 import { swapDayHint, swapWeekArrowHint } from "@/components/shift-panel/swapChooserHints";
 import { Switch } from "@/components/ui/switch";
-import {
-  CalendarOff,
-  CalendarX2,
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Hourglass,
-  RefreshCw,
-  Trash2,
-  User,
-} from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Trash2, User } from "lucide-react";
 import { RequestResultBanner } from "@/components/request-result/RequestResultBanner";
 import { Banner } from "@/components/ui/Banner";
 import { ShiftChangeCard, ShiftChangedFromBox } from "@/components/shift-change/ShiftChangeCard";
@@ -2657,7 +2645,7 @@ export default function ShiftEditPanel({
         </div>
 
         {activeAbsenceTypes.length === 0 && (
-          <Banner tone="warning" icon={CalendarOff}>
+          <Banner tone="warning" icon="notSetUp">
             Calling off isn&apos;t set up for your organization yet. Ask an Admin.
           </Banner>
         )}
@@ -3723,7 +3711,7 @@ export default function ShiftEditPanel({
     return (
       <Banner
         tone={enforceConflicts ? "danger" : "warning"}
-        icon={CalendarX2}
+        icon="conflict"
         title={enforceConflicts ? "This shift overlaps another" : "Overlaps another shift"}
         className="mb-4"
       >
@@ -5788,7 +5776,7 @@ export default function ShiftEditPanel({
                   </div>
                 )}
               {isOwnShift && ownRequests.length > 0 && requestCards.length === 0 && (
-                <Banner tone="warning" icon={Hourglass} className="mt-4">
+                <Banner tone="warning" icon="waiting" className="mt-4">
                   A request is already active for this shift
                 </Banner>
               )}
@@ -5836,7 +5824,7 @@ export default function ShiftEditPanel({
                   </div>
                 ))}
               {isStale && (
-                <Banner tone="danger" icon={RefreshCw} className="mt-4">
+                <Banner tone="danger" icon="changed" className="mt-4">
                   This shift changed in another tab or by another editor. Close and reopen it before
                   saving.
                 </Banner>

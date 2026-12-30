@@ -9,7 +9,7 @@ import {
   workLimitTitle,
   type WorkLimitPerson,
 } from "@dubgrid/schedule-core";
-import { BannerIcon } from "@/components/ui/Banner";
+import { BANNER_SURFACE, BannerIcon } from "@/components/ui/Banner";
 import { PersonAvatar, type AvatarPerson } from "@/components/ui/person-avatar";
 
 const PEOPLE_SHOWN = 5;
@@ -128,7 +128,7 @@ export function WorkLimitBox({
   return (
     <section
       aria-label="Work limits"
-      className="rounded-[var(--dg-btn-radius)] border border-[var(--dg-color-banner-warning-border)] bg-[var(--dg-color-banner-warning-bg)] px-[13px] pb-3 pt-3 text-[13px] font-normal leading-[1.45] text-[var(--dg-color-text-primary)]"
+      className={`${BANNER_SURFACE} px-3.5 py-3 text-[13px] font-normal leading-[1.45]`}
     >
       <div className="mb-1 flex items-center gap-2.5">
         <BannerIcon tone="warning" />

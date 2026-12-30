@@ -1,6 +1,5 @@
 "use client";
 
-import { Eye } from "lucide-react";
 import { usePermissions, setUserViewActive } from "@/hooks";
 import { Button } from "@/components/Button";
 import { Banner } from "@/components/ui/Banner";
@@ -12,7 +11,7 @@ export default function UserViewBanner() {
 
   return (
     <Banner
-      icon={Eye}
+      icon="view"
       layout="bar"
       tone="info"
       action={

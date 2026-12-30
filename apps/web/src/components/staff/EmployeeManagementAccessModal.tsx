@@ -22,7 +22,7 @@ import { getEditorDismissLabel } from "@/components/ui/editor-action-labels";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { SectionNotice } from "@/components/ui/SectionNotice";
 import { Banner } from "@/components/ui/Banner";
-import { FlaskConical } from "lucide-react";
+
 import { InviteRoleField, InviteRoleRefusal } from "@/components/staff/InviteRoleField";
 import { inviteRoleOptions } from "@/features/employees/client/invite-on-save";
 import type {
@@ -474,7 +474,7 @@ export const EmployeeManagementAccessEditor = forwardRef<
       </div>
 
       {isInSandbox && (
-        <Banner tone="info" icon={FlaskConical}>
+        <Banner tone="info" icon="practice">
           Exit Practice Mode to change teams.
         </Banner>
       )}

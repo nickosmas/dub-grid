@@ -28,7 +28,8 @@ import {
   type StatusAction,
   type StatusActionCopy,
 } from "@dubgrid/domain";
-import { STATUS_KIND_ICONS, StatusSymbol } from "./StatusMarkIcon";
+import { NaturalIcon } from "@/components/ui/NaturalIcon";
+import { STATUS_KIND_ICONS } from "./StatusMarkIcon";
 
 export interface EmployeeStatusActionsProps {
   employee: Employee;
@@ -338,14 +339,6 @@ function AwayAbsenceField({
     </div>
   );
 }
-
-/** The tint of the status each choice leads to. */
-const CHOICE_TONES = {
-  active: "success",
-  away: "warning",
-  suspended: "danger",
-  archived: "neutral",
-} as const;
 
 const NOTE_PLACEHOLDERS: Partial<Record<StatusAction, string>> = {
   markAway: "Reason (optional) - e.g. Family leave",
@@ -901,12 +894,7 @@ export function EmployeeStatusActions({
                     label: option.label,
                     detail: option.unavailableReason ?? option.detail,
                     disabled: !option.available,
-                    icon: (
-                      <StatusSymbol
-                        icon={STATUS_KIND_ICONS[option.kind]}
-                        tone={CHOICE_TONES[option.kind]}
-                      />
-                    ),
+                    icon: <NaturalIcon name={STATUS_KIND_ICONS[option.kind]} size={25} />,
                   }))}
                   value={choice}
                   onChange={(next) => {
