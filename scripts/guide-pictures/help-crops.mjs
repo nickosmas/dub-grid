@@ -9,6 +9,8 @@ const words = (said, nth) => ({ as: "words", words: said, nth });
 const box = (said, nth) => ({ as: "box", words: said, nth });
 /** A label with the control it belongs to. */
 const field = (said, nth) => ({ as: "field", words: said, nth });
+/** The words and the switch or button on their line, without what is around them. */
+const beside = (said, nth) => ({ as: "beside", words: said, nth });
 /** What the words are in, at least this wide. */
 const row = (said, width, nth) => ({ as: "row", words: said, width, nth });
 const css = (selector, nth) => ({ css: selector, nth });
@@ -20,7 +22,16 @@ const GRID_HEADING = words("Skilled Nursing", 1);
 const COUNTS = [css("[data-tally-row]", 0), css("[data-tally-row]", 1)];
 
 const SCHEDULE = {
-  openShifts: { top: GRID_HEADING, bottom: COUNTS, corner: 750 },
+  openShifts: {
+    top: GRID_HEADING,
+    bottom: COUNTS,
+    corner: 750,
+    points: {
+      open: piece("open"),
+      staffed: css('[data-tally-status="covered"]'),
+      short: css('[data-tally-status="short"]'),
+    },
+  },
   gridParts: {
     top: css(".dg-grid-sticky-group"),
     bottom: COUNTS,
@@ -34,9 +45,52 @@ const SCHEDULE = {
       counts: COUNTS,
     },
   },
-  requestMarks: {
-    around: 12,
-    points: { manager: piece("day-1-2"), claimer: piece("day-2-2") },
+};
+/**
+ * Whole rows, from the dates down, as far as the last day with a mark. No two
+ * numbers stand on days above each other, where one box would cover the other's
+ * tag. A mark on two people, as a swap is, takes both in one box. Every mark is
+ * in the first three days: full names make the days wide, and no more fit.
+ */
+const marks = (last, points) => ({
+  top: css(".dg-grid-sticky-group"),
+  bottom: piece(`row-${last}`),
+  right: piece("day-0-3"),
+  points,
+});
+const REQUEST_MARKS = {
+  requestMarks: marks(2, {
+    claimed: css(".dg-open-shift-btn"),
+    teammate: [piece("day-0-0"), piece("day-1-0")],
+    manager: piece("day-0-2"),
+    claimer: [piece("day-2-1"), piece("day-2-2")],
+  }),
+};
+const DRAFT_MARKS = {
+  draftMarks: marks(2, {
+    changed: piece("day-0-0"),
+    added: piece("day-0-2"),
+    author: piece("day-1-1"),
+    removed: piece("day-2-0"),
+  }),
+};
+const PUBLISHED_MARKS = {
+  publishedMarks: marks(4, {
+    changed: piece("day-0-0"),
+    added: piece("day-0-2"),
+    removed: piece("day-1-1"),
+    givenAway: piece("day-2-0"),
+    calledOff: piece("day-2-2"),
+    swapped: [piece("day-3-1"), piece("day-4-1")],
+    pickedUp: piece("day-4-0"),
+  }),
+};
+const TOOLS = {
+  around: 14,
+  points: {
+    builder: css('button[aria-label*="Schedule Builder"]'),
+    requests: tour("schedule-requests"),
+    tools: tour("toolbar-tools-btn"),
   },
 };
 const BUILT = { schedule: { top: GRID_HEADING, bottom: COUNTS, corner: 746 } };
@@ -53,25 +107,33 @@ export const GUIDE_CROPS = {
         view: css(".dg-view-picker button"),
       },
     },
-    toolbarTools: {
-      around: 14,
+    toolbarIcons: TOOLS,
+  },
+  scheduleNames: SCHEDULE,
+  toolbarWide: {
+    toolbarTools: { ...TOOLS, points: { ...TOOLS.points, builder: box("Schedule Builder") } },
+  },
+  built: BUILT,
+  builtNames: BUILT,
+  monthView: {
+    month: {
+      top: words("Sun"),
+      bottom: css(".dg-month__grid"),
       points: {
-        builder: css('button[aria-label*="Schedule Builder"]'),
-        requests: tour("schedule-requests"),
-        tools: tour("toolbar-tools-btn"),
+        count: css(".dg-month-row"),
+        absent: css(".dg-month-day__off"),
+        short: css(".dg-month-short"),
+        draft: css(".dg-month-draft-hint"),
+        request: css(".dg-month-fold"),
       },
     },
   },
-  scheduleNames: SCHEDULE,
-  built: BUILT,
-  builtNames: BUILT,
-  monthView: { month: { top: words("Sun") } },
   dayView: {
     dayParts: {
-      top: words("Skilled Nursing", 1),
+      top: words("12", 0),
       bottom: row("Add open shift", 300),
       points: {
-        area: box("Skilled Nursing", 1),
+        area: words("Skilled Nursing", 1),
         shift: box("Day Shift"),
         change: box("New, not published"),
         add: box("Add open shift"),
@@ -114,7 +176,7 @@ export const GUIDE_CROPS = {
       points: {
         shift: box("Day Shift"),
         time: box("Set custom time"),
-        repeat: box("Make repeating"),
+        repeat: [words("Repeating"), box("Make repeating")],
         remove: box("Remove shift"),
         second: box("Add another shift"),
         absence: tour("add-absence"),
@@ -170,7 +232,7 @@ export const GUIDE_CROPS = {
       bottom: words("Swap"),
       points: {
         find: css("input"),
-        what: words("Swap"),
+        what: [words("Diane Patterson"), words("Swap")],
         answer: [box("Decline"), tour("request-accept")],
       },
     },
@@ -178,13 +240,33 @@ export const GUIDE_CROPS = {
   people: {
     people: {
       corner: 996,
+      bottom: row("Diane Patterson", 600),
       points: { tabs: tour("people-tabs"), search: css("input"), add: tour("people-add") },
     },
   },
-  addStaff: { addStaff: {} },
-  invite: { invite: {} },
+  addOne: {
+    addStaff: {
+      points: {
+        name: [field("First name"), field("Last name")],
+        email: tour("add-staff-email"),
+        invite: css('[data-slot="invite-on-save"]'),
+        areas: words("Schedule Areas"),
+        another: box("Add another person"),
+        add: box("Add 1"),
+      },
+    },
+  },
+  invite: {
+    invite: {
+      top: css('[data-slot="invite-on-save"]'),
+      bottom: css('[data-slot="invite-on-save"]'),
+      room: 5,
+      points: { invite: words("Invite to the app"), role: box("User") },
+    },
+  },
   person: {
     person: {
+      bottom: css('[data-tour="person-tabs"] [role="tablist"]'),
       points: {
         header: words("Diane Patterson"),
         status: tour("person-status"),
@@ -193,7 +275,17 @@ export const GUIDE_CROPS = {
       },
     },
   },
-  status: { status: {} },
+  statusWindow: {
+    status: {
+      points: {
+        choice: [box("Away"), box("Offboarded")],
+        reason: css('input[placeholder^="Reason"], textarea[placeholder^="Reason"]'),
+        dates: [field("Starts"), field("Return date")],
+        changes: [words("Changes"), words("Their shifts from today"), words("Open requests")],
+        confirm: box("Mark away"),
+      },
+    },
+  },
   reports: {
     reports: {
       corner: 668,
@@ -207,51 +299,107 @@ export const GUIDE_CROPS = {
   settings: {
     settings: { corner: 828, points: { sections: tour("settings-sidebar") } },
   },
-  home: { home: { corner: 1037, points: { week: tour("home-week"), shift: tour("home-shift") } } },
+  home: {
+    home: {
+      corner: 1037,
+      points: {
+        week: tour("home-week"),
+        shift: tour("home-shift"),
+        open: words("Open shifts for you"),
+      },
+    },
+  },
   profile: {
     profile: {
       corner: 484,
+      bottom: box("Save"),
       points: { tabs: css('[role="tablist"]'), email: tour("profile-email") },
     },
   },
 };
 
 export const HELP_CROPS = {
+  requestMarks: REQUEST_MARKS,
+  requestMarksNames: REQUEST_MARKS,
+  draftMarks: DRAFT_MARKS,
+  draftMarksNames: DRAFT_MARKS,
+  publishedMarks: PUBLISHED_MARKS,
+  publishedMarksNames: PUBLISHED_MARKS,
   alerts: { alerts: { corner: 484 } },
   alertOpen: {
     alertOpen: {
       points: {
-        isNew: words("Your shifts changed"),
+        isNew: css('button > span[aria-hidden][style*="border-radius: 50%"]'),
         change: [words("Before"), words("After")],
         open: words("Open Thu"),
       },
     },
   },
   alertSettings: {
-    alertSettings: { points: { inApp: words("In-App"), email: words("Email") } },
+    alertSettings: {
+      bottom: row("Product updates", 400),
+      points: { inApp: words("In-App"), email: words("Email") },
+    },
   },
-  security: { security: {} },
+  security: {
+    security: {
+      bottom: words("Today at 7:10"),
+      points: {
+        password: box("Change password"),
+        twoFactor: box("Set up two-factor"),
+        device: words("Mac"),
+        signOut: words("Sign out"),
+      },
+    },
+  },
   calendar: { calendar: { corner: 460 } },
+  calendarLinks: {
+    calendarLinks: {
+      points: {
+        apps: [box("Apple Calendar"), box("Outlook")],
+        link: box("Copy link"),
+        off: box("Turn off"),
+        replace: box("Replace link"),
+      },
+    },
+  },
   privacy: {
     privacy: {
       points: { cookies: box("Manage cookies"), remove: box("Request account deletion") },
     },
   },
-  memberDay: { memberDay: {} },
-  access: { access: { corner: 486 } },
+  memberDay: {
+    memberDay: {
+      points: {
+        working: words("3 working"),
+        shift: box("Day Shift"),
+        open: box("Open Evening Shift"),
+        claim: box("Claim"),
+      },
+    },
+  },
+  access: {
+    access: {
+      corner: 486,
+      points: { role: field("Access role"), permissions: box("Edit permissions") },
+    },
+  },
   permissions: { permissions: { points: { view: words("View"), edit: words("Edit") } } },
   importStaff: {
     importStaff: {
       points: {
         file: box("Drop a CSV"),
-        needs: row("What the file needs", 300),
+        needs: [words("What the file needs"), words("Names that match"), words("Optional:")],
         template: box("Download template"),
       },
     },
   },
   memberPeople: { memberPeople: { corner: 960 } },
   invited: {
-    invited: { points: { state: words("Invited"), resend: box("Resend"), revoke: box("Revoke") } },
+    invited: {
+      left: box("Invited"),
+      points: { state: words("Invited"), resend: box("Resend"), revoke: box("Revoke") },
+    },
   },
   shiftNotes: {
     shiftNotes: {
@@ -273,6 +421,7 @@ export const HELP_CROPS = {
   },
   absenceBeside: {
     absenceBeside: {
+      bottom: box("Remove"),
       points: {
         kind: row("Sick", 300),
         when: [box("Left early"), box("Arrived late")],
@@ -355,11 +504,20 @@ export const HELP_CROPS = {
   discardWindow: {
     discardWindow: { points: { yours: box("Your drafts"), discard: box("Discard my drafts") } },
   },
-  recurring: { recurring: {} },
+  recurring: {
+    recurring: {
+      bottom: row("Carol Henderson", 600),
+      points: {
+        day: css('[role="gridcell"], td', 2),
+        preference: words("No preference"),
+        find: css("input"),
+      },
+    },
+  },
   recurringDay: {
     recurringDay: {
       points: {
-        work: [box("Office"), box("Partial")],
+        work: [words("Day Shift"), box("Partial")],
         absences: [words("Absences"), box("Sick"), box("Unpaid Leave")],
         clear: box("Clear selection"),
         done: box("Done"),
@@ -397,7 +555,10 @@ export const HELP_CROPS = {
     },
     displayStaff: {
       top: words("What staff see after"),
-      points: { changed: field("What changed"), who: field("Who published") },
+      points: {
+        changed: [beside("What changed"), words("Staff see each changed")],
+        who: [beside("Who published"), words("Staff see the publisher")],
+      },
     },
   },
   rules: { rules: {} },
@@ -458,8 +619,12 @@ export const HELP_CROPS = {
   },
   billing: {
     billing: {
-      bottom: words("Offboarded people"),
-      points: { left: words("11"), start: box("Start subscription"), seats: box("Seats in use") },
+      bottom: box("Seats in use"),
+      points: {
+        left: [words("11"), words("days")],
+        start: box("Start subscription"),
+        seats: box("Seats in use"),
+      },
     },
   },
   activity: {
@@ -496,6 +661,7 @@ export const HELP_CROPS = {
         other: words("Use a different"),
       },
     },
+    loginForgot: { points: { forgot: words("Forgot password?") } },
   },
   forgotPassword: {
     forgotPassword: { points: { email: field("Email"), send: box("Send reset link") } },

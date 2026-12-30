@@ -65,7 +65,8 @@ describe("the help pages", () => {
     expect(page.description).not.toBe("");
     expect(page.blocks.length).toBeGreaterThan(1);
     const text = page.blocks.flatMap(runsOf).filter((run) => run.style !== "code");
-    for (const run of text) expect(run.text).not.toMatch(/\*\*|`|\]\(|<\/?[A-Za-z]|&[a-z]+;|\\/);
+    for (const run of text)
+      expect(run.text).not.toMatch(/\*\*|`|\]\(|<\/?[A-Za-z]|&[a-z]+;|\\|\b_|_\b/);
   });
 
   // Long blocks are where people stop reading: split them, or make them a list.
@@ -213,7 +214,16 @@ const picturesOf = (groups: HelpGroup[]) => [
 
 /** Pictures with a button or a page that a regular user never has. */
 const MANAGER_PICTURES: HelpPictureName[] = [
-  ...["toolbarDates", "toolbarTools", "dayParts", "dayChoices", "shiftParts", "cellMenu"],
+  ...[
+    "toolbarTools",
+    "draftMarks",
+    "publishedMarks",
+    "phoneApprove",
+    "dayParts",
+    "dayChoices",
+    "shiftParts",
+    "cellMenu",
+  ],
   ...["pastDayParts", "month", "tools", "draft", "requestParts", "recurring"],
   ...["reports", "people", "person", "addStaff", "invite", "status", "access", "permissions"],
   ...["settings", "shifts", "jobs", "absences", "rules", "display", "departments", "roles"],
