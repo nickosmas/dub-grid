@@ -15,7 +15,7 @@ export interface ApprovalWarningContent {
   /** The unpublished changes it replaces, and any check that failed. */
   drafts: string[];
   /** Everyone it leaves past a work limit; the approver is named "You". */
-  workLimits: NamedRequestWorkLimitPerson[];
+  workLimits: Array<NamedRequestWorkLimitPerson & { fullName?: string }>;
 }
 
 const WORK_LIMITS_UNKNOWN =
@@ -50,11 +50,11 @@ export async function loadApprovalDraftWarning(
   ]);
   return {
     drafts: [
-      ...describeApprovalDraftWarning(request, cells),
+      ...describeApprovalDraftWarning(request, cells, selfId),
       ...(people === null ? [WORK_LIMITS_UNKNOWN] : []),
     ],
     workLimits: (people ?? []).map((person) =>
-      person.employeeId === selfId ? { ...person, name: "You" } : person,
+      person.employeeId === selfId ? { ...person, name: "You", fullName: person.name } : person,
     ),
   };
 }
@@ -69,7 +69,11 @@ export function ApprovalDraftWarning({ warning }: { warning: ApprovalWarningCont
         people={warning.workLimits}
         words={{
           personName: (id) => people.get(id)?.name ?? "Someone",
-          personAvatar: (id) => ({ id, avatarColor: people.get(id)?.avatarColor }),
+          personAvatar: (id) => ({
+            id,
+            avatarColor: people.get(id)?.avatarColor,
+            fullName: people.get(id)?.fullName,
+          }),
         }}
       />
     </div>

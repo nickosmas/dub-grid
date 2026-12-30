@@ -15,9 +15,9 @@ const eastWing: FocusAreaUpcomingShifts = {
   lastDate: "2026-11-20",
 };
 
-function Harness({ done }: { done: (answer: string | null) => void }) {
+function Harness({ done, self }: { done: (answer: string | null) => void; self?: boolean }) {
   const question = useFocusAreaShiftsQuestion();
-  const options = question.optionsFor("Barbara Trent");
+  const options = question.optionsFor("Barbara Trent", { self });
   return (
     <>
       <button onClick={() => void options.askFocusAreaShifts!([eastWing]).then(done)}>Save</button>
@@ -49,6 +49,14 @@ describe("useFocusAreaShiftsQuestion", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Open requests for those shifts are closed.")).toBeInTheDocument();
+  });
+
+  it("says your on someone's own record", async () => {
+    render(<Harness done={vi.fn()} self />);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findByRole("alertdialog", { name: "Clear your upcoming shifts in East Wing?" }),
+    ).toBeInTheDocument();
   });
 
   it.each([

@@ -19,6 +19,7 @@ import { useSkeletonGate } from "@/hooks/useSkeletonGate";
 import { PeopleGuides } from "@/features/guides/people/PeopleGuides";
 import type { NewEmployeeData } from "@/components/AddEmployeeModal";
 import OrganizationBootstrapRecovery from "@/components/onboarding/OrganizationBootstrapRecovery";
+import { isCurrentUsersEmployee } from "@/lib/profile-links";
 import { queryKeys } from "@/lib/query-keys";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { useSharedStepUp } from "@/hooks/useSharedStepUp";
@@ -60,6 +61,7 @@ function PeopleContent() {
     setupStatus,
   } = useOrganizationData();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const focusAreaQuestion = useFocusAreaShiftsQuestion();
   const retryOrganizationBootstrap = useCallback(async () => {
     await queryClient.resetQueries({ queryKey: queryKeys.org.bootstrap() });
@@ -85,7 +87,10 @@ function PeopleContent() {
     handleSetPlannedChange,
     handleBulkStatusChange,
   } = useEmployees(orgId ?? org?.id ?? null, {
-    saveOptionsFor: (emp) => focusAreaQuestion.optionsFor(`${emp.firstName} ${emp.lastName}`),
+    saveOptionsFor: (emp) =>
+      focusAreaQuestion.optionsFor(`${emp.firstName} ${emp.lastName}`, {
+        self: isCurrentUsersEmployee(emp.userId, user?.id ?? null),
+      }),
   });
 
   // Only an impersonating Gridmaster is asked for fresh proof (F-96).
@@ -143,7 +148,6 @@ function PeopleContent() {
     }
   };
 
-  const { user } = useAuth();
   const canGrantAccess = isSuperAdmin || isGridmaster;
   const [showAddModal, setShowAddModal] = useState(false);
   const isLoading = refLoading || empLoading || permsLoading;

@@ -12,25 +12,27 @@ import type { UpdateEmployeeOptions } from "@/features/employees/client/api";
 
 interface Pending {
   personName: string;
+  self: boolean;
   areas: FocusAreaUpcomingShifts[];
 }
 
 /**
  * Asks, during a save that takes someone off focus areas holding their
  * upcoming shifts, whether to clear or keep those shifts (51i). Pass
- * `optionsFor(name)` to `updateEmployee` and render `dialog`.
+ * `optionsFor(name)` to `updateEmployee` and render `dialog`; `self` words it for
+ * someone editing their own record.
  */
 export function useFocusAreaShiftsQuestion() {
   const [pending, setPending] = useState<Pending | null>(null);
   const resolver = useRef<((decision: FocusAreaShiftsDecision | null) => void) | null>(null);
 
   const optionsFor = useCallback(
-    (personName: string): UpdateEmployeeOptions => ({
+    (personName: string, { self = false } = {}): UpdateEmployeeOptions => ({
       askFocusAreaShifts: (areas) =>
         new Promise((resolve) => {
           resolver.current?.(null);
           resolver.current = resolve;
-          setPending({ personName, areas });
+          setPending({ personName, self, areas });
         }),
       onFocusAreaShiftsNotCleared: (message) => toast.error(message),
     }),
@@ -45,7 +47,9 @@ export function useFocusAreaShiftsQuestion() {
 
   let dialog: React.ReactNode = null;
   if (pending) {
-    const question = describeFocusAreaShiftsQuestion(pending.personName, pending.areas);
+    const question = describeFocusAreaShiftsQuestion(pending.personName, pending.areas, {
+      self: pending.self,
+    });
     dialog = (
       <ConfirmDialog
         title={question.title}

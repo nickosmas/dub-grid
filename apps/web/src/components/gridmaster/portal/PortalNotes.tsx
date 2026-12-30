@@ -52,6 +52,7 @@ function NoteEditor({
   onSave: (note: NoteInput) => void;
   onClose: () => void;
 }) {
+  const { currentUserId } = usePortal();
   const before = note?.followUp;
   const [body, setBody] = useState(note?.body ?? "");
   const [holder, setHolder] = useState(before?.assignedTo.id ?? NOBODY);
@@ -122,7 +123,10 @@ function NoteEditor({
               value={holder}
               options={[
                 { value: NOBODY, label: "Nobody" },
-                ...people.map(({ id, name }) => ({ value: id, label: name })),
+                ...people.map(({ id, name }) => ({
+                  value: id,
+                  label: id === currentUserId ? "You" : name,
+                })),
               ]}
               style={{ width: "100%" }}
               onChange={(next) => {
