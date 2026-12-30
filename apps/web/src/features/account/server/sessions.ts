@@ -134,8 +134,12 @@ export async function fetchUserSessionOverviewForUser(
     (a, b) => new Date(b.lastActiveAt).getTime() - new Date(a.lastActiveAt).getTime(),
   );
 
+  // The app never signs anyone out for inactivity, so a phone listed here is
+  // still signed in however long ago it was used, and a lost one can be ended.
   const active = sessions.filter(
     (session) =>
+      session.platform === "ios" ||
+      session.platform === "android" ||
       (options.currentSupabaseSessionId != null &&
         session.supabaseSessionId === options.currentSupabaseSessionId) ||
       new Date(session.lastActiveAt).getTime() >= cutoffMs,

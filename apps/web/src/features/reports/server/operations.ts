@@ -1132,14 +1132,10 @@ export function buildOperationsReportPayload(
   });
   const entries = allReportEntries.filter((item) => {
     if (item.entry.kind === "absence") return true;
-    if (
-      focusAreaIdSet.size > 0 &&
-      !getEntryFocusAreaIds(item, shiftById).some((id) => focusAreaIdSet.has(id))
-    ) {
-      return false;
-    }
+    // One shift has to match every filter, or a day counts as worked with no shift in it.
     return (item.entry.segments ?? []).some(
       (segment) =>
+        segmentMatchesFocusAreas(segment, item.source, shiftById, focusAreaIdSet) &&
         segmentMatchesShiftCategories(segment, shiftCategoryIdSet) &&
         segmentMatchesJobs(segment, jobIdSet),
     );

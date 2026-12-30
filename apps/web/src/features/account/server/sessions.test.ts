@@ -50,7 +50,7 @@ describe("account session queries", () => {
     vi.clearAllMocks();
   });
 
-  it("returns the active session per platform plus stale history", async () => {
+  it("lists phones and recent browsers as signed in, and older browsers apart", async () => {
     const now = new Date("2026-05-08T12:00:00.000Z");
     const rows = [
       sessionRow({
@@ -80,11 +80,11 @@ describe("account session queries", () => {
     const overview = await fetchUserSessionOverviewForUser(USER_ID, { now });
 
     expect(builder.eq).toHaveBeenCalledWith("user_id", USER_ID);
-    expect(overview.active.map((s) => s.id)).toEqual(["web-active"]);
-    expect(overview.stale.map((s) => s.id)).toEqual(["ios-inactive", "web-old-1", "web-old-2"]);
+    expect(overview.active.map((s) => s.id)).toEqual(["web-active", "ios-inactive"]);
+    expect(overview.stale.map((s) => s.id)).toEqual(["web-old-1", "web-old-2"]);
   });
 
-  it("groups ios and android sessions together as mobile", async () => {
+  it("keeps a phone signed in however long ago it was used", async () => {
     const now = new Date("2026-05-08T12:00:00.000Z");
     const rows = [
       sessionRow({ id: "ios-active", platform: "ios", last_active_at: now.toISOString() }),
@@ -99,8 +99,8 @@ describe("account session queries", () => {
 
     const overview = await fetchUserSessionOverviewForUser(USER_ID, { now });
 
-    expect(overview.active.map((s) => s.id)).toEqual(["ios-active"]);
-    expect(overview.stale.map((s) => s.id)).toEqual(["android-old"]);
+    expect(overview.active.map((s) => s.id)).toEqual(["ios-active", "android-old"]);
+    expect(overview.stale).toEqual([]);
   });
 
   it("keeps multiple recently active sessions on the same platform active", async () => {
