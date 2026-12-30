@@ -63,6 +63,7 @@
     "auth:templates:push": "npx tsx --env-file=.env.remote scripts/push-auth-templates.ts --apply",
     "test:load": "k6 run load-tests/schedule-load.js",
     "test:load:auth": "k6 run load-tests/auth-flow.js",
+    "test:load:phone": "k6 run load-tests/phone-open.js",
     "test:load:stress": "SCENARIO=stress k6 run load-tests/schedule-load.js",
     "analyze": "turbo run analyze --filter=@dubgrid/web",
     "use:local": "ln -sf .env.local.bak .env.local && echo 'Switched to local Supabase'",

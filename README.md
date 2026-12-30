@@ -199,7 +199,7 @@ supabase/
 
 e2e/                                # Playwright specs (route states, role variance, auth qualification, typography)
 eslint-rules/                       # Custom ESLint rules (busy buttons, mobile metrics, copy, icons)
-load-tests/                         # k6 scripts (schedule load, auth flow)
+load-tests/                         # k6 scripts (schedule load, auth flow, phone app opens)
 scripts/                            # Env, migration-readiness, remote reset, mobile capture, supply-chain tooling
 seed.ts                             # Root seed runner (executes the SQL seed files)
 ```
@@ -232,6 +232,7 @@ seed.ts                             # Root seed runner (executes the SQL seed fi
 | `npm run test:e2e:production`         | Run Playwright against a local production build               |
 | `npm run test:load`                   | Run the k6 schedule load test                                 |
 | `npm run test:load:auth`              | Run the k6 auth-flow load test                                |
+| `npm run test:load:phone`             | Run the k6 test of people opening the phone app               |
 | `npm run test:load:stress`            | Run the k6 schedule load test in stress mode                  |
 | `npm run test:load:schedule`          | Run the k6 schedule load test with signed-in users            |
 | `npm run measure:auth:web`            | Measure web sign-in entry timings with Playwright             |

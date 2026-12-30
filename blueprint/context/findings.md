@@ -1584,7 +1584,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:** 2026-12-28: recurring shifts are read in pages everywhere. Re-reviewed 2026-12-28.
 **Second pass 2026-12-28:** confirmed in code; the exact sizes are 143 people on 7 days or 201 on 5. The settings read counts archived rows too, so it can miss a use sooner and let a shift, job or absence still in a recurring schedule be permanently deleted. `loadActiveRecurringStateDependencies` (`settings/config/route.ts:1171`) has the same gap.
 
-### F-309 [P1] unverified - Shift change traffic may exceed the production database
+### F-309 [P2] open - A production-size database serves about 2 phone opens a second
 
 **File:** `apps/mobile/src/features/dashboard/hooks/usePrefetchAdjacentHomeWeeks.ts; apps/web/src/lib/service-read-cache.ts`
 **Found:** 2026-12-28 by /audit (scope: full, partial coverage; lens: all)
@@ -1592,6 +1592,10 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Load-test a staging project; skip the cold-open prefetch, and lengthen the settings cache.
 **Resolution:**
 **Second pass 2026-12-28:** still unverified. About 10 to 11 HTTP calls per staff cold open were counted; the 120 to 200 database calls figure is neither confirmed nor refuted. Needs a load test.
+**Load test 2026-12-29:** confirmed and measured with `npm run test:load:phone`, on a local copy with production's database settings and 1 GB of memory, held to one core of an M1 Mac as an estimate of the hosted size, behind four server copies. One cold open makes 185 (staff) to 195 (manager) database calls, 75 to 91 of them for the neighbour weeks. At 2 opens a second Home was ready in 0.3 to 0.6 s (median; p95 1.6 to 2.3 s) with no failures. At 3 a second p95 was 3.1 to 5.2 s, with up to 2.3% of requests failing in one run and almost none in another. 74 phones opening in the same second all loaded, in about 15 s; 150 at once mostly failed. Other work kept the Mac busy, so the hosted limit may be higher; it was not measured there.
+**Severity:** P2, because production has 74 active staff with accounts, who would all have to open the app within about 40 seconds to reach the comfortable rate.
+**Tried:** sharing identical schedule reads that start within 50 ms of each other. Alternating it on and off showed no fewer database calls, so it was not kept.
+**Remedies, in order:** a larger Supabase compute size as accounts grow; skipping the neighbour weeks on a cold open, which held p95 near 1 s at 3 a second but gives up instant week stepping; fewer calls per open.
 
 ### F-310 [P1] closed - A very large publish may hit the statement timeout
 

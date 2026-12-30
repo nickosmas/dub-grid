@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:fdd7c4565b0a5ee856989a5c33eb560b3e7cf49b79d0c730f30769947a777d9b",
+  "sourceDigest": "sha256:e66308e99c1d4999dcf1faa63f4042c3e7f23a9b791cf2372b1054fa60ceb4ee",
   "webRoutes": [
     {
       "id": "web:/",
@@ -10677,6 +10677,16 @@
       }
     },
     {
+      "id": "script:root:test:load:phone",
+      "package": "root",
+      "workspacePath": ".",
+      "name": "test:load:phone",
+      "command": "k6 run load-tests/phone-open.js",
+      "source": {
+        "path": "package.json"
+      }
+    },
+    {
       "id": "script:root:test:load:schedule",
       "package": "root",
       "workspacePath": ".",
@@ -11148,6 +11158,13 @@
       "id": "command:root:test:load:auth",
       "scriptId": "script:root:test:load:auth",
       "invocation": "npm run test:load:auth",
+      "audience": "developer",
+      "status": "internal"
+    },
+    {
+      "id": "command:root:test:load:phone",
+      "scriptId": "script:root:test:load:phone",
+      "invocation": "npm run test:load:phone",
       "audience": "developer",
       "status": "internal"
     },
