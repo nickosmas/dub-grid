@@ -108,9 +108,9 @@ trojanized hundreds of popular packages and stole credentials from a
 controls assume a dependency will eventually be malicious.
 
 - **Lifecycle scripts never run on install.** `ignore-scripts=true` in `.npmrc`,
-  plus an explicit `npm ci --ignore-scripts` in every CI job. The packages that
-  need a native build are rebuilt by name via `npm run deps:rebuild`
-  (`@prisma/engines`, `@snaplet/seed`, `@sentry/cli`). Widen that allowlist
+  plus an explicit `npm ci --ignore-scripts` in every CI job. The one package
+  that needs its script is rebuilt by name via `npm run deps:rebuild`
+  (`@sentry/cli`). Widen that allowlist
   deliberately; never relax the flag.
 - **`package-lock.json` is a security boundary, not a cache.** Never
   `rm package-lock.json && npm install` — that re-resolves the whole tree to

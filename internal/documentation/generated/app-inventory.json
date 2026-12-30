@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:41c506edfef4fed840b18b9e2e8a2fae36108288995c57173003a8ad24f3b67f",
+  "sourceDigest": "sha256:cf07ca95f95c9b058f6231aa8f7f156d805fc8f105b133bb828ff5f1a7a6efdf",
   "webRoutes": [
     {
       "id": "web:/",
@@ -10331,7 +10331,7 @@
       "package": "root",
       "workspacePath": ".",
       "name": "deps:rebuild",
-      "command": "npm rebuild --ignore-scripts=false --foreground-scripts @prisma/engines @snaplet/seed @sentry/cli",
+      "command": "npm rebuild --ignore-scripts=false --foreground-scripts @sentry/cli",
       "source": {
         "path": "package.json"
       }

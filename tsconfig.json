@@ -13,6 +13,6 @@
       "@/*": ["./apps/web/src/*"]
     }
   },
-  "include": ["scripts/**/*.ts", "seed.ts", "seed.config.ts", "e2e/**/*.ts"],
+  "include": ["scripts/**/*.ts", "seed.ts", "e2e/**/*.ts"],
   "exclude": ["node_modules", "supabase/functions/**"]
 }
