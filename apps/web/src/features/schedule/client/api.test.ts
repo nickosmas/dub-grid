@@ -5,6 +5,7 @@ import {
   endScheduleEditorSession,
   endScheduleEditorSessions,
   fetchScheduleEditorSessionStatus,
+  DraftsChangedError,
   publishSchedule,
   upsertShift,
 } from "./api";
@@ -91,6 +92,7 @@ describe("schedule client api", () => {
       "11111111-1111-4111-8111-111111111111",
       new Date(2026, 3, 12),
       new Date(2026, 3, 18),
+      "reviewed-drafts",
     );
 
     expect(fetchMock).toHaveBeenCalledWith(
@@ -100,9 +102,24 @@ describe("schedule client api", () => {
           orgId: "11111111-1111-4111-8111-111111111111",
           startDate: "2026-04-12",
           endDate: "2026-04-18",
+          reviewed: "reviewed-drafts",
         }),
       }),
     );
+  });
+
+  it("tells a publish the server refused for changed drafts from any other failure", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          Response.json({ error: "Changed", code: "DRAFTS_CHANGED" }, { status: 409 }),
+        ),
+    );
+    await expect(
+      publishSchedule("org-1", new Date(2026, 3, 12), new Date(2026, 3, 18), "old"),
+    ).rejects.toBeInstanceOf(DraftsChangedError);
   });
 
   describe("cell echo", () => {

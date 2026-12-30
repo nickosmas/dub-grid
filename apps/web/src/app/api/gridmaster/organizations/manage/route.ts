@@ -138,11 +138,12 @@ async function cancelOrganizationBilling(
   orgId: string,
 ): Promise<{ stripeCanceled: boolean; billingCancelFailed?: true }> {
   try {
-    const { data: sub } = await serviceClient
+    const { data: sub, error } = await serviceClient
       .from("subscriptions")
       .select("stripe_subscription_id")
       .eq("org_id", orgId)
       .maybeSingle();
+    if (error) throw error;
     if (!sub?.stripe_subscription_id) return { stripeCanceled: false };
     await cancelSubscription(sub.stripe_subscription_id);
     await serviceClient.from("subscriptions").update({ status: "canceled" }).eq("org_id", orgId);

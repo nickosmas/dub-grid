@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:bcdbaedea181c3e13e79bee0789b809658936717bfcbef4f791e53d1232f7a93",
+  "sourceDigest": "sha256:3b6143ced77c884dd28035d47f1e8f1129f8a097e896a14484f20ec9677be72d",
   "webRoutes": [
     {
       "id": "web:/",
@@ -2322,6 +2322,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/settings/config/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/shifts/publish",
+      "method": "GET",
+      "path": "/api/shifts/publish",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/shifts/publish/route.ts"
       }
     },
     {
@@ -6634,6 +6643,16 @@
       "sha256": "421645e63ffe0a1f90e892a73c5dee83957ae42307020233e1c8649cbbd227d7",
       "source": {
         "path": "supabase/migrations/212_moved_shift_keeps_its_times.sql"
+      }
+    },
+    {
+      "id": "migration:213_publish_what_was_reviewed.sql",
+      "version": "213",
+      "name": "publish_what_was_reviewed",
+      "file": "213_publish_what_was_reviewed.sql",
+      "sha256": "79ca929ce63db5d099ef41b61bbe4617373af4d609aab23d76a1f0c1f807adae",
+      "source": {
+        "path": "supabase/migrations/213_publish_what_was_reviewed.sql"
       }
     }
   ],

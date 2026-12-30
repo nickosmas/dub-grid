@@ -10,7 +10,11 @@ import { validateCsrfOrigin } from "@/lib/csrf";
 import { requireAuthenticatedUser } from "@/lib/api-auth";
 import {
   fetchPendingNotePublishChanges,
+  DraftsChangedSinceReviewError,
   fetchScheduleDraftBreakdown,
+  fetchScheduleDraftsFingerprint,
+  findOverlappingDrafts,
+  isOverlapConflictError,
   publishScheduleDirect,
   recordNotePublishChanges,
 } from "@/lib/server/schedule-draft-safety";
@@ -19,6 +23,7 @@ import { notifyPublishedShiftChanges } from "@/features/notifications/server/pub
 import * as Sentry from "@/lib/sentry";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { addDaysToIsoDate } from "@dubgrid/schedule-core";
+import { formatDayLabel } from "@/lib/publish-notice";
 import { fetchOrgToday } from "@/features/employees/server/org-today";
 
 export const dynamic = "force-dynamic";
@@ -28,11 +33,89 @@ export const maxDuration = 60;
 const PAST_PERIOD_ERROR =
   "These days have passed, so their drafts can't be published. Discard them, and use Correct this day to change a past day.";
 
+const DRAFTS_CHANGED_ERROR =
+  "The schedule changed while you were reviewing. Check the changes, then publish.";
+
+/** Days named in a refusal before the rest are counted. */
+const NAMED_OVERLAPS = 3;
+
+function describeOverlaps(overlaps: ReadonlyArray<{ name: string; date: string }>): string {
+  const named = overlaps
+    .slice(0, NAMED_OVERLAPS)
+    .map(({ name, date }) => `${name} on ${formatDayLabel(date)}`);
+  const more = overlaps.length - named.length;
+  const list = [...named, ...(more > 0 ? [`${more} more`] : [])].join("; ");
+  return `Overlapping shifts can't be published: ${list}. Change them, then publish.`;
+}
+
 const bodySchema = z.object({
   orgId: z.guid(),
   startDate: z.string(),
   endDate: z.string(),
+  /** What the publisher reviewed, from GET. Pages opened before it existed send none. */
+  reviewed: z
+    .string()
+    .regex(/^[0-9a-f]{32}$/)
+    .optional(),
 });
+
+const reviewQuerySchema = z.object({
+  orgId: z.guid(),
+  startDate: z.iso.date(),
+  endDate: z.iso.date(),
+});
+
+/**
+ * GET /api/shifts/publish
+ * Names the drafts a publish of these days would put out, so the publish can
+ * refuse if they change after the publisher reviews them.
+ */
+export async function GET(req: NextRequest) {
+  const auth = await requireAuthenticatedUser(req);
+  if ("response" in auth) return auth.response;
+
+  const { limited, reset, misconfigured } = await checkRateLimit(apiLimiter, auth.user.id);
+  if (misconfigured) {
+    return NextResponse.json({ error: API_ERRORS.SERVICE_UNAVAILABLE }, { status: 503 });
+  }
+  if (limited) {
+    return NextResponse.json(
+      { error: API_ERRORS.RATE_LIMITED },
+      { status: 429, headers: { "Retry-After": String(retryAfterSeconds(reset)) } },
+    );
+  }
+
+  const parsed = reviewQuerySchema.safeParse(Object.fromEntries(req.nextUrl.searchParams));
+  if (!parsed.success) {
+    return NextResponse.json({ error: API_ERRORS.INVALID_INPUT }, { status: 400 });
+  }
+  const { orgId: requestedOrgId, startDate, endDate } = parsed.data;
+
+  try {
+    const orgAuth = await requireOrgPermissions(
+      req,
+      requestedOrgId,
+      (permissions) =>
+        permissions.isGridmaster || permissions.isSuperAdmin || permissions.canPublishSchedule,
+      { actor: auth.user },
+    );
+    if ("response" in orgAuth) return orgAuth.response;
+
+    const reviewed = await fetchScheduleDraftsFingerprint({
+      orgId: orgAuth.orgId,
+      startDate,
+      endDate,
+      client: orgAuth.serviceClient,
+    });
+    return NextResponse.json({ reviewed });
+  } catch (err) {
+    Sentry.captureException(err, {
+      extra: { context: "shifts/publish/review", orgId: requestedOrgId },
+    });
+    logger.error({ error: err, orgId: requestedOrgId }, "Reading the drafts to review failed");
+    return NextResponse.json({ error: API_ERRORS.UNEXPECTED }, { status: 500 });
+  }
+}
 
 /**
  * POST /api/shifts/publish
@@ -73,7 +156,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: API_ERRORS.INVALID_INPUT }, { status: 400 });
   }
 
-  const { orgId: requestedOrgId, startDate, endDate } = parsed.data;
+  const { orgId: requestedOrgId, startDate, endDate, reviewed } = parsed.data;
 
   try {
     // ── Permission check ──────────────────────────────────────────────
@@ -131,13 +214,28 @@ export async function POST(req: NextRequest) {
     });
 
     // ── Execute publish ─────────────────────────────────────────────
-    const publishHistoryId = await publishScheduleDirect({
-      orgId,
-      startDate: publishStart,
-      endDate,
-      actorId: user.id,
-      client: serviceClient,
-    });
+    let publishHistoryId: string | null;
+    try {
+      publishHistoryId = await publishScheduleDirect({
+        orgId,
+        startDate: publishStart,
+        endDate,
+        actorId: user.id,
+        reviewed,
+        client: serviceClient,
+      });
+    } catch (publishError) {
+      // Block overlapping shifts can be turned on after such a draft was saved.
+      if (!isOverlapConflictError(publishError)) throw publishError;
+      const overlaps = await findOverlappingDrafts({
+        orgId,
+        startDate: publishStart,
+        endDate,
+        client: serviceClient,
+      });
+      if (overlaps.length === 0) throw publishError;
+      return NextResponse.json({ error: describeOverlaps(overlaps) }, { status: 409 });
+    }
 
     // Note history is written here rather than in publish_schedule: an RPC edit
     // never reaches a provisioned database without a full reset. A failure to
@@ -192,6 +290,12 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, summary: publishedSummary, discardedPastChanges });
   } catch (err) {
+    if (err instanceof DraftsChangedSinceReviewError) {
+      return NextResponse.json(
+        { error: DRAFTS_CHANGED_ERROR, code: "DRAFTS_CHANGED" },
+        { status: 409 },
+      );
+    }
     Sentry.captureException(err, {
       extra: { context: "shifts/publish", orgId: requestedOrgId },
     });

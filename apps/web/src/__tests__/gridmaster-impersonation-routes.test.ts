@@ -13,6 +13,7 @@ const API = path.resolve(__dirname, "../app/api");
 
 /** Actions that only read, or touch the caller's own viewing state. */
 const READS = new Set([
+  "GET",
   "fetchShifts",
   "fetchScheduleNotes",
   "fetchCorrections",

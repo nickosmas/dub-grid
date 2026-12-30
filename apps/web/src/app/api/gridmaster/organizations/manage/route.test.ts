@@ -279,6 +279,14 @@ describe("POST /api/gridmaster/organizations/manage", () => {
     expect(cancelSubscription).not.toHaveBeenCalled();
   });
 
+  it("says so when it couldn't read whether there is a subscription", async () => {
+    subscriptionMaybeSingle.mockResolvedValue({ data: null, error: new Error("timeout") });
+
+    const response = await POST(makeRequest({ action: "archiveOrganization", orgId: ORG_ID }));
+
+    await expect(response.json()).resolves.toMatchObject({ billingCancelFailed: true });
+  });
+
   it("says so when the organization is archived but its subscription isn't canceled", async () => {
     subscriptionMaybeSingle.mockResolvedValue({
       data: { stripe_subscription_id: "sub_123" },

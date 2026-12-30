@@ -66,6 +66,11 @@ const PROBLEM_WORDS: Record<
     detail: "It may be billed twice, or billed without it showing here. Check it in Stripe.",
     urgent: true,
   }),
+  archived_still_billed: ({ orgName }) => ({
+    title: `Stripe still bills ${orgName}, which is archived`,
+    detail: "Cancel its subscription in Stripe.",
+    urgent: true,
+  }),
 };
 
 function problemTask(problem: PlatformProblem): HomeTask {

@@ -292,6 +292,8 @@ import {
   scheduleCellSnapshotToInput,
 } from "@/lib/schedule-cells";
 import {
+  DraftsChangedError,
+  fetchPublishReview,
   OptimisticLockError,
   applyRecurringSchedules,
   createShiftSeries,
@@ -518,7 +520,9 @@ import {
   NO_APPROVAL_WARNING,
 } from "@/components/shift-requests/approval-draft-warning";
 import { readCoveringWindow, writeScheduleWindow } from "./_lib/schedule-cache";
+import { usePublishReview } from "./_hooks/usePublishReview";
 import { useScheduleImport } from "./_hooks/useScheduleImport";
+import { draftMarks } from "./_lib/publish-review";
 import {
   Employee,
   EditModalState,
@@ -7828,9 +7832,15 @@ function SchedulerContent({
       const previousShifts = shiftsRef.current;
       const previousNotes = notesRef.current;
       // RPC reads fresh data from DB — no stale closures for recurringShifts/shifts
-      const { generated, skipped } = await applyRecurringSchedules(org.id, startDate, endDate);
-      const skippedLine =
-        skipped.length > 0 ? ` ${recurringOverlapSkippedLine(skipped.length)}` : "";
+      const { generated, skipped, occupied } = await applyRecurringSchedules(
+        org.id,
+        startDate,
+        endDate,
+      );
+      const skippedLine = [
+        skipped.length > 0 ? ` ${recurringOverlapSkippedLine(skipped.length)}` : "",
+        occupied.length > 0 ? ` ${recurringSkippedLine(occupied.length)}` : "",
+      ].join("");
 
       if (generated.length > 0) {
         // Refetch to get accurate state (including from_recurring flags)
@@ -8037,8 +8047,46 @@ function SchedulerContent({
     [payPeriodStartDate],
   );
 
+  const publishMarks = useMemo(
+    () => draftMarks(shifts, notes, publishRange),
+    [shifts, notes, publishRange],
+  );
+  const {
+    fingerprint: reviewedDrafts,
+    changedDays: changedWhileReviewing,
+    changed: draftsChangedWhileReviewing,
+    reviewAgain,
+  } = usePublishReview({
+    open: showPublishConfirm,
+    paused: isPublishing,
+    marks: publishMarks,
+    readFingerprint: async () => {
+      // An edit of the publisher's own still being saved belongs in the summary.
+      await Promise.allSettled([...pendingShiftWrites.current.values()]);
+      return fetchPublishReview(
+        org!.id,
+        currentPublishWindow.startDate,
+        currentPublishWindow.endDate,
+      );
+    },
+    refreshDrafts: async () => {
+      await refetchScheduleData({
+        only: {
+          start: publishWindowDateRange.startDateKey,
+          end: publishWindowDateRange.endDateKey,
+        },
+      });
+      return draftMarks(shiftsRef.current, notesRef.current, publishRange);
+    },
+    onError: (err) => {
+      Sentry.captureException(err);
+      setShowPublishConfirm(false);
+      toast.error("Couldn't load the changes to publish. Try again.");
+    },
+  });
+
   const handlePublish = useCallback(async () => {
-    if (!org) return;
+    if (!org || !reviewedDrafts) return;
     // Deliberately not gated on cell locks. Publishing commits every draft in
     // the window whether or not anyone holds a cell, so blocking on a lock did
     // not protect that work: it only meant one editor with one cell open could
@@ -8063,8 +8111,14 @@ function SchedulerContent({
       // bookkeeping on an already-committed change — letting a failed refetch
       // reach the catch below told the user their publish failed when the
       // schedule was in fact live, and they'd publish again.
-      const { discardedPastChanges } = await publishSchedule(org.id, startDate, endDate);
+      const { discardedPastChanges } = await publishSchedule(
+        org.id,
+        startDate,
+        endDate,
+        reviewedDrafts,
+      );
 
+      setShowPublishConfirm(false);
       setShowPublishDiff(false);
       closeEditPanel();
       toast.success(
@@ -8114,6 +8168,11 @@ function SchedulerContent({
         toast.error("Published, but the view couldn't refresh. Reload to see the latest.");
       }
     } catch (err: unknown) {
+      if (err instanceof DraftsChangedError) {
+        await reviewAgain();
+        return;
+      }
+      setShowPublishConfirm(false);
       Sentry.captureException(err);
       toast.error(
         saveFailedMessage(err, changeFailedMessage("Couldn't publish the schedule. Try again.")),
@@ -8139,6 +8198,8 @@ function SchedulerContent({
     publishWindowDateRange,
     authUser?.id,
     currentUser?.id,
+    reviewedDrafts,
+    reviewAgain,
   ]);
 
   const handleCancelChanges = useCallback(
@@ -12161,6 +12222,8 @@ function SchedulerContent({
                   points={publishPoints}
                   workLimits={publishWorkLimits}
                   workLimitWords={publishWorkLimitWords}
+                  changed={draftsChangedWhileReviewing}
+                  changedDays={changedWhileReviewing}
                 />
               }
               summary={publishPoints.length > 1 ? { points: publishPoints } : undefined}
@@ -12172,10 +12235,8 @@ function SchedulerContent({
                 allCoverageGaps.length > 0 || publishWorkLimits.length > 0 ? "warning" : "info"
               }
               isLoading={isPublishing}
-              onConfirm={() => {
-                setShowPublishConfirm(false);
-                return handlePublish();
-              }}
+              confirmDisabled={!reviewedDrafts || publishBreakdown.totalChanges === 0}
+              onConfirm={handlePublish}
               onCancel={() => setShowPublishConfirm(false)}
             />
           )}

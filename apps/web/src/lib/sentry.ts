@@ -20,6 +20,7 @@ import {
   redactSecurityText,
   redactSecurityValue,
 } from "@/lib/auth/security-redaction";
+import { scrubSpan } from "@/lib/telemetry-scrub";
 
 // ── Type stubs so TypeScript is happy when the real SDK isn't loaded ──────────
 
@@ -272,7 +273,12 @@ export const logger: typeof devLogger = {
  */
 export async function loadReplayIntegration(): Promise<any | null> {
   await sentryReady;
-  return _sdk?.replayIntegration?.() ?? null;
+  // A recording's own events hold addresses too, and never pass through beforeSend.
+  return (
+    _sdk?.replayIntegration?.({
+      beforeAddRecordingEvent: (event: object) => scrubSpan(event),
+    }) ?? null
+  );
 }
 
 // addIntegration — lets us attach replay lazily once analytics consent is granted

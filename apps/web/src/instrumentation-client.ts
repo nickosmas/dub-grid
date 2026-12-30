@@ -14,6 +14,7 @@ import {
   captureRouterTransitionStart,
   loadReplayIntegration,
 } from "@/lib/sentry";
+import { addressScrubber, scrubSpan } from "@/lib/telemetry-scrub";
 import { beginNavigation } from "@/lib/top-progress";
 import { getAnalyticsConsentSnapshot, subscribeToConsentChanges } from "@/components/CookieConsent";
 
@@ -63,7 +64,7 @@ init(() => ({
 
   // Never at boot. Error monitoring is what has to be up immediately; replay
   // is attached afterwards, and only for a consenting visitor.
-  integrations: [],
+  integrations: [addressScrubber],
 
   tracesSampleRate: process.env.NODE_ENV === "production" ? 0.1 : 1.0,
   enableLogs: true,
@@ -76,6 +77,7 @@ init(() => ({
 
   // Filter out browser extension errors
   beforeSend,
+  beforeSendSpan: scrubSpan,
 }));
 
 // Attach Session Replay the moment the user grants analytics consent, without
