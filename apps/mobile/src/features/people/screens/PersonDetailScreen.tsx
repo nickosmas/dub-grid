@@ -2643,6 +2643,7 @@ export default function PersonDetailScreen({
         email={person.email ?? ""}
         firstName={person.firstName}
         orgName={bootstrapQuery.data?.currentOrg.name}
+        viewerEmail={bootstrapQuery.data?.user?.email}
         visible={showMoveEmail}
       />
       {stepUp.sheet}

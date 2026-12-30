@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   canOfferMoveToNewEmail,
   describeLockedEmail,
+  describeMoveEmailMistake,
   describeMoveEmailSteps,
   describeMoveBack,
 } from "./move-email";
@@ -69,6 +70,40 @@ describe("the locked email's words", () => {
     expect(describeMoveEmailSteps(" ", null)[0]?.detail).toBe(
       "They can't open this organization with it.",
     );
+  });
+});
+
+describe("describeMoveEmailMistake", () => {
+  const known = {
+    firstName: "Margaret",
+    currentEmail: "old@dubgrid.test",
+    viewerEmail: "Me@dubgrid.test",
+  };
+
+  it("catches the viewer's own email and the one they already have, however typed", () => {
+    expect(describeMoveEmailMistake(" ME@dubgrid.test ", known)).toBe(
+      "That's your email. Margaret can't move in with you.",
+    );
+    expect(describeMoveEmailMistake("Old@DubGrid.test", known)).toBe(
+      "That's already Margaret's email. Shortest move ever.",
+    );
+  });
+
+  it("reads right without a first name", () => {
+    const unnamed = { ...known, firstName: " " };
+    expect(describeMoveEmailMistake("me@dubgrid.test", unnamed)).toBe(
+      "That's your email. They can't move in with you.",
+    );
+    expect(describeMoveEmailMistake("old@dubgrid.test", unnamed)).toBe(
+      "That's already their email. Shortest move ever.",
+    );
+  });
+
+  it("lets any other address through, and nothing typed", () => {
+    expect(describeMoveEmailMistake("new@dubgrid.test", known)).toBeNull();
+    expect(
+      describeMoveEmailMistake(" ", { firstName: "Margaret", currentEmail: null, viewerEmail: "" }),
+    ).toBeNull();
   });
 });
 

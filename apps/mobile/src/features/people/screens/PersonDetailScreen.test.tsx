@@ -2900,6 +2900,27 @@ describe("PersonDetailScreen", () => {
       expect(screen.getByRole("button", { name: "Move and invite" })).toBeEnabled();
     });
 
+    it("catches the viewer's own email before anything is sent", () => {
+      const bootstrap = useBootstrap.getMockImplementation()?.() ?? useBootstrap();
+      useBootstrap.mockReturnValue({
+        ...bootstrap,
+        data: { ...bootstrap.data, user: { ...bootstrap.data.user, email: "me@dubgrid.test" } },
+      } as never);
+      renderForSchedule({ userId: "user-2", orgRole: "user", email: "old@dubgrid.test" });
+
+      fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+      fireEvent.click(screen.getByRole("button", lockedEmail));
+      fireEvent.click(screen.getByRole("button", { name: "Move to a new email" }));
+      fireEvent.change(screen.getByLabelText("New email"), {
+        target: { value: "Me@DubGrid.test" },
+      });
+
+      expect(
+        screen.getByText(/^That's your email\. .+ can't move in with you\.$/),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Move and invite" })).toBeDisabled();
+    });
+
     it("moves someone back to their old email after confirming and the identity check", async () => {
       stepUpRun.mockClear();
       const mutationCalls = renderForSchedule({ userId: null, email: "new@dubgrid.test" });

@@ -14,6 +14,9 @@ vi.mock("@/features/employees/client", () => ({
   moveEmployeeToNewEmail,
   EmployeeContactConflictError,
 }));
+vi.mock("@/components/AuthProvider", () => ({
+  useAuth: () => ({ user: { id: "me", email: "me@dubgrid.test" } }),
+}));
 vi.mock("sonner", () => ({
   toast: { error: toastError, success: vi.fn(), warning: vi.fn() },
 }));
@@ -95,6 +98,23 @@ describe("MoveEmailDialog", () => {
     await user.type(field, "x");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(submit.disabled).toBe(false);
+  });
+
+  it("catches the viewer's own email before anything is sent", async () => {
+    const user = userEvent.setup();
+    moveEmployeeToNewEmail.mockClear();
+    renderDialog(true);
+
+    await user.click(screen.getByRole("button", { name: "Move to a new email" }));
+    await user.type(screen.getByLabelText("New email"), "Me@DubGrid.test");
+
+    expect(screen.getByRole("alert").textContent).toBe(
+      "That's your email. Margaret can't move in with you.",
+    );
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "Move and invite" }).disabled,
+    ).toBe(true);
+    expect(moveEmployeeToNewEmail).not.toHaveBeenCalled();
   });
 
   it("only says whose email it is to someone who can't move them", () => {

@@ -127,6 +127,7 @@ describe("POST /api/employees/move-email", () => {
     auditRows.length = 0;
     employeeRow = {
       id: EMP_ID,
+      firstName: "Margaret",
       userId: PERSON_ID,
       email: "old@dubgrid.test",
       status: "active",
@@ -209,6 +210,18 @@ describe("POST /api/employees/move-email", () => {
       field: "email",
       message: "ended",
     });
+    expect(employeeUpdates).toHaveLength(0);
+    expect(endAccessInOrganization).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["M@x.test", "That's your email. Margaret can't move in with you."],
+    ["Old@dubgrid.test", "That's already Margaret's email. Shortest move ever."],
+  ])("refuses moving someone to %s", async (email, message) => {
+    const response = await post({ email });
+
+    expect(response.status).toBe(400);
+    expect(JSON.stringify(await response.json())).toContain(message);
     expect(employeeUpdates).toHaveLength(0);
     expect(endAccessInOrganization).not.toHaveBeenCalled();
   });
