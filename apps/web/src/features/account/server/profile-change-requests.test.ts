@@ -315,6 +315,17 @@ describe("listAdminProfileChangeRequests", () => {
   });
 });
 
+/** One of the two managers told about a request has turned these alerts off. */
+function preferencesTable() {
+  const rows = [
+    {
+      user_id: "77777777-7777-4777-8777-777777777777",
+      prefs: { account: { in_app: false, email: false } },
+    },
+  ];
+  return { select: () => ({ in: async () => ({ data: rows, error: null }) }) };
+}
+
 describe("createProfileChangeRequest", () => {
   it("refuses a role or area a direct staff edit would refuse", async () => {
     validateStaffOrgReferences.mockResolvedValue({ roleIds: "Charge Nurse requires RN" });
@@ -389,6 +400,9 @@ describe("createProfileChangeRequest", () => {
         if (table === "profile_change_requests") {
           return requestFrom();
         }
+        if (table === "notification_preferences") {
+          return preferencesTable();
+        }
         if (table === "notifications") {
           return { insert: notificationInsert };
         }
@@ -426,8 +440,11 @@ describe("createProfileChangeRequest", () => {
         user_id: "77777777-7777-4777-8777-777777777777",
         org_id: ORG_ID,
         type: "system",
+        category: "account",
+        archived_at: expect.any(String),
       }),
     ]);
+    expect(notificationInsert.mock.calls[0]![0][0]).not.toHaveProperty("archived_at");
   });
 });
 
@@ -459,6 +476,7 @@ describe("createProfileChangeRequest for account deletion", () => {
         if (table === "organization_memberships") return membershipFrom();
         if (table === "profile_change_requests") return requestFrom();
         if (table === "notifications") return { insert: input.notificationInsert };
+        if (table === "notification_preferences") return preferencesTable();
         throw new Error(`Unexpected table: ${table}`);
       }),
     } as unknown as SupabaseClient;
@@ -555,6 +573,9 @@ describe("resolveProfileChangeRequest", () => {
         }
         if (table === "audit_log") {
           return { insert: auditInsert };
+        }
+        if (table === "notification_preferences") {
+          return preferencesTable();
         }
         if (table === "notifications") {
           return { insert: notificationInsert };

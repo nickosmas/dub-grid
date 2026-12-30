@@ -55,7 +55,7 @@ function resolve(table: string, ops: Op[]) {
   }
   if (table === "notification_preferences") {
     if (state.prefsError) return { data: null, error: state.prefsError };
-    return { data: state.prefs ? { prefs: state.prefs } : null, error: null };
+    return { data: state.prefs ? [{ user_id: "user-1", prefs: state.prefs }] : [], error: null };
   }
   if (table === "organizations") {
     return { data: state.orgName ? { name: state.orgName, slug: "calmhaven" } : null, error: null };
@@ -69,7 +69,7 @@ function resolve(table: string, ops: Op[]) {
 function builder(table: string) {
   const ops: Op[] = [];
   const chain: Record<string, unknown> = {};
-  for (const name of ["select", "eq", "neq", "gte", "limit", "insert", "is"]) {
+  for (const name of ["select", "eq", "neq", "gte", "in", "limit", "insert", "is"]) {
     chain[name] = (...args: unknown[]) => {
       ops.push([name, ...args]);
       return chain;
@@ -545,5 +545,47 @@ describe("sendNotification reaches only people who can sign in", () => {
 
     expect(sendMobilePushNotifications).toHaveBeenCalledTimes(1);
     expect(sendResendEmail).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("sendNotification and the In-App switch", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    inAppInserts.length = 0;
+    state.prefs = null;
+    state.prefsError = null;
+    state.profile = { platform_role: "none", deactivated_at: null, terminated_at: null };
+    state.membership = true;
+    state.employee = { status: "active", suspended_at: null };
+  });
+
+  const alert = (type: string) =>
+    sendNotification("user-1", "org-1", type as never, "Title", "Message");
+
+  it("shows an alert until its reader turns that kind off", async () => {
+    await alert("shift_request_new");
+    expect(inAppInserts[0]).not.toHaveProperty("archived_at");
+  });
+
+  // Reminders look for the earlier row before they go out again.
+  it("writes a turned-off alert already read and archived, never skips it", async () => {
+    state.prefs = { billing: { in_app: false } };
+    await alert("billing_trial_ending_soon");
+    expect(inAppInserts).toEqual([
+      expect.objectContaining({
+        channel: "in_app",
+        read_at: expect.any(String),
+        archived_at: expect.any(String),
+      }),
+    ]);
+  });
+
+  it("always shows security alerts, and any alert whose choice can't be read", async () => {
+    state.prefs = { security: { in_app: false } };
+    await alert("security_password_changed");
+    state.prefsError = { message: "denied" };
+    await alert("shift_request_new");
+    for (const row of inAppInserts) expect(row).not.toHaveProperty("archived_at");
+    expect(inAppInserts).toHaveLength(2);
   });
 });

@@ -21,6 +21,11 @@ import { chunkIds } from "@/features/notifications/server/contact-eligibility";
 import { validateStaffOrgReferences } from "@/lib/staff-validation";
 import { EMPLOYEE_COLS } from "@/lib/db/shared";
 import { rowToEmployee } from "@/lib/db/mappers";
+import {
+  hiddenAlertStamp,
+  loadAlertPreferences,
+  showsInApp,
+} from "@/features/notifications/server/alert-preferences";
 import logger from "@/lib/logger";
 import type { DbEmployee } from "@/lib/db/types";
 import type { AdminPermissions, OrganizationRole } from "@/types";
@@ -469,13 +474,14 @@ async function notifyProfileChangeRequestReviewers(input: {
         return acc;
       }, {});
 
+    const prefs = await loadAlertPreferences(input.serviceClient, reviewerIds);
     const { error } = await input.serviceClient.from("notifications").insert(
       reviewerIds.map((userId) => ({
         user_id: userId,
         org_id: input.request.orgId,
         type: "system",
         channel: "in_app",
-        category: "system",
+        category: "account",
         title,
         message,
         metadata: {
@@ -485,6 +491,7 @@ async function notifyProfileChangeRequestReviewers(input: {
           actionUrl: "/people?section=requests",
           actionLabel: "Review request",
         },
+        ...hiddenAlertStamp(showsInApp(prefs, userId, "account")),
       })),
     );
     if (error) {
@@ -881,12 +888,13 @@ export async function resolveProfileChangeRequest(input: {
       `${shortLabel} ${input.action === "approve" ? "approved" : "declined"}`,
     );
 
+    const prefs = await loadAlertPreferences(input.serviceClient, [request.requesterUserId]);
     await input.serviceClient.from("notifications").insert({
       user_id: request.requesterUserId,
       org_id: request.orgId,
       type: "system",
       channel: "in_app",
-      category: "system",
+      category: "account",
       title,
       message,
       metadata: {
@@ -894,6 +902,7 @@ export async function resolveProfileChangeRequest(input: {
         ...changeDetails,
         ...(input.resolverNote?.trim() ? { adminNote: input.resolverNote.trim() } : {}),
       },
+      ...hiddenAlertStamp(showsInApp(prefs, request.requesterUserId, "account")),
     });
   }
 

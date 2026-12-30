@@ -352,7 +352,7 @@ export const HELP_CROPS = {
   },
   alertSettings: {
     alertSettings: {
-      bottom: row("Product updates", 400),
+      bottom: row("Security alerts", 400),
       points: { inApp: words("In-App"), email: words("Email") },
     },
   },

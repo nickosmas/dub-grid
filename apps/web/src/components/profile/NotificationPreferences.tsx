@@ -10,6 +10,7 @@ import {
   fetchNotificationPreferences,
   saveNotificationPreferences,
 } from "@/features/account/client";
+import { storedPreference } from "@/features/account/shared/preferences";
 
 interface CategoryPrefs {
   in_app: boolean;
@@ -26,7 +27,6 @@ const DEFAULT_PREFS: AllPrefs = {
   membership: { in_app: true, email: false },
   account: { in_app: true, email: false },
   billing: { in_app: true, email: true },
-  system: { in_app: true, email: false },
 };
 
 /** Security alerts cannot be turned off, so they are shown but never saved. */
@@ -39,7 +39,6 @@ const CATEGORY_LABELS: Record<string, string> = {
   account: "Account and organization",
   billing: "Billing and payments",
   security: "Security alerts",
-  system: "Product updates",
 };
 
 const CATEGORY_DESCRIPTIONS: Record<string, string> = {
@@ -55,7 +54,7 @@ const CATEGORY_DESCRIPTIONS: Record<string, string> = {
  * Which preference categories a user can actually receive notifications for.
  * Billing events fan out to super_admins only (see
  * features/notifications/server/events.ts), so the billing row is hidden for
- * everyone else. Gridmasters only receive platform/system notifications.
+ * everyone else. A Gridmaster's own alerts are all security ones.
  */
 export function notificationCategoriesForRole({
   isGridmaster,
@@ -64,7 +63,7 @@ export function notificationCategoriesForRole({
   isGridmaster: boolean;
   isSuperAdmin: boolean;
 }): string[] {
-  if (isGridmaster) return ["system"];
+  if (isGridmaster) return [ALWAYS_ON_CATEGORY];
   const categories = Object.keys(CATEGORY_LABELS);
   return isSuperAdmin ? categories : categories.filter((category) => category !== "billing");
 }
@@ -120,14 +119,22 @@ function NotificationPreferencesSkeleton({ rowCount }: { rowCount: number }) {
 function normalizePrefs(nextPrefs: AllPrefs): AllPrefs {
   const merged = { ...DEFAULT_PREFS, ...nextPrefs };
   delete merged[ALWAYS_ON_CATEGORY];
+  // No alert reads this one; it's kept only for choices the phone once stored.
+  delete merged.system;
   return Object.fromEntries(
     Object.keys(merged)
       .sort()
       .map((category) => [
         category,
         {
-          in_app: merged[category]?.in_app ?? DEFAULT_PREFS[category]?.in_app ?? true,
-          email: merged[category]?.email ?? DEFAULT_PREFS[category]?.email ?? false,
+          in_app:
+            storedPreference(nextPrefs, category, "in_app") ??
+            DEFAULT_PREFS[category]?.in_app ??
+            true,
+          email:
+            storedPreference(nextPrefs, category, "email") ??
+            DEFAULT_PREFS[category]?.email ??
+            false,
         },
       ]),
   ) as AllPrefs;
