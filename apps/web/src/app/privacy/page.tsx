@@ -185,8 +185,10 @@ export default function PrivacyPolicyPage() {
               our mobile app. When an error or a crash occurs, technical context (stack traces,
               request metadata and, in the mobile app, the device model, operating system version
               and app version) is captured to help us diagnose issues. For signed-in users, we send
-              Sentry the user ID and email address to help investigate account-specific errors.
-              Sentry also offers session replay, which we enable only with your analytics consent.
+              Sentry the user ID and organization ID, so that we can investigate errors that affect
+              a particular account. These IDs identify you in an error report, not your name or
+              email address. Sentry also offers session replay, which we enable only with your
+              analytics consent.
             </li>
           </ul>
         </section>
@@ -543,7 +545,7 @@ export default function PrivacyPolicyPage() {
             <li style={{ marginBottom: "8px" }}>
               <strong>Sentry</strong> (error monitoring, always on; session replay, analytics
               consent required): stack traces, request context, and, for signed-in users, user ID
-              and email address.
+              and organization ID.
             </li>
             <li style={{ marginBottom: "8px" }}>
               <strong>Stripe</strong> (payment processing): billing contact and payment metadata,
