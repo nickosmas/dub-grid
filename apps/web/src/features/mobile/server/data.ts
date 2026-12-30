@@ -110,6 +110,7 @@ import {
   describeShiftChange,
   describeShiftChangeFields,
   selectOriginalCellChange,
+  splitPipeParts,
   withoutFirstPublication,
   type ShiftChange,
   type ShiftChangeFields,
@@ -532,17 +533,6 @@ function joinShiftNames(
     .join(" / ");
 }
 
-function splitPipeParts(value: string | null | undefined): string[] {
-  if (!value) {
-    return [];
-  }
-
-  return value
-    .split("|")
-    .map((part) => part.trim())
-    .filter(Boolean);
-}
-
 function pickPipeTime(value: string | null | undefined, which: "first" | "last"): string | null {
   const parts = splitPipeParts(value);
   if (parts.length === 0) {
@@ -590,7 +580,7 @@ function getFallbackTime(
   return part === "start" ? assignmentDetails.defaultStartTime : assignmentDetails.defaultEndTime;
 }
 
-function buildMobileScheduleEntrySegments(input: {
+export function buildMobileScheduleEntrySegments(input: {
   absenceTypeId: number | null;
   customStartTime: string | null;
   customEndTime: string | null;

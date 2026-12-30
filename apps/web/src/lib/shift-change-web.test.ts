@@ -17,6 +17,7 @@ import {
   formatShiftChangeWasText,
   mergeCellPublishChanges,
 } from "./shift-change-web";
+import { UNPLACED_PAIR_ARCHIVED_AT } from "./assignable-shifts";
 import { DEFAULT_SHIFT_JOB_SYSTEM_KEY } from "./system-jobs";
 
 const ORG = "org-1";
@@ -119,6 +120,31 @@ function worked(
 }
 
 describe("buildShiftChangeResolvers", () => {
+  it.each([
+    ["a shift named with its job", 1, 40],
+    ["a default shift job", 2, 30],
+    ["a job stored without its shift", null, 10],
+  ])("never calls %s archived because its pair is no longer placed", (_case, shiftId, jobId) => {
+    const live = buildShiftChangeResolvers({
+      assignments: [
+        assignment(200, 1, 40, { archivedAt: UNPLACED_PAIR_ARCHIVED_AT }),
+        assignment(201, 2, 30, { archivedAt: UNPLACED_PAIR_ARCHIVED_AT }),
+        assignment(202, 0, 10, { shiftId: null, archivedAt: UNPLACED_PAIR_ARCHIVED_AT }),
+      ],
+      shiftCategories: [category(1, "Day Shift"), category(2, "Evening Shift")],
+      jobs: [
+        job(10, "Registered Nurse"),
+        job(30, "Evening job", { systemKey: DEFAULT_SHIFT_JOB_SYSTEM_KEY }),
+        job(40, "Day"),
+      ],
+      absenceTypes,
+      focusAreas,
+    });
+    const segment = live.segment(shiftId, jobId);
+    expect(segment?.jobArchived).toBe(false);
+    expect(segment?.shiftArchived ?? false).toBe(false);
+  });
+
   it("names the shift and job, with defaults and the shift's break", () => {
     expect(resolvers.segment(1, 10)).toMatchObject({
       shiftName: "Day Shift",

@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 import {
+  buildMobileScheduleEntrySegments,
   fetchAssignmentDetailsMap,
   fetchMobileOpenShiftContext,
 } from "@/features/mobile/server/data";
@@ -109,5 +110,32 @@ describe("the phone's names and times for days already scheduled", () => {
       expect(context.assignmentIdByPair.has(buildShiftJobPairKey(shiftId, 30))).toBe(true);
     }
     expect(context.hoursShiftCategories).toHaveLength(4);
+  });
+});
+
+describe("the phone's times for a day with two shifts", () => {
+  it.each([
+    ["only the second", "|18:15", "|20:45", ["07:00", "15:00"], ["18:15", "20:45"]],
+    ["only the first", "08:00|", "12:00|", ["08:00", "12:00"], ["07:00", "15:00"]],
+    ["both", "08:00|18:15", "12:00|20:45", ["08:00", "12:00"], ["18:15", "20:45"]],
+  ])("reads each shift's own time when %s has one", async (_case, start, end, first, second) => {
+    const segments = buildMobileScheduleEntrySegments({
+      absenceTypeId: null,
+      customStartTime: start,
+      customEndTime: end,
+      focusAreaNameMap: new Map(),
+      jobNameMap: new Map([[30, "Aide"]]),
+      rowFocusAreaId: 1,
+      shiftIds: [10, 13],
+      jobIds: [30, 30],
+      assignmentDetailsByPair: await fetchAssignmentDetailsMap(client, "org-1"),
+      shiftName: "Day / Night",
+      startTime: null,
+      endTime: null,
+    });
+    expect(segments.map((segment) => [segment.startTime, segment.endTime])).toEqual([
+      first,
+      second,
+    ]);
   });
 });

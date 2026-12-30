@@ -12,6 +12,7 @@ import {
   type ShiftChange,
   type ShiftChangeResolvers,
 } from "@dubgrid/schedule-core";
+import { UNPLACED_PAIR_ARCHIVED_AT } from "@/lib/assignable-shifts";
 import { isDefaultShiftSystemJob } from "@/lib/system-jobs";
 import type {
   AbsenceType,
@@ -53,6 +54,12 @@ function assignmentsByPair(
   return map;
 }
 
+/** A shift and job no longer placed together are not archived themselves. */
+function archivedAtOf(assignment: AssignmentDefinition | null): string | null {
+  const archivedAt = assignment?.archivedAt ?? null;
+  return archivedAt === UNPLACED_PAIR_ARCHIVED_AT ? null : archivedAt;
+}
+
 export function buildShiftChangeResolvers(data: ShiftChangeOrgData): ShiftChangeResolvers {
   const shiftById = byId(data.shiftCategories);
   const jobById = byId(data.jobs);
@@ -78,13 +85,13 @@ export function buildShiftChangeResolvers(data: ShiftChangeOrgData): ShiftChange
           ...defaults,
           shiftName: null,
           jobName: job?.name ?? assignment?.name ?? assignment?.label ?? UNKNOWN_JOB_NAME,
-          jobArchived: Boolean(job?.archivedAt ?? assignment?.archivedAt),
+          jobArchived: Boolean(job?.archivedAt ?? archivedAtOf(assignment)),
         };
       }
       // The shift's own name and the job's, so one shift reads the same in
       // every focus area whatever its options are called. Without a known job,
       // the option's name stands alone.
-      const archived = Boolean(assignment?.archivedAt ?? shift?.archivedAt);
+      const archived = Boolean(archivedAtOf(assignment) ?? shift?.archivedAt);
       const shiftName = shift?.name || assignment?.name || assignment?.label || UNKNOWN_SHIFT_NAME;
       if (!job) {
         return {

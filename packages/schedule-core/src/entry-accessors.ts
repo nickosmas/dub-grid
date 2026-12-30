@@ -246,15 +246,13 @@ export function getScheduleEntryMemberTimeRange(
   return null;
 }
 
-export function splitPipeParts(value: string | null | undefined): string[] {
+/** Each shift's own time in order; null where that shift keeps its regular one. */
+export function splitPipeParts(value: string | null | undefined): Array<string | null> {
   if (!value) {
     return [];
   }
 
-  return value
-    .split("|")
-    .map((part) => part.trim())
-    .filter(Boolean);
+  return value.split("|").map((part) => part.trim() || null);
 }
 
 export function hasPipeParts(value: string | null | undefined): boolean {
