@@ -71,6 +71,30 @@
       }
     }
   },
+  "openRow": {
+    "addButton": {
+      "crop": [0, 133, 643, 293],
+      "points": { "open": [17, 246, 225, 78], "add": [448, 290, 88, 28] }
+    }
+  },
+  "openRowNames": {
+    "addButton": {
+      "crop": [0, 87, 774, 296],
+      "points": { "open": [17, 203, 225, 78], "add": [603, 247, 165, 28] }
+    }
+  },
+  "openRowEmpty": {
+    "addButton": {
+      "crop": [0, 87, 774, 258],
+      "points": { "open": [17, 203, 225, 40], "add": [425, 209, 165, 28] }
+    }
+  },
+  "openRowEmptyNames": {
+    "addButton": {
+      "crop": [0, 87, 774, 258],
+      "points": { "open": [17, 203, 225, 40], "add": [425, 209, 165, 28] }
+    }
+  },
   "alerts": { "alerts": { "crop": [0, 0, 860, 458.84375], "corner": [0, 0, 484, 177] } },
   "alertOpen": {
     "alertOpen": {
@@ -284,7 +308,7 @@
   },
   "recurringDay": {
     "recurringDay": {
-      "crop": [0, 0, 565.171875, 782],
+      "crop": [0, 0, 565.21875, 782],
       "points": {
         "work": [25, 75, 341, 302],
         "absences": [25, 398, 515, 285],
@@ -404,7 +428,7 @@
   "deleteOrganization": { "deleteOrganization": { "crop": [0, 0, 820, 242] } },
   "activity": {
     "activity": {
-      "crop": [0, 0, 820, 556],
+      "crop": [0, 0, 820, 304],
       "points": {
         "period": [283, 99, 196, 32],
         "search": [20, 146, 230, 38],

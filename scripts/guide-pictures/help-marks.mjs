@@ -2,7 +2,7 @@
 // The grid Learn DubGrid shows has few of them, so Help has weeks of its own.
 import { cell, people, schedule } from "../landing-pictures/web/willow-creek.mjs";
 import { addDays, managerScene, NEXT_WEEK, request, side } from "./scenes.mjs";
-import { nameRows, openNextWeek, scheduleCrop, WEEK_WIDTH } from "./screens.mjs";
+import { boxOf, nameRows, openNextWeek, scheduleCrop, WEEK_WIDTH } from "./screens.mjs";
 
 const COLLEAGUE = "00000000-0000-4000-9000-000000000077";
 const PUBLISHED_AT = "2026-12-22T22:20:00Z";
@@ -305,14 +305,44 @@ const publishedMarks = marked(PUBLISHED_ROWS, (cells) => {
   };
 });
 
+/** A week with nobody missing, so its Open Shifts row holds none. */
+const nothingOpen = marked(
+  {
+    "Margaret Sullivan": "D|D|D|D|D|X|X",
+    "Thomas Crawford": "E|E|E|E|X|E|E",
+  },
+  {},
+);
+
+/** The Open Shifts row under the pointer, which is when its add buttons show. */
+async function takeOpenRow(page, take, screen, pointAt) {
+  const { crop } = await scheduleCrop(page);
+  const [left, top, width] = crop;
+  await page.locator(pointAt).first().hover();
+  await page.waitForTimeout(600);
+  // The row grows under the pointer and moves the people below it down.
+  const [, rowTop, , rowHeight] = await boxOf(page, '[data-piece="row-1"]');
+  await take(screen, { crop: [left, top, width, rowTop + rowHeight - top], pointAt });
+}
+const OPEN_ROW = ".dg-open-shifts-row";
+
 const codes = (scene) => () => scene();
 const names = (scene) => () => scene({ shiftDisplayMode: "name" });
 
+const WEEKS = {
+  requestMarks,
+  draftMarks,
+  publishedMarks,
+  openRow: managerScene,
+  openRowEmpty: nothingOpen,
+};
+
 /** Each week of marks, by code and by full name. */
 export const MARK_SCREENS = Object.fromEntries(
-  Object.entries({ requestMarks, draftMarks, publishedMarks }).flatMap(([name, scene]) =>
+  Object.entries(WEEKS).flatMap(([name, scene]) =>
     [
-      [name, codes(scene), WEEK_WIDTH.codes],
+      // Only days as wide as a computer shows them have room for "Add open shift".
+      [name, codes(scene), WEEK_WIDTH[name === "openRowEmpty" ? "names" : "codes"]],
       [`${name}Names`, names(scene), WEEK_WIDTH.names],
     ].map(([screen, ofScene, width]) => [
       screen,
@@ -327,6 +357,11 @@ export const MARK_SCREENS = Object.fromEntries(
             await page.waitForTimeout(900);
           }
           await nameRows(page);
+          // Pointing at a button would open its hint over the row.
+          if (name === "openRow") return takeOpenRow(page, take, screen, `${OPEN_ROW} > *`);
+          if (name === "openRowEmpty") {
+            return takeOpenRow(page, take, screen, `${OPEN_ROW} > :nth-child(3)`);
+          }
           await take(screen, await scheduleCrop(page));
         },
       },
