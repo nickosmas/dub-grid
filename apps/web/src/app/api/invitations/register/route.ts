@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
   if (perEmail.limited) {
     const retryAfter = retryAfterSeconds(perEmail.reset);
     return NextResponse.json(
-      { error: "Too many attempts for that address. Wait a few minutes and try again." },
+      { error: "Too many attempts for that address. Try again in an hour." },
       { status: 429, headers: { "Retry-After": String(retryAfter) } },
     );
   }

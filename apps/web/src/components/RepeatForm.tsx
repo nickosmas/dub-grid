@@ -34,7 +34,7 @@ import { MAX_SERIES_OCCURRENCES } from "@/lib/constants";
 import { NumberField } from "@/components/ui/number-field";
 import * as Sentry from "@/lib/sentry";
 import { addDays, cn } from "@/lib/utils";
-import { generateSeriesDates } from "@/lib/series-dates";
+import { describeSeriesCut, generateSeriesDates } from "@/lib/series-dates";
 import ScrollableTabs from "@/components/ScrollableTabs";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { Banner } from "@/components/ui/Banner";
@@ -559,7 +559,12 @@ const RepeatForm = forwardRef<RepeatFormHandle, RepeatFormProps>(function Repeat
     [handleConfirm],
   );
 
-  const isCapped = preview.total >= MAX_SERIES_OCCURRENCES && endType !== "after_n";
+  const cutText = describeSeriesCut({
+    total: preview.total,
+    endDate: resolvedEnd,
+    maxOccurrences: resolvedMax,
+    noun: isAbsence ? "absence" : "shift",
+  });
 
   return (
     <div style={formLayoutStyle}>
@@ -842,12 +847,12 @@ const RepeatForm = forwardRef<RepeatFormHandle, RepeatFormProps>(function Repeat
           <div style={{ fontWeight: 600 }}>
             {preview.total} {isAbsence ? "absence" : "shift"}
             {preview.total === 1 ? "" : "s"} {editing ? "in the series" : "will be created"}
-            {endType === "never" && !isCapped && (
-              <span style={{ fontWeight: 400 }}> (6-month max)</span>
+            {endType === "never" && !cutText && (
+              <span style={{ fontWeight: 400 }}> over 7 months</span>
             )}
           </div>
           {patternChange && <div>{patternChangeText(patternChange)}</div>}
-          {isCapped && <div>A series can&apos;t run past 6 months, so this one stops there.</div>}
+          {cutText && <div>{cutText}</div>}
           {preview.overwrites > 0 && <div>{overwriteCountText(preview.overwrites)}</div>}
         </Banner>
       )}

@@ -115,8 +115,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        error:
-          "We've sent several reset emails to that address already. Wait a few minutes and try again.",
+        error: "We've sent several reset emails to that address already. Try again in an hour.",
       },
       { status: 429, headers: { "Retry-After": String(retryAfter) } },
     );
