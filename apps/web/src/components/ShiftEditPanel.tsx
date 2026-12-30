@@ -1228,14 +1228,19 @@ export default function ShiftEditPanel({
 
   // A repeat pattern being set up is work too, saved only by its own button.
   const [repeatDirty, setRepeatDirty] = useState(false);
-  const panelDirty = hasEdits || (repeatFormOpen && repeatDirty);
+  // A note still waiting for its answer; nothing but the answer saves it.
+  const noteTyped = requestCards.some(
+    (card) => card.awaitingApproval && requestNotes[card.requestId]?.trim(),
+  );
+  const panelDirty = hasEdits || noteTyped || (repeatFormOpen && repeatDirty);
   // Save from the leave question only where the Save button would save in one
   // press: not a series (it asks which days first), not a correction, and not
-  // with a repeat pattern open.
+  // with a note to a request or a repeat pattern open.
   const saveBeforeLeaving: UnsavedChangesSave | undefined =
     onConfirmDraft &&
     !correction &&
     !seriesId &&
+    !noteTyped &&
     !confirmBlocked &&
     !(repeatFormOpen && repeatDirty)
       ? async () => {
@@ -4896,7 +4901,9 @@ export default function ShiftEditPanel({
   }
 
   function buildViewStatus(): PanelViewStatus {
-    if (draftKind === "new") return { kind: "unpublished", personName: modal.empName };
+    if (draftKind === "new") {
+      return { kind: "unpublished", personName: modal.empName, isSelf };
+    }
     if (draftKind !== "modified") return null;
     const change = describeCellStateChange(
       buildPanelInput({
@@ -5277,24 +5284,26 @@ export default function ShiftEditPanel({
                     <div
                       style={{
                         display: "grid",
-                        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                        gridTemplateColumns: `repeat(${card.canDecline ? 2 : 1}, minmax(0, 1fr))`,
                         gap: 8,
                       }}
                     >
-                      <Button
-                        type="button"
-                        className="dg-btn dg-btn-secondary"
-                        disabled={requestDecision != null}
-                        onClick={() =>
-                          setRequestDecision({
-                            requestId: card.requestId,
-                            approved: false,
-                            warning: NO_APPROVAL_WARNING,
-                          })
-                        }
-                      >
-                        Decline
-                      </Button>
+                      {card.canDecline ? (
+                        <Button
+                          type="button"
+                          className="dg-btn dg-btn-secondary"
+                          disabled={requestDecision != null}
+                          onClick={() =>
+                            setRequestDecision({
+                              requestId: card.requestId,
+                              approved: false,
+                              warning: NO_APPROVAL_WARNING,
+                            })
+                          }
+                        >
+                          Decline
+                        </Button>
+                      ) : null}
                       <Button
                         type="button"
                         className="dg-btn dg-btn-primary"

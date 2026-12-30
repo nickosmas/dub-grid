@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:884c2258099bb70d6b1994e74ab47840514298dcb20e174cb4f52efd9b4ee999",
+  "sourceDigest": "sha256:0cb3bf5ea5aa68b1ad91543b89532c994818645365204b97d45adf5a75783aac",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6577,13 +6577,23 @@
       }
     },
     {
-      "id": "migration:207_swaps_check_qualifications.sql",
+      "id": "migration:207_requests_decided_by_others.sql",
       "version": "207",
-      "name": "swaps_check_qualifications",
-      "file": "207_swaps_check_qualifications.sql",
-      "sha256": "7953babc181f64c01da80f9f9fca7b9ca73f9ed260924b909f20b3ab54d69904",
+      "name": "requests_decided_by_others",
+      "file": "207_requests_decided_by_others.sql",
+      "sha256": "de296e6a225696c01f3111366195587c6a49867fa0f2fe34c2ed2b4c937176f4",
       "source": {
-        "path": "supabase/migrations/207_swaps_check_qualifications.sql"
+        "path": "supabase/migrations/207_requests_decided_by_others.sql"
+      }
+    },
+    {
+      "id": "migration:208_swaps_check_qualifications.sql",
+      "version": "208",
+      "name": "swaps_check_qualifications",
+      "file": "208_swaps_check_qualifications.sql",
+      "sha256": "e22881b206e78017cd3bde0a3ec7cccdc5a4983fa958f106de4d90f200b03bd9",
+      "source": {
+        "path": "supabase/migrations/208_swaps_check_qualifications.sql"
       }
     }
   ],

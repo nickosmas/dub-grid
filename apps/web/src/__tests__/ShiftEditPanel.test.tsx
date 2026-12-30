@@ -2371,6 +2371,7 @@ describe("ShiftEditPanel", () => {
       body: "Laura would work Carol's Evening Shift. Carol would work Laura's Day Shift · Supervisor.",
       asked: "Asked Nov 14, 2026, 8:02 AM PST.",
       awaitingApproval: true,
+      canDecline: true,
       notePlaceholder: "Note to Laura Marshall and Carol Henderson (optional)",
       kind: "Swap",
       affectedSegmentIndexes: [0],
@@ -2447,6 +2448,28 @@ describe("ShiftEditPanel", () => {
 
       await user.click(within(dialog).getByRole("button", { name: "Approve" }));
       expect(onResolveRequest).toHaveBeenCalledWith("req-swap", true, "Thanks");
+    });
+
+    it("offers only Approve to a manager who already accepted it", () => {
+      renderDay({
+        requestCards: [{ ...swapCard, canDecline: false }],
+        onResolveRequest: vi.fn(),
+      });
+      expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Decline" })).toBeNull();
+    });
+
+    it("asks before closing over a typed note", async () => {
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      renderDay({ requestCards: [swapCard], onResolveRequest: vi.fn(), onClose });
+      await user.type(screen.getByLabelText(swapCard.notePlaceholder), "Thanks");
+      await user.keyboard("{Escape}");
+      expect(
+        screen.getByRole("alertdialog", { name: "Discard your changes?" }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
+      expect(onClose).not.toHaveBeenCalled();
     });
 
     it("offers no actions on a request still waiting for a teammate", () => {

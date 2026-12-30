@@ -1,5 +1,6 @@
 import { holidayDate, type HolidayId } from "./holidays";
 import type { ShiftRequestStatus, ShiftRequestType } from "./requests";
+import { shiftRequestAsker } from "./shift-request-copy";
 import type { SectionableRequest } from "./shift-request-sections";
 
 /**
@@ -447,7 +448,8 @@ export function buildRequestSearchSuggestions(
     return active.some((request) => requestFitsSearch(request, terms, []));
   };
   const people = new Map<string, RequestSearchSuggestions["people"][number]>();
-  for (const { requesterEmpId: employeeId, requesterName: name } of needsYou) {
+  for (const request of needsYou) {
+    const { employeeId, name } = shiftRequestAsker(request);
     const person = people.get(employeeId) ?? { employeeId, name, count: 0 };
     person.count += 1;
     people.set(employeeId, person);

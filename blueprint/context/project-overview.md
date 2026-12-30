@@ -712,7 +712,9 @@ one it names.
   three days.
 - A yes is final: whoever claimed a shift or accepted a request can't back
   out, in fairness to the person who asked. Every claim and acceptance is
-  confirmed first (owner, 2026-12-24).
+  confirmed first (owner, 2026-12-24). A manager who said it may still approve
+  the request, never decline it, and nobody answers their own request, a
+  profile request included (owner, 2026-12-29, migration 207).
 - Nobody takes a shift they don't qualify for (owner, 2026-12-29): a claim, a
   swap or a cover needs the job's roles and certifications as well as the
   schedule area. The web and the phone list only teammates and shifts that can
@@ -1174,13 +1176,15 @@ one it names.
 ### When DubGrid turns a feature off (owner, 2026-12-27)
 
 - People are told plainly, never as their connection or their access: what is
-  unavailable, that we're working on it, and what still works. No time estimate
-  and no "it's back".
+  unavailable and that we're working on it. What still works is said only when
+  they couldn't see it for themselves (owner, 2026-12-29). No time estimate and
+  no "it's back".
 - One quiet amber strip under the header says it across the web app, naming
-  everything that is off in one sentence, only to those who use it: billing to
-  Super Admins, email and importing to people who manage staff, reports to
-  people who open Reports. Staff see none, nor does Practice Mode or View as a
-  User. Closing it lasts until something else goes off.
+  everything that is off in one sentence, to everyone it affects. Every feature
+  that is off has one (owner, 2026-12-29): email, exports and printing for
+  everyone, staff included; billing for Super Admins, importing for people who
+  manage staff, reports for people who open Reports. Practice Mode and View as a
+  User show none. Closing it lasts until something else goes off.
 - A control that is off stays in place, disabled, and says why. The phone app
   shows a full screen that opens the schedule on the web.
 - While payments are off, nobody is locked out for a deadline that passed in the
@@ -1526,7 +1530,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `207`.
+  checksum-locked through `208`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

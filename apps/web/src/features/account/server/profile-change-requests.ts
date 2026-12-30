@@ -773,6 +773,10 @@ export async function resolveProfileChangeRequest(input: {
   if (request.status !== "pending") {
     throw new Error("Only pending requests can be resolved.");
   }
+  // Someone made a manager while their own request waits still can't answer it.
+  if (request.requesterUserId === input.actor.id) {
+    throw new Error("Unauthorized: you can't answer your own request.");
+  }
   if (
     request.type === "account_deletion" &&
     !(await canDeleteAccountDirectly({

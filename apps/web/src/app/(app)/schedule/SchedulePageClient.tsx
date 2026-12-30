@@ -223,7 +223,7 @@ import {
   CORRECTION_ADMIN_WINDOW_DAYS,
   describeClaimApproval,
   describeShiftRequestNoteRecipients,
-  isRequestNeedingYou,
+  shiftRequestDecisions,
   singularLabelNoun,
   DEFAULT_ORGANIZATION_LABELS,
   orderFocusAreasByDepartment,
@@ -5164,16 +5164,18 @@ function SchedulerContent({
     const requestsById = new Map(shiftRequests.requests.map((request) => [request.id, request]));
     return (summary?.requests ?? []).map((line) => {
       const request = requestsById.get(line.requestId);
-      return {
-        ...line,
-        awaitingApproval:
-          request?.status === "pending_approval" &&
-          isRequestNeedingYou(request, {
+      const decisions = request
+        ? shiftRequestDecisions(request, {
             employeeId: currentEmpId,
             canApprove: canApproveShiftRequests,
-          }),
+          })
+        : null;
+      return {
+        ...line,
+        awaitingApproval: decisions?.approve ?? false,
+        canDecline: decisions?.decline ?? false,
         notePlaceholder: request
-          ? `Note to ${describeShiftRequestNoteRecipients(request)} (optional)`
+          ? `Note to ${describeShiftRequestNoteRecipients(request, currentEmpId)} (optional)`
           : "Note (optional)",
       };
     });
@@ -8753,7 +8755,10 @@ function SchedulerContent({
     return {
       personName: (employeeId: string) =>
         employeeId === currentEmpId ? "You" : (employeeNameById.get(employeeId) ?? "Someone"),
-      personAvatar: (employeeId: string) => personById.get(employeeId) ?? { id: employeeId },
+      personAvatar: (employeeId: string) => ({
+        ...(personById.get(employeeId) ?? { id: employeeId }),
+        fullName: employeeNameById.get(employeeId),
+      }),
     };
   }, [currentEmpId, employeeDirectory, employeeNameById]);
   // Counted only while the Publish dialog is open, on the schedule as the publish leaves it.
@@ -9428,7 +9433,10 @@ function SchedulerContent({
     if (!text) return undefined;
     const personById = new Map(employeeDirectory.map((employee) => [employee.id, employee]));
     return {
-      personAvatar: (employeeId: string) => personById.get(employeeId) ?? { id: employeeId },
+      personAvatar: (employeeId: string) => ({
+        ...(personById.get(employeeId) ?? { id: employeeId }),
+        fullName: employeeNameById.get(employeeId),
+      }),
       personName: (employeeId: string) =>
         employeeId === currentEmpId ? "You" : (text.personName(employeeId) ?? "Someone"),
       formatDate: text.formatDate,
@@ -9437,7 +9445,14 @@ function SchedulerContent({
       dayOffName:
         resolveDayOffAbsenceType(org?.coverageRuleConfig, absenceTypes)?.absenceType.name ?? null,
     };
-  }, [absenceTypes, coverageSuggestions, currentEmpId, employeeDirectory, org?.coverageRuleConfig]);
+  }, [
+    absenceTypes,
+    coverageSuggestions,
+    currentEmpId,
+    employeeDirectory,
+    employeeNameById,
+    org?.coverageRuleConfig,
+  ]);
 
   // The plan behind the preview, which Apply reuses while nothing it read has changed.
   const previewPlanRef = useRef<{

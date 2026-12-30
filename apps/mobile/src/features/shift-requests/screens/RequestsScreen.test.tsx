@@ -2557,6 +2557,29 @@ describe("RequestsScreen", () => {
       expect(screen.queryByRole("button", { name: "Cancel request" })).toBeNull();
     });
 
+    it("asks an approver to answer a request aimed at them, never to cancel it", () => {
+      serve([
+        waitingCalloff(REQUEST, "Mina Diaz", {
+          type: "swap",
+          status: "open",
+          targetEmpId: "emp-1",
+          targetName: "Jordan Lee",
+        }),
+      ]);
+      openPage();
+      expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Decline" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Cancel request" })).toBeNull();
+    });
+
+    it("never lets an approver decide their own request", () => {
+      serve([waitingCalloff(REQUEST, "Jordan Lee", { requesterEmpId: "emp-1" })]);
+      openPage();
+      expect(screen.getByRole("button", { name: "Cancel request" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Decline" })).toBeNull();
+    });
+
     it("opens the shift again when a claim on it is declined", async () => {
       const mutate = vi.fn();
       useMutation.mockReturnValue({ error: null, isPending: false, mutate });

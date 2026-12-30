@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 /**
- * Migration 207: a swap or a cover is refused when someone would take a shift
+ * Migration 208: a swap or a cover is refused when someone would take a shift
  * whose job asks for a role or certification they don't have, both when it's
  * asked for and when it's approved.
  */
@@ -52,7 +52,7 @@ afterAll(async () => {
   await db?.end().catch(() => undefined);
 });
 
-describe.runIf(reachable)("swaps check qualifications (207, live DB)", () => {
+describe.runIf(reachable)("swaps check qualifications (208, live DB)", () => {
   /** A second job, so each side of a swap can ask for something different. */
   let otherJobId: number;
   let certificationId: number;
@@ -60,7 +60,7 @@ describe.runIf(reachable)("swaps check qualifications (207, live DB)", () => {
 
   beforeEach(async () => {
     await db.query("BEGIN");
-    await applyMissingMigrations(db, "207");
+    await applyMissingMigrations(db, "208");
     fx = await loadRequestFixture(db);
     const one = async (sql: string, params: unknown[]) =>
       Number((await db.query<{ id: string }>(sql, params)).rows[0]!.id);
@@ -70,7 +70,7 @@ describe.runIf(reachable)("swaps check qualifications (207, live DB)", () => {
     );
     roleId = await one(
       `INSERT INTO public.organization_roles (org_id, name, abbr, is_schedule_role, sort_order)
-       VALUES ($1, 'Role 207', 'R207', TRUE, 999) RETURNING id`,
+       VALUES ($1, 'Role 208', 'R208', TRUE, 999) RETURNING id`,
       [fx.orgId],
     );
     otherJobId = await one(
