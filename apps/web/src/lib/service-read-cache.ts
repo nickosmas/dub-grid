@@ -13,7 +13,9 @@
  * reads in flight share one request. The service role sees every row, so a
  * response never depends on who asked. Any write through this client clears
  * the whole cache, since an RPC can change these tables without naming them;
- * another instance's write shows here within the window.
+ * another instance's write shows here within the window. An RPC that only
+ * reads is a POST too, so the ones this client calls are named below: one of
+ * them in every open-shift read used to empty the cache four times per open.
  */
 export const SERVICE_READ_CACHE_TTL_MS = 5_000;
 const MAX_ENTRIES = 500;
@@ -29,6 +31,25 @@ export const SERVICE_READ_CACHED_TABLES: ReadonlySet<string> = new Set([
   "organization_roles",
   "shift_categories",
 ]);
+
+/**
+ * Functions the service client calls that can't write: each is STABLE, which
+ * Postgres enforces, and `service-read-cache.integration.test.ts` checks it.
+ */
+export const READ_ONLY_RPCS: ReadonlySet<string> = new Set([
+  "count_schedule_cell_usage",
+  "day_staffing_needs_in_range",
+  "get_audit_log",
+  "get_org_directory",
+  "platform_actor_has_role",
+  "shift_series_days_away",
+  "shift_without_job_usage",
+  "sign_in_organizations_for_email",
+  "upcoming_focus_area_shifts",
+]);
+
+/** The one read of `organizations` that is only settings; its other columns gate access. */
+const COVERAGE_SETTINGS_SELECT = "coverage_rule_config,default_shift_enabled";
 
 type Snapshot = {
   status: number;
@@ -64,15 +85,24 @@ function headerValue(
 
 /** The cached table a REST read names, or null when the read isn't cacheable. */
 export function cachedTableFor(url: string): string | null {
-  let path: string;
+  let parsed: URL;
   try {
-    path = new URL(url).pathname;
+    parsed = new URL(url);
   } catch {
     return null;
   }
-  const match = /\/rest\/v1\/([a-z_]+)$/.exec(path);
+  const match = /\/rest\/v1\/([a-z_]+)$/.exec(parsed.pathname);
   if (!match) return null;
+  if (match[1] === "organizations") {
+    return parsed.searchParams.get("select") === COVERAGE_SETTINGS_SELECT ? match[1] : null;
+  }
   return SERVICE_READ_CACHED_TABLES.has(match[1]) ? match[1] : null;
+}
+
+function mayWrite(url: string): boolean {
+  if (!url.includes("/rest/v1/")) return false;
+  const rpc = /\/rest\/v1\/rpc\/([a-z_]+)(?:\?|$)/.exec(url);
+  return !rpc || !READ_ONLY_RPCS.has(rpc[1]);
 }
 
 function toResponse(snapshot: Snapshot): Response {
@@ -103,7 +133,7 @@ export function createServiceReadCache(
     const method = requestMethod(input, init);
 
     if (method !== "GET" && method !== "HEAD") {
-      if (url.includes("/rest/v1/")) clear();
+      if (mayWrite(url)) clear();
       return baseFetch(input, init);
     }
     if (method !== "GET" || cachedTableFor(url) === null) {

@@ -97,6 +97,7 @@ export default function ImpersonationBanner() {
     <Banner
       icon="mask"
       layout="bar"
+      stackOnPhone
       tone="danger"
       action={
         <span className="flex items-center gap-3">
@@ -119,9 +120,7 @@ export default function ImpersonationBanner() {
         Viewing <strong>{imp.targetOrgName || "organization"}</strong> as{" "}
         {formatOrganizationRoleLabel(imp.targetOrgRole).toLowerCase()} ({imp.targetEmail})
         {imp.justification && (
-          <span className="ml-1 [overflow-wrap:anywhere] text-[length:var(--dg-fs-footnote)]">
-            · {imp.justification}
-          </span>
+          <span className="ml-1 text-[length:var(--dg-fs-footnote)]">· {imp.justification}</span>
         )}
       </span>
     </Banner>

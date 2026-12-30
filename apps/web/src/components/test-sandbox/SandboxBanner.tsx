@@ -12,7 +12,6 @@ import { Button } from "@/components/Button";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { BrandLoadingScreen } from "@/components/BrandLoadingScreen";
 import { Banner } from "@/components/ui/Banner";
-import { TruncatedText } from "@/components/gridmaster/TruncatedText";
 
 import { useAuth } from "@/components/AuthProvider";
 import { changeSandbox } from "@/features/test-sandbox/client";
@@ -117,7 +116,7 @@ export default function SandboxBanner() {
         icon="practice"
         role="status"
         aria-label={words.label}
-        className="flex-wrap"
+        stackOnPhone
         action={
           <div className="flex items-center gap-2">
             {error ? <span>{error}</span> : null}
@@ -145,11 +144,7 @@ export default function SandboxBanner() {
           </div>
         }
       >
-        {isSample ? (
-          <span>{words.text}</span>
-        ) : (
-          <TruncatedText text={words.text} style={{ minWidth: 0 }} />
-        )}
+        {words.text}
       </Banner>
     </>
   );
