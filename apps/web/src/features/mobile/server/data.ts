@@ -71,11 +71,7 @@ import {
   compareJobsByQualificationSeniority,
   isEmployeeQualifiedForAssignmentDefinition,
 } from "@/lib/assignable-shifts";
-import {
-  getJobPlacementShiftPool,
-  resolveJobColorsForShift,
-  resolveJobTimesForShift,
-} from "@/lib/job-placement";
+import { resolveJobColorsForShift, resolveJobTimesForShift } from "@/lib/job-placement";
 import { isRegularStaffSystemJob, jobIdTakesNewWork } from "@/lib/system-jobs";
 import { normalizeMobileScheduleRange, type MobileScheduleQuery } from "@dubgrid/contracts";
 import type {
@@ -114,6 +110,7 @@ import {
   describeShiftChange,
   describeShiftChangeFields,
   selectOriginalCellChange,
+  splitPipeParts,
   withoutFirstPublication,
   type ShiftChange,
   type ShiftChangeFields,
@@ -244,12 +241,11 @@ export async function fetchLinkedEmployeeForUser(
   return row ? rowToEmployee(row) : null;
 }
 
-async function fetchAssignmentDetailsMap(
+export async function fetchAssignmentDetailsMap(
   serviceClient: SupabaseClient,
   orgId: string,
 ): Promise<Map<string, MobileAssignmentDetails>> {
   const assignmentSeed = await fetchMobileAssignmentSeedRows(serviceClient, orgId);
-  const focusAreas = assignmentSeed.focusAreaRows.map(rowToFocusArea);
   const shiftCategories = assignmentSeed.shiftCategoryRows.map(rowToShiftCategory);
   const jobs = assignmentSeed.jobRows.map(rowToJobDefinition);
   const orgRoles = assignmentSeed.organizationRoleRows.map(rowToNamedItem);
@@ -304,15 +300,10 @@ async function fetchAssignmentDetailsMap(
 
   for (const job of jobs) {
     if (isRegularStaffSystemJob(job)) continue;
-    const mode = job.assignmentMode ?? "with_shift";
-    if (mode !== "shiftless") {
-      for (const shift of getJobPlacementShiftPool(job, shiftCategories, focusAreas)) {
-        addDetails(job, shift);
-      }
-    }
-    if (mode !== "with_shift") {
-      addDetails(job, null);
-    }
+    // Every pair, since this map is only looked up in: a day keeps the name and
+    // times of a shift or area archived since, or a job no longer placed on it.
+    for (const shift of shiftCategories) addDetails(job, shift);
+    addDetails(job, null);
   }
 
   return detailsByPair;
@@ -542,17 +533,6 @@ function joinShiftNames(
     .join(" / ");
 }
 
-function splitPipeParts(value: string | null | undefined): string[] {
-  if (!value) {
-    return [];
-  }
-
-  return value
-    .split("|")
-    .map((part) => part.trim())
-    .filter(Boolean);
-}
-
 function pickPipeTime(value: string | null | undefined, which: "first" | "last"): string | null {
   const parts = splitPipeParts(value);
   if (parts.length === 0) {
@@ -600,7 +580,7 @@ function getFallbackTime(
   return part === "start" ? assignmentDetails.defaultStartTime : assignmentDetails.defaultEndTime;
 }
 
-function buildMobileScheduleEntrySegments(input: {
+export function buildMobileScheduleEntrySegments(input: {
   absenceTypeId: number | null;
   customStartTime: string | null;
   customEndTime: string | null;
@@ -1395,10 +1375,12 @@ export async function fetchMobileOpenShiftContext(
     orgId,
     hiddenUserIds,
   );
-  const focusAreas = contextRows.focusAreaRows.map(rowToFocusArea);
-  const shiftCategories = contextRows.shiftCategoryRows.map(rowToShiftCategory);
+  const allFocusAreas = contextRows.focusAreaRows.map(rowToFocusArea);
+  const allShiftCategories = contextRows.shiftCategoryRows.map(rowToShiftCategory);
   const allJobs = contextRows.jobRows.map(rowToJobDefinition);
-  // Open shifts and coverage plan new work, which an archived job takes none of.
+  // Open shifts and coverage plan new work, which nothing archived takes any of.
+  const focusAreas = allFocusAreas.filter((focusArea) => !focusArea.archivedAt);
+  const shiftCategories = allShiftCategories.filter((shift) => !shift.archivedAt);
   const jobs = allJobs.filter((job) => !job.archivedAt);
   const orgRoles = contextRows.organizationRoleRows.map(rowToNamedItem);
   const coverageRequirements = contextRows.coverageRequirementRows.map(rowToCoverageRequirement);
@@ -1423,12 +1405,12 @@ export async function fetchMobileOpenShiftContext(
     focusAreas,
     shiftDisplayMode: "name",
   });
-  // Hours count every shift worked, so a cell that holds an archived job
-  // still resolves to the assignment carrying its default hours.
+  // Hours count every shift worked, so a cell that holds an archived shift or
+  // job still resolves to the assignment carrying its default hours.
   const hoursAssignments = buildScheduleAssignmentOptions({
     orgId,
-    focusAreas,
-    shiftCategories,
+    focusAreas: allFocusAreas,
+    shiftCategories: allShiftCategories,
     jobs: allJobs,
     includeArchived: true,
   });
@@ -1441,6 +1423,8 @@ export async function fetchMobileOpenShiftContext(
   return {
     assignments,
     hoursAssignments,
+    hoursShiftCategories: allShiftCategories,
+    hoursFocusAreas: allFocusAreas,
     assignmentIdByPair,
     assignmentNameMap,
     coverageRequirements,

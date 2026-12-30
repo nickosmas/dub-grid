@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildAssignableShiftDisplayMap,
   buildScheduleAssignmentOptions,
+  UNPLACED_PAIR_ARCHIVED_AT,
 } from "@/lib/assignable-shifts";
 import { addsJobKeptOnlyWhereHeld, jobIdIsArchived } from "@/lib/archived-jobs";
 import { buildPublishedSegmentDetails } from "@/lib/published-shifts";
@@ -165,6 +166,66 @@ describe("a published day on a shift archived since", () => {
       jobs: [job(38, "Aide", { applicableShiftIds: [10] })],
     });
     expect(details.get(buildShiftJobPairKey(11, 38))).toMatchObject({ durationHours: 8 });
+  });
+});
+
+describe("a scheduled shift whose job is no longer placed on it", () => {
+  const day = {
+    ...shiftCategories[0],
+    id: 11,
+    name: "Day Shift",
+    abbr: "D",
+    startTime: "07:00",
+    endTime: "15:00",
+    sortOrder: 1,
+  };
+  const options = (applicableShiftIds: number[], includeArchived: boolean) =>
+    buildScheduleAssignmentOptions({
+      orgId: ORG,
+      focusAreas,
+      shiftCategories: [...shiftCategories, day],
+      jobs: [job(38, "Aide", { applicableShiftIds })],
+      includeArchived,
+    });
+
+  it("still resolves with its times, and nothing offers it", () => {
+    const after = options([10], true);
+    const unplaced = after.find((option) => option.shiftId === 11 && option.jobId === 38)!;
+    expect(unplaced).toMatchObject({
+      archivedAt: UNPLACED_PAIR_ARCHIVED_AT,
+      defaultStartTime: "07:00",
+      defaultEndTime: "15:00",
+    });
+    expect(createAssignmentDefinitionIdByPairMap(after).get(buildShiftJobPairKey(11, 38))).toBe(
+      unplaced.id,
+    );
+    expect(after.filter((option) => !option.archivedAt).map((option) => option.shiftId)).toEqual([
+      10,
+    ]);
+    expect(options([10], false).some((option) => option.shiftId === 11)).toBe(false);
+  });
+
+  it("keeps the id it had while it was placed", () => {
+    const idOf = (applicableShiftIds: number[]) =>
+      createAssignmentDefinitionIdByPairMap(options(applicableShiftIds, true)).get(
+        buildShiftJobPairKey(11, 38),
+      );
+    expect(idOf([10])).toBe(idOf([10, 11]));
+  });
+
+  it("resolves on a shift after the job becomes one without shifts, and the other way", () => {
+    const pairs = (assignmentMode: "with_shift" | "shiftless") =>
+      createAssignmentDefinitionIdByPairMap(
+        buildScheduleAssignmentOptions({
+          orgId: ORG,
+          focusAreas,
+          shiftCategories,
+          jobs: [job(38, "Aide", { assignmentMode })],
+          includeArchived: true,
+        }),
+      );
+    expect(pairs("shiftless").has(buildShiftJobPairKey(10, 38))).toBe(true);
+    expect(pairs("with_shift").has(buildShiftJobPairKey(null, 38))).toBe(true);
   });
 });
 

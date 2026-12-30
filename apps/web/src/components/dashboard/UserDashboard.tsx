@@ -98,6 +98,7 @@ import {
   getIsoDateInTimeZone,
   hasShiftRequestStarted,
   hasShiftStartedAtTimeRanges,
+  splitPipeParts,
 } from "@dubgrid/schedule-core";
 import type { OpenShiftVisibility } from "@dubgrid/domain";
 import { resolveAvatarSeed } from "@dubgrid/design-tokens";
@@ -2039,14 +2040,7 @@ function getDelimitedValue(
   index: number,
   count: number,
 ): string | null {
-  if (!value) {
-    return null;
-  }
-
-  const parts = value
-    .split("|")
-    .map((part) => part.trim())
-    .filter(Boolean);
+  const parts = splitPipeParts(value);
   if (parts.length > 1) {
     return parts[index] ?? null;
   }
