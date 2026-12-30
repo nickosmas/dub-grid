@@ -177,14 +177,25 @@ function firstName(name: string): string {
 /**
  * A waiting request on its own shift, drawn as an approved one is (owner,
  * 2026-12-16): the title says what it is, the line who it waits on. Slate
- * while a teammate must answer, amber while a manager must, as on web.
+ * while a teammate must answer, amber while a manager must, as on web. A swap
+ * names the person on the other side of the shift it is read on.
  */
 export function describePendingRequestBanner(
   request: BannerRequest,
-  viewerEmployeeId: string | null,
+  viewer: { employeeId: string | null; canApprove: boolean },
+  shiftEmployeeId: string | null = viewer.employeeId,
 ): PendingRequestBanner {
-  const viewerIsTarget = viewerEmployeeId != null && viewerEmployeeId === request.targetEmpId;
-  const other = viewerIsTarget ? request.requesterName : request.targetName;
+  const isViewer = (employeeId: string | null) =>
+    employeeId != null && employeeId === viewer.employeeId;
+  const viewerIsTarget = isViewer(request.targetEmpId);
+  const onTargetsShift = shiftEmployeeId != null && shiftEmployeeId === request.targetEmpId;
+  const otherName = onTargetsShift ? request.requesterName : request.targetName;
+  const other = isViewer(onTargetsShift ? request.requesterEmpId : request.targetEmpId)
+    ? "you"
+    : otherName;
+  // Nobody decides their own.
+  const approver =
+    viewer.canApprove && !isViewer(request.requesterEmpId) ? "your approval" : "a manager";
   // A call-off waits only on a manager.
   const tone: PendingRequestBannerTone =
     request.status === "open" && request.type !== "calloff" ? "teammate" : "manager";
@@ -197,7 +208,7 @@ export function describePendingRequestBanner(
           ? `Swap with ${other}`
           : "Swap"
         : request.targetName
-          ? `Offered to ${request.targetName}`
+          ? `Offered to ${viewerIsTarget ? "you" : request.targetName}`
           : "Offered for pickup";
   const glyph: RequestGlyph =
     request.type === "swap" ? "arrows" : request.type === "calloff" ? "arrow_down" : "arrow_out";
@@ -210,10 +221,10 @@ export function describePendingRequestBanner(
         ? `Waiting for ${firstName(request.targetName)}`
         : "Waiting for someone to pick it up";
   } else if (request.type === "calloff" || !request.targetName) {
-    line = "Waiting for a manager";
+    line = `Waiting for ${approver}`;
   } else {
     const who = viewerIsTarget ? "You" : firstName(request.targetName);
-    line = `${who} accepted, waiting for a manager`;
+    line = `${who} accepted, waiting for ${approver}`;
   }
   return { tone, glyph, title, line };
 }

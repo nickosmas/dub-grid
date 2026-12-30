@@ -62,10 +62,16 @@ export type MobileRequestActionFeedback = {
   /** What approving would replace: shown before an approval, never after. */
   warning?: string[];
   /** Who approving leaves past a work limit; the viewer is "You". */
-  workLimits?: NamedRequestWorkLimitPerson[];
+  workLimits?: WorkLimitRow[];
 };
 
-function approvalWarning(request: MobileRequestActionSubject | undefined): string[] {
+/** Someone past a work limit. `fullName` gives the initials when `name` is "You". */
+export type WorkLimitRow = NamedRequestWorkLimitPerson & { fullName?: string };
+
+function approvalWarning(
+  request: MobileRequestActionSubject | undefined,
+  viewerEmpId: string | null,
+): string[] {
   if (!request?.requesterEmpId || request.draftCells === undefined) return [];
   return describeApprovalDraftWarning(
     {
@@ -75,6 +81,7 @@ function approvalWarning(request: MobileRequestActionSubject | undefined): strin
       targetName: request.targetName,
     },
     request.draftCells,
+    viewerEmpId,
   );
 }
 
@@ -188,9 +195,11 @@ export function getMobileRequestActionFeedback({
             ? `${firstNameOf(request.requesterName) ?? "They"} will come off the shift, and it will open for someone else.`
             : "It goes on the schedule right away.",
         title: "Approve request?",
-        warning: approvalWarning(request),
+        warning: approvalWarning(request, viewerEmpId ?? null),
         workLimits: (request?.workLimits ?? []).map((person) =>
-          person.employeeId === viewerEmpId ? { ...person, name: "You" } : person,
+          person.employeeId === viewerEmpId
+            ? { ...person, name: "You", fullName: person.name }
+            : person,
         ),
       };
     case "reject":

@@ -9,6 +9,8 @@ export interface AvatarPerson {
   id: string;
   userId?: string | null;
   avatarColor?: number | null;
+  /** Their name for the initials, where the row beside the face reads "You". */
+  fullName?: string;
 }
 
 interface PersonAvatarProps {
@@ -41,7 +43,7 @@ export function PersonAvatar({ person, name, size = 44 }: PersonAvatarProps) {
         flexShrink: 0,
       }}
     >
-      {getInitials(name)}
+      {getInitials(person.fullName || name)}
     </span>
   );
 }

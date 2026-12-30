@@ -1,7 +1,11 @@
 import { fetchAccountNames } from "@/lib/db/deleted-accounts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DepartedShift, ShiftRequestResult } from "@dubgrid/contracts";
-import type { ShiftRequestApproval, ShiftRequestEventKind } from "@dubgrid/domain";
+import {
+  isAutoApprovalNote,
+  type ShiftRequestApproval,
+  type ShiftRequestEventKind,
+} from "@dubgrid/domain";
 import { orgDb } from "@/lib/db/org-db";
 
 export interface ShiftRequestResultsViewer {
@@ -25,8 +29,8 @@ interface EmbeddedRequest {
   requester_emp_id: string;
   target_emp_id: string | null;
   parent_request_id: string | null;
+  admin_note?: string | null;
   requester?: EmbeddedPerson | EmbeddedPerson[] | null;
-  target?: EmbeddedPerson | EmbeddedPerson[] | null;
 }
 
 interface EmbeddedRequestChange {
@@ -59,7 +63,9 @@ function one<T>(value: T | T[] | null | undefined): T | null {
 /**
  * An approver who was party to the request settled it on asking
  * (`auto_approve_shift_request`), so it reads as automatic; otherwise the
- * reader's own approval reads "by you".
+ * reader's own approval reads "by you". Whoever called a shift off isn't party
+ * to a claim on it, and someone asked may approve by hand what they accepted
+ * before they could approve requests, so only the database's note tells.
  */
 export function approvalOf(
   approvedBy: string | null,
@@ -68,8 +74,10 @@ export function approvalOf(
 ): ShiftRequestApproval | null {
   // Nobody approved it: the organization doesn't require approval (179).
   if (!approvedBy) return "automatic";
-  const parties = [one(request.requester)?.user_id, one(request.target)?.user_id];
-  if (parties.includes(approvedBy)) return "automatic";
+  if (isAutoApprovalNote(request.admin_note)) return "automatic";
+  if (request.parent_request_id == null && one(request.requester)?.user_id === approvedBy) {
+    return "automatic";
+  }
   return viewerUserId && approvedBy === viewerUserId ? "you" : null;
 }
 
@@ -226,11 +234,13 @@ async function namesById(
   orgId: string,
   employeeIds: string[],
   profileIds: string[],
+  /** The reader's own account: their name among the employees reads "you". */
+  viewerUserId: string | null = null,
 ) {
   const [employees, profiles] = await Promise.all([
     employeeIds.length > 0
       ? orgDb(serviceClient, orgId).query("employees", (rows) =>
-          rows.select("id, first_name, last_name").in("id", employeeIds),
+          rows.select("id, user_id, first_name, last_name").in("id", employeeIds),
         )
       : Promise.resolve({ data: [], error: null }),
     profileIds.length > 0 ? fetchAccountNames(serviceClient, profileIds) : Promise.resolve([]),
@@ -238,8 +248,19 @@ async function namesById(
   if (employees.error) throw employees.error;
   const toMap = (data: unknown) =>
     new Map(
-      ((data ?? []) as { id: string; first_name: string | null; last_name: string | null }[]).map(
-        (row) => [row.id, fullName(row)] as const,
+      (
+        (data ?? []) as {
+          id: string;
+          user_id?: string | null;
+          first_name: string | null;
+          last_name: string | null;
+        }[]
+      ).map(
+        (row) =>
+          [
+            row.id,
+            viewerUserId != null && row.user_id === viewerUserId ? "you" : fullName(row),
+          ] as const,
       ),
     );
   return { employees: toMap(employees.data), profiles: toMap(profiles) };
@@ -259,6 +280,28 @@ export interface ShiftRequestEventRow {
   teammate: { empId: string; name: string | null } | null;
 }
 
+interface EmbeddedEventRequest {
+  parent_request_id: string | null;
+  admin_note: string | null;
+}
+
+/**
+ * Whose part a step was. The database credits "the requester" with what
+ * whoever called a shift off did to the open shift it left, but they decide
+ * there as a manager. An approval it made by itself is nobody's.
+ */
+function eventActor(
+  kind: ShiftRequestEventKind,
+  role: ShiftRequestEventRow["by"],
+  request: EmbeddedEventRequest | null,
+): ShiftRequestEventRow["by"] {
+  const automatic = kind === "approved" && isAutoApprovalNote(request?.admin_note);
+  if (request?.parent_request_id != null && role === "requester") {
+    return automatic ? null : "manager";
+  }
+  return automatic && role === "manager" ? null : role;
+}
+
 /** Each request's recorded steps (migration 175), oldest first. */
 export async function fetchShiftRequestEvents(
   serviceClient: SupabaseClient,
@@ -269,7 +312,9 @@ export async function fetchShiftRequestEvents(
   if (requestIds.length === 0) return events;
   const { data, error } = await orgDb(serviceClient, orgId)
     .query("shift_request_events", (rows) =>
-      rows.select("shift_request_id, kind, actor_role, actor_user_id, target_emp_id, at"),
+      rows.select(
+        "shift_request_id, kind, actor_role, actor_user_id, target_emp_id, at, shift_requests!inner(parent_request_id, admin_note)",
+      ),
     )
     .in("shift_request_id", [...requestIds])
     .order("at")
@@ -282,6 +327,7 @@ export async function fetchShiftRequestEvents(
     actor_user_id: string | null;
     target_emp_id: string | null;
     at: string;
+    shift_requests?: EmbeddedEventRequest | EmbeddedEventRequest[] | null;
   }[];
   const teammates = [...new Set(rows.flatMap((row) => row.target_emp_id ?? []))];
   const names = (await namesById(serviceClient, orgId, teammates, [])).employees;
@@ -290,7 +336,7 @@ export async function fetchShiftRequestEvents(
     list.push({
       kind: row.kind,
       at: row.at,
-      by: row.actor_role,
+      by: eventActor(row.kind, row.actor_role, one(row.shift_requests)),
       actorUserId: row.actor_user_id,
       teammate: row.target_emp_id
         ? { empId: row.target_emp_id, name: names.get(row.target_emp_id) ?? null }
@@ -327,7 +373,7 @@ async function loadRequestShiftRows(
   let query = orgDb(serviceClient, viewer.orgId)
     .query("schedule_shift_changes", (rows) =>
       rows.select(
-        "shift_key, emp_id, date, request_role, request_change_id, from_item, request_change:shift_request_changes!schedule_shift_changes_request_change_id_fkey(approved_at, approved_by, shift_requests!shift_request_changes_shift_request_id_fkey(type, requester_emp_id, target_emp_id, parent_request_id, requester:employees!shift_requests_requester_emp_id_fkey(user_id), target:employees!shift_requests_target_emp_id_fkey(user_id)))",
+        "shift_key, emp_id, date, request_role, request_change_id, from_item, request_change:shift_request_changes!schedule_shift_changes_request_change_id_fkey(approved_at, approved_by, shift_requests!shift_request_changes_shift_request_id_fkey(type, requester_emp_id, target_emp_id, parent_request_id, admin_note, requester:employees!shift_requests_requester_emp_id_fkey(user_id)))",
       ),
     )
     .eq("item", "shift")
@@ -365,7 +411,13 @@ async function resultsFromRows(
   const approverIds = viewer.showApprover
     ? [...new Set(pending.flatMap((item) => item.approvedBy ?? []))]
     : [];
-  const names = await namesById(serviceClient, viewer.orgId, otherIds, approverIds);
+  const names = await namesById(
+    serviceClient,
+    viewer.orgId,
+    otherIds,
+    approverIds,
+    viewer.viewerUserId ?? null,
+  );
 
   return pending.map((item) => ({
     ...item.result,
@@ -428,6 +480,7 @@ export async function fetchShiftRequestStories(
     viewer.orgId,
     [...new Set(given.flatMap((item) => takerOf(item) ?? []))],
     approverIds,
+    viewer.viewerUserId ?? null,
   );
   const departed = pending.map((item) => {
     const taker = takerOf(item);

@@ -49,6 +49,8 @@ interface EmployeeManagementAccessEditorProps {
   requestClose?: () => boolean;
   onCompleted: (updatedEmployee?: Employee | null) => void | Promise<void>;
   onDirtyChange?: (isDirty: boolean) => void;
+  /** The viewer is changing their own teams. */
+  isSelf?: boolean;
   hideActions?: boolean;
   /** Places the fields and the buttons apart, for a popup that pins the buttons in its footer. */
   frame?: (fields: React.ReactNode, actions: React.ReactNode) => React.ReactNode;
@@ -83,6 +85,7 @@ export const EmployeeManagementAccessEditor = forwardRef<
     requestClose,
     onCompleted,
     onDirtyChange,
+    isSelf = false,
     hideActions = false,
     frame,
   }: EmployeeManagementAccessEditorProps,
@@ -209,7 +212,9 @@ export const EmployeeManagementAccessEditor = forwardRef<
       ? [
           isRevokeOnSave
             ? "Saving now revokes the pending invitation."
-            : "Saving now takes them off every administrative team. They'll stay on the schedule.",
+            : isSelf
+              ? "Saving now takes you off every administrative team. You'll stay on the schedule."
+              : "Saving now takes them off every administrative team. They'll stay on the schedule.",
         ]
       : [];
   const discardChanges = useCallback(() => {
@@ -247,7 +252,7 @@ export const EmployeeManagementAccessEditor = forwardRef<
 
     if (matchedUser.orgRole !== role && matchedUser.orgRole !== "super_admin") {
       if (!matchedUser.updatedAt) {
-        throw new Error(changedElsewhereMessage("their access"));
+        throw new Error(changedElsewhereMessage(isSelf ? "your access" : "their access"));
       }
       const expectedUpdatedAt = matchedUser.updatedAt;
       const completed = await stepUp.run(async (accessToken) => {
@@ -359,10 +364,15 @@ export const EmployeeManagementAccessEditor = forwardRef<
         err instanceof OrganizationAccessConflictError ||
         err instanceof InvitationAccessConflictError
       ) {
-        toast.error(changedElsewhereMessage("their access"));
+        toast.error(changedElsewhereMessage(isSelf ? "your access" : "their access"));
         return;
       }
-      toast.error(formatClientErrorMessage(err, "Couldn't update their administrative teams."));
+      toast.error(
+        formatClientErrorMessage(
+          err,
+          `Couldn't update ${isSelf ? "your" : "their"} administrative teams.`,
+        ),
+      );
     } finally {
       setSaving(false);
     }

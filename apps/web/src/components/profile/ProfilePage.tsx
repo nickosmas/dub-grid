@@ -85,6 +85,7 @@ export function ProfilePage() {
     orgId,
     role,
     canManageEmployees,
+    isUserViewActive,
     isSuperAdmin,
     isGridmaster: isOwner,
     isLoading: permsLoading,
@@ -342,6 +343,7 @@ export function ProfilePage() {
                   isOrgMember={isOrgMember}
                   orgId={orgId}
                   canEditProfileDirectly={canEditProfileDirectly}
+                  isUserViewActive={isUserViewActive}
                   isGridmaster={Boolean(isGridmaster)}
                   role={role}
                   departments={departments}
@@ -408,7 +410,11 @@ export function ProfilePage() {
                 {isGridmaster ? null : isSuperAdmin ? (
                   <DeleteAccountCard />
                 ) : (
-                  <RequestDeletionCard orgId={orgId} isOrgMember={isOrgMember} />
+                  <RequestDeletionCard
+                    orgId={orgId}
+                    isOrgMember={isOrgMember}
+                    isUserViewActive={isUserViewActive}
+                  />
                 )}
               </div>
             )}

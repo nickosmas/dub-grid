@@ -18,7 +18,9 @@ export interface PanelViewDetail {
 }
 
 export type PanelViewStatus =
-  { kind: "unpublished"; personName: string } | { kind: "changed"; change: ShiftChange } | null;
+  | { kind: "unpublished"; personName: string; isSelf?: boolean }
+  | { kind: "changed"; change: ShiftChange }
+  | null;
 
 interface ShiftPanelViewProps {
   /** The cell's shifts or absence, drawn as in the day editor. */
@@ -99,7 +101,9 @@ function StatusCard({ status }: { status: NonNullable<PanelViewStatus> }) {
         }
         detail={
           status.kind === "unpublished"
-            ? `${status.personName} sees this once you publish.`
+            ? status.isSelf
+              ? "Staff see it once you publish."
+              : `${status.personName} sees this once you publish.`
             : undefined
         }
         icon={CircleDashed}
@@ -249,6 +253,8 @@ export interface PanelRequestCard {
   asked: string;
   /** True while the viewer can Approve or Decline it: waiting for a manager, and not their own. */
   awaitingApproval: boolean;
+  /** False for whoever accepted or claimed it: their yes is final, so they can only approve it. */
+  canDecline: boolean;
   /** The note field's prompt, naming who the note goes to, as on the Requests board. */
   notePlaceholder: string;
   /** "Call-off", "Swap" or "Pickup", for the chip on the shift it concerns. */

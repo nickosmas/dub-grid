@@ -175,7 +175,7 @@ describe("dispatchNotificationEvent", () => {
     ]);
   });
 
-  it("speaks to an approver who sent the request as its requester", async () => {
+  it("doesn't ask an approver to decide a swap they asked for", async () => {
     fromMock.mockImplementation((table: string) => {
       if (table === "shift_requests") {
         return makeShiftRequestBuilder({
@@ -186,7 +186,9 @@ describe("dispatchNotificationEvent", () => {
           target: { user_id: "target-user", first_name: "Bri", last_name: "Shaw" },
         });
       }
-      return makeMembershipBuilder({ superAdmins: [{ user_id: "super-admin-user" }] });
+      return makeMembershipBuilder({
+        superAdmins: [{ user_id: "super-admin-user" }, { user_id: "other-admin-user" }],
+      });
     });
 
     await dispatchNotificationEvent("target-user", {
@@ -197,18 +199,32 @@ describe("dispatchNotificationEvent", () => {
       accepted: true,
     });
 
-    const [, , , , message, , options] = vi.mocked(sendNotification).mock.calls[0] ?? [];
-    expect(message).toBe("Bri Shaw accepted your swap request.");
-    expect(options?.email?.intro).toBe("Bri Shaw accepted your swap request.");
-    expect(options?.email?.details?.[0]?.label).toBe("Your shift");
+    expect(vi.mocked(sendNotification).mock.calls.map((call) => [call[0], call[4]])).toEqual([
+      ["other-admin-user", "Bri Shaw accepted Alex North's swap request."],
+    ]);
   });
 
-  it("tells an approver someone offered to pick up their shift, not their name", async () => {
+  it.each([
+    [
+      "asks an approver to decide a claim on the shift they called off",
+      "call-off-1",
+      {
+        "super-admin-user": "Bri Shaw offered to pick up the shift you called off.",
+        "other-admin-user": "Bri Shaw offered to pick up Alex North's shift.",
+      },
+    ],
+    [
+      "doesn't ask an approver to decide a claim on a shift they offered",
+      null,
+      { "other-admin-user": "Bri Shaw offered to pick up Alex North's shift." },
+    ],
+  ])("%s", async (_, parentRequestId, expected) => {
     fromMock.mockImplementation((table: string) => {
       if (table === "shift_requests") {
         return makeShiftRequestBuilder({
           status: "pending_approval",
           type: "pickup",
+          parent_request_id: parentRequestId,
           requester_shift_date: "2026-11-13",
           requester: { user_id: "super-admin-user", first_name: "Alex", last_name: "North" },
           target: { user_id: "target-user", first_name: "Bri", last_name: "Shaw" },
@@ -229,10 +245,7 @@ describe("dispatchNotificationEvent", () => {
     const messages = Object.fromEntries(
       vi.mocked(sendNotification).mock.calls.map((call) => [call[0], call[4]]),
     );
-    expect(messages).toEqual({
-      "super-admin-user": "Bri Shaw offered to pick up your shift.",
-      "other-admin-user": "Bri Shaw offered to pick up Alex North's shift.",
-    });
+    expect(messages).toEqual(expected);
   });
 
   it("lists every permission that changed in the email", async () => {
@@ -1115,6 +1128,9 @@ describe("dispatchNotificationEvent", () => {
     );
     expect(emailBlockedBody("maya@example.com", null)).toBe(
       "They now sign in with maya@example.com, but another staff record already uses it. Change that record's email and theirs will update within a day.",
+    );
+    expect(emailBlockedBody("maya@example.com", null, { self: true })).toBe(
+      "You now sign in with maya@example.com, but another staff record already uses it. Change that record's email and yours will update within a day.",
     );
   });
 

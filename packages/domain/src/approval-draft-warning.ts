@@ -71,6 +71,8 @@ function describeKinds(cells: ShiftRequestDraftCell[]): string {
 export function describeApprovalDraftWarning(
   request: ApprovalDraftWarningRequest,
   cells: ShiftRequestDraftCell[] | null,
+  /** The approver's own employee, who reads "You". */
+  viewerEmployeeId: string | null = null,
 ): string[] {
   if (cells === null) {
     return [
@@ -89,7 +91,8 @@ export function describeApprovalDraftWarning(
       .sort((a, b) => a.date.localeCompare(b.date));
     if (theirs.length === 0) return [];
     const days = joinDays(theirs.map((cell) => formatDay(cell.date)));
-    return [`${name ?? "This person"} has unpublished ${describeKinds(theirs)} on ${days}.`];
+    const who = empId === viewerEmployeeId ? "You have" : `${name ?? "This person"} has`;
+    return [`${who} unpublished ${describeKinds(theirs)} on ${days}.`];
   });
 
   return [...lines, "Approving publishes this request now and replaces them."];
