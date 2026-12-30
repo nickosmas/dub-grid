@@ -684,6 +684,22 @@ describe("ResetPasswordScreen opened from a reset email's link", () => {
     expect(listFactors).toHaveBeenCalled();
   });
 
+  it("keeps the link for another try when the connection drops", async () => {
+    searchParams = { tokenHash: "hash-1" };
+    verifyOtp.mockRejectedValueOnce(new TypeError("Network request failed"));
+
+    await act(async () => {
+      render(<ResetPasswordScreen />);
+    });
+    expect(screen.queryByText("Set a new password")).not.toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByText("Try again"));
+    });
+    expect(verifyOtp).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("Set a new password")).toBeInTheDocument();
+  });
+
   it("sends a used or expired link back to request a new code", async () => {
     searchParams = { tokenHash: "used" };
     verifyOtp.mockResolvedValue({ data: null, error: { message: "Token has expired" } });

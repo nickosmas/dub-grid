@@ -742,24 +742,21 @@ async function readEchoedCells(
   // as removed rather than silently omitted.
   for (const key of wanted) result[key] = null;
 
-  const { data, error } = await orgDb(serviceClient, orgId)
-    .query("schedule_cells", (rows) => rows.select(SCHEDULE_CELL_SELECT))
-    .in(
-      "emp_id",
-      cells.map((cell) => cell.employeeId),
-    )
-    .in(
-      "date",
-      cells.map((cell) => cell.date),
-    );
-
-  if (error) throw error;
+  // Every person on every date, which can pass one page's rows.
+  const rows = await fetchAllRows<DbScheduleCell>((from, to) =>
+    orgDb(serviceClient, orgId)
+      .query("schedule_cells", (rows) => rows.select(SCHEDULE_CELL_SELECT))
+      .in("emp_id", [...new Set(cells.map((cell) => cell.employeeId))])
+      .in("date", [...new Set(cells.map((cell) => cell.date))])
+      .order("id")
+      .range(from, to),
+  );
 
   const assignmentIdByPair = await fetchAssignmentIdByPairMap(serviceClient, orgId);
   const assignmentLabelMap = new Map<number, string>(echo.assignmentLabels);
   const absenceTypeMap = new Map<number, string>(echo.absenceTypeLabels ?? []);
 
-  for (const row of (data ?? []) as DbScheduleCell[]) {
+  for (const row of rows) {
     const key = `${row.emp_id}_${row.date}`;
     // The two `.in(...)` filters are a cross product, so a multi-cell echo can
     // return pairs nobody asked for. Keep only the requested ones.
@@ -1255,7 +1252,8 @@ function cellWriteRefusal(error: unknown): {
       error:
         "These shift times overlap. Adjust the times, or turn off Block overlapping shifts in Settings under Schedule Rules.",
       code: "SHIFT_OVERLAP",
-      status: 409,
+      // Not 409: the grid reads that as someone else's edit.
+      status: 422,
     };
   }
   return null;
@@ -2962,7 +2960,11 @@ export async function POST(req: NextRequest) {
         }
 
         const existingStatus = await readNoteStatus(auth.serviceClient, data);
-        const status = existingStatus === "draft_deleted" ? "published" : "draft";
+        // One staff can already see stays seen.
+        const status =
+          existingStatus === "draft_deleted" || existingStatus === "published"
+            ? "published"
+            : "draft";
         const { error } = await orgDb(auth.serviceClient, auth.orgId).upsert(
           "schedule_notes",
           {

@@ -438,7 +438,7 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
     policy: "authorized-target-revocation",
     assertions: [
       /if \(!bearerMatchesSecret\(req\.headers\.get\("authorization"\), secret\)\)/,
-      /if \(!\(await isOrphanAccount\(db, userId\)\)\) continue;\s*await deleteUserAccountWithCleanup\(/,
+      /if \(await isAccountHeld\(db, userId\)\) continue;\s*if \(await isOrphanAccount\(db, userId\)\) \{\s*await deleteUserAccountWithCleanup\(/,
     ],
   },
   "apps/web/src/app/api/organizations/delete/route.ts": {

@@ -60,6 +60,13 @@ describe("sendResendEmail", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("records an email that never reached Resend as failed", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("socket hang up")));
+
+    await expect(sendResendEmail(email)).rejects.toThrow();
+    expect(noteEmailSend).toHaveBeenCalledWith(expect.objectContaining({ status: "failed" }));
+  });
+
   it("tries an unkeyed send once, since a retry could send it twice", async () => {
     const fetchMock = answers(503);
 

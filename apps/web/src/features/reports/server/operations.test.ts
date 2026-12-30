@@ -2807,6 +2807,7 @@ describe("loadOperationsReport", () => {
       hiddenUserIds: [],
       report: "employee-directory",
       includeContactDetails: true,
+      showAbsenceNames: true,
     });
 
     expect(tables).not.toContain("schedule_cells");
@@ -2828,6 +2829,7 @@ describe("loadOperationsReport", () => {
       hiddenUserIds: [],
       report: "staff-hours",
       includeContactDetails: true,
+      showAbsenceNames: true,
     });
     expect(tables).toEqual(
       expect.arrayContaining(["schedule_cells", "shift_requests", "schedule_notes"]),
@@ -2847,6 +2849,7 @@ describe("loadOperationsReport", () => {
         hiddenUserIds: [],
         report: "employee-directory",
         includeContactDetails: false,
+        showAbsenceNames: true,
       },
     );
     expect(hidden.contactDetailsHidden).toBe(true);

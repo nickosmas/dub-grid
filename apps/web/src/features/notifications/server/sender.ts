@@ -413,22 +413,21 @@ async function insertInAppRows(
 ): Promise<Map<string, string>> {
   const ids = new Map<string, string>();
   if (items.length === 0) return ids;
-  const { data, error } = await supabase
-    .from("notifications")
-    .insert(
-      items.map((item) => ({
-        user_id: item.userId,
-        org_id: orgId,
-        type,
-        channel: "in_app",
-        category,
-        title: item.title,
-        message: item.message,
-        metadata: item.metadata ?? {},
-        ...hiddenAlertStamp(isShown(item.userId)),
-      })),
-    )
-    .select("id, user_id");
+  const rows = items.map((item) => ({
+    user_id: item.userId,
+    org_id: orgId,
+    type,
+    channel: "in_app",
+    category,
+    title: item.title,
+    message: item.message,
+    metadata: item.metadata ?? {},
+    ...hiddenAlertStamp(isShown(item.userId)),
+  }));
+  const { data, error } = await withDeliveryRetries(
+    async () => await supabase.from("notifications").insert(rows).select("id, user_id"),
+    ({ value, error: thrown }) => thrown !== undefined || isTransientDbError(value?.error),
+  );
   if (error) {
     logger.error({ error, type, orgId }, "Failed to create notifications");
     return ids;

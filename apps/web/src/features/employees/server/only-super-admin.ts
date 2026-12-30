@@ -6,7 +6,7 @@ type ServiceClient = Pick<SupabaseClient, "from">;
 
 /**
  * True when a Super Admin other than this person can still sign in: not
- * suspended and not offboarded here. Without it, one bulk could suspend or
+ * suspended or offboarded here, and their account not turned off. Without it, one bulk could suspend or
  * offboard every Super Admin one after another (51h).
  */
 export async function anotherSuperAdminCanSignIn(
@@ -23,14 +23,23 @@ export async function anotherSuperAdminCanSignIn(
     .map((row) => row.user_id)
     .filter((id) => id !== userId);
   if (others.length === 0) return false;
-  const { data: blocked, error: blockedError } = await orgDb(serviceClient, orgId)
-    .query("employees", (rows) => rows.select("user_id"))
-    .in("user_id", others)
-    .or("status.eq.removed,suspended_at.not.is.null");
-  if (blockedError) throw blockedError;
-  const cannotSignIn = new Set(
-    ((blocked ?? []) as { user_id: string }[]).map((row) => row.user_id),
-  );
+  const [blocked, turnedOff] = await Promise.all([
+    orgDb(serviceClient, orgId)
+      .query("employees", (rows) => rows.select("user_id"))
+      .in("user_id", others)
+      .or("status.eq.removed,suspended_at.not.is.null"),
+    serviceClient
+      .from("profiles")
+      .select("id")
+      .in("id", others)
+      .or("deactivated_at.not.is.null,terminated_at.not.is.null"),
+  ]);
+  if (blocked.error) throw blocked.error;
+  if (turnedOff.error) throw turnedOff.error;
+  const cannotSignIn = new Set([
+    ...((blocked.data ?? []) as { user_id: string }[]).map((row) => row.user_id),
+    ...((turnedOff.data ?? []) as { id: string }[]).map((row) => row.id),
+  ]);
   return others.some((id) => !cannotSignIn.has(id));
 }
 

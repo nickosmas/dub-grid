@@ -576,7 +576,7 @@ export default function PublishHistoryPanel({
   const queryClient = useQueryClient();
   const viewerUserId = useViewerUserId();
   const orgTimeZone = useOrganizationData().org?.timezone ?? null;
-  const { closing, close } = useSlideoverClose(onClose);
+  const { closing, close, panelProps } = useSlideoverClose(onClose);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   // Build empId → "First Last" lookup from employees prop
@@ -679,6 +679,7 @@ export default function PublishHistoryPanel({
     <>
       <div className={`dg-panel-overlay${closing ? " closing" : ""}`} onClick={close} />
       <div
+        {...panelProps}
         className={`dg-panel${closing ? " closing" : ""}`}
         role="dialog"
         aria-modal="true"

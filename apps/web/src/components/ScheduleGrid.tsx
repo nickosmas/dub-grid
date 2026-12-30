@@ -3288,7 +3288,8 @@ const SectionBlock = memo(function SectionBlock({
                               triggerCellContextMenu(event, event.currentTarget, cellId, emp, date);
                             }}
                             onKeyDown={(event) => {
-                              if (isAwayLocked) return;
+                              // Prevented when Space just picked this day's shift up.
+                              if (isAwayLocked || event.defaultPrevented) return;
                               if (event.key === "Enter" || event.key === " ") {
                                 event.preventDefault();
                                 triggerCellActivation(emp, date, "keyboard");
@@ -6229,7 +6230,14 @@ const ScheduleGrid = memo(function ScheduleGrid({
     useSensor(TouchSensor, {
       activationConstraint: { delay: 250, tolerance: 5 },
     }),
-    useSensor(KeyboardSensor),
+    // Enter opens a shift, so only Space picks one up.
+    useSensor(KeyboardSensor, {
+      keyboardCodes: {
+        start: ["Space"],
+        cancel: ["Escape"],
+        end: ["Space", "Enter", "Tab"],
+      },
+    }),
   );
   const [activeDrag, setActiveDrag] = useState<ShiftDragData | null>(null);
   const activeDragModeRef = useRef<"move" | "copy">("move");

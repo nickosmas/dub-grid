@@ -17,7 +17,8 @@ import { readUnusedAccounts } from "@/features/gridmaster/server/deleted-account
 import { loadPersonTarget } from "@/features/gridmaster/server/person-target";
 import { isSwitchedOn } from "@/lib/feature-flags";
 import type { PlatformRole, OrganizationRole } from "@dubgrid/domain";
-import { fetchAllRowsResult } from "@/lib/db/shared";
+import { readByIds } from "@/features/gridmaster/server/read-by-ids";
+import { fetchAllRows } from "@/lib/db/shared";
 import type { PlatformUser, PlatformUserMembership, PlatformUserPastMembership } from "@/types";
 
 const activationSchema = z.object({
@@ -83,86 +84,72 @@ export async function GET(req: NextRequest) {
       return auth.response;
     }
 
-    const result = await platformRpcClient(req, auth).rpc("get_all_users_with_profiles");
-    if (result.error) {
-      throw result.error;
-    }
+    const requestClient = platformRpcClient(req, auth);
+    const rows = await fetchAllRows<Record<string, unknown>>((from, to) =>
+      requestClient.rpc("get_all_users_with_profiles").order("id").range(from, to),
+    );
 
-    const users: PlatformUser[] = (result.data ?? [])
-      .filter((row: Record<string, unknown>) => row.platform_role !== "gridmaster")
-      .map((row: Record<string, unknown>) => mapPlatformUser(row));
+    const users: PlatformUser[] = rows
+      .filter((row) => row.platform_role !== "gridmaster")
+      .map((row) => mapPlatformUser(row));
     const userIds = users.map((user) => user.id);
     const serviceClient = getServiceClient();
-    const [
-      sessionsResult,
-      mobileTokensResult,
-      membershipsResult,
-      forceLogoutResult,
-      profilesResult,
-    ] =
-      userIds.length > 0
-        ? await Promise.all([
-            serviceClient
-              .from("user_sessions")
-              .select("user_id, last_active_at")
-              .in("user_id", userIds),
-            serviceClient
-              .from("mobile_device_tokens")
-              .select("user_id, disabled_at")
-              .in("user_id", userIds),
-            fetchAllRowsResult<MembershipRow>((from, to) =>
-              serviceClient
-                .from("organization_memberships")
-                .select("user_id, org_id, org_role, archived_at, organizations!inner(name)")
-                .in("user_id", userIds)
-                .eq("organizations.workspace_kind", "real")
-                .order("id")
-                .range(from, to)
-                .returns<MembershipRow[]>(),
-            ),
-            serviceClient
-              .from("audit_log")
-              .select("resource_id, created_at")
-              .eq("action", "user.force_logout")
-              .in("resource_id", userIds)
-              .order("created_at", { ascending: false }),
-            serviceClient
-              .from("profiles")
-              .select("id, first_name, last_name, terminated_at, terminated_reason")
-              .in("id", userIds),
-          ])
-        : [
-            { data: [], error: null },
-            { data: [], error: null },
-            { data: [], error: null },
-            { data: [], error: null },
-            { data: [], error: null },
-          ];
-    for (const extraResult of [
-      sessionsResult,
-      mobileTokensResult,
-      membershipsResult,
-      forceLogoutResult,
-      profilesResult,
-    ]) {
-      if (extraResult.error) throw extraResult.error;
-    }
+    const [sessions, mobileTokens, memberships, forceLogouts, profiles] = await Promise.all([
+      readByIds(userIds, (ids, from, to) =>
+        serviceClient
+          .from("user_sessions")
+          .select("user_id, last_active_at")
+          .in("user_id", ids)
+          .order("id")
+          .range(from, to),
+      ),
+      readByIds(userIds, (ids, from, to) =>
+        serviceClient
+          .from("mobile_device_tokens")
+          .select("user_id, disabled_at")
+          .in("user_id", ids)
+          .order("id")
+          .range(from, to),
+      ),
+      readByIds<MembershipRow>(userIds, (ids, from, to) =>
+        serviceClient
+          .from("organization_memberships")
+          .select("user_id, org_id, org_role, archived_at, organizations!inner(name)")
+          .in("user_id", ids)
+          .eq("organizations.workspace_kind", "real")
+          .order("id")
+          .range(from, to)
+          .returns<MembershipRow[]>(),
+      ),
+      readByIds(userIds, (ids, from, to) =>
+        serviceClient
+          .from("audit_log")
+          .select("resource_id, created_at")
+          .eq("action", "user.force_logout")
+          .in("resource_id", ids)
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(from, to),
+      ),
+      readByIds(userIds, (ids, from, to) =>
+        serviceClient
+          .from("profiles")
+          .select("id, first_name, last_name, terminated_at, terminated_reason")
+          .in("id", ids)
+          .order("id")
+          .range(from, to),
+      ),
+    ]);
     const dayAgo = Date.now() - 86_400_000;
     const activeSessionsByUser = countBy(
-      (sessionsResult.data ?? []).filter(
-        (row: Record<string, unknown>) => Date.parse(String(row.last_active_at ?? "")) >= dayAgo,
-      ) as Record<string, unknown>[],
+      sessions.filter((row) => Date.parse(String(row.last_active_at ?? "")) >= dayAgo),
       "user_id",
     );
     const mobileDevicesByUser = countBy(
-      (mobileTokensResult.data ?? []).filter(
-        (row: Record<string, unknown>) => !row.disabled_at,
-      ) as Record<string, unknown>[],
+      mobileTokens.filter((row) => !row.disabled_at),
       "user_id",
     );
-    const { current: membershipsByUser, past: pastByUser } = groupMemberships(
-      (membershipsResult.data ?? []) as MembershipRow[],
-    );
+    const { current: membershipsByUser, past: pastByUser } = groupMemberships(memberships);
     const [origins, unused, deletesUnused] = await Promise.all([
       loadAccountOrigins(
         serviceClient,
@@ -171,15 +158,15 @@ export async function GET(req: NextRequest) {
       readUnusedAccounts(serviceClient),
       isSwitchedOn("cron_unused_accounts"),
     ]);
-    const profileByUser = new Map(
-      ((profilesResult.data ?? []) as Record<string, unknown>[]).map((row) => [row.id, row]),
+    const profileByUser = new Map<unknown, Record<string, unknown>>(
+      profiles.map((row) => [row.id, row]),
     );
     const profileText = (userId: string, column: string) => {
       const value = profileByUser.get(userId)?.[column];
       return typeof value === "string" && value.trim() ? value : null;
     };
     const lastForceLogoutByUser = new Map<string, string>();
-    for (const row of (forceLogoutResult.data ?? []) as Record<string, unknown>[]) {
+    for (const row of forceLogouts) {
       const userId = typeof row.resource_id === "string" ? row.resource_id : null;
       if (userId && !lastForceLogoutByUser.has(userId)) {
         lastForceLogoutByUser.set(userId, String(row.created_at ?? ""));

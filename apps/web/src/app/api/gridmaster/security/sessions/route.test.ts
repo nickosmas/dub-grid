@@ -65,20 +65,8 @@ function makeSessionsBuilder(rows: Record<string, unknown>[]) {
   return { select: vi.fn(() => builder) };
 }
 
-function makeServiceBuilder(table: string, rows: Record<string, unknown>[]) {
-  if (table === "user_sessions") {
-    return makeSessionsBuilder(rows);
-  }
-  if (table === "organization_memberships" || table === "platform_role_assignments") {
-    return {
-      select: vi.fn(() => ({
-        is: vi.fn().mockResolvedValue({ data: rows, error: null }),
-      })),
-    };
-  }
-  return {
-    select: vi.fn().mockResolvedValue({ data: rows, error: null }),
-  };
+function makeServiceBuilder(_table: string, rows: Record<string, unknown>[]) {
+  return makeSessionsBuilder(rows);
 }
 
 describe("GET /api/gridmaster/security/sessions", () => {
@@ -89,22 +77,6 @@ describe("GET /api/gridmaster/security/sessions", () => {
       session: { access_token: "token" },
     });
     requestRpc.mockImplementation((name: string) => {
-      if (name === "get_all_users_with_profiles") {
-        return Promise.resolve({
-          data: [
-            {
-              id: USER_ID,
-              email: "mina@example.com",
-              platform_role: "none",
-              org_role: "admin",
-              org_id: ORG_ID,
-              org_name: "Arden Wood",
-              org_slug: "arden-wood",
-            },
-          ],
-          error: null,
-        });
-      }
       if (name === "get_gridmaster_accounts") {
         return Promise.resolve({
           data: [
@@ -120,7 +92,11 @@ describe("GET /api/gridmaster/security/sessions", () => {
       }
       if (name === "gridmaster_user_emails") {
         return Promise.resolve({
-          data: [{ id: STAFF_ID, email: "support@example.com" }],
+          data: [
+            { id: USER_ID, email: "mina@example.com" },
+            { id: STAFF_ID, email: "support@example.com" },
+            { id: "99999999-9999-4999-8999-999999999999", email: "gridmaster@example.com" },
+          ],
           error: null,
         });
       }
@@ -205,7 +181,9 @@ describe("GET /api/gridmaster/security/sessions", () => {
     const payload = await response.json();
 
     expect(response.status).toBe(200);
-    expect(requestRpc).toHaveBeenCalledWith("get_all_users_with_profiles");
+    expect(requestRpc).toHaveBeenCalledWith("gridmaster_user_emails", {
+      p_user_ids: [USER_ID],
+    });
     expect(payload.sessions).toHaveLength(1);
     expect(payload.gridmasterSessions).toEqual([]);
     expect(payload.sessions[0]).toMatchObject({

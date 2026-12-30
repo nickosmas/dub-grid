@@ -219,6 +219,27 @@ describe("POST /api/organizations/delete", () => {
     expect(auditPayload.details.stripeCanceled).toBe(false);
   });
 
+  it("counts a subscription Stripe no longer has as canceled", async () => {
+    const { client, auditInsert } = buildServiceClient({
+      org: { id: ORG_ID, name: "Acme", archived_at: null },
+      subscription: { stripe_subscription_id: "sub_123" },
+    });
+    authorize(client);
+    cancelSubscription.mockRejectedValueOnce(
+      Object.assign(new Error("No such subscription"), { code: "resource_missing" }),
+    );
+
+    const { POST } = await importRoute();
+    const res = await POST(makeRequest({ orgId: ORG_ID, confirmation: "DELETE Acme" }));
+
+    expect(res.status).toBe(200);
+    const auditPayload = (auditInsert.mock.calls[0] as unknown[])[0] as {
+      details: { stripeCanceled: boolean };
+    };
+    expect(auditPayload.details.stripeCanceled).toBe(true);
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
   it("says so when the org is deleted but its subscription isn't canceled", async () => {
     const { client, auditInsert } = buildServiceClient({
       org: { id: ORG_ID, name: "Acme", archived_at: null },

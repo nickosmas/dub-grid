@@ -6,6 +6,7 @@ import {
   shiftDisplayName,
   DEFAULT_ORGANIZATION_LABELS,
   readShiftRequestNote,
+  HIDDEN_ABSENCE_TYPE,
 } from "@dubgrid/domain";
 import {
   absenceSideOf,
@@ -1188,16 +1189,7 @@ export function buildOperationsReportPayload(
   });
   // The organization's regular day off is the schedule's shape, not time
   // missed, so no absence count or list includes it; the matrix still shows it.
-  const dayOffAbsenceTypeId =
-    resolveDayOffAbsenceType(
-      normalizeCoverageRuleConfig(source.org.coverage_rule_config),
-      source.absenceTypes.map((row) => ({
-        id: row.id,
-        name: row.name ?? "",
-        label: row.label ?? "",
-        archivedAt: row.archived_at ?? null,
-      })),
-    )?.absenceType.id ?? null;
+  const dayOffAbsenceTypeId = findDayOffAbsenceTypeId(source.org, source.absenceTypes);
   const homeAreaEmployeeIdSet = new Set(
     reportEmployees
       .filter((employee) => hasAnyNumber(employee.focus_area_ids, focusAreaIdSet))
@@ -2863,6 +2855,33 @@ export async function loadOperationsReportFilterOptions(
   };
 }
 
+function findDayOffAbsenceTypeId(
+  org: Pick<OrganizationRow, "coverage_rule_config">,
+  absenceTypes: NamedRow[],
+): number | null {
+  return (
+    resolveDayOffAbsenceType(
+      normalizeCoverageRuleConfig(org.coverage_rule_config),
+      absenceTypes.map((row) => ({
+        id: row.id,
+        name: row.name ?? "",
+        label: row.label ?? "",
+        archivedAt: row.archived_at ?? null,
+      })),
+    )?.absenceType.id ?? null
+  );
+}
+
+/** Every absence but the regular day off under one name, for who may not see which it was. */
+function withoutAbsenceNames(
+  org: Pick<OrganizationRow, "coverage_rule_config">,
+  absenceTypes: NamedRow[],
+): NamedRow[] {
+  const dayOffId = findDayOffAbsenceTypeId(org, absenceTypes);
+  const { name, label } = HIDDEN_ABSENCE_TYPE;
+  return absenceTypes.map((row) => (row.id === dayOffId ? row : { ...row, name, label }));
+}
+
 export async function loadOperationsReport(
   serviceClient: SupabaseClient,
   input: {
@@ -2875,6 +2894,8 @@ export async function loadOperationsReport(
     report: OperationsReportType;
     /** Whether the viewer may see staff email and phone. */
     includeContactDetails: boolean;
+    /** Whether the viewer may see which absence each person had. */
+    showAbsenceNames: boolean;
   },
 ): Promise<OperationsReportPayload> {
   const now = new Date().toISOString();
@@ -3033,7 +3054,7 @@ export async function loadOperationsReport(
       roles,
       certifications,
       departments,
-      absenceTypes,
+      absenceTypes: input.showAbsenceNames ? absenceTypes : withoutAbsenceNames(org, absenceTypes),
       coverage: coverageCellsFromSnapshots(coverageSnapshots, buildMap(jobs)),
       shiftCategories,
       jobs,

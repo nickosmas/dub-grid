@@ -10,6 +10,7 @@ import type {
   ShiftRequest,
 } from "@/types";
 import {
+  availabilityAfterChanges,
   availabilityFromShifts,
   availabilityWithPlanned,
   buildCoverageSuggestionInput,
@@ -246,6 +247,58 @@ describe("availabilityFromShifts", () => {
 
   it("says a neighbouring day outside the loaded dates could not be checked", () => {
     expect(availability({}, "2026-10-28")).toEqual({ kind: "unverified", dateKey: "2026-10-29" });
+  });
+});
+
+describe("availabilityAfterChanges", () => {
+  const after = (
+    shifts: Record<string, ScheduleCellStateEntry>,
+    changed: Array<[string, number[]]>,
+    dateKey: string,
+    id: number,
+  ) =>
+    availabilityAfterChanges(
+      { shifts, assignments, shiftCategories, loadedDateKeys: LOADED },
+      changed.map(([key, assignmentIds]) => ({
+        employeeId: "ana",
+        dateKey: key,
+        side: "draft" as const,
+        day: {
+          assignmentIds,
+          mentoredAssignmentIds: [],
+          absenceTypeId: null,
+          restOfDayAbsenceTypeId: null,
+        },
+      })),
+    )("ana", dateKey, id);
+
+  it("ignores what the draft holds on the day given back", () => {
+    const shifts = { "ana_2026-10-26": worked([DAY]) };
+    expect(after(shifts, [["2026-10-26", []]], "2026-10-26", DAY)).toEqual({ kind: "free" });
+    expect(shifts["ana_2026-10-26"]).toBeDefined();
+  });
+
+  it("names a morning shift the night given back would run into", () => {
+    const shifts = { "ana_2026-10-26": worked([DAY]) };
+    expect(after(shifts, [["2026-10-25", []]], "2026-10-25", NIGHT)).toMatchObject({
+      kind: "overlap",
+      dateKey: "2026-10-26",
+    });
+  });
+
+  it("leaves out a shift that moves back at the same time", () => {
+    const shifts = { "ana_2026-10-27": worked([DAY]) };
+    expect(
+      after(
+        shifts,
+        [
+          ["2026-10-26", []],
+          ["2026-10-27", []],
+        ],
+        "2026-10-26",
+        NIGHT,
+      ),
+    ).toEqual({ kind: "free" });
   });
 });
 

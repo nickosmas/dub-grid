@@ -10,7 +10,9 @@ import { requireOrgPermissions, resolveEffectiveOrgId } from "@/app/api/shared/p
 import { requireAuthenticatedUser } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { fetchAssignmentIdByPairMap } from "@/app/api/shared/schedule";
+import { HIDDEN_ABSENCE_TYPE, maskCellStateAbsence } from "@dubgrid/domain";
 import { rowToRecurringShift } from "@/lib/db/mappers";
+import { resolveAbsenceNameMask } from "@/lib/server/absence-visibility";
 import { RECURRING_SHIFT_COLS, fetchAllRows } from "@/lib/db/shared";
 import { API_ERRORS, DEFAULT_ERROR_FALLBACK } from "@dubgrid/client-errors";
 import { MAX_RECURRING_CHANGES_PER_SAVE } from "@/features/schedule/recurring-save";
@@ -261,12 +263,21 @@ export async function POST(req: NextRequest) {
 
         const assignmentLabelMap = new Map<number, string>(data.assignmentLabels ?? []);
         const absenceTypeMap = new Map<number, string>(data.absenceTypeLabels ?? []);
-        const assignmentIdByPair = await fetchAssignmentIdByPairMap(auth.serviceClient, data.orgId);
+        const [assignmentIdByPair, absenceMask] = await Promise.all([
+          fetchAssignmentIdByPairMap(auth.serviceClient, data.orgId),
+          resolveAbsenceNameMask(auth.serviceClient, auth.orgId, {
+            // Whoever edits these schedules saves them back whole, absences included.
+            showAbsenceNames:
+              auth.scheduleVisibility.showAbsenceNames || auth.permissions.canManageRecurringShifts,
+            userId: auth.actor.id,
+          }),
+        ]);
+        if (absenceMask) absenceTypeMap.set(HIDDEN_ABSENCE_TYPE.id, HIDDEN_ABSENCE_TYPE.label);
 
         return NextResponse.json({
           rows: rows.map((row) =>
             rowToRecurringShift(
-              row,
+              { ...row, state: maskCellStateAbsence(absenceMask, row.emp_id, row.state) },
               assignmentLabelMap,
               absenceTypeMap,
               undefined,

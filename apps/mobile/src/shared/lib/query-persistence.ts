@@ -58,7 +58,10 @@ export function startQueryPersistence(): Promise<void> {
     persister: queryPersister,
     maxAge: PERSISTED_CACHE_MAX_AGE_MS,
     buster: `${Constants.expoConfig?.version ?? "dev"}:${PERSISTED_CACHE_SCHEMA}`,
-    dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
+    dehydrateOptions: {
+      shouldDehydrateQuery: shouldPersistQuery,
+      shouldDehydrateMutation: () => false,
+    },
   });
   cacheRestored = restored.catch(() => undefined);
   return cacheRestored;

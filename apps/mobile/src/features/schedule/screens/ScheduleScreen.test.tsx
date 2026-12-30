@@ -2179,6 +2179,39 @@ describe("ScheduleScreen", () => {
     expect(screen.getAllByLabelText("Loading week").length).toBeGreaterThan(0);
   });
 
+  it("says a week that was never saved can't load offline instead of loading forever", async () => {
+    const { onlineManager } = await import("@tanstack/react-query");
+    useQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => {
+      const nextWeek = queryKey.includes("2026-04-19");
+      const saved =
+        queryKey[1] === "requests"
+          ? { openShifts, requests: shiftRequests }
+          : queryKey[2] === "team"
+            ? {
+                entries: teamScheduleEntries,
+                range: { startDate: "2026-04-12", endDate: "2026-04-18" },
+              }
+            : {
+                employee: { id: "emp-1" },
+                entries: meScheduleEntries,
+                range: { startDate: "2026-04-12", endDate: "2026-04-18" },
+              };
+      return {
+        ...createQueryResult(saved),
+        isPlaceholderData: nextWeek,
+        fetchStatus: nextWeek ? "paused" : "idle",
+      };
+    });
+    const online = vi.spyOn(onlineManager, "isOnline").mockReturnValue(false);
+
+    render(<HomeScheduleScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "Next week" }));
+
+    expect(screen.queryByLabelText("Loading week")).not.toBeInTheDocument();
+    expect(screen.getByText("Couldn't load schedule")).toBeInTheDocument();
+    online.mockRestore();
+  });
+
   it("updates the active shift remaining time as the clock advances", () => {
     vi.useRealTimers();
     vi.useFakeTimers();

@@ -74,6 +74,7 @@ describe("reports operations API", () => {
       actor: { id: "user-1", email: "owner@example.com" },
       orgId: ORG_ID,
       permissions: { role: "admin", isSuperAdmin: false },
+      scheduleVisibility: { showAbsenceNames: false },
       serviceClient: {
         from: internalProfilesFrom(["qa-person"], (table) => {
           if (table === "audit_log") {
@@ -201,6 +202,7 @@ describe("reports operations API", () => {
       },
       hiddenUserIds: ["qa-person"],
       includeContactDetails: false,
+      showAbsenceNames: false,
       report: "staff-hours",
     });
   });
@@ -262,6 +264,7 @@ describe("reports operations API", () => {
       },
       hiddenUserIds: ["qa-person"],
       includeContactDetails: false,
+      showAbsenceNames: false,
       report: "staff-hours",
     });
   });
@@ -272,6 +275,7 @@ describe("reports operations API", () => {
         actor: { id: "user-1", email: "owner@example.com" },
         orgId: ORG_ID,
         permissions: { isSuperAdmin: false, isGridmaster: false, ...permissions },
+        scheduleVisibility: { showAbsenceNames: true },
         serviceClient: {
           from: internalProfilesFrom(["qa-person"], () => ({ insert: auditInsert })),
         },

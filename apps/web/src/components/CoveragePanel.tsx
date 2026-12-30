@@ -210,7 +210,7 @@ export default function CoveragePanel({
   onClose,
 }: CoveragePanelProps) {
   const isMobile = useMediaQuery(MOBILE);
-  const { closing, close } = useSlideoverClose(onClose);
+  const { closing, close, panelProps } = useSlideoverClose(onClose);
   const isUnpublished = publishedWindowState === "unpublished";
   const isPartial = publishedWindowState === "partial";
   const [filterFocusArea, setFilterFocusArea] = useState<number | "all">(activeFocusArea ?? "all");
@@ -352,6 +352,7 @@ export default function CoveragePanel({
     <>
       <div className={`dg-panel-overlay${closing ? " closing" : ""}`} onClick={close} />
       <div
+        {...panelProps}
         className={`dg-panel${showsMatrix ? " dg-panel--cols-2" : ""}${closing ? " closing" : ""}`}
         role="dialog"
         aria-modal="true"

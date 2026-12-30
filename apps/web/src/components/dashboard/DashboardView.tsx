@@ -80,6 +80,7 @@ import DashboardLoading, { dashboardFrameStyles } from "./DashboardLoading";
 import { useDashboardScheduleNotes } from "./useDashboardScheduleNotes";
 import { compareJobsByQualificationSeniority } from "@/lib/assignable-shifts";
 import { isRegularStaffSystemJob } from "@/lib/system-jobs";
+import { awayRangesById, withoutAwayDays } from "@/app/(app)/schedule/_lib/away-coverage";
 export type DashboardRoleVariant = "user" | "admin" | "super-admin";
 
 const NO_SHIFTS: ShiftMap = {};
@@ -553,6 +554,28 @@ export default function DashboardView({
     () => employees.filter((e) => e.status === "active"),
     [employees],
   );
+  // Someone Away counts too in a period that holds shifts of theirs, up to the
+  // day they left and from the day they're back.
+  const countedEmployees = useMemo(() => {
+    const scheduled = new Set(
+      Object.entries(allShifts)
+        .filter(([, entry]) => !entry.isDelete)
+        .map(([key]) => key.slice(0, key.lastIndexOf("_"))),
+    );
+    return employees.filter((e) => e.status === "active" || scheduled.has(e.id));
+  }, [allShifts, employees]);
+  const awayRanges = useMemo(
+    () => awayRangesById(employees, org.timezone ?? null),
+    [employees, org.timezone],
+  );
+  const currentCoverageShifts = useMemo(
+    () => withoutAwayDays(currentPeriodShifts, awayRanges),
+    [currentPeriodShifts, awayRanges],
+  );
+  const prevCoverageShifts = useMemo(
+    () => withoutAwayDays(prevPeriodShifts, awayRanges),
+    [prevPeriodShifts, awayRanges],
+  );
 
   const absenceTypeById = useMemo(
     () => new Map(absenceTypes.map((at) => [at.id, at])),
@@ -606,7 +629,7 @@ export default function DashboardView({
     () =>
       // Every loaded day, so a week the period cuts still counts in full.
       computeAllEmployeeHours(
-        activeEmployees,
+        countedEmployees,
         periodDateKeys,
         allShifts,
         assignmentById,
@@ -615,7 +638,7 @@ export default function DashboardView({
         org.timezone ?? null,
       ),
     [
-      activeEmployees,
+      countedEmployees,
       periodDateKeys,
       allShifts,
       assignmentById,
@@ -632,7 +655,7 @@ export default function DashboardView({
       isUserDashboardMode
         ? []
         : computeAllEmployeeHours(
-            activeEmployees,
+            countedEmployees,
             prevPeriodDateKeys,
             prevPeriodShifts,
             assignmentById,
@@ -642,7 +665,7 @@ export default function DashboardView({
           ),
     [
       isUserDashboardMode,
-      activeEmployees,
+      countedEmployees,
       prevPeriodDateKeys,
       prevPeriodShifts,
       assignmentById,
@@ -654,14 +677,14 @@ export default function DashboardView({
 
   // OT alerts — admin/super-admin only (weekly stat card + expanded panels).
   const otAlerts = useMemo(
-    () => (isUserDashboardMode ? [] : computeOTAlerts(currentHours, activeEmployees, focusAreas)),
-    [isUserDashboardMode, currentHours, activeEmployees, focusAreas],
+    () => (isUserDashboardMode ? [] : computeOTAlerts(currentHours, countedEmployees, focusAreas)),
+    [isUserDashboardMode, currentHours, countedEmployees, focusAreas],
   );
 
   const prevOtCount = useMemo(
     () =>
-      isUserDashboardMode ? 0 : computeOTAlerts(prevHours, activeEmployees, focusAreas).length,
-    [isUserDashboardMode, prevHours, activeEmployees, focusAreas],
+      isUserDashboardMode ? 0 : computeOTAlerts(prevHours, countedEmployees, focusAreas).length,
+    [isUserDashboardMode, prevHours, countedEmployees, focusAreas],
   );
 
   // Coverage by section — admin/super-admin only (UserDashboard never renders
@@ -673,8 +696,8 @@ export default function DashboardView({
         : computeCoverageBySection(
             focusAreas,
             publishedPeriodDates,
-            currentPeriodShifts,
-            activeEmployees,
+            currentCoverageShifts,
+            countedEmployees,
             coverageRequirements,
             assignments,
             shiftCategories,
@@ -686,8 +709,8 @@ export default function DashboardView({
       datedNeeds,
       focusAreas,
       publishedPeriodDates,
-      currentPeriodShifts,
-      activeEmployees,
+      currentCoverageShifts,
+      countedEmployees,
       coverageRequirements,
       assignments,
       shiftCategories,
@@ -708,8 +731,8 @@ export default function DashboardView({
           assignments,
           coverageRequirements,
           publishedPrevPeriodDates,
-          activeEmployees,
-          prevPeriodShifts,
+          countedEmployees,
+          prevCoverageShifts,
           shiftCategories,
           org.coverageRuleConfig,
           datedNeeds,
@@ -741,7 +764,9 @@ export default function DashboardView({
     assignments,
     coverageRequirements,
     publishedPrevPeriodDates,
-    activeEmployees,
+    prevCoverageShifts,
+    countedEmployees,
+    activeEmployees.length,
     otAlerts.length,
     prevOtCount,
     shiftCategories,
@@ -764,8 +789,8 @@ export default function DashboardView({
       assignments,
       coverageRequirements,
       publishedPeriodDates,
-      activeEmployees,
-      currentPeriodShifts,
+      countedEmployees,
+      currentCoverageShifts,
       assignmentById,
       assignmentNameMap,
       shiftCategories,
@@ -806,8 +831,8 @@ export default function DashboardView({
     assignments,
     coverageRequirements,
     publishedPeriodDates,
-    activeEmployees,
-    currentPeriodShifts,
+    countedEmployees,
+    currentCoverageShifts,
     assignmentById,
     assignmentNameMap,
     shiftCategories,

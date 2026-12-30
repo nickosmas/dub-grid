@@ -1,4 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
 const broadcastInvalidation = vi.fn();
@@ -142,5 +142,31 @@ describe("invalidateOrgRealtimeQueries", () => {
     expect(keys.length).toBeGreaterThan(0);
     expect(new Set(keys).size).toBe(keys.length);
     expect(broadcastInvalidation).not.toHaveBeenCalled();
+  });
+
+  it("reads a change that arrives while the last one is still being fetched", async () => {
+    const queryClient = new QueryClient();
+    const queryKey = queryKeys.shiftRequests.all("org-1");
+    let saved = "first";
+    const answers: Array<() => void> = [];
+    const queryFn = vi.fn(async () => {
+      const read = saved;
+      await new Promise<void>((resolve) => answers.push(resolve));
+      return read;
+    });
+    const observer = new QueryObserver(queryClient, { queryKey, queryFn });
+    const stop = observer.subscribe(() => {});
+    await vi.waitFor(() => expect(answers).toHaveLength(1));
+
+    saved = "second";
+    invalidateOrgRealtimeQueries(queryClient, "org-1", ["shift_requests"]);
+    invalidateOrgRealtimeQueries(queryClient, "org-1", ["shift_requests"]);
+    answers[0]();
+    await vi.waitFor(() => expect(answers).toHaveLength(2));
+    answers[1]();
+
+    await vi.waitFor(() => expect(queryClient.getQueryData(queryKey)).toBe("second"));
+    expect(queryFn).toHaveBeenCalledTimes(2);
+    stop();
   });
 });

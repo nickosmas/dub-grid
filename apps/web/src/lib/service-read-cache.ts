@@ -133,8 +133,14 @@ export function createServiceReadCache(
     const method = requestMethod(input, init);
 
     if (method !== "GET" && method !== "HEAD") {
-      if (mayWrite(url)) clear();
-      return baseFetch(input, init);
+      if (!mayWrite(url)) return baseFetch(input, init);
+      clear();
+      try {
+        return await baseFetch(input, init);
+      } finally {
+        // Again once it's saved: a read during the write saw what was there before.
+        clear();
+      }
     }
     if (method !== "GET" || cachedTableFor(url) === null) {
       return baseFetch(input, init);

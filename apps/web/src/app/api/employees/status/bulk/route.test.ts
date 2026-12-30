@@ -69,6 +69,11 @@ function query(table: string) {
       return builder;
     },
     or: (expr: string) => {
+      if (table === "profiles") {
+        expect(expr).toBe("deactivated_at.not.is.null,terminated_at.not.is.null");
+        filters.push((row) => row.deactivated_at != null || row.terminated_at != null);
+        return builder;
+      }
       expect(expr).toBe("status.eq.removed,suspended_at.not.is.null");
       filters.push((row) => row.status === "removed" || row.suspended_at != null);
       return builder;

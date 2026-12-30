@@ -8,7 +8,9 @@ const isFeatureEnabled = vi.fn(async (_key: string) => true);
 const dueQuery = vi.fn();
 let dueOrganizations: { data: unknown; error: unknown };
 let subscriptions: { data: unknown; error: unknown };
+let waitingAccounts: string[];
 let membershipCounts: Record<string, number>;
+let teamRoles: Record<string, string[]>;
 let profiles: Record<string, { platform_role: string; is_internal: boolean }>;
 
 function chain(result: () => unknown) {
@@ -35,6 +37,24 @@ vi.mock("@/lib/supabase-service", () => ({
     rpc: (...args: unknown[]) => rpc(...args),
     from: (table: string) => {
       if (table === "organizations") return chain(() => dueOrganizations);
+      if (table === "accounts_of_purged_organizations") {
+        return {
+          select: () => ({
+            order: () => ({
+              limit: async () => ({
+                data: waitingAccounts.map((user_id) => ({ user_id })),
+                error: null,
+              }),
+            }),
+          }),
+          delete: () => ({
+            eq: async (_column: string, userId: string) => {
+              waitingAccounts = waitingAccounts.filter((id) => id !== userId);
+              return { error: null };
+            },
+          }),
+        };
+      }
       if (table === "subscriptions") {
         return { select: () => ({ not: () => ({ lte: async () => subscriptions }) }) };
       }
@@ -51,6 +71,18 @@ vi.mock("@/lib/supabase-service", () => ({
           select: () => ({
             eq: (_column: string, userId: string) => ({
               maybeSingle: async () => ({ data: leadRow(profiles[userId]), error: null }),
+            }),
+          }),
+        };
+      }
+      if (table === "platform_role_assignments") {
+        return {
+          select: () => ({
+            eq: (_column: string, userId: string) => ({
+              is: async () => ({
+                data: (teamRoles[userId] ?? []).map((role) => ({ role })),
+                error: null,
+              }),
             }),
           }),
         };
@@ -97,12 +129,14 @@ describe("GET /api/cron/purge-archived-organizations", () => {
     dueOrganizations = { data: [{ id: "org-old" }], error: null };
     subscriptions = { data: [], error: null };
     membershipCounts = {};
+    teamRoles = {};
     profiles = {
       "only-here": { platform_role: "none", is_internal: false },
       "elsewhere-too": { platform_role: "none", is_internal: false },
       support: { platform_role: "gridmaster", is_internal: true },
     };
-    rpc.mockResolvedValue({ data: ["only-here", "elsewhere-too", "support"], error: null });
+    waitingAccounts = ["only-here", "elsewhere-too", "support"];
+    rpc.mockResolvedValue({ data: [], error: null });
     deleteUserAccountWithCleanup.mockResolvedValue({ success: true });
   });
 
@@ -111,6 +145,17 @@ describe("GET /api/cron/purge-archived-organizations", () => {
 
     expect(response.status).toBe(401);
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("settles a DubGrid team account without deleting it", async () => {
+    profiles.teammate = { platform_role: "none", is_internal: false };
+    teamRoles.teammate = ["support"];
+    waitingAccounts = ["teammate"];
+
+    await GET(request());
+
+    expect(deleteUserAccountWithCleanup).not.toHaveBeenCalled();
+    expect(waitingAccounts).toEqual([]);
   });
 
   it("does nothing while its switch is off", async () => {
@@ -146,10 +191,33 @@ describe("GET /api/cron/purge-archived-organizations", () => {
       }),
     );
     expect(await response.json()).toEqual({ ok: true, purged: 1, accountsDeleted: 1, failed: 0 });
+    expect(waitingAccounts).toEqual([]);
+  });
+
+  it("settles accounts an earlier run left behind, with no organization due", async () => {
+    dueOrganizations = { data: [], error: null };
+    waitingAccounts = ["only-here"];
+
+    await GET(request());
+
+    expect(rpc).not.toHaveBeenCalled();
+    expect(deleteUserAccountWithCleanup).toHaveBeenCalledTimes(1);
+    expect(waitingAccounts).toEqual([]);
+  });
+
+  it("leaves an account on a legal hold waiting", async () => {
+    holds.people = ["only-here"];
+    waitingAccounts = ["only-here"];
+
+    await GET(request());
+
+    expect(deleteUserAccountWithCleanup).not.toHaveBeenCalled();
+    expect(waitingAccounts).toEqual(["only-here"]);
   });
 
   it("reports an organization it couldn't purge and carries on", async () => {
     dueOrganizations = { data: [{ id: "org-a" }, { id: "org-b" }], error: null };
+    waitingAccounts = [];
     rpc
       .mockResolvedValueOnce({ data: null, error: { message: "boom" } })
       .mockResolvedValueOnce({ data: [], error: null });
@@ -160,8 +228,8 @@ describe("GET /api/cron/purge-archived-organizations", () => {
     expect(await response.json()).toEqual({ ok: false, purged: 1, accountsDeleted: 0, failed: 1 });
   });
 
-  it("keeps going when one account can't be deleted", async () => {
-    rpc.mockResolvedValue({ data: ["only-here", "also-only-here"], error: null });
+  it("keeps going when one account can't be deleted, and tries it again next time", async () => {
+    waitingAccounts = ["only-here", "also-only-here"];
     profiles["also-only-here"] = { platform_role: "none", is_internal: false };
     deleteUserAccountWithCleanup
       .mockRejectedValueOnce(new Error("auth down"))
@@ -171,6 +239,7 @@ describe("GET /api/cron/purge-archived-organizations", () => {
 
     expect(deleteUserAccountWithCleanup).toHaveBeenCalledTimes(2);
     expect(await response.json()).toMatchObject({ purged: 1, accountsDeleted: 1 });
+    expect(waitingAccounts).toEqual(["only-here"]);
   });
 
   it("keeps an organization Stripe still bills, and one it can't tell about", async () => {

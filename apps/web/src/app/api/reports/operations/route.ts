@@ -87,6 +87,7 @@ export async function GET(req: NextRequest) {
             filters,
             hiddenUserIds: await fetchHiddenPeople(auth),
             includeContactDetails: canSeeContactDetails(auth.permissions),
+            showAbsenceNames: auth.scheduleVisibility.showAbsenceNames,
             report,
           });
 

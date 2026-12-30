@@ -14,3 +14,4 @@ export {
   subscribeOrgScopedRealtime,
   type OrgScopedRealtimeOptions,
 } from "./org-scoped-subscription";
+export * from "./refetch-after-in-flight";

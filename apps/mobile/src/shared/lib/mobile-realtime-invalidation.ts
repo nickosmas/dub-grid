@@ -1,3 +1,4 @@
+import { refetchAfterInFlight } from "@dubgrid/realtime-core";
 import { focusManager, type QueryClient } from "@tanstack/react-query";
 import { mobileQueryKeys } from "./mobile-query-keys";
 
@@ -118,7 +119,7 @@ export function invalidateMobileRealtimeQueries(
  * realtime catch-up after a dropped channel, when any of them may have
  * changed unseen; per-table calls would restart the same refetch many times.
  * A refetch already in flight (usually the foreground's) is kept rather than
- * cancelled and sent again.
+ * cancelled and sent again, and read once more when it settles.
  */
 export function invalidateMobileRealtimeQueriesForTables(
   queryClient: QueryClient,
@@ -131,6 +132,13 @@ export function invalidateMobileRealtimeQueriesForTables(
       const id = JSON.stringify(queryKey);
       if (seen.has(id)) continue;
       seen.add(id);
+      refetchAfterInFlight(queryClient, queryKey, (exactKey) => {
+        void queryClient.invalidateQueries({
+          queryKey: exactKey,
+          exact: true,
+          refetchType: realtimeRefetchType(),
+        });
+      });
       void queryClient.invalidateQueries(
         { queryKey, refetchType: realtimeRefetchType() },
         { cancelRefetch: false },

@@ -26,7 +26,7 @@ import {
 } from "@/features/mobile/server";
 import { isEmployeeQualifiedForJob } from "@/lib/assignable-shifts";
 import { rowToJobDefinition, rowToNamedItem } from "@/lib/db/mappers";
-import { JOB_COLS, ORG_ROLE_COLS } from "@/lib/db/shared";
+import { fetchAllRows, JOB_COLS, ORG_ROLE_COLS } from "@/lib/db/shared";
 import { fetchWaitingRequestDays, personDayKey } from "@/lib/server/waiting-request-days";
 
 export const dynamic = "force-dynamic";
@@ -229,28 +229,38 @@ export async function fetchActiveEmployeeIds(
   orgId: string,
   hiddenUserIds: readonly string[],
 ): Promise<Set<string>> {
-  const { data, error } = await withoutHiddenStaff(
-    orgDb(serviceClient, orgId)
-      .query("employees", (rows) => rows.select("id"))
-      .eq("status", "active")
-      .is("archived_at", null),
-    hiddenUserIds,
+  const rows = await fetchAllRows<{ id: string }>((from, to) =>
+    withoutHiddenStaff(
+      orgDb(serviceClient, orgId)
+        .query("employees", (rows) => rows.select("id"))
+        .eq("status", "active")
+        .is("archived_at", null),
+      hiddenUserIds,
+    )
+      .order("id")
+      .range(from, to),
   );
-  if (error) throw error;
-  return new Set((data ?? []).map((row: { id: string }) => row.id));
+  return new Set(rows.map((row) => row.id));
 }
 
 /** Who can take which shift by role and certification, as the database checks a swap. */
 export async function fetchShiftQualifications(serviceClient: SupabaseClient, orgId: string) {
   const db = orgDb(serviceClient, orgId);
   const [employees, jobs, orgRoles] = await Promise.all([
-    db
-      .query("employees", (rows) => rows.select("id, certification_id, role_ids, focus_area_ids"))
-      .is("archived_at", null),
+    fetchAllRows<Pick<DbEmployee, "id" | "certification_id" | "role_ids" | "focus_area_ids">>(
+      (from, to) =>
+        db
+          .query("employees", (rows) =>
+            rows.select("id, certification_id, role_ids, focus_area_ids"),
+          )
+          .is("archived_at", null)
+          .order("id")
+          .range(from, to),
+    ),
     db.query("jobs", (rows) => rows.select(JOB_COLS)).is("archived_at", null),
     db.query("organization_roles", (rows) => rows.select(ORG_ROLE_COLS)).is("archived_at", null),
   ]);
-  const error = employees.error ?? jobs.error ?? orgRoles.error;
+  const error = jobs.error ?? orgRoles.error;
   if (error) throw error;
 
   const context = {
@@ -258,12 +268,7 @@ export async function fetchShiftQualifications(serviceClient: SupabaseClient, or
     orgRoles: ((orgRoles.data ?? []) as unknown as DbNamedItem[]).map(rowToNamedItem),
   };
   const peopleById = new Map(
-    (
-      (employees.data ?? []) as unknown as Pick<
-        DbEmployee,
-        "id" | "certification_id" | "role_ids" | "focus_area_ids"
-      >[]
-    ).map((row) => [
+    employees.map((row) => [
       row.id,
       {
         certificationId: row.certification_id,

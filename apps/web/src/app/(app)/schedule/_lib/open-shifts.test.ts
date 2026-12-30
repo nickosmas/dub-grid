@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildGridCalloffOpenShiftsFromRequests,
   canClaimPickup,
+  countCalledOffShiftsForCoverageGap,
   countPendingVolunteerRequestsForCoverageGap,
   hasPendingVolunteerRequestForCoverageGap,
   isEmployeeEligibleForOpenShift,
@@ -347,6 +348,43 @@ describe("buildGridCalloffOpenShiftsFromRequests", () => {
     });
 
     expect(gap.status.required - gap.status.actual - count).toBe(1);
+  });
+
+  it("counts a called-off shift in the same place once, and no other", () => {
+    const gap = buildCoverageGap();
+    const [calledOff] = buildGridCalloffOpenShiftsFromRequests({
+      requests: [buildShiftRequest({ status: "open", parentRequestId: "calloff-1" })],
+      employees: [buildEmployee()],
+      startDate: "2026-01-01",
+      endDate: "2026-12-31",
+    });
+    const here = {
+      ...calledOff,
+      date: "2026-04-21",
+      focusAreaId: gap.focusAreaId,
+      assignmentIds: gap.eligibleAssignmentDefinitionIds.slice(0, 1),
+    };
+    const gapThatDay = { ...gap, date: new Date("2026-04-21T00:00:00") };
+    expect(
+      countCalledOffShiftsForCoverageGap({
+        gap: gapThatDay,
+        calloffOpenShifts: [
+          here,
+          { ...here, date: "2026-04-22" },
+          { ...here, focusAreaId: gap.focusAreaId + 1 },
+          { ...here, assignmentIds: [987654] },
+        ],
+        mentoredCredit: 0.5,
+      }),
+    ).toBe(1);
+    const mentored = { shiftId: 1, jobId: 1, position: 0, label: "Day", isMentored: true };
+    expect(
+      countCalledOffShiftsForCoverageGap({
+        gap: gapThatDay,
+        calloffOpenShifts: [{ ...here, segments: [mentored] }],
+        mentoredCredit: 0.5,
+      }),
+    ).toBe(0.5);
   });
 
   it("ignores pending volunteer requests that do not match the coverage focus area", () => {

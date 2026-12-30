@@ -145,6 +145,37 @@ describe("suggestCoverageFixes: the draft's own changes", () => {
     });
   });
 
+  it("does not restore a shift they can no longer work", () => {
+    const options = {
+      requirements: MA_ONLY,
+      ...nobodyElse,
+      published: { [`ana|${MON}`]: { work: [DAY_MA] }, [`ben|${MON}`]: { work: [DAY_MA] } },
+      draft: { [`ben|${MON}`]: { work: [DAY_MA] } },
+    };
+    const world = buildSuggestionWorld(options);
+    const asked: unknown[] = [];
+    const kinds = (input: typeof world) =>
+      suggestCoverageFixes(input).suggestions.map((suggestion) => suggestion.kind);
+
+    expect(
+      kinds({
+        ...world,
+        availabilityAfter: (changed) => {
+          asked.push(...changed.map((day) => [day.employeeId, day.dateKey, day.day.assignmentIds]));
+          return () => ({ kind: "overlap", dateKey: TUE, assignmentId: DAY_MA });
+        },
+      }),
+    ).not.toContain("restore");
+    // The day it would return is asked about as empty.
+    expect(asked).toContainEqual(["ana", MON, []]);
+    expect(kinds({ ...world, availabilityAfter: () => () => ({ kind: "free" }) })).toContain(
+      "restore",
+    );
+    expect(kinds({ ...world, qualifiedFor: (employeeId) => employeeId !== "ana" })).not.toContain(
+      "restore",
+    );
+  });
+
   it("does not restore a removal while a request waits", () => {
     const { suggestions } = run({
       requirements: MA_ONLY,
