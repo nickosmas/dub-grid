@@ -312,8 +312,9 @@ export default function CookiePolicyPage() {
                     when errors occur so we can fix bugs.
                   </td>
                   <td style={tableCell}>
-                    For signed-in users, Sentry receives the user ID and email address to help us
-                    investigate account-specific errors.
+                    For signed-in users, Sentry receives the user ID and organization ID, so that we
+                    can investigate errors that affect a particular account. These IDs identify you
+                    in an error report, not your name or email address.
                   </td>
                 </tr>
               </tbody>
