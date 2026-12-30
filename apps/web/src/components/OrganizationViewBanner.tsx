@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { Eye } from "lucide-react";
+
 import { Button } from "@/components/Button";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { Banner } from "@/components/ui/Banner";
@@ -80,7 +80,7 @@ export default function OrganizationViewBanner() {
   const role = formatOrganizationRoleLabel(view.role);
   return (
     <Banner
-      icon={Eye}
+      icon="view"
       layout="bar"
       tone="info"
       action={

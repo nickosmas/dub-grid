@@ -9,7 +9,7 @@ import {
   useMemo,
   useState,
 } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Repeat, Replace } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Replace } from "lucide-react";
 import { useTheme } from "next-themes";
 import { absenceStripeFill } from "@/lib/absence-stripes";
 import { FILLED_PILL_BORDER } from "@/lib/colors";
@@ -836,7 +836,7 @@ const RepeatForm = forwardRef<RepeatFormHandle, RepeatFormProps>(function Repeat
       {preview.total > 0 && (
         <Banner
           tone={preview.overwrites > 0 ? "warning" : "success"}
-          icon={Repeat}
+          icon="repeat"
           className="mt-2"
         >
           <div style={{ fontWeight: 600 }}>

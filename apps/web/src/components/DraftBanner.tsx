@@ -1,12 +1,12 @@
 "use client";
 
-import { FilePen } from "lucide-react";
 import type { DraftBreakdown } from "@/lib/draft-utils";
 import { Button } from "@/components/Button";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import ChangeCountChips from "@/components/ChangeCountChips";
 import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
+import { BannerPeriodMenu, type BannerPeriod } from "@/components/ui/BannerPeriodButtons";
 import { BannerDismissButton, BannerIcon } from "@/components/ui/Banner";
 
 interface DraftBannerProps {
@@ -21,6 +21,10 @@ interface DraftBannerProps {
   canPublish?: boolean;
   /** Why Publish is off when the viewer may publish but the period can't be: its days have passed. */
   publishBlockedReason?: string | null;
+  /** Other periods holding drafts, listed in a menu beside the counts. */
+  otherPeriods?: readonly BannerPeriod[];
+  /** What those periods are called: "week", "pay period". */
+  periodNoun?: string;
   /**
    * Optional dismiss handler. When provided, an "×" button hides the banner
    * until the underlying draft data changes again. Hiding is a UI affordance
@@ -38,6 +42,8 @@ export default function DraftBanner({
   unpublishedNote = null,
   canPublish = true,
   publishBlockedReason = null,
+  otherPeriods = [],
+  periodNoun = "week",
   onDismiss,
 }: DraftBannerProps) {
   const isDisabled = isPublishing || isCanceling;
@@ -48,7 +54,7 @@ export default function DraftBanner({
 
   return (
     <div className="dg-draft-banner no-print" data-tour="draft-banner">
-      <BannerIcon tone="warning" icon={FilePen} />
+      <BannerIcon tone="warning" icon="draft" />
       <span style={{ fontWeight: 700 }}>
         {onlyUnpublished ? "Not published yet" : "Draft changes"}
       </span>
@@ -69,6 +75,7 @@ export default function DraftBanner({
           }}
         />
       )}
+      <BannerPeriodMenu periods={otherPeriods} countNoun="draft" periodNoun={periodNoun} />
       <div className="dg-draft-banner-actions">
         <Hint content={hint("Choose drafts to discard")} side="bottom">
           <Button

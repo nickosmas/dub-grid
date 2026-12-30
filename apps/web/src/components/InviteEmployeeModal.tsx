@@ -19,7 +19,7 @@ import { SelectableTag } from "@/components/ui/selectable-tag";
 import { EDITOR_ACTION_LABELS } from "@/components/ui/editor-action-labels";
 import { useUnsavedChangesPrompt } from "@/components/ui/use-unsaved-changes-prompt";
 import { Banner } from "@/components/ui/Banner";
-import { FlaskConical } from "lucide-react";
+
 import {
   createOrganizationInvitation,
   checkUserExistsByEmail,
@@ -558,7 +558,7 @@ export default function InviteEmployeeModal({
           )}
 
           {isInSandbox && (
-            <Banner tone="info" icon={FlaskConical}>
+            <Banner tone="info" icon="practice">
               Exit Practice Mode to send invitations.
             </Banner>
           )}

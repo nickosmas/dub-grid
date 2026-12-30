@@ -4,7 +4,7 @@ import Modal from "@/components/Modal";
 import { Button } from "@/components/Button";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { Banner } from "@/components/ui/Banner";
-import { ShieldAlert, Save } from "lucide-react";
+import { Save } from "lucide-react";
 
 export interface ReviewChange {
   key: string;
@@ -85,7 +85,7 @@ export default function ChangeReviewModal({
         )}
 
         {hasSensitiveChanges ? (
-          <Banner tone="warning" icon={ShieldAlert}>
+          <Banner tone="warning" icon="sensitive">
             {warningText ?? "This save includes sensitive changes."}
           </Banner>
         ) : null}

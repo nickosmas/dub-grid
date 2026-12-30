@@ -13,7 +13,7 @@ import { ButtonLoading } from "@/components/ButtonSpinner";
 import { BrandLoadingScreen } from "@/components/BrandLoadingScreen";
 import { Banner } from "@/components/ui/Banner";
 import { TruncatedText } from "@/components/gridmaster/TruncatedText";
-import { FlaskConical } from "lucide-react";
+
 import { useAuth } from "@/components/AuthProvider";
 import { changeSandbox } from "@/features/test-sandbox/client";
 import { setUserViewActive } from "@/hooks";
@@ -114,7 +114,7 @@ export default function SandboxBanner() {
       <Banner
         tone="danger"
         layout="bar"
-        icon={FlaskConical}
+        icon="practice"
         role="status"
         aria-label={words.label}
         className="flex-wrap"

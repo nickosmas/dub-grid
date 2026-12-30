@@ -1,12 +1,11 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Mail, MailX } from "lucide-react";
 import { Button } from "@/components/Button";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { INVITATION_ACTION_COPY } from "@/components/staff/useInvitationActionConfirm";
 import { describeInvitationCard, type PersonAccountState } from "@/lib/person-account-state";
-import { StatusSymbol } from "./StatusMarkIcon";
+import { StatusCard } from "@/components/ui/StatusCard";
 import { OUTAGE_REASONS } from "@/lib/feature-outage";
 import { MaybeHint } from "@/components/ui/hint";
 import { useClientFeatureFlags } from "@/hooks/useClientFeatureFlags";
@@ -75,65 +74,34 @@ export function InvitationCard({
 
   return (
     <>
-      <section
+      <StatusCard
         aria-label="Invitation"
         data-tour="person-invitation"
         data-slot="employee-invitation-card"
         data-invitation={state.kind}
-        style={{
-          display: "flex",
-          alignItems: "center",
-          flexWrap: footer ? "wrap" : undefined,
-          gap: 12,
-          padding: "12px 14px",
-          borderRadius: "var(--dg-radius-lg)",
-          minWidth: 0,
-          border: "1px solid var(--dg-color-border)",
-          background: "var(--dg-color-surface)",
-        }}
-      >
-        <StatusSymbol
-          icon={state.kind === "expired" ? MailX : Mail}
-          tone={invitation ? "warning" : "neutral"}
-        />
-        <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 0 }}>
-          <span
-            className="dg-tabular-nums"
-            style={{
-              fontSize: "var(--dg-fs-label)",
-              fontWeight: 600,
-              color: "var(--dg-color-text-primary)",
-            }}
-          >
-            {title}
-          </span>
-          {detail ? (
-            <span
-              className="dg-tabular-nums"
-              style={{ fontSize: "var(--dg-fs-caption)", color: "var(--dg-color-text-secondary)" }}
-            >
-              {detail}
-            </span>
-          ) : null}
-        </span>
-        {actions.length > 0 ? (
-          <div className="flex shrink-0 items-center gap-1">
-            {actions.map((action) => (
-              <MaybeHint key={action.key} content={reasonFor(action.key) ?? null}>
-                <Button
-                  type="button"
-                  className={`dg-btn dg-btn-sm ${action.key === "revoke" ? "dg-btn-danger" : "dg-btn-secondary"}`}
-                  disabled={reasonFor(action.key) !== undefined}
-                  onClick={action.onClick}
-                >
-                  {action.label}
-                </Button>
-              </MaybeHint>
-            ))}
-          </div>
-        ) : null}
-        {footer ? <div className="w-full empty:hidden">{footer}</div> : null}
-      </section>
+        icon={state.kind === "expired" ? "mailExpired" : "mail"}
+        title={title}
+        detail={detail}
+        action={
+          actions.length > 0 ? (
+            <div className="flex shrink-0 items-center gap-1">
+              {actions.map((action) => (
+                <MaybeHint key={action.key} content={reasonFor(action.key) ?? null}>
+                  <Button
+                    type="button"
+                    className={`dg-btn dg-btn-sm ${action.key === "revoke" ? "dg-btn-danger" : "dg-btn-secondary"}`}
+                    disabled={reasonFor(action.key) !== undefined}
+                    onClick={action.onClick}
+                  >
+                    {action.label}
+                  </Button>
+                </MaybeHint>
+              ))}
+            </div>
+          ) : null
+        }
+        footer={footer}
+      />
       {invitation && copy ? (
         <ConfirmDialog
           title={copy.title(invitation.email)}
