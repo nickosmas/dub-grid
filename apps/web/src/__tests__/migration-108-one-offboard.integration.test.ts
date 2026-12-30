@@ -93,9 +93,10 @@ async function insertRequest(fields: {
   target?: string | null;
   absenceTypeId?: number | null;
 }): Promise<string> {
-  // A swap's insert trigger checks both schedule states against real cells,
-  // which this test has no use for; skip triggers for that one write.
-  if (fields.type === "swap") await db.query("SET LOCAL session_replication_role = replica");
+  // Naming someone else sets off triggers that check the schedule states, which
+  // this test has no use for; skip triggers for that one write.
+  const namesSomeone = fields.type === "swap" || fields.target != null;
+  if (namesSomeone) await db.query("SET LOCAL session_replication_role = replica");
   const { rows } = await db.query<{ id: string }>(
     `INSERT INTO public.shift_requests
        (org_id, type, status, requester_emp_id, requester_shift_date, requester_state,
@@ -115,7 +116,7 @@ async function insertRequest(fields: {
       fields.absenceTypeId ?? null,
     ],
   );
-  if (fields.type === "swap") await db.query("SET LOCAL session_replication_role = origin");
+  if (namesSomeone) await db.query("SET LOCAL session_replication_role = origin");
   return rows[0].id;
 }
 

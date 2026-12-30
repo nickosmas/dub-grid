@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:5baad6a005ed513d32ce5666d3e8a7a9b3c79888b161519f742cfc0ddf1a6ea2",
+  "sourceDigest": "sha256:41c506edfef4fed840b18b9e2e8a2fae36108288995c57173003a8ad24f3b67f",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6594,6 +6594,16 @@
       "sha256": "4c394e376a61696d7d5d1be1cee47cfc56da946990a73e7ba70afe2fbcb2944e",
       "source": {
         "path": "supabase/migrations/208_request_answers_are_yes_or_no.sql"
+      }
+    },
+    {
+      "id": "migration:209_swaps_check_qualifications.sql",
+      "version": "209",
+      "name": "swaps_check_qualifications",
+      "file": "209_swaps_check_qualifications.sql",
+      "sha256": "82ff3d30f842ea7033051742491e23ff49d501844a22e879374a38f8fc328358",
+      "source": {
+        "path": "supabase/migrations/209_swaps_check_qualifications.sql"
       }
     }
   ],

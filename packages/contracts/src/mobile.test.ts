@@ -1124,6 +1124,7 @@ describe("mobile contracts", () => {
         endDate: "2026-04-24",
       },
       entries: [],
+      qualifiedJobIds: { "33333333-3333-4333-8333-333333333333": [4] },
     });
 
     expect(query.success).toBe(true);

@@ -910,12 +910,13 @@ describe("mobile shift-requests route", () => {
     const payload = await response.json();
 
     expect(response.status).toBe(200);
+    // One day more either side, for nights that cross midnight.
     expect(fetchMobileScheduleEntries).toHaveBeenCalledWith(expect.anything(), {
       orgId: "org-1",
       viewerUserId: expect.any(String),
       absenceViewer: expect.objectContaining({ showAbsenceNames: true }),
-      startDate: "2026-04-19",
-      endDate: "2026-04-25",
+      startDate: "2026-04-18",
+      endDate: "2026-04-26",
     });
     expect(payload.entries.map((entry: { employeeName: string }) => entry.employeeName)).toEqual(
       expectedNames,
