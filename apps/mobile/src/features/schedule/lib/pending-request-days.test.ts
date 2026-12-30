@@ -174,8 +174,10 @@ describe("describePendingRequestBanner", () => {
     ...overrides,
   });
 
+  const staff = (employeeId: string) => ({ employeeId, canApprove: false });
+
   it("says what a swap is and that it waits on the teammate, in slate", () => {
-    expect(describePendingRequestBanner(ask({}), "kenneth")).toEqual({
+    expect(describePendingRequestBanner(ask({}), staff("kenneth"))).toEqual({
       tone: "teammate",
       glyph: "arrows",
       title: "Swap with Diane Patterson",
@@ -184,7 +186,7 @@ describe("describePendingRequestBanner", () => {
   });
 
   it("names the asker to the teammate a swap waits on", () => {
-    expect(describePendingRequestBanner(ask({}), "diane")).toMatchObject({
+    expect(describePendingRequestBanner(ask({}), staff("diane"))).toMatchObject({
       title: "Swap with Kenneth Brown",
       line: "Waiting for your answer",
     });
@@ -192,7 +194,7 @@ describe("describePendingRequestBanner", () => {
 
   it("waits on a manager, in amber, once the teammate accepts", () => {
     expect(
-      describePendingRequestBanner(ask({ status: "pending_approval" }), "kenneth"),
+      describePendingRequestBanner(ask({ status: "pending_approval" }), staff("kenneth")),
     ).toMatchObject({
       tone: "manager",
       line: "Diane accepted, waiting for a manager",
@@ -203,7 +205,7 @@ describe("describePendingRequestBanner", () => {
     expect(
       describePendingRequestBanner(
         ask({ type: "calloff", status: "pending_approval", targetEmpId: null, targetName: null }),
-        "kenneth",
+        staff("kenneth"),
       ),
     ).toEqual({
       tone: "manager",
@@ -217,7 +219,7 @@ describe("describePendingRequestBanner", () => {
     expect(
       describePendingRequestBanner(
         ask({ type: "pickup", targetEmpId: null, targetName: null }),
-        "kenneth",
+        staff("kenneth"),
       ),
     ).toEqual({
       tone: "teammate",
@@ -225,9 +227,38 @@ describe("describePendingRequestBanner", () => {
       title: "Offered for pickup",
       line: "Waiting for someone to pick it up",
     });
-    expect(describePendingRequestBanner(ask({ type: "pickup" }), "kenneth")).toMatchObject({
+    expect(describePendingRequestBanner(ask({ type: "pickup" }), staff("kenneth"))).toMatchObject({
       title: "Offered to Diane Patterson",
       line: "Waiting for Diane",
     });
+  });
+
+  it("says it waits on you when you can approve it, never your own", () => {
+    const accepted = ask({ status: "pending_approval" });
+    expect(
+      describePendingRequestBanner(accepted, { employeeId: "sam", canApprove: true }),
+    ).toMatchObject({ line: "Diane accepted, waiting for your approval" });
+    expect(
+      describePendingRequestBanner(accepted, { employeeId: "kenneth", canApprove: true }),
+    ).toMatchObject({ line: "Diane accepted, waiting for a manager" });
+  });
+
+  it("names the other side of the shift it is read on", () => {
+    const sam = { employeeId: "sam", canApprove: true };
+    expect(describePendingRequestBanner(ask({}), sam, "kenneth").title).toBe(
+      "Swap with Diane Patterson",
+    );
+    expect(describePendingRequestBanner(ask({}), sam, "diane").title).toBe(
+      "Swap with Kenneth Brown",
+    );
+    expect(describePendingRequestBanner(ask({}), staff("diane"), "kenneth").title).toBe(
+      "Swap with you",
+    );
+  });
+
+  it("says you when a shift was offered to you", () => {
+    expect(describePendingRequestBanner(ask({ type: "pickup" }), staff("diane")).title).toBe(
+      "Offered to you",
+    );
   });
 });

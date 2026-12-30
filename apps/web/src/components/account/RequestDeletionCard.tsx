@@ -16,13 +16,18 @@ import {
 } from "@/features/account/client";
 import { extractErrorMessage } from "@/lib/error-handling";
 
+export const EXIT_USER_VIEW_HINT = "Exit User view to change this.";
+
 /** The request path: a Super Admin reviews it before the account is deleted. */
 export function RequestDeletionCard({
   orgId,
   isOrgMember,
+  isUserViewActive = false,
 }: {
   orgId: string | null;
   isOrgMember: boolean;
+  /** A manager looking at the app as a User: this isn't theirs to ask for. */
+  isUserViewActive?: boolean;
 }) {
   const [pending, setPending] = useState<ProfileChangeRequest | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -109,11 +114,21 @@ export function RequestDeletionCard({
             <p className="m-0 min-w-0 flex-1 basis-60 text-[14px] text-[var(--dg-color-text-secondary)]">
               A Super Admin reviews your request before your account is deleted.
             </p>
-            <MaybeHint content={!busy && !orgId ? "Available inside an organization" : null}>
+            <MaybeHint
+              content={
+                busy
+                  ? null
+                  : !orgId
+                    ? "Available inside an organization"
+                    : isUserViewActive
+                      ? EXIT_USER_VIEW_HINT
+                      : null
+              }
+            >
               <Button
                 type="button"
                 onClick={() => setConfirming(true)}
-                disabled={busy || !orgId}
+                disabled={busy || !orgId || isUserViewActive}
                 className="dg-btn dg-btn-danger dg-btn-sm"
               >
                 <ButtonLoading loading={busy}>Request account deletion</ButtonLoading>

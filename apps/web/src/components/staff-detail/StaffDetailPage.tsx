@@ -459,7 +459,9 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
           updatedEmployee,
           orgId,
           previousEmployee.version,
-          focusAreaSaveOptions(`${updatedEmployee.firstName} ${updatedEmployee.lastName}`),
+          focusAreaSaveOptions(`${updatedEmployee.firstName} ${updatedEmployee.lastName}`, {
+            self: isSelfAction(currentUser?.id, updatedEmployee.userId),
+          }),
         );
         syncEmployeeCaches(savedEmployee);
         return savedEmployee;
@@ -1712,6 +1714,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
             (department) => department.type === "management",
           )}
           directoryPerson={directoryPerson}
+          isSelf={isSelfAction(currentUser?.id, employee.userId)}
           pendingInvitation={pendingInvite ?? undefined}
           onDirtyChange={setManagementAccessDirty}
           onClose={closeManagementAccessEditor}
@@ -1765,6 +1768,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
           orgId={orgId}
           person={employee}
           employee={employee}
+          isSelf={isSelfAction(currentUser?.id, employee.userId)}
           focusAreas={focusAreas}
           certifications={certifications}
           roles={orgRoles}

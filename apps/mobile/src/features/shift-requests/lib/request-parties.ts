@@ -3,6 +3,7 @@ import type {
   ResolvedSchedulePresentation,
   ScheduleCellState,
 } from "@dubgrid/contracts";
+import { shiftRequestAsker } from "@dubgrid/domain";
 import {
   getScheduleEntryAbsenceTypeId,
   getScheduleEntryCategoryKey,
@@ -33,6 +34,30 @@ type PartyRequest = Pick<
 
 /** A request's person on one day's roster. */
 export type RequestParty = DayRosterParty & { date: string };
+
+/** Whose face stands for a request: whoever is really asking. */
+export function requestAskerFace(
+  request: Pick<
+    PartyRequest,
+    | "requesterEmpId"
+    | "requesterName"
+    | "requesterAvatarColor"
+    | "targetEmpId"
+    | "targetName"
+    | "targetAvatarColor"
+    | "parentRequestId"
+  >,
+) {
+  const { employeeId, name } = shiftRequestAsker(request);
+  return {
+    id: employeeId,
+    name,
+    avatarColor:
+      employeeId === request.requesterEmpId
+        ? request.requesterAvatarColor
+        : request.targetAvatarColor,
+  };
+}
 
 /** What each side of a request is doing, as a short tag beside their name. */
 export function requestPartyRoles(request: PartyRequest): {

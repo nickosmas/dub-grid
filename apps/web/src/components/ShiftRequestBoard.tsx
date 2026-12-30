@@ -65,6 +65,10 @@ import {
 } from "@/lib/shift-request-rows";
 import {
   buildRequestSearchSuggestions,
+  canCancelShiftRequest,
+  possessive,
+  shiftRequestAsker,
+  shiftRequestDecisions,
   compareBySoonestShift,
   describeAcceptApproval,
   describeClaimApproval,
@@ -74,7 +78,6 @@ import {
   describeShiftRequestNoteRecipients,
   describeShiftRequestPill,
   formatShiftRequestStatusLabel,
-  isAwaitingRecipient,
   isOwnShiftRequest,
   SHIFT_REQUEST_DECLINE_MESSAGE,
   managerNoteOf,
@@ -358,8 +361,10 @@ export default function ShiftRequestBoard({
     // Staff only search their own requests, so a colleague is no suggestion.
     knownNames: canReviewOrg ? staffOptions.map(({ name }) => name) : [],
   });
-  const requesterOf = (request: ShiftRequest) =>
-    staffById.get(request.requesterEmpId) ?? { id: request.requesterEmpId };
+  const requesterOf = (request: ShiftRequest) => {
+    const { employeeId } = shiftRequestAsker(request);
+    return staffById.get(employeeId) ?? { id: employeeId };
+  };
   const { isSearching } = requestSearch;
   const suggestions = useMemo(
     () => buildRequestSearchSuggestions(active, sections["needs-you"], todayIso),
@@ -658,7 +663,9 @@ export default function ShiftRequestBoard({
           ? copy.title
           : req.type === "swap"
             ? copy.title
-            : `${copy.title} \u2192 ${target}`;
+            : req.parentRequestId != null
+              ? copy.title
+              : `${copy.title} \u2192 ${target}`;
     const swapsWith = listedIn !== "yours" && req.type === "swap" ? target : null;
     // Your requests leads with the kind, and every row of Open shifts is one.
     let what =
@@ -810,7 +817,7 @@ export default function ShiftRequestBoard({
   // One optional note per decision, sent with whichever of approve, reject or
   // a manager's cancel is confirmed; it reaches both people on the request.
   function renderNoteField(req: ShiftRequest) {
-    const notePlaceholder = `Note to ${describeShiftRequestNoteRecipients(req)} (optional)`;
+    const notePlaceholder = `Note to ${describeShiftRequestNoteRecipients(req, currentEmpId)} (optional)`;
     return (
       <textarea
         key="resolve-note"
@@ -998,9 +1005,8 @@ export default function ShiftRequestBoard({
     const requestTitle = (verb: string) => `${verb} the request for ${requestLabel}?`;
 
     // Said to a screen reader in full, since every row has the same buttons.
-    const whose = isOwnRequest
-      ? "your"
-      : `${req.requesterName}${req.requesterName.endsWith("s") ? "'" : "'s"}`;
+    const asker = shiftRequestAsker(req);
+    const whose = asker.employeeId === currentEmpId ? "your" : possessive(asker.name);
     const actionLabel = (verb: string) => `${verb} ${whose} request for ${requestLabel}`;
 
     // Claim button: an open shift the viewer could work, and didn't call off.
@@ -1096,43 +1102,45 @@ export default function ShiftRequestBoard({
 
     // Approve / Decline: a request waiting for a manager. Nobody decides their
     // own, as in Needs you, and the open shift a call-off left is nobody's.
-    if (canApprove && req.status === "pending_approval" && !isOwnRequest) {
+    const decisions = shiftRequestDecisions(req, { employeeId: currentEmpId, canApprove });
+    if (decisions.approve) {
       const note = resolveNotes[req.id]?.trim() || undefined;
       actions.push(renderNoteField(req));
-      actions.push(
-        <Button
-          key="reject"
-          aria-label={actionLabel("Decline")}
-          className="dg-btn dg-btn-secondary"
-          disabled={hasRunningAction}
-          onClick={() =>
-            setPendingConfirmation({
-              confirmLabel: "Decline",
-              key: `reject:${req.id}`,
-              message: (
-                <>
-                  <div>The original schedule stays in place.</div>
-                  {note ? (
-                    <div>
-                      Your note: <em>{note}</em>
-                    </div>
-                  ) : null}
-                </>
-              ),
-              onConfirm: async () => {
-                const done = await onResolve(req.id, false, note);
-                if (done !== false) clearNote(req.id);
-                return done;
-              },
-              title: requestTitle("Decline"),
-              variant: "warning",
-            })
-          }
-          style={{ fontSize: "var(--dg-fs-caption)", padding: "7px 14px" }}
-        >
-          Decline
-        </Button>,
-      );
+      if (decisions.decline)
+        actions.push(
+          <Button
+            key="reject"
+            aria-label={actionLabel("Decline")}
+            className="dg-btn dg-btn-secondary"
+            disabled={hasRunningAction}
+            onClick={() =>
+              setPendingConfirmation({
+                confirmLabel: "Decline",
+                key: `reject:${req.id}`,
+                message: (
+                  <>
+                    <div>The original schedule stays in place.</div>
+                    {note ? (
+                      <div>
+                        Your note: <em>{note}</em>
+                      </div>
+                    ) : null}
+                  </>
+                ),
+                onConfirm: async () => {
+                  const done = await onResolve(req.id, false, note);
+                  if (done !== false) clearNote(req.id);
+                  return done;
+                },
+                title: requestTitle("Decline"),
+                variant: "warning",
+              })
+            }
+            style={{ fontSize: "var(--dg-fs-caption)", padding: "7px 14px" }}
+          >
+            Decline
+          </Button>,
+        );
       primaryActions.push(
         <Button
           key="approve"
@@ -1172,15 +1180,10 @@ export default function ShiftRequestBoard({
       );
     }
 
-    // Cancel: the requester withdraws their own open or pending request; a
-    // manager may also withdraw one still waiting on its recipient, since
-    // nothing else can move it. Either way, cancelling over the recipient's
-    // head gets the caution.
-    const awaitingRecipient = isAwaitingRecipient(req);
-    const canCancelOwn =
-      isOwnRequest && (req.status === "open" || req.status === "pending_approval");
-    const managerCancel = !canCancelOwn && canApprove && awaitingRecipient;
-    if (canCancelOwn || managerCancel) {
+    // Cancel: a manager's, over the recipient's head, takes a note and gets
+    // the caution.
+    if (canCancelShiftRequest(req, { employeeId: currentEmpId, canApprove })) {
+      const managerCancel = !isOwnRequest;
       if (managerCancel) actions.push(renderNoteField(req));
       const cancelNote = managerCancel ? resolveNotes[req.id]?.trim() || undefined : undefined;
       actions.push(
@@ -1636,12 +1639,7 @@ export default function ShiftRequestBoard({
                   renderPill={renderRequestPill}
                   renderFace={(req) => (
                     <RequestFace
-                      person={
-                        staffById.get(req.requesterEmpId) ?? {
-                          id: req.requesterEmpId,
-                          name: req.requesterName,
-                        }
-                      }
+                      person={{ ...requesterOf(req), name: shiftRequestAsker(req).name }}
                       mark={describeShiftRequestMark(req)}
                       size={isMobile ? 28 : 32}
                     />

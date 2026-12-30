@@ -2297,6 +2297,7 @@ export function MembersSection({
           orgId={orgId}
           managementDepartments={managementDepts}
           directoryPerson={selectedEmployeeDirectoryPerson}
+          isSelf={isCurrentUsersEmployee(managementAccessEmployee.userId, currentUserId)}
           pendingInvitation={pendingInviteByEmployeeId.get(managementAccessEmployee.id)}
           onDirtyChange={setManagementAccessDirty}
           onClose={closeManagementAccessPopup}
@@ -2583,6 +2584,7 @@ export function MembersSection({
               orgId={orgId}
               person={managementSchedulePerson}
               employee={existingEmployee}
+              isSelf={isCurrentUsersEmployee(existingEmployee.userId, currentUserId)}
               focusAreas={focusAreas}
               certifications={certifications}
               roles={roles}

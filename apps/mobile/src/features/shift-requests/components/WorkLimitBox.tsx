@@ -6,13 +6,13 @@ import {
   workLimitDayText,
   workLimitSentences,
   workLimitTitle,
-  type NamedRequestWorkLimitPerson,
 } from "@dubgrid/schedule-core";
 import { AppIcon } from "../../../shared/components/AppIcon";
 import { AppText } from "../../../shared/components/AppText";
 import { PersonAvatar } from "../../../shared/components/PersonAvatar";
 import { Pressable } from "../../../shared/components/Pressable";
 import { ToneSymbol } from "../../../shared/components/ToneSymbol";
+import type { WorkLimitRow } from "../lib/request-action-feedback";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   mobileRadii,
@@ -29,7 +29,7 @@ const FULL_DATE = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
 });
 
-type Days = NamedRequestWorkLimitPerson["days"];
+type Days = WorkLimitRow["days"];
 
 /** Each day's hours, a row of seven for each week. */
 function DayHours({ days }: { days: Days }) {
@@ -72,7 +72,7 @@ function DayHours({ days }: { days: Days }) {
   );
 }
 
-function PersonRow({ person }: { person: NamedRequestWorkLimitPerson }) {
+function PersonRow({ person }: { person: WorkLimitRow }) {
   const [open, setOpen] = useState(false);
   const mobileColors = useMobileColors();
   const styles = useStyles();
@@ -94,7 +94,7 @@ function PersonRow({ person }: { person: NamedRequestWorkLimitPerson }) {
         <PersonAvatar
           avatarColor={person.avatarColor}
           id={person.employeeId}
-          name={person.name}
+          name={person.fullName ?? person.name}
           size={FACE_SIZE}
         />
         <View style={styles.sentences}>
@@ -130,7 +130,7 @@ function PersonRow({ person }: { person: NamedRequestWorkLimitPerson }) {
  * row each, opening to their hours for each day. The counterpart of web's
  * `WorkLimitBox`. It warns and never blocks.
  */
-export function WorkLimitBox({ people }: { people: NamedRequestWorkLimitPerson[] }) {
+export function WorkLimitBox({ people }: { people: WorkLimitRow[] }) {
   const styles = useStyles();
   const iconColor = bannerIconColor("warning", useIsDarkMode() ? "dark" : "light");
   if (people.length === 0) return null;
