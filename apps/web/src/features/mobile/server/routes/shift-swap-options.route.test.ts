@@ -63,14 +63,19 @@ function tableOf(rows: unknown[]) {
   return query;
 }
 
-function serviceClient(waiting: unknown[]) {
-  return {
-    from: (table: string) =>
-      tableOf(table === "shift_requests" ? waiting : [{ id: REQUESTER_ID }, { id: PARTNER_ID }]),
+function serviceClient(waiting: unknown[], jobs: unknown[]) {
+  const tables: Record<string, unknown[]> = {
+    shift_requests: waiting,
+    jobs,
+    employees: [
+      { id: REQUESTER_ID, certification_id: 7, role_ids: [], focus_area_ids: [1] },
+      { id: PARTNER_ID, certification_id: null, role_ids: [], focus_area_ids: [1] },
+    ],
   };
+  return { from: (table: string) => tableOf(tables[table] ?? []) };
 }
 
-function authFor(org: Record<string, unknown>, waiting: unknown[] = []) {
+function authFor(org: Record<string, unknown>, waiting: unknown[] = [], jobs: unknown[] = []) {
   return {
     currentOrg: { id: "org-1", ...org },
     user: { id: "user-1" },
@@ -81,7 +86,7 @@ function authFor(org: Record<string, unknown>, waiting: unknown[] = []) {
       canManageEmployees: false,
       level: 1,
     },
-    serviceClient: serviceClient(waiting),
+    serviceClient: serviceClient(waiting, jobs),
   };
 }
 
@@ -130,6 +135,13 @@ describe("GET shift swap options", () => {
           target_shift_date: "2026-11-17",
         },
       ]),
+    );
+    expect((await swapOptions()).body.entries).toEqual([]);
+  });
+
+  it("leaves out a teammate without the certification the requester's job asks for", async () => {
+    requireMobileAuth.mockResolvedValue(
+      authFor({}, [], [{ id: 20, name: "Nurse", abbr: "N", required_certification_ids: [7] }]),
     );
     expect((await swapOptions()).body.entries).toEqual([]);
   });

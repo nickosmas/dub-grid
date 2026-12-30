@@ -18,6 +18,7 @@ import {
   getZonedMidnightUtc,
   isPastDateKey,
   parseLocalDateKey,
+  overlapsAdjacentDays,
   timesOverlap,
 } from "./dates";
 
@@ -176,6 +177,23 @@ describe("timesOverlap", () => {
     expect(
       timesOverlap([{ start: "07:00", end: "15:00" }], [{ start: "15:00", end: "23:00" }]),
     ).toBe(false);
+  });
+});
+
+describe("overlapsAdjacentDays", () => {
+  const night = [{ start: "23:00", end: "07:00" }];
+  const early = [{ start: "05:00", end: "13:00" }];
+  const day = [{ start: "07:00", end: "15:00" }];
+
+  it("catches a night shift that runs into the next morning, from either side", () => {
+    expect(overlapsAdjacentDays(early, { before: night, after: [] })).toBe(true);
+    expect(overlapsAdjacentDays(night, { before: [], after: early })).toBe(true);
+  });
+
+  it("lets shifts that only meet, or never cross midnight, stand", () => {
+    expect(overlapsAdjacentDays(day, { before: night, after: night })).toBe(false);
+    expect(overlapsAdjacentDays(early, { before: day, after: day })).toBe(false);
+    expect(overlapsAdjacentDays(night, { before: night, after: night })).toBe(false);
   });
 });
 
