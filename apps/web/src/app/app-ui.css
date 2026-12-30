@@ -3874,23 +3874,18 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  padding: 7px 13px;
+  min-height: 50px;
+  padding: 7px 12px 7px 14px;
   margin: 8px 16px;
-  background: var(--dg-color-banner-warning-bg);
-  border: 1px solid var(--dg-color-banner-warning-border);
+  background: var(--dg-color-surface);
+  border: 1px solid var(--dg-color-border);
   border-radius: var(--dg-btn-radius);
+  box-shadow: var(--dg-shadow-banner);
   font-size: 13px;
+  line-height: 1.5;
   font-weight: 400;
   color: var(--dg-color-text-primary);
   animation: dg-page-fade var(--dg-duration-standard) var(--dg-ease-out) backwards;
-}
-.dg-draft-banner--danger {
-  background: var(--dg-color-banner-danger-bg);
-  border-color: var(--dg-color-banner-danger-border);
-}
-.dg-draft-banner--info {
-  background: var(--dg-color-banner-info-bg);
-  border-color: var(--dg-color-banner-info-border);
 }
 /* A long message stacks its title over the text and shares the row with the
    buttons, rather than spanning the banner and leaving them a row of their
@@ -3901,9 +3896,6 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   gap: 2px;
   flex: 1 1 220px;
   min-width: 0;
-}
-.dg-draft-banner:has(> .dg-draft-banner-body) > :first-child {
-  align-self: flex-start;
 }
 .dg-draft-banner-actions {
   margin-left: auto;
@@ -3931,6 +3923,25 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   font-weight: 700;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+/* The other periods with drafts or publishes: quiet text beside the counts. */
+.dg-banner-period-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 0;
+  border-radius: var(--dg-radius-sm);
+  color: var(--dg-color-text-secondary);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dg-banner-period-menu:hover {
+  color: var(--dg-color-text-primary);
+}
+.dg-banner-period-menu:focus-visible {
+  outline: 2px solid var(--dg-color-border-focus);
+  outline-offset: 2px;
 }
 /* Draft breakdown chips */
 .dg-draft-chip {
@@ -5065,7 +5076,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
     position: relative;
   }
   .dg-draft-banner:has(.dg-banner-dismiss) > .dg-draft-banner-title {
-    padding-right: 36px;
+    padding-right: 40px;
   }
   .dg-draft-banner-actions {
     width: 100%;
@@ -5083,9 +5094,8 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   }
   .dg-draft-banner-actions > .dg-banner-dismiss {
     position: absolute;
-    top: 6px;
-    right: 6px;
-    width: auto;
+    top: 11px;
+    right: 11px;
   }
   /* Mobile nav drawer */
   .dg-mobile-drawer-overlay {

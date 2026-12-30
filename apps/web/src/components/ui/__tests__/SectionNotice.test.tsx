@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { SectionNotice } from "@/components/ui/SectionNotice";
 
 describe("SectionNotice", () => {
-  it("carries a removal warning on the danger surface", () => {
+  it("carries a removal warning with the danger icon", () => {
     render(
       <SectionNotice
         messages={["Saving now removes them from the schedule. They'll keep management access."]}
@@ -12,24 +12,16 @@ describe("SectionNotice", () => {
 
     const callout = screen.getByRole("note");
     expect(callout).toHaveTextContent(/saving now removes them/i);
-    // The caution glyph rides on currentColor, so it is only ever right if it
-    // is actually inside the toned container.
-    expect(callout.querySelector("svg")).toBeInTheDocument();
-    expect(callout).toHaveClass(
-      "bg-[var(--dg-color-banner-danger-bg)]",
-      "text-[var(--dg-color-text-primary)]",
-    );
+    expect(callout.querySelector('[data-natural-icon="error"]')).toBeInTheDocument();
+    expect(callout).toHaveAttribute("data-tone", "danger");
   });
 
-  it("uses the warning surface for something that will not happen", () => {
+  it("uses the warning tone for something that will not happen", () => {
     render(
       <SectionNotice messages={["Saving now removes them from the schedule."]} tone="warning" />,
     );
 
-    expect(screen.getByRole("note")).toHaveClass(
-      "bg-[var(--dg-color-banner-warning-bg)]",
-      "text-[var(--dg-color-text-primary)]",
-    );
+    expect(screen.getByRole("note")).toHaveAttribute("data-tone", "warning");
   });
 
   // The point of taking a list: a section raises one box however many things

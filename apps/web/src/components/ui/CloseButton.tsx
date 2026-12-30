@@ -13,7 +13,7 @@ const SIZE_CLASS: Record<CloseButtonSize, string> = {
   lg: "dg-close-btn--lg",
 };
 
-const ICON_PX: Record<CloseButtonSize, number> = { xs: 12, sm: 14, md: 16, lg: 20 };
+const ICON_PX: Record<CloseButtonSize, number> = { xs: 11, sm: 11, md: 14, lg: 16 };
 
 interface CloseButtonProps extends Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,

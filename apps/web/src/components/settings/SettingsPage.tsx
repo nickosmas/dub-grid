@@ -39,7 +39,7 @@ import { settingsTourSteps } from "@/features/guides/settings-tour";
 import type { PageView } from "@/features/guides/coach-steps";
 import { SettingsShell } from "./SettingsShell";
 import { Banner } from "@/components/ui/Banner";
-import { Lock } from "lucide-react";
+
 import { DEFAULT_ORGANIZATION_LABELS, pluralLabelNoun } from "@dubgrid/domain";
 
 function SettingsSectionSkeleton() {
@@ -276,7 +276,7 @@ export default function SettingsPage({
 
   const banner =
     canAccessSettings && !isGridmaster && !canEditSection(activeSection, perms) ? (
-      <Banner tone="info" icon={Lock}>
+      <Banner tone="info" icon="locked">
         You can view this section but not change it.
       </Banner>
     ) : null;

@@ -2,7 +2,7 @@
 
 import { useNavigationGuard } from "@/components/NavigationGuardProvider";
 import { useState, useEffect, useMemo, useRef } from "react";
-import { VenetianMask } from "lucide-react";
+
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { fetchOrganizationUsers } from "@/features/organization/client";
@@ -237,7 +237,7 @@ export default function EnhancedImpersonation({
       {sessionId && (
         <Banner
           tone="info"
-          icon={VenetianMask}
+          icon="mask"
           title="Active Session"
           className="mb-5"
           action={

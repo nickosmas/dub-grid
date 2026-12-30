@@ -24,8 +24,8 @@ import {
   Search,
   Trash2,
   Upload,
-  X,
 } from "lucide-react";
+import { CloseButton } from "@/components/ui/CloseButton";
 import {
   SEARCH_CLEAR_PADDING,
   SearchClearButton,
@@ -1287,27 +1287,14 @@ export default function Toolbar({
                     }}
                   />
                   <Hint content={hint("Close search")} side="bottom">
-                    <Button
-                      type="button"
+                    <CloseButton
+                      size="sm"
                       aria-label="Close search"
                       // Keeps the field's focus, so its blur doesn't close it first.
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={closeSearch}
-                      className="dg-btn dg-btn-ghost"
-                      style={{
-                        position: "absolute",
-                        right: 4,
-                        top: "50%",
-                        transform: "translateY(-50%)",
-                        width: 28,
-                        height: 28,
-                        padding: 0,
-                        justifyContent: "center",
-                        borderRadius: "var(--dg-btn-radius)",
-                      }}
-                    >
-                      <X size={14} strokeWidth={2.25} aria-hidden />
-                    </Button>
+                      className="dg-search-clear"
+                    />
                   </Hint>
                 </div>
               ) : (

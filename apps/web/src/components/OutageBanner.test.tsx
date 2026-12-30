@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const ALL_ON = {
@@ -27,7 +27,6 @@ import OutageBanner from "./OutageBanner";
 
 describe("OutageBanner", () => {
   beforeEach(() => {
-    sessionStorage.clear();
     state.flags = { ...ALL_ON };
     state.perms = { isSuperAdmin: true };
     state.inSandbox = false;
@@ -68,41 +67,10 @@ describe("OutageBanner", () => {
     }
   });
 
-  it("stays closed until something else goes off", () => {
+  it("names everything that is off and can't be closed", () => {
     state.flags = { ...ALL_ON, email: false, stripe: false };
-    const { rerender } = render(<OutageBanner />);
+    render(<OutageBanner />);
     expect(screen.getByRole("status").textContent).toContain("Billing and email are unavailable");
-    fireEvent.click(screen.getByRole("button"));
-    expect(screen.queryByRole("status")).toBeNull();
-
-    state.flags = { ...ALL_ON, email: false };
-    rerender(<OutageBanner />);
-    expect(screen.queryByRole("status")).toBeNull();
-
-    state.flags = { ...ALL_ON, email: false, reports: false };
-    rerender(<OutageBanner />);
-    expect(screen.getByRole("status").textContent).toContain("Email and reports are unavailable");
-  });
-
-  it("stays closed after Practice Mode, which hides it without anything coming back", () => {
-    state.flags = { ...ALL_ON, email: false };
-    const { rerender } = render(<OutageBanner />);
-    fireEvent.click(screen.getByRole("button"));
-    state.inSandbox = true;
-    rerender(<OutageBanner />);
-    state.inSandbox = false;
-    rerender(<OutageBanner />);
-    expect(screen.queryByRole("status")).toBeNull();
-  });
-
-  it("shows again when the same feature goes off a second time", () => {
-    state.flags = { ...ALL_ON, email: false };
-    const { rerender } = render(<OutageBanner />);
-    fireEvent.click(screen.getByRole("button"));
-    state.flags = { ...ALL_ON };
-    rerender(<OutageBanner />);
-    state.flags = { ...ALL_ON, email: false };
-    rerender(<OutageBanner />);
-    expect(screen.getByRole("status")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

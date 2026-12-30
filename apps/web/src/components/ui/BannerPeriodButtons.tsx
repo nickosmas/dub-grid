@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Hint } from "@/components/ui/hint";
@@ -67,6 +67,104 @@ export function bannerPeriodHint(
   return [`${period.label}: ${counted}`, buttonHint];
 }
 
+function PeriodMenu({
+  periods,
+  countNoun,
+  align,
+  className,
+  children,
+}: {
+  periods: readonly BannerPeriod[];
+  countNoun: string;
+  align: "start" | "end";
+  className: string;
+  children: ReactNode;
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <Button
+        ref={triggerRef}
+        type="button"
+        onClick={() => setMenuOpen((open) => !open)}
+        className={className}
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
+        data-banner-more={periods.length}
+      >
+        {children}
+        <ChevronDown aria-hidden size={14} />
+      </Button>
+      {menuOpen ? (
+        <Menu
+          open
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setMenuOpen(false);
+          }}
+        >
+          <MenuContent
+            anchor={triggerRef}
+            side="bottom"
+            align={align}
+            sideOffset={6}
+            positionMethod="fixed"
+            collisionPadding={8}
+            collisionAvoidance={{ side: "flip", align: "shift", fallbackAxisSide: "none" }}
+            finalFocus={triggerRef}
+            style={{ minWidth: 220 }}
+          >
+            {periods.map((period) => (
+              <MenuItem
+                key={period.key}
+                data-banner-period={period.key}
+                onClick={() => {
+                  setMenuOpen(false);
+                  period.onSelect();
+                }}
+              >
+                <span style={{ flex: 1 }}>{period.label}</span>
+                <span
+                  className="dg-tabular-nums"
+                  style={{ color: "var(--dg-color-text-secondary)" }}
+                >
+                  {period.count} {countNoun}
+                  {period.count === 1 ? "" : "s"}
+                </span>
+              </MenuItem>
+            ))}
+          </MenuContent>
+        </Menu>
+      ) : null}
+    </>
+  );
+}
+
+/** The other periods, as a quiet menu on the banner of the period on screen. */
+export function BannerPeriodMenu({
+  periods,
+  countNoun,
+  periodNoun,
+}: {
+  periods: readonly BannerPeriod[];
+  countNoun: string;
+  /** "week", "pay period": what the count on the button counts. */
+  periodNoun: string;
+}) {
+  if (periods.length === 0) return null;
+  return (
+    <PeriodMenu
+      periods={periods}
+      countNoun={countNoun}
+      align="start"
+      className="dg-banner-period-menu"
+    >
+      {periods.length} other {periodNoun}
+      {periods.length === 1 ? "" : "s"}
+    </PeriodMenu>
+  );
+}
+
 export function BannerPeriodButtons({
   periods,
   countNoun,
@@ -77,8 +175,6 @@ export function BannerPeriodButtons({
   countNoun: string;
   buttonHint: string;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const moreRef = useRef<HTMLButtonElement>(null);
   const { shown, more } = splitBannerPeriods(periods);
 
   return (
@@ -102,60 +198,14 @@ export function BannerPeriodButtons({
         </Hint>
       ))}
       {more.length > 0 ? (
-        <>
-          <Button
-            ref={moreRef}
-            type="button"
-            onClick={() => setMenuOpen((open) => !open)}
-            className="dg-btn dg-btn-secondary dg-btn-sm"
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            data-banner-more={more.length}
-          >
-            <span className="dg-draft-banner-label">{more.length} more</span>
-            <ChevronDown aria-hidden size={14} />
-          </Button>
-          {menuOpen ? (
-            <Menu
-              open
-              onOpenChange={(nextOpen) => {
-                if (!nextOpen) setMenuOpen(false);
-              }}
-            >
-              <MenuContent
-                anchor={moreRef}
-                side="bottom"
-                align="end"
-                sideOffset={6}
-                positionMethod="fixed"
-                collisionPadding={8}
-                collisionAvoidance={{ side: "flip", align: "shift", fallbackAxisSide: "none" }}
-                finalFocus={moreRef}
-                style={{ minWidth: 220 }}
-              >
-                {more.map((period) => (
-                  <MenuItem
-                    key={period.key}
-                    data-banner-period={period.key}
-                    onClick={() => {
-                      setMenuOpen(false);
-                      period.onSelect();
-                    }}
-                  >
-                    <span style={{ flex: 1 }}>{period.label}</span>
-                    <span
-                      className="dg-tabular-nums"
-                      style={{ color: "var(--dg-color-text-secondary)" }}
-                    >
-                      {period.count} {countNoun}
-                      {period.count === 1 ? "" : "s"}
-                    </span>
-                  </MenuItem>
-                ))}
-              </MenuContent>
-            </Menu>
-          ) : null}
-        </>
+        <PeriodMenu
+          periods={more}
+          countNoun={countNoun}
+          align="end"
+          className="dg-btn dg-btn-secondary dg-btn-sm"
+        >
+          <span className="dg-draft-banner-label">{more.length} more</span>
+        </PeriodMenu>
       ) : null}
     </>
   );

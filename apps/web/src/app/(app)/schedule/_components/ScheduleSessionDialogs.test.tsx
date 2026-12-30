@@ -15,7 +15,7 @@ describe("ScheduleSessionDialogs", () => {
     );
 
     expect(screen.getByRole("alert")).toHaveTextContent("2 other tabs or devices");
-    expect(screen.getByRole("alert")).toHaveClass("dg-draft-banner--danger");
+    expect(screen.getByRole("alert")).toHaveClass("dg-draft-banner");
     expect(screen.getByText(/Close it there before you edit here/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Sign out this device" }));
     await act(async () => {

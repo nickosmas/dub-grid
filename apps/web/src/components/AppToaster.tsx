@@ -3,7 +3,7 @@
 import { LoaderCircle, X } from "lucide-react";
 import { Toaster, toast, type ExternalToast } from "sonner";
 import { withToastDuration } from "./toast-duration";
-import { StatusIcon } from "./ui/StatusIcon";
+import { NaturalIcon } from "./ui/NaturalIcon";
 
 type ToastMethod = "success" | "error" | "info" | "warning" | "message" | "loading";
 
@@ -76,12 +76,12 @@ if (typeof window !== "undefined" && !globalThis.__dubgridToastPatched) {
 }
 
 const ICONS = {
-  success: <StatusIcon tone="success" size={28} markColor="white" />,
-  error: <StatusIcon tone="danger" size={28} markColor="white" />,
-  warning: <StatusIcon tone="warning" size={28} markColor="white" />,
-  info: <StatusIcon tone="info" size={28} markColor="white" />,
+  success: <NaturalIcon name="done" size={28} />,
+  error: <NaturalIcon name="error" size={28} />,
+  warning: <NaturalIcon name="warning" size={28} />,
+  info: <NaturalIcon name="info" size={28} />,
   loading: <LoaderCircle strokeWidth={2} className="animate-spin" aria-hidden />,
-  close: <X strokeWidth={2} aria-hidden />,
+  close: <X strokeWidth={2.25} aria-hidden />,
 };
 
 export default function AppToaster() {
