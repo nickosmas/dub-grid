@@ -59,6 +59,8 @@ const documentedNeutralOutputExceptions = new Set([
   // The print window carries no theme variables, so its neutrals are literals.
   "components/print-palette.ts",
   "components/settings/AbsenceTypes.tsx",
+  // Drawings with natural colors, the same in both themes.
+  "components/ui/NaturalIcon.tsx",
 ]);
 
 const staticAuthRoots = [
