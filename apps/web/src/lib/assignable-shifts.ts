@@ -133,6 +133,31 @@ function buildScheduleAssignmentValues(
   };
 }
 
+type ScheduleOptionRow = {
+  shiftId: number | null;
+  jobId: number;
+  sortOrder: number;
+  archivedAt: string | null;
+  values: Omit<AssignmentDefinition, "id" | "orgId" | "sortOrder" | "archivedAt">;
+};
+
+function compareScheduleOptions(left: ScheduleOptionRow, right: ScheduleOptionRow): number {
+  if (left.sortOrder !== right.sortOrder) return left.sortOrder - right.sortOrder;
+  const leftLabel = left.values.label.toUpperCase();
+  const rightLabel = right.values.label.toUpperCase();
+  if (leftLabel !== rightLabel) return leftLabel.localeCompare(rightLabel);
+  if ((left.shiftId ?? -1) !== (right.shiftId ?? -1)) {
+    return (left.shiftId ?? -1) - (right.shiftId ?? -1);
+  }
+  return left.jobId - right.jobId;
+}
+
+/**
+ * Marks a shift and job no longer placed together. Nothing offers one, as with
+ * an archived pair, while days already scheduled with it keep their name and hours.
+ */
+export const UNPLACED_PAIR_ARCHIVED_AT = "1970-01-01T00:00:00.000Z";
+
 export function buildScheduleAssignmentOptions(input: {
   orgId: string;
   focusAreas: FocusArea[];
@@ -148,13 +173,7 @@ export function buildScheduleAssignmentOptions(input: {
   const jobs = input.jobs.filter(
     (job) => !isRegularStaffSystemJob(job) && (includeArchived || !job.archivedAt),
   );
-  const options: Array<{
-    shiftId: number | null;
-    jobId: number;
-    sortOrder: number;
-    archivedAt: string | null;
-    values: Omit<AssignmentDefinition, "id" | "orgId" | "sortOrder" | "archivedAt">;
-  }> = [];
+  const options: ScheduleOptionRow[] = [];
 
   for (const job of jobs) {
     const assignmentMode = job.assignmentMode ?? "with_shift";
@@ -202,30 +221,34 @@ export function buildScheduleAssignmentOptions(input: {
     }
   }
 
-  const usedIds = new Set<number>();
+  const unplaced: ScheduleOptionRow[] = [];
+  if (includeArchived) {
+    const placed = new Set(options.map((row) => `${row.shiftId}:${row.jobId}`));
+    for (const job of jobs) {
+      for (const shift of [...shiftCategories, null]) {
+        if (placed.has(`${shift?.id ?? null}:${job.id}`)) continue;
+        unplaced.push({
+          shiftId: shift?.id ?? null,
+          jobId: job.id,
+          sortOrder: (shift ? shift.sortOrder * 1000 : 1_000_000) + job.sortOrder,
+          archivedAt: job.archivedAt ?? shift?.archivedAt ?? UNPLACED_PAIR_ARCHIVED_AT,
+          values: buildScheduleAssignmentValues(shift, job),
+        });
+      }
+    }
+  }
 
-  return options
-    .sort((left, right) => {
-      if (left.sortOrder !== right.sortOrder) {
-        return left.sortOrder - right.sortOrder;
-      }
-      const leftLabel = left.values.label.toUpperCase();
-      const rightLabel = right.values.label.toUpperCase();
-      if (leftLabel !== rightLabel) {
-        return leftLabel.localeCompare(rightLabel);
-      }
-      if ((left.shiftId ?? -1) !== (right.shiftId ?? -1)) {
-        return (left.shiftId ?? -1) - (right.shiftId ?? -1);
-      }
-      return left.jobId - right.jobId;
-    })
-    .map((row) => ({
+  const usedIds = new Set<number>();
+  // Placed pairs take their ids first, so an unplaced one never shifts them.
+  return [...options.sort(compareScheduleOptions), ...unplaced.sort(compareScheduleOptions)].map(
+    (row) => ({
       id: createStableScheduleOptionId(input.orgId, row.shiftId, row.jobId, usedIds),
       orgId: input.orgId,
       sortOrder: row.sortOrder,
       archivedAt: row.archivedAt,
       ...row.values,
-    }));
+    }),
+  );
 }
 
 function getScheduleEligibleRoleIds(

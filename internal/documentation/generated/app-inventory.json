@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:5e998ea2954e732704367642e4030aed1db1b0f66be460f68b44572782d14938",
+  "sourceDigest": "sha256:bcdbaedea181c3e13e79bee0789b809658936717bfcbef4f791e53d1232f7a93",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6614,6 +6614,26 @@
       "sha256": "7156e906fd23bcf0cafe1d0330ced97dbef9ea1ce14aae9343ad26f5aff8c055",
       "source": {
         "path": "supabase/migrations/210_team_schedule_in_range.sql"
+      }
+    },
+    {
+      "id": "migration:211_publish_waits_for_edits.sql",
+      "version": "211",
+      "name": "publish_waits_for_edits",
+      "file": "211_publish_waits_for_edits.sql",
+      "sha256": "808b6844b4bd272d60a9d8a9792569c6d36cf29ec1ced193e9a7854ed0c4c46e",
+      "source": {
+        "path": "supabase/migrations/211_publish_waits_for_edits.sql"
+      }
+    },
+    {
+      "id": "migration:212_moved_shift_keeps_its_times.sql",
+      "version": "212",
+      "name": "moved_shift_keeps_its_times",
+      "file": "212_moved_shift_keeps_its_times.sql",
+      "sha256": "421645e63ffe0a1f90e892a73c5dee83957ae42307020233e1c8649cbbd227d7",
+      "source": {
+        "path": "supabase/migrations/212_moved_shift_keeps_its_times.sql"
       }
     }
   ],
