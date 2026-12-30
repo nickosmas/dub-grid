@@ -9,7 +9,13 @@ import { fetchAbsenceTypes, fetchAssignmentContext } from "@/lib/server/schedule
 import type { LessonId } from "@/features/guides/guides";
 import { idleRequirements, planSampleSchedule } from "./sample-plan";
 import { addMissingSetup, type SampleSetup } from "./sample-setup";
-import type { SampleAbsence, SamplePerson, SampleSchedule, SampleShift } from "./sample-schedule";
+import {
+  askingScheduleRolesOnly,
+  type SampleAbsence,
+  type SamplePerson,
+  type SampleSchedule,
+  type SampleShift,
+} from "./sample-schedule";
 
 const INSERT_CHUNK = 500;
 /** The areas' department, the absences, the shifts and the job each take a read of their own. */
@@ -71,7 +77,7 @@ export async function addSampleSchedule(
 /** What the sandbox holds for a schedule to be made from. */
 async function readSetup(svc: SupabaseClient, target: SampleScheduleTarget): Promise<SampleSetup> {
   const db = orgDb(svc, target.sandboxOrgId);
-  const [context, absenceTypes, employees, requirementRows] = await Promise.all([
+  const [context, absenceTypes, employees, requirementRows, scheduleRoles] = await Promise.all([
     fetchAssignmentContext(svc, target.sandboxOrgId),
     fetchAbsenceTypes(svc, target.sandboxOrgId),
     db
@@ -80,9 +86,14 @@ async function readSetup(svc: SupabaseClient, target: SampleScheduleTarget): Pro
       .order("first_name")
       .order("id"),
     db.query("coverage_requirements", (rows) => rows.select(COVERAGE_REQ_COLS)).order("id"),
+    db
+      .query("organization_roles", (rows) => rows.select("id"))
+      .is("archived_at", null)
+      .not("is_schedule_role", "is", false),
   ]);
   if (employees.error) throw employees.error;
   if (requirementRows.error) throw requirementRows.error;
+  if (scheduleRoles.error) throw scheduleRoles.error;
 
   const requirements = ((requirementRows.data ?? []) as unknown as DbCoverageRequirement[])
     .map(rowToCoverageRequirement)
@@ -110,7 +121,10 @@ async function readSetup(svc: SupabaseClient, target: SampleScheduleTarget): Pro
     assignments: context.assignments,
     shiftCategories: context.shiftCategories,
     focusAreas: context.focusAreas,
-    jobs: context.jobs,
+    jobs: askingScheduleRolesOnly(
+      context.jobs,
+      new Set(((scheduleRoles.data ?? []) as unknown as { id: number }[]).map(({ id }) => id)),
+    ),
     requirements: requirements.filter((requirement) => !idle.includes(requirement)),
     absenceTypes,
     dayOffAbsenceTypeId:

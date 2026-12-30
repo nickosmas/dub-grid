@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:1a7879877e141415e48ce43679bf721c6ae6bc5e8f9cd39b4330f8a5e1e64da4",
+  "sourceDigest": "sha256:41c506edfef4fed840b18b9e2e8a2fae36108288995c57173003a8ad24f3b67f",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6601,7 +6601,7 @@
       "version": "209",
       "name": "swaps_check_qualifications",
       "file": "209_swaps_check_qualifications.sql",
-      "sha256": "a572aecb451e66edf5429107d6208412fc7ffa135b40a200b8ee2717a4867d66",
+      "sha256": "82ff3d30f842ea7033051742491e23ff49d501844a22e879374a38f8fc328358",
       "source": {
         "path": "supabase/migrations/209_swaps_check_qualifications.sql"
       }

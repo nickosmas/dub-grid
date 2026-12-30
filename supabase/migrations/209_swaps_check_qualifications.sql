@@ -5,6 +5,8 @@
 -- and asking one teammate to cover checked the rest only at approval, after they
 -- had said yes. Both now ask what a claim asks.
 
+SET lock_timeout = '5s';
+
 -- The rule in claim_shift_request_unguarded: any listed role and any listed
 -- certification, joined by the job's eligibility_mode. Archived roles and jobs
 -- ask nothing.
