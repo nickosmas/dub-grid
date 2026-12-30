@@ -2,6 +2,7 @@
 
 import {
   changedElsewhereMessage,
+  BULK_STATUS_MAX_PEOPLE,
   bulkStatusDone,
   countPeople,
   describeBulkStatusAction,
@@ -12,6 +13,7 @@ import { STATUS_ACTION_ICONS } from "@/components/staff/status-action-icons";
 import Modal from "@/components/Modal";
 
 import { Button } from "@/components/Button";
+import { Banner } from "@/components/ui/Banner";
 import CalendarDatePicker from "@/components/ui/calendar-date-picker";
 import { addDaysToIsoDate, getIsoDateInTimeZone } from "@dubgrid/schedule-core";
 import type { BulkStatusOutcome } from "@/features/employees/client";
@@ -177,6 +179,7 @@ export function BulkStatusDialog({
   const copy = describeBulkStatusAction(action, eligible, {
     returnDate: action === "markAway" ? returnDate || null : null,
   });
+  const tooMany = eligible.length > BULK_STATUS_MAX_PEOPLE;
   const returnMinDate = addDaysToIsoDate(getIsoDateInTimeZone(new Date(), timeZone), 1);
 
   return (
@@ -186,6 +189,11 @@ export function BulkStatusDialog({
       message={
         <div className="flex flex-col gap-3.5">
           {copy.message ? <span>{copy.message}</span> : null}
+          {tooMany ? (
+            <Banner tone="warning">
+              You can change {BULK_STATUS_MAX_PEOPLE} people at a time. Select fewer people.
+            </Banner>
+          ) : null}
           {action === "markAway" ? (
             <div className="flex flex-col gap-1.5">
               <span className={LABEL_CLASS}>Return date</span>
@@ -219,6 +227,7 @@ export function BulkStatusDialog({
       summary={{ points: [...copy.points, ...copy.unchanged] }}
       confirmLabel={copy.label}
       variant={VARIANTS[action]}
+      confirmDisabled={tooMany}
       isLoading={running}
       onConfirm={onConfirm}
       onCancel={onClose}
