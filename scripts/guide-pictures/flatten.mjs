@@ -122,7 +122,15 @@ export function flatten([X, Y, W, H], rootSelector) {
   const capitalized = (text) =>
     text.replace(/(^|\s)(\p{L})/gu, (_, space, letter) => space + letter.toUpperCase());
 
-  function putText(z, element, style, line, clip, fade) {
+  /** A line through or under words is drawn by what holds them, not by the words' own style. */
+  function lineOn(style, held) {
+    const isApart =
+      ["absolute", "fixed"].includes(style.position) || style.display.startsWith("inline-");
+    if (!isNone(style.textDecorationLine)) return style.textDecorationLine;
+    return isApart ? "none" : held;
+  }
+
+  function putText(z, element, style, line, clip, fade, drawn = "none") {
     const seen = meet(clip, line);
     if (seen.r <= seen.l || seen.b <= seen.t) return;
     const isCut = line.r > clip.r + 1;
@@ -131,6 +139,7 @@ export function flatten([X, Y, W, H], rootSelector) {
       `color:${style.color}`,
       ...(isNone(style.letterSpacing) ? [] : [`letter-spacing:${style.letterSpacing}`]),
       ...(style.fontVariantNumeric === "normal" ? [] : ["font-variant-numeric:tabular-nums"]),
+      ...(isNone(drawn) ? [] : [`text-decoration:${drawn}`]),
       ...(isCut && style.textOverflow === "ellipsis"
         ? ["overflow:hidden", "text-overflow:ellipsis"]
         : []),
@@ -217,12 +226,13 @@ export function flatten([X, Y, W, H], rootSelector) {
     putText(z, element, paint, line, inner, fade);
   }
 
-  function walk(element, clip, opacity, z) {
+  function walk(element, clip, opacity, z, held = "none") {
     if (element.matches(SKIP)) return;
     const style = getComputedStyle(element);
     if (style.display === "none") return;
     opacity *= Number(style.opacity);
     if (opacity < 0.02) return;
+    const drawn = lineOn(style, held);
     // A positioned element is painted over the plain ones beside it, before or after.
     if (style.position !== "static") z = [...z, Number(style.zIndex) || 0];
     const bounds = element.getBoundingClientRect();
@@ -253,9 +263,9 @@ export function flatten([X, Y, W, H], rootSelector) {
     const inner = isClipping ? seen : clip;
     if (inner.r <= inner.l || inner.b <= inner.t) return;
     for (const node of element.childNodes) {
-      if (node.nodeType === Node.ELEMENT_NODE) walk(node, inner, opacity, z);
+      if (node.nodeType === Node.ELEMENT_NODE) walk(node, inner, opacity, z, drawn);
       else if (node.nodeType === Node.TEXT_NODE && node.data.trim() && isVisible) {
-        for (const line of linesOf(node)) putText(z, element, style, line, inner, fade);
+        for (const line of linesOf(node)) putText(z, element, style, line, inner, fade, drawn);
       }
     }
   }

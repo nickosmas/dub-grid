@@ -49,7 +49,8 @@ const SCHEDULE = {
 /**
  * Whole rows, from the dates down, as far as the last day with a mark. No two
  * numbers stand on days above each other, where one box would cover the other's
- * tag. A mark on two people, as a swap is, takes both in one box.
+ * tag. A mark on two people, as a swap is, takes both in one box. Every mark is
+ * in the first three days: full names make the days wide, and no more fit.
  */
 const marks = (last, points) => ({
   top: css(".dg-grid-sticky-group"),
@@ -60,28 +61,28 @@ const marks = (last, points) => ({
 const REQUEST_MARKS = {
   requestMarks: marks(2, {
     claimed: css(".dg-open-shift-btn"),
-    teammate: [piece("day-0-1"), piece("day-1-1")],
-    manager: piece("day-0-3"),
-    claimer: [piece("day-2-2"), piece("day-2-3")],
+    teammate: [piece("day-0-0"), piece("day-1-0")],
+    manager: piece("day-0-2"),
+    claimer: [piece("day-2-1"), piece("day-2-2")],
   }),
 };
 const DRAFT_MARKS = {
   draftMarks: marks(2, {
-    changed: piece("day-0-1"),
-    added: piece("day-0-3"),
-    author: piece("day-1-2"),
-    removed: piece("day-2-1"),
+    changed: piece("day-0-0"),
+    added: piece("day-0-2"),
+    author: piece("day-1-1"),
+    removed: piece("day-2-0"),
   }),
 };
 const PUBLISHED_MARKS = {
   publishedMarks: marks(4, {
-    changed: piece("day-0-1"),
-    added: piece("day-0-3"),
-    removed: piece("day-1-0"),
-    givenAway: piece("day-1-2"),
-    calledOff: piece("day-2-3"),
-    swapped: [piece("day-3-0"), piece("day-4-0")],
-    pickedUp: piece("day-3-2"),
+    changed: piece("day-0-0"),
+    added: piece("day-0-2"),
+    removed: piece("day-1-1"),
+    givenAway: piece("day-2-0"),
+    calledOff: piece("day-2-2"),
+    swapped: [piece("day-3-1"), piece("day-4-1")],
+    pickedUp: piece("day-4-0"),
   }),
 };
 const TOOLS = {

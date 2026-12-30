@@ -39,9 +39,9 @@ function marked(rows, answers, change = () => {}) {
 /** A teammate's turn, a manager's turn, a shift someone would get and a claimed open shift. */
 const requestMarks = marked(
   {
-    "Margaret Sullivan": "D|D|D|E|D|X|X",
-    "Thomas Crawford": "X|E|E|E|X|E|E",
-    "Carol Henderson": "E|D|||E|E|X",
+    "Margaret Sullivan": "D|D|E|D|D|X|X",
+    "Thomas Crawford": "E|X|E|E|X|E|E",
+    "Carol Henderson": "E|||X|E|E|X",
     "Diane Patterson": "D|X|D|D|D|D|X",
   },
   {
@@ -51,22 +51,22 @@ const requestMarks = marked(
           1,
           "swap",
           {
-            ...side("requester", "Margaret Sullivan", dateOf(1), "D"),
-            ...side("target", "Thomas Crawford", dateOf(1), "E"),
+            ...side("requester", "Margaret Sullivan", dateOf(0), "D"),
+            ...side("target", "Thomas Crawford", dateOf(0), "E"),
           },
           { status: "open" },
         ),
         request(2, "pickup", {
-          ...side("requester", "Margaret Sullivan", dateOf(3), "E"),
-          ...side("target", "Carol Henderson", dateOf(3), "E"),
+          ...side("requester", "Margaret Sullivan", dateOf(2), "E"),
+          ...side("target", "Carol Henderson", dateOf(2), "E"),
           targetShiftDate: null,
         }),
         request(
           3,
           "pickup",
           {
-            ...side("requester", "Laura Marshall", dateOf(2), "E"),
-            ...side("target", "Carol Henderson", dateOf(2), "E"),
+            ...side("requester", "Laura Marshall", dateOf(1), "E"),
+            ...side("target", "Carol Henderson", dateOf(1), "E"),
             targetShiftDate: null,
           },
           { parentRequestId: "00000000-0000-4000-a000-000000000009" },
@@ -120,7 +120,7 @@ function removed(code) {
 
 const draftMarks = marked(
   {
-    "Margaret Sullivan": "D|D|D||D|X|X",
+    "Margaret Sullivan": "D|D||D|D|X|X",
     "Thomas Crawford": "X|E|E|E|X|E|E",
     "Carol Henderson": "E|E|E|X|E|E|X",
   },
@@ -128,10 +128,10 @@ const draftMarks = marked(
     "/schedule/actor-names": { names: { [COLLEAGUE]: "Marcus Owens" } },
   },
   (cells) => {
-    cells[keyOf("Margaret Sullivan", 1)] = changed("D", "E");
-    cells[keyOf("Margaret Sullivan", 3)] = cell("D", { isDraft: true });
-    cells[keyOf("Carol Henderson", 1)] = removed("E");
-    cells[keyOf("Thomas Crawford", 2)] = { ...changed("E", "D"), ...DRAFTED };
+    cells[keyOf("Margaret Sullivan", 0)] = changed("D", "E");
+    cells[keyOf("Margaret Sullivan", 2)] = cell("D", { isDraft: true });
+    cells[keyOf("Carol Henderson", 0)] = removed("E");
+    cells[keyOf("Thomas Crawford", 1)] = { ...changed("E", "D"), ...DRAFTED };
   },
 );
 
@@ -177,11 +177,11 @@ const dayChange = (name, day, before, after, shiftChanges, approvedRequest = nul
 });
 
 const PUBLISHED_ROWS = {
-  "Margaret Sullivan": "D|E|D|D|D|X|X",
-  "Thomas Crawford": "|E||X|D|E|E",
-  "Carol Henderson": "E|X|E|S|E|E|X",
-  "Diane Patterson": "E|D|E|X|D|D|X",
-  "Laura Marshall": "D|E|X|E|E|X|E",
+  "Margaret Sullivan": "E|D|D|D|D|X|X",
+  "Thomas Crawford": "X||E|E|X|E|E",
+  "Carol Henderson": "|D|S|E|E|X|X",
+  "Diane Patterson": "X|E|D|D|D|D|X",
+  "Laura Marshall": "E|D|X|E|E|X|E",
 };
 
 function publishedEntries(cells) {
@@ -206,44 +206,44 @@ function publishedEntries(cells) {
     targetEmpId: target ? people[target].id : null,
     fromCallOff: false,
   });
-  const pickup = approval(4, "pickup", "Thomas Crawford", "Diane Patterson");
+  const pickup = approval(4, "pickup", "Carol Henderson", "Laura Marshall");
   const swap = approval(5, "swap", "Diane Patterson", "Laura Marshall");
   const callOff = approval(6, "calloff", "Carol Henderson");
 
-  const wasDay = shiftOf("D", keyNow("Margaret Sullivan", 1));
+  const wasDay = shiftOf("D", keyNow("Margaret Sullivan", 0));
   const wasEvening = shiftOf("E", `${OWN_KEY}1`);
-  const offered = shiftOf("E", keyNow("Diane Patterson", 2));
-  const dianes = shiftOf("D", keyNow("Laura Marshall", 0));
-  const lauras = shiftOf("E", keyNow("Diane Patterson", 0));
+  const offered = shiftOf("E", keyNow("Laura Marshall", 0));
+  const dianes = shiftOf("D", keyNow("Laura Marshall", 1));
+  const lauras = shiftOf("E", keyNow("Diane Patterson", 1));
   const calledOff = shiftOf("E", `${OWN_KEY}2`);
   return [
     entry(1, PUBLISHED_AT, [
-      dayChange("Margaret Sullivan", 1, wasDay, now("Margaret Sullivan", 1), [
-        record("changed", wasDay, now("Margaret Sullivan", 1)),
+      dayChange("Margaret Sullivan", 0, wasDay, now("Margaret Sullivan", 0), [
+        record("changed", wasDay, now("Margaret Sullivan", 0)),
       ]),
-      dayChange("Margaret Sullivan", 3, null, now("Margaret Sullivan", 3), [
-        record("added", null, now("Margaret Sullivan", 3)),
+      dayChange("Margaret Sullivan", 2, null, now("Margaret Sullivan", 2), [
+        record("added", null, now("Margaret Sullivan", 2)),
       ]),
-      dayChange("Thomas Crawford", 0, wasEvening, null, [record("removed", wasEvening, null)]),
+      dayChange("Thomas Crawford", 1, wasEvening, null, [record("removed", wasEvening, null)]),
     ]),
     entry(
       2,
       APPROVED_AT,
       [
         dayChange(
-          "Thomas Crawford",
-          2,
+          "Carol Henderson",
+          0,
           offered,
           null,
           [record("removed", offered, null, "given")],
           pickup,
         ),
         dayChange(
-          "Diane Patterson",
-          2,
+          "Laura Marshall",
+          0,
           null,
-          now("Diane Patterson", 2),
-          [record("added", null, now("Diane Patterson", 2), "taken")],
+          now("Laura Marshall", 0),
+          [record("added", null, now("Laura Marshall", 0), "taken")],
           pickup,
         ),
       ],
@@ -255,23 +255,23 @@ function publishedEntries(cells) {
       [
         dayChange(
           "Diane Patterson",
-          0,
+          1,
           dianes,
-          now("Diane Patterson", 0),
+          now("Diane Patterson", 1),
           [
             record("removed", dianes, null, "given"),
-            record("added", null, now("Diane Patterson", 0), "taken"),
+            record("added", null, now("Diane Patterson", 1), "taken"),
           ],
           swap,
         ),
         dayChange(
           "Laura Marshall",
-          0,
+          1,
           lauras,
-          now("Laura Marshall", 0),
+          now("Laura Marshall", 1),
           [
             record("removed", lauras, null, "given"),
-            record("added", null, now("Laura Marshall", 0), "taken"),
+            record("added", null, now("Laura Marshall", 1), "taken"),
           ],
           swap,
         ),
@@ -284,9 +284,9 @@ function publishedEntries(cells) {
       [
         dayChange(
           "Carol Henderson",
-          3,
+          2,
           calledOff,
-          now("Carol Henderson", 3),
+          now("Carol Henderson", 2),
           [record("removed", calledOff, null, "called_off")],
           callOff,
         ),
