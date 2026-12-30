@@ -159,6 +159,8 @@ const DELEGATED_SERVICE_HELPERS: Record<string, string> = {
     "Confirms a view-only look against its session row for a caller already authenticated.",
   "apps/web/src/lib/payments-return.ts":
     "Moves billing deadlines for the platform switch route, after its features.manage check.",
+  "apps/web/src/lib/server/history-references.ts":
+    "Receives an authorized effective org ID from the settings route and answers only whether a past record names one item.",
   "apps/web/src/lib/server/schedule-draft-safety.ts":
     "Receives an authorized effective org ID from schedule mutation routes.",
   "apps/web/src/lib/stripe.ts":
