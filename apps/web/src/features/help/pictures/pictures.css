@@ -2529,11 +2529,11 @@
 }
 .dg-picture__h225 {
   background-color: rgb(252, 252, 252);
-  clip-path: inset(367px 0px 51px 0px);
+  clip-path: inset(367px 0px 100px 0px);
 }
 .dark .dg-picture__h225 {
   background-color: rgb(2, 7, 15);
-  clip-path: inset(367px 0px 51px 0px);
+  clip-path: inset(367px 0px 100px 0px);
 }
 .dg-picture__h226 {
   background-color: rgb(255, 255, 255);
