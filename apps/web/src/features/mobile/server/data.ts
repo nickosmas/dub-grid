@@ -45,7 +45,6 @@ import {
   fetchMobileShiftRequestHistoryRows as fetchMobileShiftRequestHistoryRowsData,
   fetchMobileShiftRequestRows as fetchMobileShiftRequestRowsData,
   fetchMobileUnreadNotificationCount as fetchMobileUnreadNotificationCountData,
-  fetchProfileNameRowsByIds as fetchProfileNameRowsByIdsData,
   fetchHiddenEmployeeIds,
   withoutHiddenRequests,
 } from "@dubgrid/data-access";
@@ -121,6 +120,7 @@ import {
   type ShiftChangeResolvers,
   type CoverageDatedNeedLike,
 } from "@dubgrid/schedule-core";
+import { fetchPublisherNames } from "@/lib/publisher-names";
 import { fetchShiftChangeResolvers } from "@/lib/server/schedule-context";
 import { fetchAllRows, type PagedQueryResult } from "@/lib/db/shared";
 import {
@@ -460,7 +460,7 @@ async function fetchMobilePublishHistory(
   const publisherNameMap = new Map<string, string | null>();
 
   if (publisherIds.length > 0) {
-    const profiles = await fetchProfileNameRowsByIdsData(serviceClient, publisherIds);
+    const profiles = await fetchPublisherNames(serviceClient, publisherIds);
     for (const profile of profiles ?? []) {
       const firstName = profile.first_name ?? "";
       const lastName = profile.last_name ?? "";

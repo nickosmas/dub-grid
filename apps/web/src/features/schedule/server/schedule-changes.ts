@@ -7,7 +7,8 @@ import {
 } from "@dubgrid/schedule-core";
 import type { ScheduleVisibility } from "@dubgrid/authz";
 import { applyScheduleVisibility } from "@dubgrid/mobile-api-core";
-import { fetchLinkedEmployeeForUser, fetchMobileScheduleEntries } from "@/features/mobile/server";
+import { fetchMobileScheduleEntries } from "@/features/mobile/server";
+import { fetchOwnEmployeeForRead } from "@/features/mobile/server/own-employee";
 
 /** How far ahead a change is still news: past every published period. */
 const SCHEDULE_CHANGES_DAYS_AHEAD = 62;
@@ -66,7 +67,7 @@ export async function loadScheduleChanges(
   const [seenAt, timeZone, employee] = await Promise.all([
     fetchSeenAt(serviceClient, viewer),
     fetchOrgTimeZone(serviceClient, viewer.orgId),
-    fetchLinkedEmployeeForUser(serviceClient, viewer.orgId, viewer.userId),
+    fetchOwnEmployeeForRead(serviceClient, viewer.orgId, viewer.userId),
   ]);
   if (!employee) return { seenAt, entries: [] };
 

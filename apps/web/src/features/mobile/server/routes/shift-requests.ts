@@ -14,13 +14,13 @@ import { createMobileShiftRequest, loadMobileShiftRequestsPayload } from "@dubgr
 import { loadRequestsWorkLimits } from "@/features/schedule/server/request-work-limits";
 import { dispatchNotificationEventAfterResponse } from "@/features/notifications/server";
 import {
-  fetchLinkedEmployeeForUser,
   fetchMobileHiddenPeople,
   fetchMobileOpenShifts,
   fetchMobileScheduleEntries,
   fetchMobileShiftRequests,
   requireMobileAuth,
 } from "@/features/mobile/server";
+import { fetchOwnEmployeeForRead } from "@/features/mobile/server/own-employee";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
   let hiddenLookup: Promise<string[]> | undefined;
   const hiddenUserIds = () => (hiddenLookup ??= fetchMobileHiddenPeople(auth));
   const payload = await loadMobileShiftRequestsPayload(auth, range, {
-    fetchLinkedEmployeeForUser,
+    fetchLinkedEmployeeForUser: fetchOwnEmployeeForRead,
     fetchMobileOpenShifts: async (serviceClient, input) =>
       fetchMobileOpenShifts(serviceClient, { ...input, hiddenUserIds: await hiddenUserIds() }),
     fetchMobileScheduleEntries: async (serviceClient, input) =>

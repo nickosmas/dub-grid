@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:41c506edfef4fed840b18b9e2e8a2fae36108288995c57173003a8ad24f3b67f",
+  "sourceDigest": "sha256:6b7f66366708ac9bbe465ba3fdc8c5537af7a21e370a77b499e56e2b2712189a",
   "webRoutes": [
     {
       "id": "web:/",
@@ -8655,6 +8655,9 @@
         },
         {
           "path": "apps/web/src/instrumentation.ts"
+        },
+        {
+          "path": "apps/web/src/lib/burst-reads.ts"
         },
         {
           "path": "apps/web/src/lib/cache.ts"
