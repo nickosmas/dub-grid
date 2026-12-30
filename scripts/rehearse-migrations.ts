@@ -294,7 +294,17 @@ function seededStatePath(): string {
 function boundaryCommit(repoRoot: string, nextVersion: string): string {
   const added = run(
     "git",
-    ["log", "--diff-filter=A", "--format=%H", "--", `supabase/migrations/${nextVersion}_*.sql`],
+    [
+      "log",
+      "--diff-filter=A",
+      // A migration renumbered while merging is added by the merge itself.
+      "--diff-merges=first-parent",
+      "--no-renames",
+      "--no-patch",
+      "--format=%H",
+      "--",
+      `supabase/migrations/${nextVersion}_*.sql`,
+    ],
     { cwd: repoRoot },
   )
     .trim()

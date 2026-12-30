@@ -310,6 +310,22 @@ describe("schedule area messages", () => {
       "You aren't in the schedule area this shift needs.",
     ],
     [
+      "Cannot approve: The other person does not qualify for the shift they would take over",
+      "Someone on this request doesn't qualify for the shift they would take.",
+    ],
+    [
+      "The other person does not qualify for the shift they would take over",
+      "Your teammate doesn't qualify for your shift.",
+    ],
+    [
+      "The requester does not qualify for the shift they would take over",
+      "You don't qualify for your teammate's shift.",
+    ],
+    [
+      "You do not meet the eligibility requirements for this shift",
+      "You don't qualify for this shift.",
+    ],
+    [
       "Selected job focus areas must belong to the selected scheduled departments",
       "Choose schedule areas from the departments this job belongs to.",
     ],

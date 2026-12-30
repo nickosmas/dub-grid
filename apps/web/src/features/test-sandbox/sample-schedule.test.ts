@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { resolveRequirementByJobShift, addDaysToIsoDate } from "@dubgrid/schedule-core";
-import { DAY_OFF, VACATION, inputWith, person } from "./sample-fixtures";
-import { buildSampleSchedule, type SampleScheduleInput } from "./sample-schedule";
+import { DAY_OFF, VACATION, inputWith, job, person } from "./sample-fixtures";
+import {
+  askingScheduleRolesOnly,
+  buildSampleSchedule,
+  type SampleScheduleInput,
+} from "./sample-schedule";
 
 /** How many staff each requirement still needs, by day. */
 function shortBy(input: SampleScheduleInput) {
@@ -226,5 +230,14 @@ describe("buildSampleSchedule", () => {
       addedRequirements: [],
       shifts: [],
     });
+  });
+});
+
+describe("askingScheduleRolesOnly", () => {
+  it("drops roles that aren't schedule roles, so nobody is picked for holding one", () => {
+    const jobs = [job(5, { eligibleRoleIds: [3, 4] }), job(6, { eligibleRoleIds: [4] })];
+    expect(
+      askingScheduleRolesOnly(jobs, new Set([3])).map(({ eligibleRoleIds }) => eligibleRoleIds),
+    ).toEqual([[3], []]);
   });
 });

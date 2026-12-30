@@ -391,6 +391,17 @@ export function workableAssignments({
   );
 }
 
+/** Jobs asking only for schedule roles, as the database reads them when a request is made. */
+export function askingScheduleRolesOnly(
+  jobs: JobDefinition[],
+  scheduleRoleIds: ReadonlySet<number>,
+): JobDefinition[] {
+  return jobs.map((job) => ({
+    ...job,
+    eligibleRoleIds: job.eligibleRoleIds.filter((id) => scheduleRoleIds.has(id)),
+  }));
+}
+
 export type Qualified = (
   person: Pick<SamplePerson, "focusAreaIds" | "roleIds" | "certificationId">,
   assignment: AssignmentDefinition,

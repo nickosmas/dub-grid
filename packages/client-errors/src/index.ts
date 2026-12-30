@@ -189,6 +189,18 @@ export const CLIENT_FRIENDLY_ERROR_PATTERNS: ReadonlyArray<{
     message: "You already have a shift during that time.",
   },
   {
+    pattern: /cannot approve:.*(?:eligibility requirements|does not qualify)/i,
+    message: "Someone on this request doesn't qualify for the shift they would take.",
+  },
+  {
+    pattern: /the other person does not qualify/i,
+    message: "Your teammate doesn't qualify for your shift.",
+  },
+  {
+    pattern: /the requester does not qualify/i,
+    message: "You don't qualify for your teammate's shift.",
+  },
+  {
     pattern: /eligibility requirements|do not meet the eligibility/i,
     message: "You don't qualify for this shift.",
   },
