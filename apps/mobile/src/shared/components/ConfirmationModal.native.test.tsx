@@ -11,6 +11,7 @@ vi.mock("react-native", async () => ({
 }));
 vi.mock("../lib/haptics", () => ({ hapticImpact: vi.fn() }));
 
+import { setAppLockSurface } from "../lib/app-lock";
 import { ConfirmationModal } from "./ConfirmationModal.native";
 import { useUnsavedChangesGuard } from "../hooks/useUnsavedChangesGuard";
 
@@ -56,6 +57,39 @@ describe("ConfirmationModal (native alert)", () => {
     press("Discard");
     await flush();
     expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  // The system's alert stays above the app lock, buttons and all.
+  it("only backs out while the app is locked", async () => {
+    const onCancel = vi.fn();
+    const onConfirm = vi.fn();
+    const onPress = vi.fn();
+    render(
+      <ConfirmationModal
+        {...props}
+        secondaryAction={{ label: "Keep shifts", onPress }}
+        onCancel={onCancel}
+        onConfirm={onConfirm}
+      />,
+    );
+
+    act(() =>
+      setAppLockSurface({
+        engaged: true,
+        failed: true,
+        retrying: false,
+        retry: vi.fn(),
+        signOut: vi.fn(),
+      }),
+    );
+    press("Discard");
+    press("Keep shifts");
+    await flush();
+    act(() => setAppLockSurface(null));
+
+    expect(onCancel).toHaveBeenCalledTimes(2);
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(onPress).not.toHaveBeenCalled();
   });
 
   it("runs a second action from its own button", () => {
