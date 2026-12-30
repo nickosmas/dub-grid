@@ -108,7 +108,7 @@
   },
   "alertSettings": {
     "alertSettings": {
-      "crop": [0, 0, 868, 546],
+      "crop": [0, 0, 868, 497],
       "points": { "inApp": [686, 110, 42, 16], "email": [774, 110, 33, 16] }
     }
   },
