@@ -182,3 +182,4 @@ jobs:
           # A pull request opened by a workflow starts no checks by itself.
           gh workflow run ci.yml --ref "$BRANCH"
           gh workflow run e2e.yml --ref "$BRANCH"
+          gh workflow run merge-pictures.yml --ref dev -f sha="$(git rev-parse HEAD)"

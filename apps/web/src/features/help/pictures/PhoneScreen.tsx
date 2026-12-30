@@ -1,32 +1,41 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import "@/components/landing/captures/captures.css";
 import captures from "@/components/landing/captures/pictures.json";
 import { type DemoState, matchesDemoCondition } from "@/components/landing/landing-demo-state";
 
-const Capture = ({ html }: { html: string }) => (
-  <div className="landing-picture" dangerouslySetInnerHTML={{ __html: html }} />
-);
+/**
+ * One generated screen. Its colors are named by id, and a page can show the same
+ * screen twice with a different part hidden, so each copy gets names of its own.
+ */
+function Capture({ html }: { html: string }) {
+  const own = useId().replace(/\W/g, "");
+  const named = html.replace(/(\bid="|url\(#)/g, `$1${own}-`);
+  return <div className="landing-picture" dangerouslySetInnerHTML={{ __html: named }} />;
+}
 
-/** Moments in the landing page's demo of the app's Requests tab. */
-const MOMENTS: Record<string, DemoState> = {
-  requests: {},
-  request: { trade: "waiting", mine: "trade" },
-  receipt: { staffPast: "y", staffReceipt: "1" },
+/** Moments in the landing page's demo of the app's Requests tab, on a staff member's phone or a manager's. */
+const MOMENTS: Record<string, { of: "staff" | "mgr"; state: DemoState }> = {
+  requests: { of: "staff", state: {} },
+  request: { of: "staff", state: { mine: "trade" } },
+  claim: { of: "staff", state: { mine: "claim" } },
+  approve: { of: "mgr", state: { trade: "waiting", claim: "waiting", card: "claim" } },
+  past: { of: "staff", state: { staffPast: "y" } },
+  receipt: { of: "staff", state: { staffPast: "y", staffReceipt: "1" } },
 };
 
 /** The app's Requests tab with only what belongs to one moment. */
-function Requests({ moment }: { moment: DemoState }) {
+function Requests({ of, state }: { of: "staff" | "mgr"; state: DemoState }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     for (const piece of ref.current?.querySelectorAll<HTMLElement>("[data-if]") ?? []) {
-      piece.hidden = !matchesDemoCondition(moment, piece.dataset.if ?? "");
+      piece.hidden = !matchesDemoCondition(state, piece.dataset.if ?? "");
     }
-  }, [moment]);
+  }, [state]);
   return (
     <div ref={ref}>
-      <Capture html={captures.staff} />
+      <Capture html={captures[of]} />
     </div>
   );
 }
@@ -36,7 +45,7 @@ export function PhoneScreen({ of }: { of: string }) {
   const moment = MOMENTS[of];
   return (
     <div className="dg-help-phone">
-      {moment ? <Requests moment={moment} /> : <Capture html={captures.home} />}
+      {moment ? <Requests {...moment} /> : <Capture html={captures.home} />}
       {of === "chg" && (
         <>
           <div className="dg-help-phone__scrim" />

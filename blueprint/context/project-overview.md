@@ -1165,6 +1165,10 @@ one it names.
   picture by the same access, so nobody sees a button or page they don't have;
   where a manager's screen differs, a User gets their own version of it. A
   picture never cuts through words, an icon or a button (`crops.test.ts`).
+  A phone's screen shows whole. A button that shrinks to an icon shows both ways,
+  its words first, and marks that come in several colors all show. What a
+  picture's key says must be exactly true of it. The heading on screen is marked
+  under On this page, quieter than the page's title (owner, 2026-12-29).
 - The pictures always follow the app by themselves (owner, 2026-12-27). A change
   to a screen that reaches `dev` has them taken again, their edges and numbers
   measured from the app's own words, and merged once every check is green
@@ -1528,7 +1532,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `207`.
+  checksum-locked through `208`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

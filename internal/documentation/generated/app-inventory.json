@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:b6c3c331b8b7152fc346c1240b2204c12db1ecb4e3e33f8dd9071dcb528c765a",
+  "sourceDigest": "sha256:5baad6a005ed513d32ce5666d3e8a7a9b3c79888b161519f742cfc0ddf1a6ea2",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6584,6 +6584,16 @@
       "sha256": "de296e6a225696c01f3111366195587c6a49867fa0f2fe34c2ed2b4c937176f4",
       "source": {
         "path": "supabase/migrations/207_requests_decided_by_others.sql"
+      }
+    },
+    {
+      "id": "migration:208_request_answers_are_yes_or_no.sql",
+      "version": "208",
+      "name": "request_answers_are_yes_or_no",
+      "file": "208_request_answers_are_yes_or_no.sql",
+      "sha256": "4c394e376a61696d7d5d1be1cee47cfc56da946990a73e7ba70afe2fbcb2944e",
+      "source": {
+        "path": "supabase/migrations/208_request_answers_are_yes_or_no.sql"
       }
     }
   ],

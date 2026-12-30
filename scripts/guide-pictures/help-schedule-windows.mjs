@@ -1,4 +1,4 @@
-import { takeWindow } from "./help-takes.mjs";
+import { takeTall, takeWindow } from "./help-takes.mjs";
 import { NEXT_WEEK } from "./scenes.mjs";
 import { boxOf } from "./screens.mjs";
 
@@ -31,12 +31,20 @@ async function takeShiftPanels(page, origin, take) {
   await page.locator(DAY).first().click();
   await page.locator(tour("add-absence")).first().click();
   await page.locator('[role="dialog"]').getByText("Sick", { exact: true }).first().click();
-  await takeWindow(page, take, "absenceBeside", 560);
+  for (const [part, value] of [
+    ["hour", "1"],
+    ["AM or PM", "PM"],
+  ]) {
+    await page.locator(`[aria-label="Left at ${part}"]`).click();
+    await page.getByRole("option", { name: value, exact: true }).click();
+  }
+  await takeTall(page, take, "absenceBeside");
   await openSchedule(page, origin);
 }
 
 async function takeOpenShifts(page, take) {
   await page.locator(".dg-open-shift-btn").first().click();
+  await page.getByText("Laura Marshall").last().click();
   await takeWindow(page, take, "assignOpen");
   await close(page);
   const add = page.getByRole("button", { name: /Add.*open shift/i });

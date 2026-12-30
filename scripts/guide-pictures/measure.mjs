@@ -73,6 +73,15 @@ export function measure(targets, rootSelector) {
       range.selectNodeContents(start);
       return boxOf(range.getBoundingClientRect());
     }
+    if (as === "beside") {
+      const line = climb(start, (element) => element !== start && element.querySelector(CONTROL));
+      const range = document.createRange();
+      range.selectNodeContents(start);
+      const control = line && [...line.querySelectorAll(CONTROL)].find(isShown);
+      return control
+        ? union([boxOf(range.getBoundingClientRect()), boxOf(control.getBoundingClientRect())])
+        : null;
+    }
     const reach = {
       box: isPainted,
       field: (element) => element !== start && element.querySelector(CONTROL),
