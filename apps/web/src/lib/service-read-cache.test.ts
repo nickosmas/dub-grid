@@ -39,6 +39,15 @@ describe("cachedTableFor", () => {
     expect(cachedTableFor(`${BASE}/rest/v1/rpc/focus_areas`)).toBeNull();
     expect(cachedTableFor(`${BASE}/auth/v1/user`)).toBeNull();
   });
+
+  it("keeps an organization's coverage settings, never the columns that gate access", () => {
+    const org = `${BASE}/rest/v1/organizations?id=eq.org-1&select=`;
+    expect(cachedTableFor(`${org}coverage_rule_config%2Cdefault_shift_enabled`)).toBe(
+      "organizations",
+    );
+    expect(cachedTableFor(`${org}coverage_rule_config%2Csuspended_at`)).toBeNull();
+    expect(cachedTableFor(`${org}*`)).toBeNull();
+  });
 });
 
 describe("createServiceReadCache", () => {
@@ -102,6 +111,19 @@ describe("createServiceReadCache", () => {
     const after = await (await cache.fetch(FOCUS)).json();
     expect(base).toHaveBeenCalledTimes(3);
     expect(after).toEqual([{ id: 3 }]);
+  });
+
+  it("keeps what it has through an RPC that only reads", async () => {
+    const { base, cache } = setup();
+    await cache.fetch(FOCUS);
+    const rpc = `${BASE}/rest/v1/rpc/day_staffing_needs_in_range`;
+    await cache.fetch(rpc, { method: "POST" });
+    await cache.fetch(`${rpc}?order=date.asc&offset=0`, { method: "POST" });
+    expect(await (await cache.fetch(FOCUS)).json()).toEqual([{ id: 1 }]);
+    expect(base).toHaveBeenCalledTimes(3);
+    // A longer name that starts the same is a different function.
+    await cache.fetch(`${rpc}_and_save`, { method: "POST" });
+    expect(await (await cache.fetch(FOCUS)).json()).toEqual([{ id: 5 }]);
   });
 
   it("does not store a read that a write overtook", async () => {
