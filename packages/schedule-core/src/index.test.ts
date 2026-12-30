@@ -415,6 +415,29 @@ describe("getScheduleMonthWeekIndexForDate", () => {
   });
 });
 
+describe("a day where only one of two shifts has its own time", () => {
+  const day = (customStartTime: string, customEndTime: string): ScheduleEntryLike => ({
+    employeeId: "emp-1",
+    employeeName: "Jordan Lee",
+    date: "2026-11-10",
+    shiftName: "Day / Evening",
+    startTime: "07:00",
+    endTime: "23:00",
+    customStartTime,
+    customEndTime,
+    absenceTypeId: null,
+    segments: [
+      { startTime: "07:00", endTime: "15:00" },
+      { startTime: "15:00", endTime: "23:00" },
+    ],
+  });
+
+  it("counts the time on the shift that has it", () => {
+    expect(buildWeeklyHoursSummary([day("|18:15", "|20:45")]).scheduledHours).toBe(10.5);
+    expect(buildWeeklyHoursSummary([day("08:00|", "12:00|")]).scheduledHours).toBe(12);
+  });
+});
+
 describe("hours across a DST change", () => {
   const NEW_YORK = "America/New_York";
   const night = (overrides: Partial<ScheduleEntryLike> = {}): ScheduleEntryLike => ({

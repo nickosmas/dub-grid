@@ -122,8 +122,13 @@ export async function GET(req: NextRequest) {
             orgId,
             await hiddenUserIds(),
           );
-          // Staff hours read these; archived jobs' shifts still count.
-          return { ...context, assignments: context.hoursAssignments };
+          // Staff hours read these; shifts archived since still count.
+          return {
+            ...context,
+            assignments: context.hoursAssignments,
+            shiftCategories: context.hoursShiftCategories,
+            focusAreas: context.hoursFocusAreas,
+          };
         },
         fetchMobilePublishHistoryRows: async (serviceClient, orgId, input) => {
           const [rows, hiddenStaffIds] = await Promise.all([

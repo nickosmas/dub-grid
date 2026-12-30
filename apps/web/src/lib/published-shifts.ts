@@ -2,6 +2,7 @@ import { orgDb } from "@/lib/db/org-db";
 import {
   getShiftRangeMinutes,
   joinAbsenceBesideShifts,
+  splitPipeParts,
   type ShiftDay,
 } from "@dubgrid/schedule-core";
 import { computeShiftDurationHours } from "@/lib/dashboard-stats";
@@ -344,9 +345,7 @@ export async function fetchPublishedShiftRows(
 }
 
 function pickPipeTime(value: string | null | undefined, which: "first" | "last"): string | null {
-  if (!value) return null;
-  const parts = value.split("|").filter(Boolean);
-  if (parts.length === 0) return null;
+  const parts = splitPipeParts(value);
   return which === "first" ? (parts[0] ?? null) : (parts[parts.length - 1] ?? null);
 }
 

@@ -822,19 +822,14 @@ export async function fetchMobileAssignmentSeedRows(
 ): Promise<MobileAssignmentSeedRows> {
   const [focusAreaResult, shiftResult, jobResult, roleResult, certificationResult] =
     await Promise.all([
-      serviceClient
-        .from("focus_areas")
-        .select(FOCUS_AREA_COLS)
-        .eq("org_id", orgId)
-        .is("archived_at", null),
+      // Archived areas, shifts and jobs too: days that already hold one still
+      // show it. Callers offering new work leave them out.
+      serviceClient.from("focus_areas").select(FOCUS_AREA_COLS).eq("org_id", orgId),
       serviceClient
         .from("shift_categories")
         .select(SHIFT_CATEGORY_COLS)
         .eq("org_id", orgId)
-        .is("archived_at", null)
         .order("sort_order"),
-      // Archived jobs too: cells that already hold one still show it. Callers
-      // offering new work leave them out.
       serviceClient.from("jobs").select(JOB_COLS).eq("org_id", orgId).order("sort_order"),
       serviceClient
         .from("organization_roles")
@@ -910,6 +905,7 @@ export async function fetchMobileIndicatorTypeRows(
   return (data ?? []) as MobileIndicatorTypeRow[];
 }
 
+/** Archived areas included, since days already scheduled there still name them. */
 export async function fetchMobileFocusAreaRows(
   serviceClient: SupabaseClient,
   orgId: string,
@@ -918,7 +914,6 @@ export async function fetchMobileFocusAreaRows(
     .from("focus_areas")
     .select("id, name, department_id")
     .eq("org_id", orgId)
-    .is("archived_at", null)
     .order("sort_order", { ascending: true });
 
   if (error) throw error;
