@@ -38,6 +38,32 @@ export function describeLockedEmail(firstName: string, canMove: boolean): string
     : `Ask ${name} to change it on their profile.`;
 }
 
+/** Why an address both apps already know can't be where someone moves, or null. */
+export function describeMoveEmailMistake(
+  nextEmail: string,
+  {
+    firstName,
+    currentEmail,
+    viewerEmail,
+  }: {
+    firstName: string;
+    currentEmail: string | null | undefined;
+    viewerEmail: string | null | undefined;
+  },
+): string | null {
+  const normalize = (email: string | null | undefined) => (email ?? "").trim().toLowerCase();
+  const next = normalize(nextEmail);
+  if (!next) return null;
+  const name = firstName.trim();
+  if (next === normalize(currentEmail)) {
+    return name ? `${name} already lives at this email.` : "They already live at this email.";
+  }
+  if (next === normalize(viewerEmail)) {
+    return "That's your email. No roommates allowed.";
+  }
+  return null;
+}
+
 export interface MoveEmailStep {
   title: string;
   detail: string;
