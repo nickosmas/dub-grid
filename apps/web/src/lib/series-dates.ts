@@ -2,6 +2,9 @@ import type { SeriesFrequency, SeriesScope } from "@/types";
 import { MAX_SERIES_OCCURRENCES } from "@/lib/constants";
 import { iterateDateRange } from "@/lib/utils";
 
+/** How far a series with no end date runs, as the server's `7 months` does. */
+const OPEN_ENDED_SERIES_MONTHS = 7;
+
 /** Generate recurring occurrence dates with UTC day arithmetic so DST cannot skip a day. */
 export function generateSeriesDates(
   frequency: SeriesFrequency,
@@ -15,7 +18,7 @@ export function generateSeriesDates(
   const cap = maxOccurrences ?? MAX_SERIES_OCCURRENCES;
   const maxEnd = endDate
     ? new Date(`${endDate}T00:00:00`)
-    : new Date(start.getFullYear(), start.getMonth() + 7, start.getDate());
+    : new Date(start.getFullYear(), start.getMonth() + OPEN_ENDED_SERIES_MONTHS, start.getDate());
   const startDayOfWeek = new Date(
     Date.UTC(start.getFullYear(), start.getMonth(), start.getDate()),
   ).getUTCDay();
@@ -36,6 +39,28 @@ export function generateSeriesDates(
   }
 
   return dates;
+}
+
+/** Why a series holds fewer days than was asked for, or null when it holds them all. */
+export function describeSeriesCut({
+  total,
+  endDate,
+  maxOccurrences,
+  noun,
+}: {
+  total: number;
+  endDate: string | null;
+  maxOccurrences: number | null;
+  noun: "shift" | "absence";
+}): string | null {
+  if (maxOccurrences != null && total >= maxOccurrences) return null;
+  if (total >= MAX_SERIES_OCCURRENCES) {
+    return `A series can hold ${MAX_SERIES_OCCURRENCES} ${noun}s, so this one stops there.`;
+  }
+  if (endDate == null && maxOccurrences != null) {
+    return `A series with no end date runs ${OPEN_ENDED_SERIES_MONTHS} months, so this one stops there.`;
+  }
+  return null;
 }
 
 /**

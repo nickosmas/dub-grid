@@ -431,8 +431,23 @@ function DepartmentSection({
         return `Two ${pluralLabelNoun(focusAreaLabel)} are named "${duplicate}". Give each a different name.`;
       }
     }
+    // The database allows a name once in the organization, matched exactly.
+    // One of this section's own that isn't in the draft is being removed.
+    const ownIds = new Set(propFAs.map((focusArea) => focusArea.id));
+    const seen = new Set<string>();
+    for (const focusArea of [
+      ...allFocusAreas.filter((item) => !item.archivedAt && !ownIds.has(item.id)),
+      ...localFAs,
+    ]) {
+      const name = focusArea.name.trim().replace(/\s+/g, " ");
+      if (!name) continue;
+      if (seen.has(name)) {
+        return `Two ${pluralLabelNoun(focusAreaLabel)} are named "${name}", in different departments. Give each a different name.`;
+      }
+      seen.add(name);
+    }
     return null;
-  }, [focusAreaErrors, localFAs]);
+  }, [allFocusAreas, focusAreaErrors, localFAs, propFAs]);
   const hasValidationErrors =
     departmentErrors.some((department) => department.name || department.abbr) ||
     Object.values(focusAreaErrors).some(Boolean) ||

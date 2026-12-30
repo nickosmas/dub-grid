@@ -1629,6 +1629,39 @@ describe("settings dirty save controls", () => {
     expect(screen.getByText("Spruce Wing")).toBeInTheDocument();
   });
 
+  it("refuses a name another department's area already has, before saving", async () => {
+    const user = userEvent.setup();
+    const department = (id: number, name: string) =>
+      makeDepartment({ id, orgId: "org-1", name, type: "scheduled", sortOrder: id });
+    const area = (id: number, name: string, departmentId: number) =>
+      makeFocusArea({ id, orgId: "org-1", name, departmentId, sortOrder: id });
+    render(
+      <DepartmentsSettings
+        departments={[department(1, "Nursing"), department(2, "Kitchen")]}
+        focusAreas={[
+          area(10, "Spruce", 1),
+          area(11, "Cedar", 1),
+          area(12, "Oak", 2),
+          area(13, "Elm", 2),
+        ]}
+        orgId="org-1"
+        focusAreaLabel="Wings"
+        departmentLabel="Scheduled Departments"
+        canManageFocusAreas
+        onDepartmentsChange={vi.fn()}
+        onFocusAreasChange={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getAllByRole("button", { name: /^edit$/i })[0]);
+    const input = screen.getByDisplayValue("Oak");
+    await user.clear(input);
+    await user.type(input, "Spruce");
+
+    expect(screen.getByText(/named "Spruce", in different departments/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
+  });
+
   it("offers to add a focus area to a scheduled department that has none", async () => {
     const user = userEvent.setup();
     render(

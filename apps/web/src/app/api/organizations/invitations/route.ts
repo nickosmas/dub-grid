@@ -399,8 +399,7 @@ export async function PATCH(req: NextRequest) {
       if (targetLimit.limited) {
         return NextResponse.json(
           {
-            error:
-              "We've sent several invites to that address already. Wait a few minutes and try again.",
+            error: "We've sent several invites to that address already. Try again in an hour.",
           },
           {
             status: 429,
@@ -716,8 +715,7 @@ export async function POST(req: NextRequest) {
       const retryAfter = retryAfterSeconds(targetLimit.reset);
       return NextResponse.json(
         {
-          error:
-            "We've sent several invites to that address already. Wait a few minutes and try again.",
+          error: "We've sent several invites to that address already. Try again in an hour.",
         },
         { status: 429, headers: { "Retry-After": String(retryAfter) } },
       );
