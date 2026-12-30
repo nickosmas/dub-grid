@@ -10,7 +10,7 @@ export function anchorOf(heading: string): string {
 }
 
 const RUN =
-  /\[([^\]]+)\]\(([^)\s]+)\)|\*\*(.+?)\*\*|`([^`]+)`|<kbd>(.+?)<\/kbd>|\*([^*\s][^*]*)\*|<(https?:\/\/[^>]+)>/g;
+  /\[([^\]]+)\]\(([^)\s]+)\)|\*\*(.+?)\*\*|`([^`]+)`|<kbd>(.+?)<\/kbd>|(?<!\w)[*_]([^*_\s][^*_]*)[*_](?!\w)|<(https?:\/\/[^>]+)>/g;
 
 function plain(text: string): string {
   return text

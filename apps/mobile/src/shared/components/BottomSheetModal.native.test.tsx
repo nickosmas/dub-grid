@@ -302,3 +302,43 @@ describe("BottomSheetModal (native) with the keyboard up", () => {
     expect(-flat(nativeSheet.list?.style).marginBottom).toBe(underIndicator);
   });
 });
+
+describe("BottomSheetModal (native) under the app lock", () => {
+  async function lockedSheet() {
+    const { BottomSheetModal } = await loadSheet("android");
+    const { setAppLockSurface } = await import("../lib/app-lock");
+    const lock = (engaged: boolean) =>
+      act(() =>
+        setAppLockSurface(
+          engaged
+            ? { engaged, failed: false, retrying: false, retry: vi.fn(), signOut: vi.fn() }
+            : null,
+        ),
+      );
+    const sheet = (visible: boolean) => (
+      <BottomSheetModal visible={visible} onDismiss={vi.fn()}>
+        <span>Body</span>
+      </BottomSheetModal>
+    );
+    return { lock, sheet };
+  }
+
+  it("keeps an open sheet up, for the lock to cover", async () => {
+    const { lock, sheet } = await lockedSheet();
+    render(sheet(true));
+    lock(true);
+    expect(nativeSheet.props?.index).toBe(0);
+    lock(false);
+    expect(nativeSheet.props?.index).toBe(0);
+  });
+
+  it("holds a sheet asked for while locked until the lock lifts", async () => {
+    const { lock, sheet } = await lockedSheet();
+    const view = render(sheet(false));
+    lock(true);
+    view.rerender(sheet(true));
+    expect(nativeSheet.props?.index).toBe(-1);
+    lock(false);
+    expect(nativeSheet.props?.index).toBe(0);
+  });
+});

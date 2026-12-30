@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 import * as LocalAuthentication from "expo-local-authentication";
 import { getStoredValue, setStoredValue } from "./local-storage";
@@ -142,6 +142,11 @@ export function setAppLockSurface(next: AppLockSurfaceState | null): void {
   surfaceListeners.forEach((listener) => listener());
 }
 
+/** For a press handler, which outlives the render that made it. */
+export function isAppLockEngaged(): boolean {
+  return surface.engaged;
+}
+
 /**
  * The lock as seen from a sheet or confirmation. Each is a native window above
  * the app, where the lock page cannot reach, so each draws the lock inside
@@ -154,4 +159,15 @@ export function useAppLockSurface(): AppLockSurfaceState {
     () => surface,
     () => idleSurface,
   );
+}
+
+/**
+ * Whether a native sheet may show. One already up stays up under the lock; one
+ * asked for while locked would be presented above it, so it waits.
+ */
+export function useVisibleOutsideAppLock(visible: boolean): boolean {
+  const { engaged } = useAppLockSurface();
+  const presentedRef = useRef(false);
+  presentedRef.current = visible && (presentedRef.current || !engaged);
+  return presentedRef.current;
 }

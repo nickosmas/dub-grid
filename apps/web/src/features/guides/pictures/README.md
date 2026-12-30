@@ -65,6 +65,10 @@ screen to compare with. A name from `SCREENS` after the folder, such as
 development server can time out: a production build (`next build`, then
 `next start`) takes every screen in about two minutes.
 
+What Help says about marks on the schedule (requests, drafts, a publish) comes
+from weeks of its own in `help-marks.mjs`, where every mark stands on the first
+three days: full names make the days so wide that a fourth is cut off.
+
 Look at Learn DubGrid in both themes before committing. A preview is one part of
 a screen, set in `REGIONS` or `OPENS` in `GuidePicture.tsx`, centered with the
 same clear space on every side. A screen that goes on past its picture fades

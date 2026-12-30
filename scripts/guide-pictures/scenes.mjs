@@ -2,7 +2,7 @@ import {
   cell,
   DAY_SHIFT,
   EVENING_SHIFT,
-  organization,
+  organization as landingOrganization,
   ORG_ID,
   people,
   schedule,
@@ -13,6 +13,47 @@ import { VIEWER } from "../landing-pictures/web/session.mjs";
 
 export const NEXT_WEEK = "2026-12-27";
 const CREATED = "2026-12-22T18:00:00Z";
+const JOINED = "2026-03-02T17:00:00Z";
+
+const listed = (template, rows) =>
+  rows.map(([id, name, abbr], index) => ({ ...template, id, name, abbr, sortOrder: index }));
+
+/** A shift with no job of its own can be chosen only where it has been placed. */
+const placedEverywhere = (job) =>
+  job.id === STAFF_JOB
+    ? {
+        ...job,
+        departmentIds: [
+          ...new Set(landingOrganization.focusAreas.map((area) => area.departmentId)),
+        ],
+        focusAreaIds: landingOrganization.focusAreas.map(({ id }) => id),
+        applicableShiftIds: landingOrganization.shiftCategories.map(({ id }) => id),
+      }
+    : job;
+
+/**
+ * The facility on the landing page with everyday qualifications, on the ids its
+ * people already hold, so what a person can work reads the same anywhere.
+ */
+export const organization = {
+  ...landingOrganization,
+  focusAreas: landingOrganization.focusAreas.map((area) =>
+    area.name === "Visiting CSNS" ? { ...area, name: "Home Visits" } : area,
+  ),
+  jobs: landingOrganization.jobs.map(placedEverywhere),
+  certifications: listed(landingOrganization.certifications[0], [
+    [59, "Registered Nurse", "RN"],
+    [60, "Licensed Practical Nurse", "LPN"],
+    [61, "Certified Nursing Assistant", "CNA"],
+    [62, "Medication Aide", "MA"],
+  ]),
+  orgRoles: listed(landingOrganization.orgRoles[0], [
+    [59, "Charge Nurse", "CN"],
+    [63, "Supervisor", "Supv"],
+    [64, "Mentor", "Mentor"],
+    [65, "Nurse", "Nurse"],
+  ]),
+};
 
 /** Next week, two shifts short on Sunday to Thursday and nobody idle by chance. */
 const ROWS = {
@@ -38,10 +79,10 @@ const minimumStaff = (id, preferredShiftId, minStaff) => ({
   maxStaff: minStaff,
 });
 
-const addDays = (date, days) =>
+export const addDays = (date, days) =>
   new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
-function side(prefix, name, date, code) {
+export function side(prefix, name, date, code) {
   const { effective } = cell(code);
   return {
     [`${prefix}EmpId`]: people[name].id,
@@ -74,7 +115,7 @@ const NO_TARGET = {
   targetCustomEndTime: null,
 };
 
-const request = (id, type, sides, extra = {}) => ({
+export const request = (id, type, sides, extra = {}) => ({
   id: `00000000-0000-4000-a000-00000000000${id}`,
   orgId: ORG_ID,
   type,
@@ -255,6 +296,9 @@ export function ownScene(userId) {
           userId,
           email: "margaret@willowcreek.example",
           phone: "(415) 555-0110",
+          createdAt: JOINED,
+          joinedAt: JOINED,
+          statusChangedAt: JOINED,
         },
         managementDepartmentIds: [],
         recurringShifts: [],
@@ -271,8 +315,9 @@ const EVERYONE = Object.values(people)
     userId: `00000000-0000-4000-9000-${String(person.employeeNumber).padStart(12, "0")}`,
     email: `${person.firstName.toLowerCase().replace(/[^a-z]/g, "")}@willowcreek.example`,
     phone: `(415) 555-01${String(index + 10)}`,
-    createdAt: "2026-03-02T17:00:00Z",
-    joinedAt: "2026-03-02T17:00:00Z",
+    createdAt: JOINED,
+    joinedAt: JOINED,
+    statusChangedAt: JOINED,
   }));
 
 const inDirectory = ({ id, employeeNumber, ...person }) => ({
@@ -301,6 +346,7 @@ export const PERSON = EVERYONE.find(({ lastName }) => lastName === "Patterson");
 /** The People list, and one person on it. */
 export const peopleScene = () => ({
   answers: {
+    "/organization/bootstrap": organization,
     "manage:fetchEmployees": { employees: EVERYONE },
     fetchEmployeeById: { employee: PERSON },
     fetchEmployeeInvitations: { invitations: [] },

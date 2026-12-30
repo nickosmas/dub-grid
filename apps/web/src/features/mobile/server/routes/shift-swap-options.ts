@@ -197,7 +197,7 @@ export function getSwapOptions(input: {
       return !timesOverlap(requesterRanges, targetRanges);
     }
 
-    // Mirrors `swap_request_conflict` (migration 208): a published absence on
+    // Mirrors `swap_request_conflict` (migration 209): a published absence on
     // the day a shift would move to blocks the swap, as does overlapping work.
     const requesterExistingTargetDateEntry =
       entriesByEmployeeDate.get(`${input.requesterEntry.employeeId}:${entry.date}`) ?? null;

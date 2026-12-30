@@ -9,37 +9,46 @@
 }
 .dg-help-stage {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 24px;
+  flex-direction: column;
+  gap: 28px;
   margin: 4px 0 8px;
   padding: 28px;
   border-radius: 14px;
 }
-.dg-help-stage > div {
-  flex-basis: 0;
-  min-width: 0;
-}
-.dg-help-stage > .dg-help-stage__goes-on {
-  align-self: flex-end;
-  margin-bottom: -28px;
-}
-/* Close-ups, each with its key beside it, or under it once it takes the row. */
-.dg-help-stage--close-ups {
-  flex-direction: column;
-  align-items: stretch;
-}
-.dg-help-stage--close-ups > .dg-help-close-up {
+/* A close-up has its key beside it, or under it once it takes the row. */
+.dg-help-close-up {
   display: flex;
   flex-wrap: wrap;
-  flex-basis: auto;
   align-items: center;
+  justify-content: center;
   gap: 20px 28px;
 }
-.dg-help-close-up__picture {
-  position: relative;
+.dg-help-close-up__pictures {
+  display: grid;
   flex: 0 1 auto;
+  gap: 20px;
   min-width: 0;
+}
+.dg-help-figure {
+  width: 100%;
+  margin: 0;
+}
+.dg-help-figure > figcaption {
+  margin-top: 10px;
+  color: var(--dg-color-text-secondary);
+  font-size: var(--dg-fs-label);
+  line-height: 1.4;
+  text-align: center;
+}
+/* Whole phones, never so small that their words can't be read. */
+.dg-help-phones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px;
+}
+.dg-help-phones > .dg-help-figure {
+  flex: 1 1 200px;
 }
 .dg-help-close-up__key {
   display: grid;
@@ -93,9 +102,6 @@
     0 0 0 1px var(--dg-color-border),
     0 8px 24px rgb(11 45 117 / 0.14);
 }
-.dg-help-stage__goes-on > .dg-help-picture {
-  border-radius: 9px 9px 0 0;
-}
 .dg-help-picture__screen {
   position: absolute;
   top: 0;
@@ -109,8 +115,7 @@
 }
 
 /* The phone draws its own edge. */
-.dg-help-picture--phone,
-.dg-help-stage__goes-on > .dg-help-picture--phone {
+.dg-help-picture--phone {
   border-radius: 0;
   background: none;
   box-shadow: none;
@@ -151,25 +156,12 @@
 
 @media (max-width: 767px) {
   .dg-help-stage {
-    gap: 16px;
+    gap: 20px;
     padding: 16px;
   }
-  .dg-help-stage > .dg-help-stage__goes-on {
-    margin-bottom: -16px;
-  }
-  /* Phones are narrow enough to stay side by side. */
-  .dg-help-stage:not(.dg-help-stage--phones) {
-    flex-direction: column;
-  }
-  .dg-help-stage:not(.dg-help-stage--phones) > div {
-    flex: none;
-    align-self: center;
-    width: 100%;
-  }
-  .dg-help-stage:not(.dg-help-stage--phones) > .dg-help-stage__goes-on:not(:last-child) {
-    margin-bottom: 0;
-  }
-  .dg-help-stage__goes-on:not(:last-child) > .dg-help-picture:not(.dg-help-picture--phone) {
-    border-radius: 9px;
+  /* Screens are at half size here, so the numbers cover less of them. */
+  .dg-help-point > span {
+    width: 15px;
+    height: 15px;
   }
 }
