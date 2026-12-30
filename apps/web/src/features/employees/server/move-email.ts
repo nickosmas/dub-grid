@@ -3,7 +3,7 @@ import { auditOrigin } from "@/lib/audit/origin";
 import { NextResponse, after } from "next/server";
 import { normalizeRequiredStaffEmail } from "@dubgrid/contracts";
 import { API_ERRORS } from "@dubgrid/client-errors";
-import { changedElsewhereMessage } from "@dubgrid/domain";
+import { changedElsewhereMessage, describeMoveEmailMistake } from "@dubgrid/domain";
 import { writeInvitationAuditEntry } from "@/lib/audit/invitation";
 import { rowToEmployee } from "@/lib/db/mappers";
 import { EMPLOYEE_COLS } from "@/lib/db/shared";
@@ -124,11 +124,12 @@ export async function moveStaffRecordToNewEmail(
         ),
       };
     }
-    if (email.toLowerCase() === (employee.email ?? "").trim().toLowerCase()) {
-      return {
-        response: buildStaffValidationErrorResponse({ email: "That's already their email." }),
-      };
-    }
+    const mistake = describeMoveEmailMistake(email, {
+      firstName: employee.firstName,
+      currentEmail: employee.email,
+      viewerEmail: actor.email,
+    });
+    if (mistake) return { response: buildStaffValidationErrorResponse({ email: mistake }) };
 
     const [{ data: membership, error: membershipError }, lead] = await Promise.all([
       orgDb(serviceClient, orgId)

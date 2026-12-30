@@ -5,6 +5,7 @@ import {
   LOCKED_EMAIL_TITLE,
   MOVE_EMAIL_STEPS_TITLE,
   describeLockedEmail,
+  describeMoveEmailMistake,
   describeMoveEmailSteps,
 } from "@dubgrid/domain";
 import { AppText } from "../../../shared/components/AppText";
@@ -36,6 +37,7 @@ export function MoveEmailSheet({
   hidden = false,
   firstName,
   email: currentEmail,
+  viewerEmail,
   orgName,
   canMove,
   isPending,
@@ -50,6 +52,7 @@ export function MoveEmailSheet({
   hidden?: boolean;
   firstName: string;
   email: string;
+  viewerEmail: string | null | undefined;
   orgName: string | null | undefined;
   /** Without it the sheet only says whose email it is to change. */
   canMove: boolean;
@@ -80,7 +83,10 @@ export function MoveEmailSheet({
   }
 
   const emailError = email.trim()
-    ? (getRequiredStaffEmailError(email) ?? refusedEmailError ?? null)
+    ? (getRequiredStaffEmailError(email) ??
+      describeMoveEmailMistake(email, { firstName, currentEmail, viewerEmail }) ??
+      refusedEmailError ??
+      null)
     : null;
   const guard = useUnsavedChangesGuard({
     isDirty: email.trim().length > 0,

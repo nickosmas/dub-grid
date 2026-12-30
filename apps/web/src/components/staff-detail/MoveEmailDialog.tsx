@@ -6,9 +6,11 @@ import {
   LOCKED_EMAIL_TITLE,
   MOVE_EMAIL_STEPS_TITLE,
   describeLockedEmail,
+  describeMoveEmailMistake,
   describeMoveEmailSteps,
 } from "@dubgrid/domain";
 import { toast } from "sonner";
+import { useAuth } from "@/components/AuthProvider";
 import { Button } from "@/components/Button";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import Modal from "@/components/Modal";
@@ -45,6 +47,7 @@ export function MoveEmailDialog({
   onMoved,
   onClose,
 }: MoveEmailDialogProps) {
+  const { user: viewer } = useAuth();
   const stepUp = useStepUpAction();
   const formId = useId();
   const emailErrorId = useId();
@@ -55,7 +58,15 @@ export function MoveEmailDialog({
   const [saving, setSaving] = useState(false);
   // Holds only for the address the server refused, so editing it clears this.
   const [refusedEmailError, setRefusedEmailError] = useState<string | null>(null);
-  const emailError = email.trim() ? (getRequiredStaffEmailError(email) ?? refusedEmailError) : null;
+  const emailError = email.trim()
+    ? (getRequiredStaffEmailError(email) ??
+      describeMoveEmailMistake(email, {
+        firstName: employee.firstName,
+        currentEmail: employee.email,
+        viewerEmail: viewer?.email,
+      }) ??
+      refusedEmailError)
+    : null;
   const { requestClose, unsavedChangesDialog } = useUnsavedChangesPrompt({
     hasUnsavedChanges: email.trim().length > 0,
     onDiscard: onClose,
