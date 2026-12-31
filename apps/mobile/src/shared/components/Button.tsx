@@ -10,10 +10,11 @@ import {
 } from "react-native";
 import { Text } from "./Text";
 import { FitText } from "./FitText";
+import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import Animated from "react-native-reanimated";
 import { useAsyncAction } from "../hooks/useAsyncAction";
 import { usePressAnimation, type PressHaptic } from "../motion/usePressAnimation";
-import { useMobileColors } from "../providers/ThemeModeProvider";
+import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
 import {
   MAX_FONT_SCALE,
   mobileMotion,
@@ -55,6 +56,9 @@ export const ButtonSizeContext = createContext<ButtonSize>("md");
 export type ButtonShape = "pill" | "squircle";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+// Fixed for the app's run: the glass APIs are a property of the OS version.
+const HAS_LIQUID_GLASS = isLiquidGlassAvailable();
 
 /** The platform minimum for anything tappable. */
 const MIN_TOUCH_TARGET = 44;
@@ -140,6 +144,11 @@ type ButtonProps = PropsWithChildren<
   }
 >;
 
+/**
+ * The app's button. On iOS 26 every tone but the two that are only text
+ * (`ghost`, `link`) is Liquid Glass tinted with the tone's fill, and the
+ * system draws its press (owner, 2026-12-30); elsewhere it is that fill.
+ */
 export function Button({
   children,
   label,
@@ -162,6 +171,7 @@ export function Button({
   onPress,
 }: ButtonProps) {
   const mobileColors = useMobileColors();
+  const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
 
   // A tap is easy to repeat, and `loading` only disables the pressable after
@@ -195,6 +205,8 @@ export function Button({
   // Only the fill fades, so the label still reads.
   const isUnavailable = disabled && !isBusy;
   const fillToken = FILL_TOKEN[tone];
+  const isGlass = HAS_LIQUID_GLASS && tone !== "ghost" && tone !== "link";
+  const fill = mobileColors[fillToken ?? QUIET_FILL_TOKEN[tone] ?? "controlNeutralBg"];
   const labelColor = resolveLabelColor(tone, mobileColors);
   const rippleColor = resolveRippleColor(tone, mobileColors);
   const isBorderlessRipple = tone === "ghost" || tone === "link" || iconOnly;
@@ -221,6 +233,81 @@ export function Button({
     leadingAccessory
   );
 
+  const shapeStyle = [
+    styles.button,
+    {
+      minHeight: metrics.minHeight,
+      paddingHorizontal: iconOnly ? 0 : paddingHorizontal,
+    },
+    // An icon-only button is a fixed square, so its own width/height define
+    // the box. Leaving the base vertical padding on top of that squeezes the
+    // content box below the glyph's line height, and the clip then cuts the
+    // icon.
+    iconOnly && {
+      width: metrics.iconOnly,
+      height: metrics.iconOnly,
+      paddingVertical: 0,
+    },
+    shape === "pill" && styles.buttonPill,
+  ];
+  const row = (
+    <View
+      onLayout={isLink || iconOnly ? undefined : onContentLayout}
+      style={[
+        styles.content,
+        { gap: iconOnly ? 0 : metrics.gap },
+        // Opacity over glass stops it drawing, so a quiet tone dims its label.
+        isGlass && isUnavailable && !fillToken && styles.buttonDisabled,
+      ]}
+    >
+      {/* The spinner stands in for the icon while the button works. The
+          action label stays unchanged; an icon-only button is spinner-only. */}
+      {isBusy ? <ActivityIndicator color={labelColor} size="small" /> : null}
+      {!isBusy && (iconOnly || iconPosition === "leading") ? iconNode : null}
+      {!iconOnly && content && isLink ? (
+        // A link is a sentence, not a control label: it keeps the full
+        // multiplier and two lines, since a one-line link ate its own
+        // question at accessibility sizes ("Need help with your subdom…").
+        <Text
+          ellipsizeMode="tail"
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
+          numberOfLines={2}
+          style={[mobileText[LABEL_VARIANT[resolvedSize]], styles.label, { color: labelColor }]}
+        >
+          {content}
+        </Text>
+      ) : null}
+      {!iconOnly && content && !isLink && !isTextLabel(content) ? (
+        // An element label cannot be fitted by measurement (FitText keys on
+        // the text), so it keeps one line and truncates, and scales to the
+        // compact ceiling like every other button label (F-128).
+        <Text
+          ellipsizeMode="tail"
+          fit="compact"
+          numberOfLines={1}
+          style={[mobileText[LABEL_VARIANT[resolvedSize]], styles.label, { color: labelColor }]}
+        >
+          {content}
+        </Text>
+      ) : null}
+      {!iconOnly && isTextLabel(content) && content !== "" && !isLink ? (
+        // A filled label is one line and fits its slot: the font shrinks by
+        // measurement (never wraps, never ellipsizes at ordinary lengths)
+        // and scaling is capped at the compact ceiling.
+        <FitText
+          ellipsizeMode="tail"
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
+          containerWidth={contentWidth}
+          style={[mobileText[LABEL_VARIANT[resolvedSize]], styles.label, { color: labelColor }]}
+        >
+          {content}
+        </FitText>
+      ) : null}
+      {!isBusy && !iconOnly && iconPosition === "trailing" ? iconNode : null}
+      {!iconOnly ? trailingAccessory : null}
+    </View>
+  );
+
   return (
     <AnimatedPressable
       accessibilityLabel={accessibilityLabel ?? label}
@@ -235,80 +322,33 @@ export function Button({
       onPress={action.run}
       {...pressHandlers}
       style={[
-        styles.button,
-        {
-          minHeight: metrics.minHeight,
-          paddingHorizontal: iconOnly ? 0 : paddingHorizontal,
-        },
-        // An icon-only button is a fixed square, so its own width/height define
-        // the box. Leaving the base vertical padding on top of that squeezes the
-        // content box below the glyph's line height, and `overflow: "hidden"`
-        // then clips the icon.
-        iconOnly && {
-          width: metrics.iconOnly,
-          height: metrics.iconOnly,
-          paddingVertical: 0,
-        },
-        shape === "pill" && styles.buttonPill,
+        isGlass
+          ? [styles.glassFrame, iconOnly && { width: metrics.iconOnly, height: metrics.iconOnly }]
+          : [shapeStyle, styles.clip],
         stretches ? styles.buttonFullWidth : styles.buttonHugging,
-        styles[TONE_STYLE[tone]],
-        isUnavailable &&
-          (fillToken
-            ? { backgroundColor: fadedFill(mobileColors[fillToken]) }
-            : styles.buttonDisabled),
-        animatedStyle,
+        !isGlass && [
+          styles[TONE_STYLE[tone]],
+          isUnavailable &&
+            (fillToken ? { backgroundColor: fadedFill(fill) } : styles.buttonDisabled),
+          animatedStyle,
+        ],
       ]}
     >
-      <View
-        onLayout={isLink || iconOnly ? undefined : onContentLayout}
-        style={[styles.content, { gap: iconOnly ? 0 : metrics.gap }]}
-      >
-        {/* The spinner stands in for the icon while the button works. The
-            action label stays unchanged; an icon-only button is spinner-only. */}
-        {isBusy ? <ActivityIndicator color={labelColor} size="small" /> : null}
-        {!isBusy && (iconOnly || iconPosition === "leading") ? iconNode : null}
-        {!iconOnly && content && isLink ? (
-          // A link is a sentence, not a control label: it keeps the full
-          // multiplier and two lines, since a one-line link ate its own
-          // question at accessibility sizes ("Need help with your subdom…").
-          <Text
-            ellipsizeMode="tail"
-            maxFontSizeMultiplier={MAX_FONT_SCALE}
-            numberOfLines={2}
-            style={[mobileText[LABEL_VARIANT[resolvedSize]], styles.label, { color: labelColor }]}
-          >
-            {content}
-          </Text>
-        ) : null}
-        {!iconOnly && content && !isLink && !isTextLabel(content) ? (
-          // An element label cannot be fitted by measurement (FitText keys on
-          // the text), so it keeps one line and truncates, and scales to the
-          // compact ceiling like every other button label (F-128).
-          <Text
-            ellipsizeMode="tail"
-            fit="compact"
-            numberOfLines={1}
-            style={[mobileText[LABEL_VARIANT[resolvedSize]], styles.label, { color: labelColor }]}
-          >
-            {content}
-          </Text>
-        ) : null}
-        {!iconOnly && isTextLabel(content) && content !== "" && !isLink ? (
-          // A filled label is one line and fits its slot: the font shrinks by
-          // measurement (never wraps, never ellipsizes at ordinary lengths)
-          // and scaling is capped at the compact ceiling.
-          <FitText
-            ellipsizeMode="tail"
-            maxFontSizeMultiplier={MAX_FONT_SCALE}
-            containerWidth={contentWidth}
-            style={[mobileText[LABEL_VARIANT[resolvedSize]], styles.label, { color: labelColor }]}
-          >
-            {content}
-          </FitText>
-        ) : null}
-        {!isBusy && !iconOnly && iconPosition === "trailing" ? iconNode : null}
-        {!iconOnly ? trailingAccessory : null}
-      </View>
+      {isGlass ? (
+        <GlassView
+          // A new scheme is a new glass: the view doesn't redraw for a changed one.
+          key={isDark ? "dark" : "light"}
+          colorScheme={isDark ? "dark" : "light"}
+          glassEffectStyle="regular"
+          isInteractive={!isDisabled}
+          style={[shapeStyle, !iconOnly && styles.glass]}
+          tintColor={isUnavailable && fill.startsWith("#") ? fadedFill(fill) : fill}
+        >
+          {row}
+        </GlassView>
+      ) : (
+        row
+      )}
     </AnimatedPressable>
   );
 }
@@ -318,6 +358,13 @@ const FILL_TOKEN: Partial<Record<ButtonTone, keyof MobileColors>> = {
   danger: "buttonDangerBg",
   success: "buttonSuccessBg",
   warning: "buttonWarningBg",
+};
+
+/** What tints the glass of a tone with no solid fill of its own. */
+const QUIET_FILL_TOKEN: Partial<Record<ButtonTone, keyof MobileColors>> = {
+  secondary: "controlSecondaryBg",
+  neutral: "controlNeutralBg",
+  plain: "controlNeutralBg",
 };
 
 const TONE_STYLE = {
@@ -387,7 +434,18 @@ const createStyles = (mobileColors: MobileColors) =>
       paddingVertical: mobileSpace.md,
       justifyContent: "center",
       alignItems: "center",
+    },
+    // Holds a ripple to the shape. Never on glass: a clip cuts the rim and
+    // shadow it draws to slivers (owner, 2026-12-21).
+    clip: {
       overflow: "hidden",
+    },
+    glassFrame: {
+      alignItems: "stretch",
+    },
+    // Fills a frame its row stretched, so peers stay the same height.
+    glass: {
+      flexGrow: 1,
     },
     buttonPill: {
       borderRadius: mobileRadii.pill,

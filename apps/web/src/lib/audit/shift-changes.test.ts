@@ -135,13 +135,13 @@ describe("withShiftChanges", () => {
 });
 
 describe("the activity table's summary of a recorded edit", () => {
-  it("reads Before -> After and never lists the stored state's fields", async () => {
+  it("reads a removal as Removed and never lists the stored state's fields", async () => {
     const { formatDetails } = await import("@/lib/activity-log-utils");
     const removal = row("shift.deleted", { before: worked(1) });
     const shiftChange = shiftChangeForAuditRow(removal, resolvers);
 
     expect(formatDetails({ ...removal, shiftChange } as never)).toEqual([
-      { label: "Change", value: expect.stringMatching(/^Day Shift .* → No shift$/) },
+      { label: "Change", value: expect.stringMatching(/^Removed: Day Shift [^→]*$/) },
     ]);
     expect(formatDetails(removal as never)).toEqual([]);
   });

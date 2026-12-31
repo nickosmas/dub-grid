@@ -6,6 +6,7 @@ import {
   formatScheduleTimeValue,
   formatShiftChangeHours,
   isNewShiftChange,
+  isRemovedShiftChange,
 } from "@dubgrid/schedule-core";
 import { Text } from "../../../shared/components/Text";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
@@ -125,13 +126,6 @@ function SideItems({
   highlight: boolean;
   showStatus?: boolean;
 }) {
-  if (side.items.length === 0) {
-    return (
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.noShift}>
-        No shift
-      </Text>
-    );
-  }
   return (
     <View style={styles.items}>
       {side.items.map((item, index) => (
@@ -149,8 +143,9 @@ function SideItems({
 
 function accessibleSummary(change: ShiftChange): string {
   const side = (heading: string, value: ShiftChangeSide) =>
-    `${heading}: ${value.items.length === 0 ? "No shift" : value.items.map((item) => item.plain).join("; ")}`;
+    `${heading}: ${value.items.map((item) => item.plain).join("; ")}`;
   if (isNewShiftChange(change)) return side("New", change.after);
+  if (isRemovedShiftChange(change)) return side("Removed", change.before);
   return [side("Before", change.before), side("After", change.after)].join(". ");
 }
 
@@ -171,6 +166,18 @@ export function ShiftChangeCard({ change }: { change: ShiftChange }) {
             {sideHeading("New", change.after)}
           </Text>
           <SideItems side={change.after} styles={styles} highlight showStatus={false} />
+        </View>
+      </View>
+    );
+  }
+  if (isRemovedShiftChange(change)) {
+    return (
+      <View accessibilityLabel={accessibleSummary(change)} style={styles.card}>
+        <View style={styles.side}>
+          <Text fit="fixed" style={[styles.heading, styles.removedHeading]}>
+            {sideHeading("Removed", change.before)}
+          </Text>
+          <SideItems side={change.before} styles={styles} highlight={false} showStatus={false} />
         </View>
       </View>
     );
@@ -217,6 +224,9 @@ function createStyles(colors: MobileColors) {
     afterHeading: {
       color: colors.brandText,
     },
+    removedHeading: {
+      color: colors.dangerText,
+    },
     items: {
       gap: mobileSpace.sm,
     },
@@ -247,10 +257,6 @@ function createStyles(colors: MobileColors) {
     unchanged: {},
     breakLine: {
       ...mobileText.caption,
-      color: colors.textMuted,
-    },
-    noShift: {
-      ...mobileText.body,
       color: colors.textMuted,
     },
     addedTag: {

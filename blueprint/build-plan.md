@@ -1427,8 +1427,8 @@
       shifts is told once and then goes quiet (owner, 2026-12-05). Home on
       the phone and the web opens with "Your schedule changed" (how many
       days, who published, when) until you open What changed: each changed
-      day as Before and After, new ones as New, removed ones with No shift
-      after. Opening it marks it seen on every device (migration 156,
+      day as Before and After, new ones as New, removed ones as Removed.
+      Opening it marks it seen on every device (migration 156,
       `schedule_change_views`). The shift itself shows only what it is now,
       its footer "Published … by …" (fix, 2026-12-05). Change pills, the
       Scheduled status, the What changed button, the stack icon and removed

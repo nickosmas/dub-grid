@@ -3,8 +3,8 @@ import { Text } from "@react-email/components";
 import { EmailLayout } from "./components/EmailLayout";
 import { EmailGreeting, EmailSignOff } from "./components/EmailSalutation";
 import { EmailButton } from "./components/EmailButton";
-import { EmailDetails } from "./components/EmailCard";
-import { text, PREVIEW_LOGO_URL } from "./components/theme";
+import { EmailDayCard, EmailDetails, type EmailDay } from "./components/EmailCard";
+import { emailHighlightDarkCss, text, PREVIEW_LOGO_URL } from "./components/theme";
 
 export type NotificationEmailDetail = { label: string; value: string };
 
@@ -13,6 +13,8 @@ export type NotificationEmailProps = {
   message: string;
   /** Facts shown one per line under the message, each with a bold label. */
   details?: NotificationEmailDetail[];
+  /** Schedule changes, one card a day. */
+  days?: EmailDay[];
   /** A paragraph after the details, such as what to do if it wasn't the reader. */
   closing?: string;
   logoUrl: string;
@@ -30,6 +32,7 @@ export function NotificationEmail({
   title,
   message,
   details = [],
+  days = [],
   closing,
   logoUrl,
   context,
@@ -42,6 +45,7 @@ export function NotificationEmail({
       logoUrl={logoUrl}
       preview={context ? `${context}: ${title}` : title}
       organization={context}
+      extraDarkCss={days.length > 0 ? emailHighlightDarkCss : undefined}
       fine={
         alwaysOn
           ? "Security alerts are always on, so they reach you whatever your notification settings."
@@ -52,6 +56,9 @@ export function NotificationEmail({
       <EmailGreeting firstName={firstName} />
       <Text {...text.paragraph}>{message}</Text>
       {details.length > 0 ? <EmailDetails details={details} /> : null}
+      {days.map((day) => (
+        <EmailDayCard key={day.date} day={day} />
+      ))}
       {closing ? <Text {...text.paragraph}>{closing}</Text> : null}
       {action ? <EmailButton href={action.href}>{action.label}</EmailButton> : null}
       <EmailSignOff />

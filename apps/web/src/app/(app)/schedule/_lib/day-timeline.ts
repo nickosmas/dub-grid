@@ -5,6 +5,7 @@ import {
 } from "@dubgrid/schedule-core";
 import type { ShiftRequestResultLines } from "@dubgrid/domain";
 import { withoutAbsenceBesideShifts } from "@/lib/absence-pill";
+import type { ShiftTag, ShiftTagPill } from "@/lib/shift-change-tags";
 import type { ScheduleCellInput } from "@/types";
 
 const DAY = 1440;
@@ -175,6 +176,8 @@ export interface DayTimelineHover {
     timeLabel: string | null;
     isCustomTime: boolean;
     isMentored: boolean;
+    /** An unpublished change, as the week grid's card tags it. */
+    change?: ShiftTagPill | null;
     requestResult?: ShiftRequestResultLines | null;
   };
   notes: string[];
@@ -504,6 +507,12 @@ function workBar(
   };
 }
 
+const DRAFT_TAGS: Record<DayTimelineDraft["kind"], ShiftTag> = {
+  new: { word: "New", tone: "new", source: "draft", fromRequest: false },
+  changed: { word: "Changed", tone: "modified", source: "draft", fromRequest: false },
+  removed: { word: "Removed", tone: "deleted", source: "draft", fromRequest: false },
+};
+
 function draftText(draft: DayTimelineDraft): string {
   if (draft.kind === "new") return "New, not published";
   if (draft.kind === "removed") return "Removed, not published";
@@ -571,7 +580,12 @@ function withDetails(
           ? "Added in the draft. Not published yet, so staff can't see it."
           : `Changed in the draft${draft.was ? `. Staff still see ${draft.was}` : ""}.`;
     titles.push(sentence);
-    hover.details.push(sentence);
+    // The banner says the day holds drafts, so the card names only the change.
+    if (draft.kind === "changed" && draft.was) {
+      hover.details.push(`Changed from ${draft.was}`);
+    } else {
+      hover.entry = { ...hover.entry, change: { tag: DRAFT_TAGS[draft.kind], changedFrom: null } };
+    }
   }
   const fold = waiting.some((request) => request.waitingOn === "manager")
     ? "manager"

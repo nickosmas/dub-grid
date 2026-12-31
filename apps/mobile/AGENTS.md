@@ -256,6 +256,10 @@ pass `sky` so its dark thumb takes the sky's hue.
   where it exists: Liquid Glass through `isLiquidGlassAvailable()` (read once
   at module scope) and Android's ripple through `android_ripple`. Shape, size,
   position, content and behavior are the same on both phones.
+- **Every button is Liquid Glass on iOS 26** (owner, 2026-12-30), sheets, forms
+  and lists included. `Button` tints it with the tone's own fill, so a tone keeps
+  its color and contrast; `ghost` and `link` are only text and stay so. Never
+  draw a filled pressable by hand: use `Button` or `ChromeIconButton`.
 - **Where a platform check may live.** Only in `src/shared` (a primitive, a
   `src/shared/lib` constant such as `KEYBOARD_DISMISS_MODE`, or a feature's
   `lib` helper such as `features/profile/lib/device-copy.ts`). Screens and
@@ -332,7 +336,7 @@ import path screens should use. **The package is shared with `apps/web`** — ad
 | Need                        | Use                                                                                                                                |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Any text                    | `<AppText variant tone>` — carries a theme-correct color by default                                                                |
-| Any button                  | `<Button>` — solid fill, no border, squircle, sizes `sm`/`md`/`lg`, `iconOnly`                                                     |
+| Any button                  | `<Button>` — Liquid Glass on iOS 26, else a solid fill; pill, sizes `sm`/`md`/`lg`, `iconOnly`                                     |
 | A pressable list row        | `<PressableRow>` — background highlight on iOS, ripple on Android                                                                  |
 | A scrolling tab strip       | `<ScrollableTabStrip>` — pill tabs, optional count badges, scrolls the active tab into view                                        |
 | A text action in the bar    | `createHeaderTextAction()` — `HeaderTextButton` in `headerRight`; iOS 26 wraps it in Liquid Glass itself                           |
