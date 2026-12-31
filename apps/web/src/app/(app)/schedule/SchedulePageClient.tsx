@@ -71,6 +71,7 @@ import {
   ScheduleSessionWarning,
 } from "./_components/ScheduleSessionDialogs";
 import { resolveGridAuditLabel } from "./_lib/grid-audit-label";
+import { wasChangedAfterAdded } from "./_lib/last-change";
 import { publishBannerHeadline } from "./_lib/publish-banner-headline";
 import {
   buildGridCalloffOpenShiftsFromRequests,
@@ -2387,10 +2388,7 @@ function SchedulerContent({
         nameOf(meta.updatedBy),
       ]);
       if (!cancelled) {
-        // Only include "updated by" if the update was meaningfully later (>5s) than creation
-        const cTime = meta.createdAt ? new Date(meta.createdAt).getTime() : 0;
-        const uTime = meta.updatedAt ? new Date(meta.updatedAt).getTime() : 0;
-        const wasActuallyUpdated = Math.abs(uTime - cTime) > 5000;
+        const wasActuallyUpdated = wasChangedAfterAdded(meta, publishedDateRanges);
         setAuditInfo({
           createdByName,
           updatedByName: wasActuallyUpdated ? updatedByName : null,
@@ -2402,7 +2400,15 @@ function SchedulerContent({
     return () => {
       cancelled = true;
     };
-  }, [canEditShifts, editPanel, shifts, resolveUserName, authUser?.id, currentUser?.id]);
+  }, [
+    canEditShifts,
+    editPanel,
+    shifts,
+    publishedDateRanges,
+    resolveUserName,
+    authUser?.id,
+    currentUser?.id,
+  ]);
 
   // Batch-fetch profile names for draft authors and publishers (publish tooltips).
   const [auditNames, setAuditNames] = useState<Map<string, string>>(new Map());
