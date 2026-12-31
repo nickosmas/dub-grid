@@ -49,9 +49,10 @@ function describeKnown(
   mode: "prefers" | "only",
   ids: number[],
   name: (id: number) => string | undefined,
+  kind: "shifts" | "jobs",
 ): string | null {
   const known = ids.filter((id) => name(id));
-  return known.length > 0 ? describePreference({ mode, ids: known }, name) : null;
+  return known.length > 0 ? describePreference({ mode, ids: known }, name, kind) : null;
 }
 
 export function preferenceLines(
@@ -61,9 +62,10 @@ export function preferenceLines(
   const { shiftName, jobName } = namers(lookups);
   const shift =
     preferences?.shift &&
-    describeKnown(preferences.shift.mode, preferences.shift.shiftIds, shiftName);
+    describeKnown(preferences.shift.mode, preferences.shift.shiftIds, shiftName, "shifts");
   const job =
-    preferences?.job && describeKnown(preferences.job.mode, preferences.job.jobIds, jobName);
+    preferences?.job &&
+    describeKnown(preferences.job.mode, preferences.job.jobIds, jobName, "jobs");
   return [
     shift ? { label: "Shift preference", value: shift } : null,
     job ? { label: "Job preference", value: job } : null,
@@ -112,14 +114,14 @@ export function preferenceWarnings(
   if (breaks.shift && preferences.shift) {
     // The panel shows the shift's area already, so its own name is enough here.
     const named = lookups.shiftCategories.find((shift) => shift.id === work.shiftId)?.name;
-    const value = describeKnown("only", preferences.shift.shiftIds, shiftName);
+    const value = describeKnown("only", preferences.shift.shiftIds, shiftName, "shifts");
     warnings.push(warning(named, "Shift preference", value));
   }
   if (breaks.job && preferences.job) {
     const job = lookups.jobs.find((item) => item.id === work.jobId);
     // "Supervisor job", so a job name never reads as a shift.
     const named = job && !isDefaultShiftSystemJob(job) ? `${job.name} job` : null;
-    const value = describeKnown("only", preferences.job.jobIds, jobName);
+    const value = describeKnown("only", preferences.job.jobIds, jobName, "jobs");
     warnings.push(warning(named, "Job preference", value));
   }
   return warnings;
