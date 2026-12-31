@@ -387,6 +387,8 @@ export const mobileProfileChangeRequestSchema = z.object({
   currentValues: z.record(z.string(), z.unknown()),
   requestNote: z.string(),
   resolverUserId: z.guid().nullable(),
+  /** Who answered it, as the organization names them; absent from older servers. */
+  resolverName: z.string().nullable().optional(),
   resolverNote: z.string(),
   resolvedAt: z.string().nullable(),
   cancelledAt: z.string().nullable(),

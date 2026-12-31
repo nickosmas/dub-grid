@@ -248,7 +248,7 @@ export default function StaffView({
     () => [
       { id: "directory", label: "Directory", icon: MEMBERS_ICON },
       ...(canAccessPeopleAdminSurfaces
-        ? [{ id: "requests" as StaffSection, label: "Requests", icon: REQUESTS_ICON }]
+        ? [{ id: "requests" as StaffSection, label: "Account requests", icon: REQUESTS_ICON }]
         : []),
       ...(canAccessPeopleRecurring
         ? [
@@ -418,7 +418,12 @@ export default function StaffView({
             {activeSection === "requests" && canAccessPeopleAdminSurfaces && orgId && (
               <ProfileChangeRequestQueue
                 orgId={orgId}
-                employees={[...employees, ...(inactiveEmployees ?? [])]}
+                employees={[...employees, ...inactiveEmployees, ...removedEmployees]}
+                timeZone={timeZone}
+                viewer={{
+                  canManageEmployees: Boolean(canManageEmployees),
+                  isSuperAdmin: isSuperAdmin || isGridmaster,
+                }}
                 focusAreas={focusAreas}
                 certifications={certifications}
                 roles={roles}

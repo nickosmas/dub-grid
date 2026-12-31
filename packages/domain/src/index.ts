@@ -40,6 +40,7 @@ export * from "./holidays";
 export * from "./home-header";
 export * from "./alert-groups";
 export * from "./needs-you";
+export * from "./people-requests";
 export * from "./shift-request-result";
 export * from "./request-search";
 export * from "./shift-request-sections";

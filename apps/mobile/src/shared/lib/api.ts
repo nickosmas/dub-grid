@@ -655,9 +655,13 @@ export function getProfileChangeRequests(accessToken: string, signal?: AbortSign
   );
 }
 
-export function getAdminProfileChangeRequests(accessToken: string, signal?: AbortSignal) {
+export function getAdminProfileChangeRequests(
+  accessToken: string,
+  signal?: AbortSignal,
+  status: "pending" | "past" = "pending",
+) {
   return mobileApiRequest(
-    "/api/mobile/v1/profile/change-requests?scope=admin",
+    `/api/mobile/v1/profile/change-requests?scope=admin${status === "past" ? "&status=past" : ""}`,
     accessToken,
     { method: "GET", signal },
     (value) => parseResponse(mobileProfileChangeRequestsResponseSchema, value),

@@ -158,6 +158,10 @@ import {
 import { ManagementAccessSheet } from "../components/ManagementAccessSheet";
 import { PersonInviteSheet } from "../components/PersonInviteSheet";
 import { MoveEmailSheet } from "../components/MoveEmailSheet";
+import { WaitingRequestRows } from "../components/WaitingRequestRows";
+import { usePeopleRequests } from "../hooks/usePeopleRequests";
+import { usePeopleRequestSheet } from "../hooks/usePeopleRequestSheet";
+import { requesterFace } from "../lib/requesterFace";
 import { useMobileStepUpAction } from "../../profile/hooks/useMobileStepUpAction";
 import { PermissionsSheet } from "../components/PermissionsSheet";
 import {
@@ -417,8 +421,16 @@ export default function PersonDetailScreen({
     queryFn: ({ signal }) => getMobilePerson(accessToken!, personId!, signal),
     enabled: Boolean(accessToken && personId && bootstrapQuery.data && !isSelfRoute),
   });
+  const {
+    waiting: waitingRequests,
+    waitingQuery,
+    viewerUserId,
+    timeZone: requestTimeZone,
+    references: requestReferences,
+  } = usePeopleRequests({ past: false });
+  const refetchRequests = () => (canManageEmployees ? [waitingQuery.refetch()] : []);
   const manualRefresh = useManualRefresh(() =>
-    Promise.all([personQuery.refetch(), bootstrapQuery.refetch()]),
+    Promise.all([personQuery.refetch(), bootstrapQuery.refetch(), ...refetchRequests()]),
   );
   // Super-admin/gridmaster only, the same bar web holds management access
   // behind — it is not one of the admin permissions.
@@ -438,6 +450,17 @@ export default function PersonDetailScreen({
   });
   const isSelf =
     isSelfRoute || Boolean(currentUserId && person?.userId && person.userId === currentUserId);
+  // Your own waits on someone else, so it isn't here to answer.
+  const theirRequests =
+    person && !isSelf
+      ? waitingRequests.filter((request) => request.requesterEmployeeId === person.id)
+      : [];
+  const requestSheet = usePeopleRequestSheet({
+    faceOf: (request) => requesterFace(request, person ? [person] : [], []),
+    viewerUserId,
+    timeZone: requestTimeZone,
+    references: requestReferences,
+  });
   const canEdit = canManageEmployees && person?.status !== "removed";
   const contentState = useMobileContentState({
     // Bootstrap belongs in both halves, not just `isLoading`. `person` above is
@@ -1124,6 +1147,7 @@ export default function PersonDetailScreen({
           variant="centered"
           onAction={() => {
             void personQuery.refetch();
+            refetchRequests();
           }}
         />
       </Screen>
@@ -1924,6 +1948,15 @@ export default function PersonDetailScreen({
           />
         </ProfileQuickActions>
       ) : null}
+
+      {!editing && theirRequests.length > 0 ? (
+        <WaitingRequestRows
+          requests={theirRequests}
+          timeZone={requestTimeZone}
+          onOpen={(request) => requestSheet.open(request)}
+        />
+      ) : null}
+      {requestSheet.sheet}
 
       {/* Where they stand, under the contact buttons: one row that opens Change
           staff status, then a line for a plan. */}

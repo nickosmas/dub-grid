@@ -1,7 +1,21 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ShiftRequest } from "@/types";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  resolvePeopleProfileChangeRequest,
+  type ProfileChangeRequest,
+} from "@/features/account/client";
 import TeamNeedsYouCard from "./TeamNeedsYouCard";
+
+vi.mock("@/features/account/client", () => ({
+  cancelOwnProfileChangeRequest: vi.fn(),
+  requireCredentialAssurance: vi.fn(),
+  resolvePeopleProfileChangeRequest: vi.fn(async () => ({ success: true })),
+}));
+vi.mock("@/hooks/useStepUpAction", () => ({
+  useStepUpAction: () => ({ run: vi.fn(), dialog: null }),
+}));
 
 vi.mock("@/components/shift-requests/approval-draft-warning", () => ({
   ApprovalDraftWarning: () => null,
@@ -27,17 +41,81 @@ function renderCard(
   { request = swap, currentEmpId = null as string | null } = {},
 ) {
   render(
-    <TeamNeedsYouCard
-      requests={[request]}
-      draftTotal={0}
-      orgId="org-1"
-      currentEmpId={currentEmpId}
-      requestMetaOf={() => "Fri, Dec 18 · Day Shift"}
-      personOf={(id) => ({ id })}
-      onResolve={onResolve}
-    />,
+    <QueryClientProvider client={new QueryClient()}>
+      <TeamNeedsYouCard
+        requests={[request]}
+        draftTotal={0}
+        orgId="org-1"
+        currentEmpId={currentEmpId}
+        requestMetaOf={() => "Fri, Dec 18 · Day Shift"}
+        personOf={(id) => ({ id })}
+        onResolve={onResolve}
+      />
+    </QueryClientProvider>,
   );
 }
+
+const nameChange = {
+  id: "people-1",
+  type: "profile_update",
+  status: "pending",
+  requesterUserId: "priya",
+  requesterEmployeeId: "emp-9",
+  requesterName: "Priya Nair",
+  requestedChanges: { lastName: "Raman" },
+  currentValues: { firstName: "Priya", lastName: "Nair" },
+  requestNote: "",
+  createdAt: "2025-12-26T18:00:00Z",
+} as unknown as ProfileChangeRequest;
+
+function renderPeople(peopleRequests: ProfileChangeRequest[]) {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <TeamNeedsYouCard
+        requests={[]}
+        peopleRequests={peopleRequests}
+        timeZone="America/Los_Angeles"
+        draftTotal={0}
+        orgId="org-1"
+        currentEmpId={null}
+        requestMetaOf={() => ""}
+        personOf={(id) => ({ id })}
+      />
+    </QueryClientProvider>,
+  );
+}
+
+describe("account requests in Needs you", () => {
+  it("answers a name change with an optional note", async () => {
+    renderPeople([nameChange]);
+    expect(screen.getByText("Change name to Priya Raman · Asked Dec 26, 2025")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Approve Priya Nair/ }));
+    fireEvent.change(screen.getByLabelText("Note to Priya (optional)"), {
+      target: { value: "Congratulations" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() =>
+      expect(resolvePeopleProfileChangeRequest).toHaveBeenCalledWith({
+        orgId: "org-1",
+        requestId: "people-1",
+        action: "approve",
+        resolverNote: "Congratulations",
+      }),
+    );
+  });
+
+  it.each([
+    ["an account deletion", { type: "account_deletion" as const, requestedChanges: {} }],
+    ["a new certification", { requestedChanges: { certificationId: 3 } }],
+  ])("sends %s to its page to be read first", (_what, change) => {
+    renderPeople([{ ...nameChange, ...change }]);
+    expect(screen.queryByRole("button", { name: /Approve|Decline/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "Review Priya Nair's request" })).toHaveAttribute(
+      "href",
+      "/people?section=requests&requestId=people-1",
+    );
+  });
+});
 
 describe("TeamNeedsYouCard", () => {
   it("sends the optional note with the decision", async () => {

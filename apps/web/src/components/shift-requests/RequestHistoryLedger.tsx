@@ -1,12 +1,12 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { REQUEST_PAGE_SIZE, type RequestPeriodGroup } from "@dubgrid/domain";
 import { Button } from "@/components/Button";
 import { requestMomentParts } from "@/lib/shift-request-rows";
 import type { ShiftRequest } from "@/types";
 import { RequestPeriodBand } from "./RequestPeriodBand";
+import { RequestPastRow } from "./RequestRows";
 
 interface RequestHistoryLedgerProps {
   periods: RequestPeriodGroup<ShiftRequest>[];
@@ -55,8 +55,6 @@ export function RequestHistoryLedger({
   timeZone,
   compact,
 }: RequestHistoryLedgerProps) {
-  const columns = compact ? "64px 28px minmax(0, 1fr) 16px" : "64px 32px minmax(0, 1fr) auto 16px";
-
   return (
     <div>
       {periods.map((period) => (
@@ -69,119 +67,25 @@ export function RequestHistoryLedger({
           />
           <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
             {period.items.map((request) => {
-              const isOpen = openId === request.id;
               const { title, summary } = describeRow(request);
               const decided = requestMomentParts(request.resolvedAt ?? request.createdAt, timeZone);
-              const detailsId = `request-history-details-${request.id}`;
               return (
-                <li
+                <RequestPastRow
                   key={request.id}
-                  data-request-id={request.id}
-                  // An open request is a card of its own, clear of the band
-                  // above and the rows below, never a gray run into the band.
-                  style={
-                    isOpen
-                      ? {
-                          margin: "8px 0 12px",
-                          border: "1px solid var(--dg-color-border)",
-                          borderRadius: "var(--dg-radius-lg)",
-                          background: "var(--dg-color-surface)",
-                        }
-                      : { borderBottom: "1px solid var(--dg-color-border-subtle)" }
-                  }
+                  requestId={request.id}
+                  detailsId={`request-history-details-${request.id}`}
+                  date={decided.date}
+                  time={decided.time}
+                  face={renderFace(request)}
+                  title={title}
+                  summary={summary}
+                  pill={renderPill(request)}
+                  isOpen={openId === request.id}
+                  onToggle={() => onToggle(request.id)}
+                  compact={compact}
                 >
-                  <Button
-                    type="button"
-                    aria-expanded={isOpen}
-                    aria-controls={detailsId}
-                    onClick={() => onToggle(request.id)}
-                    className="hover:bg-[var(--dg-color-surface-hover)]"
-                    style={{
-                      width: "100%",
-                      display: "grid",
-                      gridTemplateColumns: columns,
-                      alignItems: "center",
-                      columnGap: compact ? 10 : 14,
-                      padding: "10px 8px",
-                      margin: 0,
-                      border: "none",
-                      borderRadius: "var(--dg-radius-md)",
-                      background: "transparent",
-                      textAlign: "left",
-                      // Buttons keep to one line; a row's words wrap.
-                      whiteSpace: "normal",
-                      font: "inherit",
-                      color: "inherit",
-                      cursor: "pointer",
-                    }}
-                  >
-                    <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                      <span
-                        className="dg-tabular-nums"
-                        style={{
-                          fontSize: "var(--dg-fs-caption)",
-                          fontWeight: 500,
-                          color: "var(--dg-color-text-primary)",
-                        }}
-                      >
-                        {decided.date}
-                      </span>
-                      <span
-                        className="dg-tabular-nums"
-                        style={{
-                          fontSize: "var(--dg-fs-footnote)",
-                          color: "var(--dg-color-text-muted)",
-                        }}
-                      >
-                        {decided.time}
-                      </span>
-                    </span>
-                    {renderFace(request)}
-                    <span style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                      <span
-                        style={{
-                          fontSize: "var(--dg-fs-caption)",
-                          fontWeight: 600,
-                          color: "var(--dg-color-text-primary)",
-                          overflowWrap: "anywhere",
-                        }}
-                      >
-                        {title}
-                      </span>
-                      <span
-                        className="dg-tabular-nums"
-                        style={{
-                          fontSize: "var(--dg-fs-footnote)",
-                          color: "var(--dg-color-text-secondary)",
-                          overflowWrap: "anywhere",
-                        }}
-                      >
-                        {summary}
-                      </span>
-                      {compact ? (
-                        <span style={{ display: "flex", marginTop: 4 }}>{renderPill(request)}</span>
-                      ) : null}
-                    </span>
-                    {compact ? null : renderPill(request)}
-                    <ChevronDown
-                      size={16}
-                      aria-hidden="true"
-                      color="var(--dg-color-text-muted)"
-                      style={{
-                        transition: "transform var(--dg-duration-fast) ease",
-                        transform: isOpen ? "rotate(180deg)" : "none",
-                      }}
-                    />
-                  </Button>
-                  {isOpen ? (
-                    <div
-                      id={detailsId}
-                      style={{ padding: compact ? "4px 8px 16px" : "4px 16px 18px" }}
-                    >
-                      {renderDetails(request)}
-                    </div>
-                  ) : null}
-                </li>
+                  {renderDetails(request)}
+                </RequestPastRow>
               );
             })}
           </ul>

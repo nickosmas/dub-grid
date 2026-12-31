@@ -44,7 +44,6 @@ export function RequestDeletionCard({
       const result = await createOwnProfileChangeRequest({
         orgId,
         type: "account_deletion",
-        requestNote: "Account deletion requested from self profile.",
       });
       putRequest(result.request);
       toast.success("Account deletion request sent.");

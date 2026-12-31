@@ -22,20 +22,16 @@ export async function GET(req: NextRequest) {
   if ("response" in auth) return auth.response;
 
   // Validate the status param against the known enum (M-6) rather than blind-casting.
-  const VALID_STATUSES: ProfileChangeRequestStatus[] = [
-    "pending",
-    "approved",
-    "rejected",
-    "cancelled",
-  ];
+  type StatusFilter = ProfileChangeRequestStatus | "past";
+  const VALID_STATUSES: StatusFilter[] = ["pending", "past", "approved", "rejected", "cancelled"];
   const rawStatus = req.nextUrl.searchParams.get("status");
-  if (rawStatus !== null && !VALID_STATUSES.includes(rawStatus as ProfileChangeRequestStatus)) {
+  if (rawStatus !== null && !VALID_STATUSES.includes(rawStatus as StatusFilter)) {
     return NextResponse.json(
       { error: "That status isn't one we recognize. Refresh the page and try again." },
       { status: 400 },
     );
   }
-  const status = (rawStatus as ProfileChangeRequestStatus | null) ?? undefined;
+  const status = (rawStatus as StatusFilter | null) ?? undefined;
   const rawEmployeeId = req.nextUrl.searchParams.get("employeeId");
   const employeeId = rawEmployeeId === null ? undefined : z.guid().safeParse(rawEmployeeId);
   if (employeeId && !employeeId.success) {

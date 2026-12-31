@@ -85,7 +85,7 @@ export function personTourSteps(facts: PersonTourFacts): CoachStep[] {
       finds: { mark: '[role="group"][aria-label="Period"]' },
       side: "bottom",
       title: "Period",
-      body: "Every tab after Account shows one period at a time. Use the arrows to move back or forward, or choose your own dates.",
+      body: "The Schedule and Activity tabs show one period at a time, as do past requests. Use the arrows to move back or forward, or choose your own dates.",
     },
     isScheduled && {
       id: "schedule",
@@ -103,7 +103,7 @@ export function personTourSteps(facts: PersonTourFacts): CoachStep[] {
       finds: { mark: "#person-panel-requests" },
       side: "top",
       title: "Requests tab",
-      body: "This tab lists the pickups, swaps and call-offs this person has been part of, and what was decided for each one.",
+      body: "This tab starts with the requests still waiting, whenever they were made. Below them are the past ones for the period you choose, and what was decided for each. Click a request to see who asked, who answered and when.",
     },
     hasActivity && {
       id: "activity",

@@ -12,6 +12,9 @@ export const mobileQueryKeys = {
     ["mobile", "profile", "change-requests", getMobileAuthIdentityKey(accessToken)] as const,
   adminProfileChangeRequests: (accessToken: string | null) =>
     ["mobile", "profile-change-requests", "admin", getMobileAuthIdentityKey(accessToken)] as const,
+  /** Under the waiting ones' key, so whatever refreshes those refreshes these. */
+  pastAdminProfileChangeRequests: (accessToken: string | null) =>
+    [...mobileQueryKeys.adminProfileChangeRequests(accessToken), "past"] as const,
   profileSessions: (accessToken: string | null) =>
     ["mobile", "profile", "sessions", getMobileAuthIdentityKey(accessToken)] as const,
   calendarSubscription: (accessToken: string | null) =>
