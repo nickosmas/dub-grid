@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom";
-import { beforeEach, vi } from "vitest";
+import { afterAll, beforeEach, vi } from "vitest";
 
 // Supabase keys are read through `lib/supabase-keys`, whose `require*` helpers
 // throw on a missing key rather than passing `undefined` down into the client
@@ -100,6 +100,18 @@ beforeEach(async () => {
     await import("@dubgrid/data-access");
   if ("resetInternalUserIdsMemo" in dataAccess) dataAccess.resetInternalUserIdsMemo?.();
 }, LOADING_MS);
+
+// TanStack Query announces a settled fetch on a zero-delay timer. A file whose
+// last test doesn't wait for its fetch could have that timer fire once jsdom is
+// gone, and React then fails the whole run with "window is not defined". Setup
+// hooks run last, so the announcement lands while the page is still there. The
+// timer is taken here because a test may leave fake ones in place.
+const realSetTimeout = globalThis.setTimeout;
+afterAll(async () => {
+  for (let turn = 0; turn < 2; turn += 1) {
+    await new Promise<void>((resolve) => realSetTimeout(resolve, 0));
+  }
+});
 
 // Every platform switch is on unless a test says otherwise; the real hook needs
 // the auth and query providers around whatever is being tested.
