@@ -779,6 +779,14 @@ describe("CoveragePanel", () => {
       expect(build.onPreview).toHaveBeenCalledWith(["1:5:1"]);
     });
 
+    it("still builds when suggestions can't be worked out, and says nothing of fixes", () => {
+      const build = withBuild({ status: "idle" }, { suggestions: null });
+
+      expect(screen.queryByText(/No fixes found/)).not.toBeInTheDocument();
+      fireEvent.click(section().getByRole("button", { name: "Build schedule" }));
+      expect(build.onPreview).toHaveBeenCalled();
+    });
+
     it("offers nothing to build when every shift is staffed", () => {
       const staffed = [snapshot(TUE, 3, 3), snapshot(WED, 4, 3)];
       withBuild(

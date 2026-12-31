@@ -22,7 +22,7 @@ preference always held in the planner itself, but around it:
 ## Change
 
 - A build reads preferences again and stops if it can't. Apply compares them with
-  what the preview used. Suggestions wait until preferences have loaded.
+  what the preview used. Suggestions wait until preferences have loaded, while Auto-build stays on screen.
 - Once nothing more can be staffed, a person moves to the short shift they prefer
   that day, never leaving more staff or shifts short, and never taking them past
   40 hours by itself.
