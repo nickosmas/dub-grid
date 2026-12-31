@@ -358,10 +358,12 @@ function RecurringWeekCard({
     describePreference(
       shiftPreference && { mode: shiftPreference.mode, ids: shiftPreference.shiftIds },
       shiftName,
+      "shifts",
     ),
     describePreference(
       jobPreference && { mode: jobPreference.mode, ids: jobPreference.jobIds },
       jobName,
+      "jobs",
     ),
   ].filter(Boolean);
   const until = recurringShifts

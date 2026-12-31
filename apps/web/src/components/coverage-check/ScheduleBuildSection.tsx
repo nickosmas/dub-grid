@@ -111,6 +111,22 @@ function dateLines(
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+const RECURRING_SKIP_CAPTIONS = [
+  {
+    caption: "Left out because the shift had already started.",
+    matches: (entry: CoverageSkippedRecurring) => entry.limit === "started",
+  },
+  {
+    caption: "Left out to avoid too many workdays.",
+    matches: (entry: CoverageSkippedRecurring) =>
+      entry.limit !== "started" && entry.limit !== "overlap",
+  },
+  {
+    caption: "Left out because it overlaps a shift the day before or after.",
+    matches: (entry: CoverageSkippedRecurring) => entry.limit === "overlap",
+  },
+];
+
 function RecurringSkipped({
   entries,
   words,
@@ -118,15 +134,17 @@ function RecurringSkipped({
   entries: ReadonlyArray<CoverageSkippedRecurring>;
   words: SkippedWords;
 }) {
-  if (entries.length === 0) return null;
-  const caption = "Left out to avoid too many workdays.";
-  const rows = dateLines(entries, words, (_name, dates) => `on ${joinWords(dates)}.`);
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="dg-cc-caption">{caption}</div>
-      <NameList label={caption} rows={rows} words={words} />
-    </div>
-  );
+  return RECURRING_SKIP_CAPTIONS.map(({ caption, matches }) => {
+    const group = entries.filter(matches);
+    if (group.length === 0) return null;
+    const rows = dateLines(group, words, (_name, dates) => `on ${joinWords(dates)}.`);
+    return (
+      <div key={caption} className="flex flex-col gap-1.5">
+        <div className="dg-cc-caption">{caption}</div>
+        <NameList label={caption} rows={rows} words={words} />
+      </div>
+    );
+  });
 }
 
 function NameList({ label, rows, words }: { label: string; rows: NameRow[]; words: SkippedWords }) {

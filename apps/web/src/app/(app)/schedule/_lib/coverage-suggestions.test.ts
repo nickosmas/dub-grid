@@ -22,7 +22,7 @@ import {
   planUndo,
   fairnessStandingWithPlanned,
   isNightAssignment,
-  limitRecurringRuns,
+  fitRecurringFills,
   planDaysOff,
   publishedDayFromShifts,
   weekDaysWithPlanned,
@@ -32,6 +32,8 @@ import {
   workLimitWith,
   workLimitsInPlan,
 } from "./coverage-suggestions";
+import { hasShiftStartedAtTimeRanges } from "@dubgrid/schedule-core";
+import { buildCellTimeRanges } from "@/lib/schedule-cell-times";
 import { scheduleCellSnapshotToInput } from "@/lib/schedule-cells";
 import type { CoverageDayOverride, CoverageSuggestion } from "@dubgrid/schedule-core";
 
@@ -802,10 +804,10 @@ describe("days in a row", () => {
         dateKey: "2026-10-31",
         input: scheduleCellSnapshotToInput(worked([DAY]).effective)!,
       };
-      expect(limitRecurringRuns([fill], weekdays).skipped).toEqual([
+      expect(fitRecurringFills([fill], weekdays).skipped).toEqual([
         { employeeId: "ana", dateKey: "2026-10-31", days: 6, limit: "week" },
       ]);
-      expect(limitRecurringRuns([fill], weekdays, { maxDaysInAWeek: 6 }).kept).toEqual([fill]);
+      expect(fitRecurringFills([fill], weekdays, { maxDaysInAWeek: 6 }).kept).toEqual([fill]);
     });
   });
 
@@ -848,7 +850,7 @@ describe("days in a row", () => {
       fill("2026-10-24", "worked"),
       fill("2026-10-26", "absence"),
     ];
-    const { kept, skipped } = limitRecurringRuns(fills, shortRun);
+    const { kept, skipped } = fitRecurringFills(fills, shortRun);
 
     expect(kept.map((item) => item.dateKey)).toEqual([
       "2026-10-22",
@@ -857,6 +859,59 @@ describe("days in a row", () => {
       "2026-10-26",
     ]);
     expect(skipped).toEqual([{ employeeId: "ana", dateKey: "2026-10-25", days: 6, limit: "row" }]);
+  });
+});
+
+describe("recurring fills and the clock", () => {
+  const rangesOf = buildCellTimeRanges(assignments, shiftCategories);
+  const fill = (dateKey: string, assignmentId: number) => ({
+    employeeId: "ana",
+    dateKey,
+    input: scheduleCellSnapshotToInput(worked([assignmentId]).effective)!,
+  });
+  const fit = (
+    fills: ReturnType<typeof fill>[],
+    now = "2026-12-30T16:58:00-08:00",
+    shifts: Record<string, ScheduleCellStateEntry> = {},
+  ) =>
+    fitRecurringFills(fills, shifts, {
+      times: {
+        rangesOf,
+        hasStarted: (shiftDate, timeRanges) =>
+          hasShiftStartedAtTimeRanges({
+            shiftDate,
+            timeRanges,
+            now: new Date(now),
+            timeZone: "America/Los_Angeles",
+          }),
+      },
+    });
+
+  it("leaves out today's Day Shift once it has begun, and keeps tonight's and tomorrow's", () => {
+    const tomorrow = fill("2026-12-31", DAY);
+    expect(fit([fill("2026-12-30", DAY), tomorrow])).toEqual({
+      kept: [tomorrow],
+      skipped: [{ employeeId: "ana", dateKey: "2026-12-30", days: 0, limit: "started" }],
+    });
+    expect(fit([fill("2026-12-30", NIGHT)]).skipped).toEqual([]);
+    expect(fit([fill("2026-12-30", DAY)], "2026-12-30T06:59:00-08:00").skipped).toEqual([]);
+  });
+
+  it("keeps a recurring absence today, whatever the time", () => {
+    const absence = {
+      ...fill("2026-12-30", DAY),
+      input: scheduleCellSnapshotToInput(absent(4).effective)!,
+    };
+    expect(fit([absence]).kept).toEqual([absence]);
+  });
+
+  it("leaves out a shift an overnight one runs into, from the draft or an earlier fill", () => {
+    const overlap = { employeeId: "ana", dateKey: "2027-01-05", days: 0, limit: "overlap" };
+    const day = fill("2027-01-05", DAY);
+    expect(fit([fill("2027-01-04", NIGHT), day]).skipped).toEqual([overlap]);
+    expect(fit([day], undefined, { "ana_2027-01-04": worked([NIGHT]) }).skipped).toEqual([overlap]);
+    const night = fill("2027-01-05", NIGHT);
+    expect(fit([night], undefined, { "ana_2027-01-06": worked([DAY]) }).skipped).toEqual([overlap]);
   });
 });
 
@@ -1054,6 +1109,25 @@ describe("planDaysOff", () => {
     expect(keys(blanks)).toEqual(["ana 2026-10-26", "ana 2026-10-28", "ana 2026-10-29"]);
   });
 
+  it("never marks a day off on a day they can't be scheduled", () => {
+    const { writes, blanks } = plan({
+      shifts: workingOn("ana", WEEK.slice(2, 7)),
+      schedulableOn: (_employeeId, dateKey) => dateKey > WEEK[0],
+    });
+    expect(keys(writes)).toEqual(["ana 2026-10-26"]);
+    expect(blanks).toEqual([]);
+  });
+
+  it("leaves a day with a request waiting blank, and says so only in a short week", () => {
+    const holdsBlank = (_employeeId: string, dateKey: string) => dateKey === WEEK[6];
+    const full = plan({ shifts: workingOn("ana", WEEK.slice(1, 6)), holdsBlank });
+    expect(keys(full.writes)).toEqual(["ana 2026-10-25"]);
+    expect(full.blanks).toEqual([]);
+    const short = plan({ shifts: workingOn("ana", WEEK.slice(1, 5)), holdsBlank });
+    expect(keys(short.writes)).toEqual(["ana 2026-10-25", "ana 2026-10-30"]);
+    expect(keys(short.blanks)).toEqual(["ana 2026-10-31"]);
+  });
+
   it("counts the whole week, but only marks the days given", () => {
     // Today is Wednesday: Sunday passed without work, then Mon to Wed worked.
     const { writes, blanks } = plan({
@@ -1168,8 +1242,9 @@ describe("job preferences", () => {
     );
     expect(standing("ana", "2026-10-26", DAY_SUPERVISOR, []).preference).toBe("match");
     expect(standing("ana", "2026-10-26", DAY, []).preference).toBe("other");
-    // Ben prefers Supervisor and Evening: a Day Supervisor shift matches one, not both.
-    expect(standing("ben", "2026-10-26", DAY_SUPERVISOR, []).preference).toBe("other");
+    // Ben prefers Supervisor and Evening: a Day Supervisor shift matches one, a Day shift neither.
+    expect(standing("ben", "2026-10-26", DAY_SUPERVISOR, []).preference).toBe("part");
+    expect(standing("ben", "2026-10-26", DAY, []).preference).toBe("other");
     expect(standing("cat", "2026-10-26", DAY, []).preference).toBe("none");
   });
 });

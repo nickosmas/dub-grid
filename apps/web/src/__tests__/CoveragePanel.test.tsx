@@ -779,6 +779,14 @@ describe("CoveragePanel", () => {
       expect(build.onPreview).toHaveBeenCalledWith(["1:5:1"]);
     });
 
+    it("still builds when suggestions can't be worked out, and says nothing of fixes", () => {
+      const build = withBuild({ status: "idle" }, { suggestions: null });
+
+      expect(screen.queryByText(/No fixes found/)).not.toBeInTheDocument();
+      fireEvent.click(section().getByRole("button", { name: "Build schedule" }));
+      expect(build.onPreview).toHaveBeenCalled();
+    });
+
     it("offers nothing to build when every shift is staffed", () => {
       const staffed = [snapshot(TUE, 3, 3), snapshot(WED, 4, 3)];
       withBuild(
@@ -1164,6 +1172,24 @@ describe("CoveragePanel", () => {
         expect(
           within(section().getByRole("list", { name })).getAllByRole("listitem").map(spokenText),
         ).toEqual(["Ben Shepherd on Mon, Oct 26 and Tue, Oct 27."]);
+      });
+
+      it("names recurring shifts left out for each reason under its own line", () => {
+        built({
+          recurringSkipped: [
+            { employeeId: "ben", dateKey: "2026-10-26", days: 0, limit: "started" },
+            { employeeId: "ana", dateKey: "2026-10-27", days: 0, limit: "overlap" },
+          ],
+        });
+        const listed = (name: string) =>
+          within(section().getByRole("list", { name })).getAllByRole("listitem").map(spokenText);
+        expect(listed("Left out because the shift had already started.")).toEqual([
+          "Ben Shepherd on Mon, Oct 26.",
+        ]);
+        expect(listed("Left out because it overlaps a shift the day before or after.")).toEqual([
+          "Ana Crawford on Tue, Oct 27.",
+        ]);
+        expect(section().queryByText("Left out to avoid too many workdays.")).toBeNull();
       });
 
       it("counts days off in the headline and for each person", () => {
