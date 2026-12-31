@@ -1,0 +1,408 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildAssignmentDefinitionIdsByFocusArea,
+  buildCoverageMatrix,
+  computeCoverageCategorySnapshots,
+  hasShiftStartedAtTimeRanges,
+  previewCoverageBuild,
+  type CoverageDayOverride,
+} from "@dubgrid/schedule-core";
+import type {
+  AssignmentDefinition,
+  Employee,
+  JobDefinition,
+  ScheduleCellInput,
+  ScheduleCellStateEntry,
+  ShiftCategory,
+  ShiftMap,
+  ShiftRequest,
+} from "@/types";
+import { buildCellTimeRanges } from "@/lib/schedule-cell-times";
+import { checkCrossDateOverlaps } from "@/lib/schedule-logic";
+import { startedShiftsAt } from "@/lib/started-shifts-key";
+import { addDays, formatDateKey } from "@/lib/utils";
+import { parseLocalDateKey } from "@dubgrid/schedule-core";
+import {
+  availabilityFromShifts,
+  availabilityWithPlanned,
+  buildCoverageSuggestionInput,
+  draftDayFromShifts,
+  fairnessStandingWithPlanned,
+  fitRecurringFills,
+  hasOpenRequest,
+  planDaysOff,
+  publishedDayFromShifts,
+  weekDaysWithPlanned,
+  weekHoursWithPlanned,
+  workLimitWith,
+} from "./coverage-suggestions";
+
+const TIME_ZONE = "America/Los_Angeles";
+// Wednesday 4:00 PM: Day has begun and Evening has not (it starts at 4:30 PM).
+const NOW = Date.parse("2026-12-30T16:00:00-08:00");
+const TODAY = "2026-12-30";
+const OFF = 9;
+const VACATION = 8;
+const keysFrom = (start: string, count: number) =>
+  Array.from({ length: count }, (_, index) =>
+    formatDateKey(addDays(parseLocalDateKey(start), index)),
+  );
+const LOADED = keysFrom("2026-12-20", 28);
+const PERIOD = keysFrom("2026-12-27", 14);
+
+const shiftCategories: ShiftCategory[] = [
+  { id: 1, orgId: "org", name: "Day", startTime: "07:00", endTime: "15:30", sortOrder: 0 },
+  { id: 2, orgId: "org", name: "Evening", startTime: "16:30", endTime: "00:30", sortOrder: 1 },
+  { id: 3, orgId: "org", name: "Night", startTime: "23:00", endTime: "07:30", sortOrder: 2 },
+];
+const jobs = [{ id: 10, name: "Nurse" }] as unknown as JobDefinition[];
+const assignments = shiftCategories.map(
+  (shift) =>
+    ({
+      id: 100 + shift.id,
+      orgId: "org",
+      label: shift.name,
+      name: shift.name,
+      shiftId: shift.id,
+      categoryId: shift.id,
+      jobId: 10,
+      focusAreaId: 7,
+      sortOrder: shift.id,
+      color: "#fff",
+      border: "#ddd",
+      text: "#111",
+    }) as AssignmentDefinition,
+);
+
+function seeded(seed: number) {
+  let state = seed;
+  return () => {
+    state = (state * 1664525 + 1013904223) % 4294967296;
+    return state / 4294967296;
+  };
+}
+
+const workInput = (assignmentId: number): ScheduleCellInput => ({
+  kind: "worked",
+  segments: [{ shiftId: assignmentId - 100, jobId: 10, position: 0, isMentored: false }],
+  absenceTypeId: null,
+  customStartTime: null,
+  customEndTime: null,
+  seriesId: null,
+  fromRecurring: false,
+});
+
+/** A cell with its draft and what is published, either of which may be empty. */
+function cell(draft: number | null, published: number | null, absence?: number) {
+  const segment = (id: number) => ({
+    ...workInput(id).segments[0],
+    label: "",
+    assignmentId: id,
+  });
+  const snapshot = (id: number | null) =>
+    id == null
+      ? null
+      : { ...workInput(id), label: "", assignmentIds: [id], segments: [segment(id)] };
+  const effective =
+    absence != null
+      ? {
+          ...workInput(101),
+          kind: "absence",
+          segments: [],
+          assignmentIds: [],
+          label: "",
+          absenceTypeId: absence,
+        }
+      : snapshot(draft);
+  return {
+    label: "",
+    assignmentIds: draft == null ? [] : [draft],
+    segments: draft == null ? [] : [segment(draft)],
+    isDraft: draft !== published,
+    isDelete: draft == null && absence == null,
+    draftKind: null,
+    absenceTypeId: absence ?? null,
+    publishedAbsenceTypeId: absence ?? null,
+    publishedAssignmentDefinitionIds: published == null ? [] : [published],
+    publishedSegments: published == null ? [] : [segment(published)],
+    publishedLabel: "",
+    published: snapshot(published),
+    effective,
+  } as unknown as ScheduleCellStateEntry;
+}
+
+function build(seed: number) {
+  const random = seeded(seed);
+  const pick = <T>(items: T[]) => items[Math.floor(random() * items.length)];
+  const ids = assignments.map((assignment) => assignment.id);
+  const employees = Array.from(
+    { length: 8 },
+    (_, index) =>
+      ({
+        id: `p${index}`,
+        firstName: `P${index}`,
+        lastName: "",
+        status: "active",
+        focusAreaIds: [7],
+        certificationIds: [],
+        roleIds: [],
+      }) as unknown as Employee,
+  );
+  const shifts: ShiftMap = {};
+  const requests: ShiftRequest[] = [];
+  for (const { id } of employees) {
+    for (const dateKey of LOADED) {
+      const roll = random();
+      if (roll < 0.12) shifts[`${id}_${dateKey}`] = cell(pick(ids), null);
+      else if (roll < 0.2) shifts[`${id}_${dateKey}`] = cell(null, pick(ids));
+      else if (roll < 0.26) {
+        const same = pick(ids);
+        shifts[`${id}_${dateKey}`] = cell(same, same);
+      } else if (roll < 0.31) shifts[`${id}_${dateKey}`] = cell(null, null, VACATION);
+      else if (roll < 0.34) {
+        requests.push({
+          id: `${id}${dateKey}`,
+          type: "swap",
+          status: "open",
+          requesterEmpId: id,
+          requesterShiftDate: dateKey,
+        } as unknown as ShiftRequest);
+      }
+    }
+  }
+  const dates = PERIOD.map(parseLocalDateKey);
+  const focusAreas = [{ id: 7, name: "Nursing" }];
+  const coverage = {
+    focusAreas,
+    shiftCategories,
+    assignments,
+    requirements: ids.map((id, index) => ({
+      focusAreaId: 7,
+      jobId: 10,
+      preferredShiftId: index + 1,
+      assignmentId: null,
+      dayOfWeek: null,
+      minStaff: 1 + Math.floor(random() * 2),
+      maxStaff: random() < 0.5 ? 3 : null,
+    })),
+    employeesByFocusArea: new Map([[7, employees]]),
+    assignmentIdsByFocusArea: buildAssignmentDefinitionIdsByFocusArea(focusAreas, assignments),
+  } as unknown as Parameters<typeof buildCoverageSuggestionInput>[0]["coverage"];
+  const hasStarted = startedShiftsAt({
+    now: NOW,
+    timeZone: TIME_ZONE,
+    rangesByShift: assignments.map((assignment) => [
+      assignment.id,
+      [{ start: shiftCategories[assignment.id - 101].startTime! }],
+    ]),
+  });
+  const snapshots = (day: typeof draftDayFromShifts) =>
+    computeCoverageCategorySnapshots({
+      ...coverage,
+      dates,
+      assignmentIdsForKey: (employeeId, date) =>
+        day(shifts, employeeId, formatDateKey(date)).assignmentIds,
+      includeContributors: true,
+    });
+  const matrix = buildCoverageMatrix({
+    draft: snapshots(draftDayFromShifts),
+    published: snapshots(publishedDayFromShifts),
+    dates,
+    publishedDateKeys: new Set(PERIOD),
+    isStarted: (snapshot) =>
+      snapshot.eligibleAssignmentDefinitionIds.every((id) =>
+        hasStarted(formatDateKey(snapshot.date), id),
+      ),
+  });
+  const adapter = {
+    matrix,
+    coverage,
+    mentoredCredit: 0.5,
+    shifts,
+    employees,
+    assignments,
+    shiftCategories,
+    jobs,
+    requests,
+    focusAreaNames: new Map(),
+    assignmentNames: new Map(),
+    absenceNames: new Map(),
+    loadedDateKeys: LOADED,
+    hasStarted,
+    maxDaysInARow: 5,
+    maxDaysInAWeek: 5,
+    noDoubleShifts: true,
+  };
+  const { engine } = buildCoverageSuggestionInput(adapter);
+
+  const recurring = employees.flatMap(({ id }) => {
+    const weekdays = new Map(
+      [0, 1, 2, 3, 4, 5, 6].flatMap((day) => (random() < 0.3 ? [[day, pick(ids)] as const] : [])),
+    );
+    return PERIOD.filter((dateKey) => dateKey >= TODAY && !shifts[`${id}_${dateKey}`]).flatMap(
+      (dateKey) => {
+        const assignmentId = weekdays.get(parseLocalDateKey(dateKey).getDay());
+        return assignmentId
+          ? [{ employeeId: id, dateKey, assignmentId, input: workInput(assignmentId) }]
+          : [];
+      },
+    );
+  });
+  const rangesOf = buildCellTimeRanges(assignments, shiftCategories);
+  const { kept } = fitRecurringFills(recurring, shifts, {
+    maxDaysInARow: 5,
+    maxDaysInAWeek: 5,
+    times: {
+      rangesOf,
+      hasStarted: (shiftDate, timeRanges) =>
+        hasShiftStartedAtTimeRanges({
+          shiftDate,
+          timeRanges,
+          now: new Date(NOW),
+          timeZone: TIME_ZONE,
+        }),
+    },
+  });
+  const base: CoverageDayOverride[] = kept.map(({ employeeId, dateKey, assignmentId }) => ({
+    employeeId,
+    dateKey,
+    side: "draft",
+    day: {
+      assignmentIds: [assignmentId],
+      mentoredAssignmentIds: [],
+      absenceTypeId: null,
+      restOfDayAbsenceTypeId: null,
+    },
+  }));
+  const options = {
+    baseOverrides: base,
+    availabilityWith: (planned: ReadonlyArray<CoverageDayOverride>) =>
+      availabilityWithPlanned(adapter, planned),
+    overtime: { thresholdHours: 40, weekHours: weekHoursWithPlanned(adapter) },
+    fairness: { standing: fairnessStandingWithPlanned(adapter, PERIOD) },
+    topUp: {
+      employeeIds: employees.map(({ id }) => id),
+      target: () => 5,
+      weekDays: weekDaysWithPlanned(adapter, OFF),
+    },
+  };
+  const preview = previewCoverageBuild(
+    {
+      ...engine,
+      availability: (employeeId, dateKey, assignmentId) =>
+        availabilityFromShifts(adapter, employeeId, dateKey, assignmentId),
+      workLimit: workLimitWith(adapter),
+    },
+    options,
+  );
+  const planned = [...base, ...preview.fixes.flatMap((fix) => fix.overrides)];
+  const daysOff = planDaysOff({
+    shifts,
+    planned,
+    employeeIds: employees.map(({ id }) => id),
+    dateKeys: PERIOD.filter((dateKey) => dateKey >= TODAY),
+    absenceTypeId: OFF,
+    todayKey: TODAY,
+    holdsBlank: (employeeId, dateKey) => hasOpenRequest(requests, employeeId, dateKey),
+  });
+  return {
+    adapter,
+    preview,
+    planned,
+    daysOff,
+    shifts,
+    requests,
+    employees,
+    hasStarted,
+    rangesOf,
+    base,
+  };
+}
+
+/** Every rule a build broke, so a failure names them all at once. */
+function brokenRules(seed: number): string[] {
+  const world = build(seed);
+  const { planned, shifts, requests, hasStarted, rangesOf } = world;
+  const broken: string[] = [];
+  const written = new Map(planned.map((day) => [`${day.employeeId}_${day.dateKey}`, day.day]));
+  const dayOf = (id: string, dateKey: string) =>
+    written.get(`${id}_${dateKey}`) ?? draftDayFromShifts(shifts, id, dateKey);
+  const rangesOn = (id: string, dateKey: string) =>
+    dayOf(id, dateKey).assignmentIds.flatMap((assignmentId) => rangesOf(workInput(assignmentId)));
+  const say = (rule: string, id: string, dateKey: string) =>
+    broken.push(`seed ${seed}: ${rule} ${id} ${dateKey}`);
+
+  if (written.size !== planned.length) broken.push(`seed ${seed}: a day was written twice`);
+  for (const { employeeId: id, dateKey, day } of planned) {
+    const before = draftDayFromShifts(shifts, id, dateKey);
+    const changed = [
+      ...before.assignmentIds.filter((item) => !day.assignmentIds.includes(item)),
+      ...day.assignmentIds.filter((item) => !before.assignmentIds.includes(item)),
+    ];
+    if (changed.some((assignmentId) => hasStarted(dateKey, assignmentId))) {
+      say("changed started work", id, dateKey);
+    }
+    if (dateKey < TODAY) say("wrote a past day", id, dateKey);
+    if (before.absenceTypeId != null) say("wrote over an absence", id, dateKey);
+    if (day.assignmentIds.length > 1) say("gave a double shift", id, dateKey);
+    if (day.assignmentIds.length === 0) continue;
+    const date = parseLocalDateKey(dateKey);
+    const beside = {
+      prev: rangesOn(id, formatDateKey(addDays(date, -1))),
+      next: rangesOn(id, formatDateKey(addDays(date, 1))),
+    };
+    if (checkCrossDateOverlaps(rangesOn(id, dateKey), beside).length > 0) {
+      say("overlapped the day beside", id, dateKey);
+    }
+    const works = (offset: number) =>
+      dayOf(id, formatDateKey(addDays(date, offset))).assignmentIds.length > 0;
+    let run = 1;
+    for (let offset = -1; works(offset); offset -= 1) run += 1;
+    for (let offset = 1; works(offset); offset += 1) run += 1;
+    if (run > 5) say(`made ${run} days in a row`, id, dateKey);
+    const week = [0, 1, 2, 3, 4, 5, 6].filter((day) => works(day - date.getDay())).length;
+    if (week > 5) say(`made ${week} days in a week`, id, dateKey);
+  }
+  for (const fix of world.preview.fixes) {
+    const { dateKey } = fix.subject;
+    if (fix.kind === "assign" && hasOpenRequest(requests, fix.employeeId!, dateKey)) {
+      say("planned a day with a request", fix.employeeId!, dateKey);
+    }
+  }
+  for (const { employeeId, dateKey } of world.daysOff.writes) {
+    if (dayOf(employeeId, dateKey).assignmentIds.length > 0)
+      say("day off on work", employeeId, dateKey);
+    if (hasOpenRequest(requests, employeeId, dateKey))
+      say("day off on a request", employeeId, dateKey);
+  }
+  // Whoever could still take a shift left short, by the page's own rules.
+  const free = availabilityWithPlanned(world.adapter, planned);
+  for (const { rowKey, dateKey } of world.preview.shortCells) {
+    const assignmentId = 100 + Number(rowKey.split(":")[2]);
+    const reasons = new Map(
+      world.preview.skipped
+        .filter((entry) => entry.rowKey === rowKey && entry.dateKey === dateKey)
+        .map((entry) => [entry.employeeId, entry.reason.kind]),
+    );
+    for (const { id } of world.employees) {
+      const now = free(id, dateKey, assignmentId);
+      const waiting = hasOpenRequest(requests, id, dateKey);
+      const holdsIt = dayOf(id, dateKey).assignmentIds.includes(assignmentId);
+      if (now.kind === "free" && !waiting) say(`left ${rowKey} short though free`, id, dateKey);
+      if (!holdsIt && !waiting && reasons.has(id) && reasons.get(id) !== now.kind) {
+        say(`said ${reasons.get(id)}, is ${now.kind}`, id, dateKey);
+      }
+    }
+  }
+  return broken;
+}
+
+describe("Auto-build on random schedules", () => {
+  it("keeps every rule it states, partway through today", () => {
+    const seeds = Array.from(
+      { length: Number(process.env.AUTO_BUILD_SEEDS ?? 200) },
+      (_, i) => i + 1,
+    );
+    expect(seeds.flatMap(brokenRules)).toEqual([]);
+  }, 60_000);
+});

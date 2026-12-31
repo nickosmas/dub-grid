@@ -288,6 +288,8 @@ export type CoverageAvailability =
   | { kind: "workRun"; days: number }
   /** Working this day would make `days` in its Sunday-to-Saturday week, over the limit. */
   | { kind: "workWeek"; days: number }
+  /** The shift has already begun, so nobody can be given it now. */
+  | { kind: "started" }
   /** The person already works that day; only a scheduler adds a second shift. */
   | { kind: "doubleShift" }
   /** The person works only the shifts they chose, and this is not one. */
@@ -346,6 +348,11 @@ export interface CoverageSuggestionInput extends CoverageMeasureInput {
   availabilityAfter?: (
     changed: ReadonlyArray<CoverageDayOverride>,
   ) => CoverageSuggestionInput["availability"];
+  /**
+   * Whether an assignment on that date has begun. Work that has is history: no
+   * fix adds it, takes it away or moves it. Nothing has when omitted.
+   */
+  hasStarted?: (dateKey: string, assignmentId: number) => boolean;
   /** A pending request where the person is requester or target on that date. */
   hasRequest: (employeeId: string, dateKey: string) => boolean;
   pendingPickups: ReadonlyArray<CoveragePickupRequest>;
@@ -459,6 +466,7 @@ function findMovedTo(
     if (candidate === dateKey) continue;
     if (!input.draftDay(employeeId, candidate).assignmentIds.includes(assignmentId)) continue;
     if (input.publishedDay(employeeId, candidate).assignmentIds.includes(assignmentId)) continue;
+    if (input.hasStarted?.(candidate, assignmentId)) continue;
     const distance = Math.abs(parseLocalDateKey(candidate).getTime() - here);
     if (
       !best ||
@@ -516,6 +524,23 @@ function breaksWorkLimit(
       return (other?.day ?? input.draftDay(employeeId, key)).assignmentIds.length > 0;
     };
     return workLimit(employeeId, dateKey, worked) != null;
+  });
+}
+
+/** Whether these overrides would add or take away work that has already begun. */
+function changesStartedWork(
+  input: CoverageSuggestionInput,
+  overrides: ReadonlyArray<CoverageDayOverride>,
+): boolean {
+  const { hasStarted } = input;
+  if (!hasStarted) return false;
+  return overrides.some(({ employeeId, dateKey, day }) => {
+    const before = input.draftDay(employeeId, dateKey).assignmentIds;
+    const changed = [
+      ...before.filter((id) => !day.assignmentIds.includes(id)),
+      ...day.assignmentIds.filter((id) => !before.includes(id)),
+    ];
+    return changed.some((id) => hasStarted(dateKey, id));
   });
 }
 
@@ -589,7 +614,13 @@ function draftUndoSuggestions(
         side: "draft" as const,
         day: input.publishedDay(employeeId, dateKey),
       }));
-      if (breaksWorkLimit(input, overrides) || !canReturnTo(input, overrides)) continue;
+      if (
+        changesStartedWork(input, overrides) ||
+        breaksWorkLimit(input, overrides) ||
+        !canReturnTo(input, overrides)
+      ) {
+        continue;
+      }
       const measurement = measureCoverageChange(input, overrides);
       if (!keeps(measurement)) continue;
       found.push({
@@ -670,12 +701,21 @@ function personOutcome(
   });
   const draftHere = input.draftDay(personId, dateKey);
   if (draftHere.assignmentIds.some((id) => eligible.has(id))) return null;
-  const assignmentId = tryOrder.find((id) => input.qualifiedFor(personId, id));
-  if (assignmentId == null) return null;
+  const qualified = tryOrder.filter((id) => input.qualifiedFor(personId, id));
+  if (qualified.length === 0) return null;
   // A request waiting on them that day decides their day first.
   if (input.hasRequest(personId, dateKey)) return ruledOut({ kind: "request", dateKey });
-  const availability = input.availability(personId, dateKey, assignmentId);
-  if (availability.kind !== "free") return ruledOut(availability);
+  let assignmentId: number | null = null;
+  let refusal: CoverageRuledOut["reason"] | null = null;
+  for (const id of qualified) {
+    const availability = input.availability(personId, dateKey, id);
+    if (availability.kind === "free") {
+      assignmentId = id;
+      break;
+    }
+    refusal ??= availability;
+  }
+  if (assignmentId == null) return refusal && ruledOut(refusal);
   const overrides: CoverageDayOverride[] = [
     {
       employeeId: personId,
@@ -1052,11 +1092,14 @@ export interface CoverageFairChoice {
   employeeId: string;
   dateKey: string;
   /**
+   * `passedOver`: others could have filled it, but only past the weekly
+   * threshold or in another way, such as with another job.
    * `weekDays`: given to bring the person up to their usual days that week.
    * `moved`: given a shift nobody free could fill, their earlier shift going to someone else.
    */
   reason:
     | "only"
+    | "passedOver"
     | "daysOff"
     | "preference"
     | "weekends"
@@ -1125,14 +1168,17 @@ export interface CoverageTopUpRule {
   ) => number;
 }
 
-/** A recurring schedule fill left out because it would make too many days in a row or a week. */
+/** A recurring schedule fill a build left out, and why. */
 export interface CoverageSkippedRecurring {
   employeeId: string;
   dateKey: string;
-  /** Days it would have made, in a row or in its week. */
+  /** Days it would have made, in a row or in its week; 0 for the other reasons. */
   days: number;
-  /** Which limit it would have broken; days in a row when left out. */
-  limit?: "row" | "week";
+  /**
+   * The limit it would have broken (days in a row when omitted), its shift had
+   * begun, or it overlaps a shift the day before or after.
+   */
+  limit?: "row" | "week" | "started" | "overlap";
 }
 
 const FAIRNESS_REASONS = ["daysOff", "preference", "weekends", "nights", "hours"] as const;
@@ -1223,7 +1269,11 @@ function* planSteps(
   const taken: Omit<CoverageOverThreshold, "hours">[] = [];
   const choices: CoverageFairChoice[] = [];
   // The fairest of the equal candidates for the first one's shift, and why.
-  const fairest = (candidates: CoverageSuggestion[]): CoverageSuggestion | undefined => {
+  // `everyone` adds those passed over for going past the overtime threshold.
+  const fairest = (
+    candidates: CoverageSuggestion[],
+    everyone: CoverageSuggestion[] = candidates,
+  ): CoverageSuggestion | undefined => {
     const first = candidates[0];
     const fairness = options.fairness;
     if (!first || !fairness || first.kind !== "assign" || !first.employeeId) return first;
@@ -1249,13 +1299,29 @@ function* planSteps(
     const decided = runnerUp
       ? best.key.findIndex((value, position) => value < runnerUp.key[position])
       : -1;
+    const { rowKey, dateKey } = best.candidate.subject;
+    const passedOver = new Set(
+      everyone.flatMap((other) =>
+        other.employeeId &&
+        other.employeeId !== best.candidate.employeeId &&
+        other.targets.some((target) => target.rowKey === rowKey && target.dateKey === dateKey)
+          ? [other.employeeId]
+          : [],
+      ),
+    );
     choices.push({
       suggestionId: best.candidate.id,
       employeeId: best.candidate.employeeId!,
-      dateKey: best.candidate.subject.dateKey,
-      reason: !runnerUp ? "only" : decided >= 0 ? FAIRNESS_REASONS[decided] : "tie",
+      dateKey,
+      reason: runnerUp
+        ? decided >= 0
+          ? FAIRNESS_REASONS[decided]
+          : "tie"
+        : passedOver.size > 0
+          ? "passedOver"
+          : "only",
       count: best.key[decided >= 0 ? decided : FAIRNESS_REASONS.indexOf("hours")],
-      others: ranked.length - 1,
+      others: runnerUp ? ranked.length - 1 : passedOver.size,
     });
     return best.candidate;
   };
@@ -1572,7 +1638,15 @@ function* planSteps(
   // gave a shift within a week of it: they take the gap, and someone free
   // takes the shift they leave unless it stays staffed without them. The
   // draft, recurring fills, restores and moves back stay where they are.
-  const rebalanceStep = (): boolean => {
+  const overThresholdWith = (
+    planned: ReadonlyArray<CoverageDayOverride>,
+    employeeId: string,
+    dateKey: string,
+  ) =>
+    overtime != null &&
+    overtime.weekHours(employeeId, dateKey, planned) > overtime.thresholdHours + EPSILON;
+  // A move that keeps the person within the threshold is looked for first.
+  const rebalanceStep = (allowOver: boolean): boolean => {
     for (const gap of shortCells(current.matrix)) {
       if (options.dateKey != null && gap.cell.dateKey !== options.dateKey) continue;
       if (options.rowKeys && !options.rowKeys.has(gap.rowKey)) continue;
@@ -1584,14 +1658,16 @@ function* planSteps(
         const from = placed.subject.dateKey;
         if (Math.abs(dayNumber(from) - dayNumber(to)) >= 7) continue;
         if (!peopleById.get(personId)?.focusAreaIds.includes(gap.focusAreaId)) continue;
-        const assignmentId = tryOrder.find((id) => current.qualifiedFor(personId, id));
-        if (assignmentId == null) continue;
         const rest = overrides.filter((override) => !placed.overrides.includes(override));
         if (from !== to && rest.some((day) => day.employeeId === personId && day.dateKey === to)) {
           continue;
         }
-        if (!isFree(rest, personId, to, assignmentId)) continue;
+        const assignmentId = tryOrder.find(
+          (id) => current.qualifiedFor(personId, id) && isFree(rest, personId, to, id),
+        );
+        if (assignmentId == null) continue;
         const moved = withShift(rest, personId, to, assignmentId);
+        if (!allowOver && overThresholdWith([...rest, moved], personId, to)) continue;
         const back: CoverageDayOverride[] =
           from === to
             ? []
@@ -1621,8 +1697,10 @@ function* planSteps(
           if (dayIn(afterMove, otherId, from).assignmentIds.some((id) => leftOrder.includes(id))) {
             continue;
           }
-          const fillId = leftOrder.find((id) => current.qualifiedFor(otherId, id));
-          if (fillId == null || !isFree(afterMove, otherId, from, fillId)) continue;
+          const fillId = leftOrder.find(
+            (id) => current.qualifiedFor(otherId, id) && isFree(afterMove, otherId, from, id),
+          );
+          if (fillId == null) continue;
           const fill = withShift(afterMove, otherId, from, fillId);
           const measurement = measureCoverageChange(current, [...back, moved, fill]);
           if (keeps(measurement)) {
@@ -1631,7 +1709,11 @@ function* planSteps(
             );
           }
         }
-        const backfill = fairest(backfills);
+        const within = backfills.filter(
+          (fix) => !overThresholdWith([...afterMove, ...fix.overrides], fix.employeeId!, from),
+        );
+        const candidates = within.length > 0 || !allowOver ? within : backfills;
+        const backfill = fairest(candidates, backfills);
         if (!backfill) continue;
         replace(placed, [assignFix(personId, target, [moved], alone), backfill]);
         return true;
@@ -1670,7 +1752,7 @@ function* planSteps(
     matrix: current.matrix,
   });
   const rebalance = function* (): Generator<CoverageBuildProgress> {
-    for (let step = 0; step < 200 && rebalanceStep(); step += 1) {
+    for (let step = 0; step < 200 && (rebalanceStep(false) || rebalanceStep(true)); step += 1) {
       filled = Math.max(filled, needed - countOpen(current.matrix, options.rowKeys).staffShort);
       yield fillProgress();
     }
@@ -1679,12 +1761,9 @@ function* planSteps(
   let filled = 0;
   // A suggestion carried over is for someone whose planned days didn't change.
   const pastThreshold = new WeakMap<CoverageSuggestion, boolean>();
-  // Every fix kept closes or fills a gap, so the loop ends; the bound is a backstop.
-  for (let step = 0; step < 500; step += 1) {
-    const pass = suggestFixes(current, memory);
-    ruledOut = pass.ruledOut;
+  const usable = (suggestions: CoverageSuggestion[]) => {
     const clashes = clashesNow();
-    const eligible = pass.suggestions.filter(
+    return suggestions.filter(
       (suggestion) =>
         DRAFT_KINDS.has(suggestion.kind) &&
         suggestion.targets.some(
@@ -1696,21 +1775,40 @@ function* planSteps(
         // A restore or move back changes the person too.
         !(suggestion.employeeId && leftOut.has(suggestion.employeeId)),
     );
-    const within = eligible.filter((suggestion) => {
-      let over = pastThreshold.get(suggestion);
-      if (over === undefined) {
-        over = goesOver(suggestion).length > 0;
-        pastThreshold.set(suggestion, over);
-      }
-      return !over;
-    });
-    const next = fairest(within.length > 0 ? within : eligible);
-    if (!next) break;
-    take(next);
-    filled += next.filled;
-    yield fillProgress();
+  };
+  // Every fix kept closes or fills a gap, so the loop ends; the bound is a backstop.
+  const fill = function* (): Generator<CoverageBuildProgress> {
+    for (let step = 0; step < 500; step += 1) {
+      const pass = suggestFixes(current, memory);
+      const eligible = usable(pass.suggestions);
+      const within = eligible.filter((suggestion) => {
+        let over = pastThreshold.get(suggestion);
+        if (over === undefined) {
+          over = goesOver(suggestion).length > 0;
+          pastThreshold.set(suggestion, over);
+        }
+        return !over;
+      });
+      const next = fairest(within.length > 0 ? within : eligible, eligible);
+      if (!next) break;
+      take(next);
+      filled += next.filled;
+      yield fillProgress();
+    }
+  };
+  // A move can free someone for another gap, so fill again after any.
+  for (let round = 0; round < 20; round += 1) {
+    yield* fill();
+    const before = plan.length;
+    const open = countOpen(current.matrix, options.rowKeys).staffShort;
+    yield* rebalance();
+    if (
+      plan.length === before &&
+      countOpen(current.matrix, options.rowKeys).staffShort >= open - EPSILON
+    ) {
+      break;
+    }
   }
-  yield* rebalance();
   if (options.topUp) {
     const steps = topUpSteps(options.topUp);
     for (let next = steps.next(); next; next = steps.next()) {
@@ -1726,6 +1824,8 @@ function* planSteps(
       };
     }
   }
+  // Moves and the top-up change who is free, so the reasons come from the end.
+  ruledOut = suggestFixes(current, memory).ruledOut;
   return finish(current);
 }
 
@@ -1756,7 +1856,7 @@ export interface CoverageBuildPreview {
   recurringPeople: { employeeId: string; shifts: number; absences: number }[];
   /** Shifts still short after the build that have not started, by date then row. */
   shortCells: { rowKey: string; dateKey: string; staffShort: number }[];
-  /** Recurring fills left out for the days-in-a-row limit. */
+  /** Recurring fills left out, and why. */
   recurringSkipped: CoverageSkippedRecurring[];
   /** Empty days the build marks with the day off absence; added by the caller. */
   daysOff: { employeeId: string; dateKey: string }[];

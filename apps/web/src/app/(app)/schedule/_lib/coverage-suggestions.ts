@@ -42,11 +42,16 @@ import type {
 import { scheduleCellSnapshotToInput } from "@/lib/schedule-cells";
 import { jobIdTakesNewWork } from "@/lib/system-jobs";
 import { isEmployeeQualifiedForAssignmentDefinition } from "@/lib/assignable-shifts";
-import { checkCrossDateOverlap, timesOverlap } from "@/lib/schedule-logic";
+import {
+  checkCrossDateOverlap,
+  checkCrossDateOverlaps,
+  timesOverlap,
+  type TimeRange,
+} from "@/lib/schedule-logic";
 import { addDays, formatDateKey, getEmployeeDisplayName } from "@/lib/utils";
 import { formatShortDate } from "@/components/coverage-check/coverage-check-text";
+import { assignmentTimeRange, type CellWork } from "@/lib/schedule-cell-times";
 import {
-  assignmentTimeRange,
   getStaffingStateAlignedTimeRanges,
   getStaffingStateTimeRanges,
   staffingStateFromEntry,
@@ -97,6 +102,8 @@ export interface CoverageSuggestionAdapterInput {
    * on them; anyone else in `employees` who isn't active is not planned.
    */
   awayRanges?: ReadonlyMap<string, AwayRange>;
+  /** Whether an assignment on a date has begun; nobody is planned on it, or moved off it. */
+  hasStarted?: CoverageSuggestionInput["hasStarted"];
   /** Settings > Jobs: when false, nobody is planned on a shift without a job. */
   defaultShiftEnabled?: boolean;
 }
@@ -229,45 +236,76 @@ export function workLimitWith(
     overWorkLimits(worked, dateKey, { ...limits, noDoubleShifts: false });
 }
 
+/** How a fill reads a shift's hours; without it, only the days worked are checked. */
+export interface RecurringFillTimes {
+  rangesOf: (work: CellWork) => TimeRange[];
+  /** Whether work on that date with these hours has begun. */
+  hasStarted: (dateKey: string, ranges: TimeRange[]) => boolean;
+}
+
 /**
- * Recurring fills in date order, leaving out any shift that would make more
- * days in a row than the limit once the earlier fills are in.
+ * The recurring fills that can be written, in date order. Left out: a shift
+ * that has begun, one that would make too many days in a row or a week once
+ * the earlier fills are in, and one that overlaps the day before or after.
  */
-export function limitRecurringRuns<
+export function fitRecurringFills<
   F extends { employeeId: string; dateKey: string; input: ScheduleCellInput },
 >(
   fills: ReadonlyArray<F>,
   shifts: ShiftMap,
-  limits: WorkLimits = {},
+  limits: WorkLimits & { times?: RecurringFillTimes } = {},
 ): { kept: F[]; skipped: CoverageSkippedRecurring[] } {
+  const { times } = limits;
   const kept: F[] = [];
   const skipped: CoverageSkippedRecurring[] = [];
   const accepted = new Map<string, CoverageDayOverride[]>();
+  const keptRanges = new Map<string, TimeRange[]>();
+  const rangesOn = (employeeId: string, date: Date): TimeRange[] => {
+    const key = `${employeeId}_${formatDateKey(date)}`;
+    const entry = shifts[key];
+    return (
+      keptRanges.get(key) ??
+      (times && entry?.effective && !entry.isDelete ? times.rangesOf(entry.effective) : [])
+    );
+  };
   for (const fill of [...fills].sort((a, b) => a.dateKey.localeCompare(b.dateKey))) {
-    const works = fill.input.kind === "worked" && fill.input.segments.length > 0;
-    const planned = accepted.get(fill.employeeId) ?? [];
-    if (works) {
-      const over = overWorkLimits(workedWith(shifts, planned, fill.employeeId), fill.dateKey, {
-        ...limits,
-        noDoubleShifts: false,
-      });
-      if (over?.kind === "workRun" || over?.kind === "workWeek") {
-        skipped.push({
-          employeeId: fill.employeeId,
-          dateKey: fill.dateKey,
-          days: over.days,
-          limit: over.kind === "workWeek" ? "week" : "row",
-        });
-        continue;
-      }
-      planned.push({
-        employeeId: fill.employeeId,
-        dateKey: fill.dateKey,
-        side: "draft",
-        day: { ...EMPTY_DAY, assignmentIds: [0] },
-      });
-      accepted.set(fill.employeeId, planned);
+    const { employeeId, dateKey } = fill;
+    if (fill.input.kind !== "worked" || fill.input.segments.length === 0) {
+      kept.push(fill);
+      continue;
     }
+    const ranges = times?.rangesOf(fill.input) ?? [];
+    if (times?.hasStarted(dateKey, ranges)) {
+      skipped.push({ employeeId, dateKey, days: 0, limit: "started" });
+      continue;
+    }
+    const planned = accepted.get(employeeId) ?? [];
+    const over = overWorkLimits(workedWith(shifts, planned, employeeId), dateKey, {
+      ...limits,
+      noDoubleShifts: false,
+    });
+    if (over?.kind === "workRun" || over?.kind === "workWeek") {
+      const limit = over.kind === "workWeek" ? "week" : "row";
+      skipped.push({ employeeId, dateKey, days: over.days, limit });
+      continue;
+    }
+    const date = parseLocalDateKey(dateKey);
+    const beside = {
+      prev: rangesOn(employeeId, addDays(date, -1)),
+      next: rangesOn(employeeId, addDays(date, 1)),
+    };
+    if (checkCrossDateOverlaps(ranges, beside).length > 0) {
+      skipped.push({ employeeId, dateKey, days: 0, limit: "overlap" });
+      continue;
+    }
+    planned.push({
+      employeeId,
+      dateKey,
+      side: "draft",
+      day: { ...EMPTY_DAY, assignmentIds: [0] },
+    });
+    accepted.set(employeeId, planned);
+    keptRanges.set(`${employeeId}_${dateKey}`, ranges);
     kept.push(fill);
   }
   return { kept, skipped };
@@ -289,11 +327,13 @@ export function availabilityFromShifts(
     | "jobPreferences"
     | "maxDaysInARow"
     | "awayRanges"
+    | "hasStarted"
   >,
   employeeId: string,
   dateKey: string,
   assignmentId: number,
 ): CoverageAvailability {
+  if (input.hasStarted?.(dateKey, assignmentId)) return { kind: "started" };
   const away = input.awayRanges?.get(employeeId);
   if (away && isInAwayRange(away, dateKey)) {
     if (away.firstDay && dateKey < away.firstDay) {
@@ -402,6 +442,7 @@ export function availabilityWithPlanned(
     | "jobPreferences"
     | "maxDaysInARow"
     | "awayRanges"
+    | "hasStarted"
   >,
   planned: ReadonlyArray<CoverageDayOverride>,
 ): (employeeId: string, dateKey: string, assignmentId: number) => CoverageAvailability {
@@ -799,6 +840,7 @@ function chooseDaysOff(
  * week they are short of five, so they have two days off at most. Only days not yet past, never a
  * cell that holds anything or that the build writes; a day the build empties,
  * such as a move back's other end, counts as empty but can only stay blank.
+ * So does a day `holdsBlank` names, such as one with a request waiting.
  */
 export function planDaysOff(input: {
   shifts: ShiftMap;
@@ -808,6 +850,10 @@ export function planDaysOff(input: {
   absenceTypeId: number;
   /** Days before this have passed, so one without work was a day off. */
   todayKey: string;
+  /** Whether the person can be scheduled that day; a day off is never marked on another. */
+  schedulableOn?: (employeeId: string, dateKey: string) => boolean;
+  /** Whether an empty day must stay blank, since the person may yet work it. */
+  holdsBlank?: (employeeId: string, dateKey: string) => boolean;
 }): {
   writes: { employeeId: string; dateKey: string; input: ScheduleCellInput }[];
   blanks: { employeeId: string; dateKey: string }[];
@@ -840,16 +886,18 @@ export function planDaysOff(input: {
         day.restOfDayAbsenceTypeId == null
       );
     };
-    const weeks = new Map<string, { writable: string[]; emptied: string[] }>();
+    const weeks = new Map<string, { writable: string[]; emptied: string[]; held: string[] }>();
     for (const dateKey of input.dateKeys) {
+      if (input.schedulableOn && !input.schedulableOn(employeeId, dateKey)) continue;
       const writable = isWritable(dateKey);
       if (!writable && !isEmptied(dateKey)) continue;
       const week = getScheduleWeekStartDate(dateKey);
-      const days = weeks.get(week) ?? { writable: [], emptied: [] };
-      (writable ? days.writable : days.emptied).push(dateKey);
+      const days = weeks.get(week) ?? { writable: [], emptied: [], held: [] };
+      if (writable && input.holdsBlank?.(employeeId, dateKey)) days.held.push(dateKey);
+      else (writable ? days.writable : days.emptied).push(dateKey);
       weeks.set(week, days);
     }
-    for (const [week, { writable, emptied }] of weeks) {
+    for (const [week, { writable, emptied, held }] of weeks) {
       const days = Array.from({ length: 7 }, (_, offset) =>
         formatDateKey(addDays(parseLocalDateKey(week), offset)),
       );
@@ -860,8 +908,8 @@ export function planDaysOff(input: {
         return absence != null && absence !== input.absenceTypeId;
       }).length;
       const short = Math.max(0, MAX_DAYS_IN_A_WEEK - accounted);
-      const offCount =
-        writable.length + emptied.length - Math.min(short, writable.length + emptied.length);
+      const empty = writable.length + emptied.length + held.length;
+      const offCount = empty - Math.min(short, empty);
       // Known days off: the day off absence, or a day already past without work.
       const daysOff = new Set(
         chooseDaysOff(
@@ -873,6 +921,8 @@ export function planDaysOff(input: {
         ),
       );
       for (const dateKey of emptied) blanks.push({ employeeId, dateKey });
+      // Reported only where the week is short, which is what a blank says.
+      for (const dateKey of held.slice(0, short)) blanks.push({ employeeId, dateKey });
       for (const dateKey of writable) {
         if (!daysOff.has(dateKey)) {
           blanks.push({ employeeId, dateKey });
@@ -940,6 +990,7 @@ export function buildCoverageSuggestionInput(input: CoverageSuggestionAdapterInp
     availability: (employeeId, dateKey, assignmentId) =>
       availabilityFromShifts(input, employeeId, dateKey, assignmentId),
     availabilityAfter: (changed) => availabilityAfterChanges(input, changed),
+    hasStarted: input.hasStarted,
     hasRequest: (employeeId, dateKey) => hasOpenRequest(input.requests, employeeId, dateKey),
     pendingPickups: pendingPickupsFromRequests(input.requests),
     workLimit: workLimitWith(input),

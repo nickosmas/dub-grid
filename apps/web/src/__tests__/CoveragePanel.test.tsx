@@ -1166,6 +1166,24 @@ describe("CoveragePanel", () => {
         ).toEqual(["Ben Shepherd on Mon, Oct 26 and Tue, Oct 27."]);
       });
 
+      it("names recurring shifts left out for each reason under its own line", () => {
+        built({
+          recurringSkipped: [
+            { employeeId: "ben", dateKey: "2026-10-26", days: 0, limit: "started" },
+            { employeeId: "ana", dateKey: "2026-10-27", days: 0, limit: "overlap" },
+          ],
+        });
+        const listed = (name: string) =>
+          within(section().getByRole("list", { name })).getAllByRole("listitem").map(spokenText);
+        expect(listed("Left out because the shift had already started.")).toEqual([
+          "Ben Shepherd on Mon, Oct 26.",
+        ]);
+        expect(listed("Left out because it overlaps a shift the day before or after.")).toEqual([
+          "Ana Crawford on Tue, Oct 27.",
+        ]);
+        expect(section().queryByText("Left out to avoid too many workdays.")).toBeNull();
+      });
+
       it("counts days off in the headline and for each person", () => {
         built({
           daysOff: [

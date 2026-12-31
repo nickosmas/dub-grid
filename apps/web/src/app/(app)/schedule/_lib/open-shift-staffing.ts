@@ -12,6 +12,7 @@ import type {
 import { isSchedulableOn, type Employee } from "@dubgrid/domain";
 import { isEmployeeQualifiedForAssignmentDefinition } from "@/lib/assignable-shifts";
 import { checkCrossDateOverlap, timesOverlap, type TimeRange } from "@/lib/schedule-logic";
+import { assignmentTimeRange } from "@/lib/schedule-cell-times";
 import { orderSegmentsByStartTime } from "@/components/shiftEditTime";
 
 export interface StaffingScheduleState {
@@ -131,19 +132,6 @@ function splitAlignedTimes(value: string | null | undefined, count: number): Arr
 
 function joinAlignedTimes(values: Array<string | null>): string | null {
   return values.some(Boolean) ? values.map((value) => value ?? "").join("|") : null;
-}
-
-export function assignmentTimeRange(
-  assignment: AssignmentDefinition,
-  shiftCategories: ShiftCategory[],
-): TimeRange | null {
-  if (assignment.defaultStartTime && assignment.defaultEndTime) {
-    return { start: assignment.defaultStartTime, end: assignment.defaultEndTime };
-  }
-  const shiftId = assignment.shiftId ?? assignment.categoryId ?? null;
-  const shift =
-    shiftId == null ? null : shiftCategories.find((candidate) => candidate.id === shiftId);
-  return shift?.startTime && shift.endTime ? { start: shift.startTime, end: shift.endTime } : null;
 }
 
 export function getStaffingStateAlignedTimeRanges(

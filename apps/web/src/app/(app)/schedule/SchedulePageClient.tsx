@@ -144,7 +144,8 @@ import {
   getEmployeeDisplayName,
   iterateDateRange,
 } from "@/lib/utils";
-import { startedShiftsKey } from "@/lib/started-shifts-key";
+import { buildCellTimeRanges } from "@/lib/schedule-cell-times";
+import { startedShiftsAt, startedShiftsKey } from "@/lib/started-shifts-key";
 import {
   buildCoverageMatrix,
   computeCoverageCategorySnapshots,
@@ -191,7 +192,8 @@ import {
   weekDaysWithPlanned,
   fairnessStandingWithPlanned,
   planDaysOff,
-  limitRecurringRuns,
+  fitRecurringFills,
+  hasOpenRequest,
   type WorkLimits,
   weekHoursWithPlanned,
   workLimitBreaksAfterPublish,
@@ -208,6 +210,7 @@ import {
   planRecurringFills,
   recurringOverlapSkippedLine,
   recurringSkippedLine,
+  recurringStartedSkippedLine,
 } from "./_lib/recurring-fills";
 import { isDefaultShiftSystemJob, jobIdTakesNewWork } from "@/lib/system-jobs";
 import {
@@ -1128,8 +1131,8 @@ function SchedulerContent({
   const [showAutoFillConfirm, setShowAutoFillConfirm] = useState(false);
   const [autoFillPreview, setAutoFillPreview] = useState<{
     count: number;
-    /** Days a recurring schedule matched that already have something on them. */
-    skipped: number;
+    /** The days a recurring schedule matched but can't fill, and why; empty with none. */
+    skipped: string;
     dateRange: string;
     cellKeys: string[];
   } | null>(null);
@@ -4445,6 +4448,26 @@ function SchedulerContent({
       keyAt(previous) === keyAt(currentTimeTick) ? previous : currentTimeTick,
     );
   }, [coverageRangesByShift, currentTimeTick, orgTimeZone]);
+
+  // What Auto-build and recurring fills ask before giving anyone work today.
+  const startedNow = useCallback(
+    (now: number) =>
+      startedShiftsAt({ now, timeZone: orgTimeZone, rangesByShift: coverageRangesByShift }),
+    [coverageRangesByShift, orgTimeZone],
+  );
+  const recurringFillTimes = useMemo(
+    () => ({
+      rangesOf: buildCellTimeRanges(Array.from(assignmentById.values()), shiftCategories),
+      hasStarted: (dateKey: string, timeRanges: TimeRange[]) =>
+        hasShiftStartedAtTimeRanges({
+          shiftDate: dateKey,
+          timeRanges,
+          now: new Date(),
+          timeZone: orgTimeZone,
+        }),
+    }),
+    [assignmentById, orgTimeZone, shiftCategories],
+  );
 
   // Started means every shift that could fill the requirement has begun: the
   // same rule that drops a gap from the toolbar count, so the two agree.
@@ -7788,14 +7811,28 @@ function SchedulerContent({
         schedulableOn,
         fromDateKey: todayKey,
       });
-      const count = fills.length;
-      const skipped = skippedOccupied.length;
-      const cellKeys = fills.map((fill) => `${fill.employeeId}_${fill.dateKey}`);
+      // The server skips the same days; only a build also limits days worked.
+      const fitted = fitRecurringFills(fills, shifts, {
+        maxDaysInARow: Infinity,
+        maxDaysInAWeek: Infinity,
+        times: recurringFillTimes,
+      });
+      const count = fitted.kept.length;
+      const started = fitted.skipped.filter((day) => day.limit === "started").length;
+      const overlapping = fitted.skipped.length - started;
+      const skipped = [
+        skippedOccupied.length > 0 ? recurringSkippedLine(skippedOccupied.length) : null,
+        started > 0 ? recurringStartedSkippedLine(started) : null,
+        overlapping > 0 ? recurringOverlapSkippedLine(overlapping) : null,
+      ]
+        .filter(Boolean)
+        .join(" ");
+      const cellKeys = fitted.kept.map((fill) => `${fill.employeeId}_${fill.dateKey}`);
 
       if (count === 0) {
         toast.info(
-          skipped > 0
-            ? `No empty slots to fill. ${recurringSkippedLine(skipped)}`
+          skipped
+            ? `No empty slots to fill. ${skipped}`
             : "No empty slots in these dates match a recurring schedule.",
         );
         return;
@@ -7816,6 +7853,7 @@ function SchedulerContent({
     shifts,
     shiftCategories,
     newWorkJobIds,
+    recurringFillTimes,
     schedulableOn,
     todayKey,
   ]);
@@ -7841,7 +7879,7 @@ function SchedulerContent({
       const previousShifts = shiftsRef.current;
       const previousNotes = notesRef.current;
       // RPC reads fresh data from DB — no stale closures for recurringShifts/shifts
-      const { generated, skipped, occupied } = await applyRecurringSchedules(
+      const { generated, skipped, occupied, started } = await applyRecurringSchedules(
         org.id,
         startDate,
         endDate,
@@ -7849,6 +7887,7 @@ function SchedulerContent({
       const skippedLine = [
         skipped.length > 0 ? ` ${recurringOverlapSkippedLine(skipped.length)}` : "",
         occupied.length > 0 ? ` ${recurringSkippedLine(occupied.length)}` : "",
+        started.length > 0 ? ` ${recurringStartedSkippedLine(started.length)}` : "",
       ].join("");
 
       if (generated.length > 0) {
@@ -8925,6 +8964,7 @@ function SchedulerContent({
       preferences: shiftPreferences,
       jobPreferences,
       defaultShiftEnabled: org?.defaultShiftEnabled,
+      hasStarted: startedNow(coverageClock),
     };
     const built = buildCoverageSuggestionInput(adapterInput);
     // Suggestions about the viewer's own shifts say "you".
@@ -8932,6 +8972,8 @@ function SchedulerContent({
   }, [
     publishedNeeds,
     currentEmpId,
+    coverageClock,
+    startedNow,
     allAbsenceTypes,
     assignmentById,
     assignmentNameMap,
@@ -9205,9 +9247,11 @@ function SchedulerContent({
       const adapterInput = {
         ...coverageSuggestions.adapterInput,
         ...planningLimits(allowSixthDay),
+        hasStarted: startedNow(Date.now()),
       };
       const engine = {
         ...coverageSuggestions.engine,
+        hasStarted: adapterInput.hasStarted,
         availability: (employeeId: string, dateKey: string, assignmentId: number) =>
           availabilityFromShifts(adapterInput, employeeId, dateKey, assignmentId),
         workLimit: workLimitWith(adapterInput),
@@ -9237,7 +9281,7 @@ function SchedulerContent({
         },
       };
     },
-    [coverageSuggestions, orgTimeZone],
+    [coverageSuggestions, orgTimeZone, startedNow],
   );
 
   // A day's Apply all: the engine plans the fixes one at a time, counting
@@ -9393,8 +9437,11 @@ function SchedulerContent({
       });
       const fixedWrites: SuggestionWrite[] = [];
       const baseOverrides: CoverageDayOverride[] = [];
-      // A recurring schedule never takes anyone past the days-in-a-row limit either.
-      const limited = limitRecurringRuns(fills, shiftsRef.current, planningLimits(allowSixthDay));
+      // A recurring schedule never gives a shift that has begun, too many days, or an overlap.
+      const limited = fitRecurringFills(fills, shiftsRef.current, {
+        ...planningLimits(allowSixthDay),
+        times: recurringFillTimes,
+      });
       for (const fill of limited.kept) {
         const input: ScheduleCellInput = { ...fill.input, fromRecurring: true };
         const snapshot = resolveInputSnapshot(input);
@@ -9455,6 +9502,11 @@ function SchedulerContent({
       const recurringKey = recurringKeyOf(recurring);
       if (!dayOff) return { preview, fixedWrites, recurringKey };
       const todayKey = todayKeyRef.current;
+      const startedRecurring = new Set(
+        limited.skipped
+          .filter((day) => day.limit === "started")
+          .map((day) => `${day.employeeId}|${day.dateKey}`),
+      );
       const { writes: daysOff, blanks } = planDaysOff({
         shifts: shiftsRef.current,
         planned: plannedDays,
@@ -9462,6 +9514,11 @@ function SchedulerContent({
         dateKeys: dateKeys.filter((dateKey) => dateKey >= todayKey),
         absenceTypeId: dayOff.absenceType.id,
         todayKey,
+        schedulableOn,
+        // They may yet work a day with a request waiting, or already be at a shift left out.
+        holdsBlank: (employeeId, dateKey) =>
+          startedRecurring.has(`${employeeId}|${dateKey}`) ||
+          hasOpenRequest(shiftRequests.requests, employeeId, dateKey),
       });
       const people = new Set([
         ...baseOverrides.map((day) => day.employeeId),
@@ -9492,10 +9549,12 @@ function SchedulerContent({
       employeesInBuildScope,
       excludedFromBuild,
       planOptions,
+      recurringFillTimes,
       resolveInputSnapshot,
       schedulableOn,
       segmentCompatibility,
       shiftCategories,
+      shiftRequests.requests,
     ],
   );
 
@@ -9537,6 +9596,12 @@ function SchedulerContent({
     (rowKeys: string[]): unknown[] => [
       shiftsRef.current,
       todayKeyRef.current,
+      // A shift that has begun since the preview can't be given any more.
+      startedShiftsKey({
+        now: Date.now(),
+        timeZone: orgTimeZone,
+        rangesByShift: coverageRangesByShift,
+      }),
       coverageCountsKey,
       rowKeys.join(),
       allowSixthDay,
@@ -9575,6 +9640,7 @@ function SchedulerContent({
       awayRanges,
       coverageBase,
       coverageCountsKey,
+      coverageRangesByShift,
       coverageShifts,
       employees,
       excludedFromBuild,
@@ -9703,9 +9769,12 @@ function SchedulerContent({
     }
     // Planned again at Build; if anything moved on, show what Build would do now.
     const signature = (preview: CoverageBuildPreview) =>
-      `${preview.recurring.shifts}/${preview.recurring.absences}|${preview.fixes
-        .map((fix) => fix.id)
-        .join()}|${preview.daysOff.length}`;
+      JSON.stringify([
+        preview.recurringPeople,
+        preview.recurringSkipped,
+        preview.fixes.map((fix) => fix.id),
+        preview.daysOff,
+      ]);
     if (signature(built.preview) !== signature(shown)) {
       setBuildApplying(null);
       setBusySuggestionId(null);
@@ -12255,9 +12324,7 @@ function SchedulerContent({
               icon={Repeat}
               title={`Fill ${autoFillPreview.count} empty slot${autoFillPreview.count === 1 ? "" : "s"} from recurring schedules?`}
               message={`This covers ${autoFillPreview.dateRange}. ${
-                autoFillPreview.skipped > 0
-                  ? recurringSkippedLine(autoFillPreview.skipped)
-                  : "Shifts already on the schedule stay as they are."
+                autoFillPreview.skipped || "Shifts already on the schedule stay as they are."
               }`}
               confirmLabel="Fill"
               variant="info"
