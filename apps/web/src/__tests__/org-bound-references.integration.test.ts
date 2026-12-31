@@ -169,7 +169,7 @@ describe.skipIf(!reachable)("organization-bound references", () => {
     ).toBe(orgB);
   });
 
-  it("guards org_id on every table that always has one, except push tokens", async () => {
+  it("guards org_id on every table that can be written, except push tokens", async () => {
     const { rows } = await db.query<{ relname: string }>(
       `SELECT c.relname
          FROM pg_class c
@@ -182,7 +182,11 @@ describe.skipIf(!reachable)("organization-bound references", () => {
           )`,
     );
 
-    expect(rows).toEqual([{ relname: "mobile_device_tokens" }]);
+    // A deleted organization's record can't be changed at all: nobody may update it (219).
+    expect(rows.map((row) => row.relname).sort()).toEqual([
+      "deleted_organizations",
+      "mobile_device_tokens",
+    ]);
   });
 
   it("leaves no link between organization tables without org_id", async () => {
