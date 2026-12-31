@@ -17,7 +17,7 @@ const segments = [
 ] as MobileScheduleEntrySegment[];
 
 describe("SplitShiftSegmentList", () => {
-  it.each(["hero", "detail", "supporting"] as const)(
+  it.each(["hero", "detail"] as const)(
     "puts each job on its shift name's own row (%s)",
     (variant) => {
       render(

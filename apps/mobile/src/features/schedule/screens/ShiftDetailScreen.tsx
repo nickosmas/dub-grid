@@ -7,7 +7,7 @@ import {
   type RequestShift,
 } from "../lib/pending-request-days";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { StyleSheet, View, useWindowDimensions } from "react-native";
+import { View } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { Pressable } from "../../../shared/components/Pressable";
 import { router, useLocalSearchParams } from "expo-router";
@@ -121,7 +121,6 @@ import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { useOrgToday } from "../../auth/hooks/useOrgToday";
 import {
   buildScheduleSections,
-  buildScheduleShiftGroups,
   doScheduleEntrySegmentsShareShiftAndFocusArea,
   getScheduleDateTileParts,
   withScheduleWeekday,
@@ -143,7 +142,6 @@ import {
   getScheduleEntryTitle,
   sortSplitShiftSegments,
 } from "../lib/schedule";
-import { sortShiftmateEntries } from "@dubgrid/schedule-core";
 import { scheduleNoteGroups } from "../lib/scheduleNotes";
 import {
   buildRestOfDayAbsenceChip,
@@ -155,7 +153,8 @@ import {
   addDaysIso,
   buildShiftmateSegmentGroups,
   canWorkRequiredFocusAreas,
-  entriesHaveMatchingShiftAndFocusArea,
+  findShiftmates,
+  getSortedEntrySegments,
   entriesHaveOverlappingTimes,
   formatShiftDate,
   formatWeekRangeLabel,
@@ -516,24 +515,8 @@ export default function ShiftDetailScreen({
   // with a Try again there rather than a toast that leaves no way back.
   const hasShiftRequestCheckError = shouldCheckExistingRequests && Boolean(requestsQuery.error);
   const shiftmates = useMemo(() => {
-    if (!shiftEntry) {
-      return [];
-    }
-
-    const matchingEntries = scheduleEntries.filter((entry) => {
-      return (
-        entry.date === shiftEntry.date &&
-        entry.employeeId !== shiftEntry.employeeId &&
-        getScheduleEntryAbsenceTypeId(entry) == null &&
-        entriesHaveMatchingShiftAndFocusArea(shiftEntry, entry)
-      );
-    });
-    const activeCategoryKey = getScheduleEntryCategoryKey(shiftEntry);
-    const matchingGroup = buildScheduleShiftGroups(matchingEntries).find(
-      (group) => group.key === activeCategoryKey,
-    );
-
-    return matchingGroup?.entries ?? sortShiftmateEntries(matchingEntries);
+    const segment = shiftEntry ? getSortedEntrySegments(shiftEntry)[0] : null;
+    return shiftEntry && segment ? findShiftmates(shiftEntry, segment, scheduleEntries) : [];
   }, [scheduleEntries, shiftEntry]);
   const employeeSeniorityById = useMemo(() => {
     const seniorityById = new Map<string, number>();
@@ -1689,7 +1672,6 @@ export default function ShiftDetailScreen({
                     : undefined
                 }
                 suppressCountAccessibilityLabel
-                variant="detail"
               />
             ) : null}
             {!hasMultipleSegments && (focusAreaName || heroTimeRange || detailCallOff) ? (
@@ -1817,17 +1799,15 @@ export default function ShiftDetailScreen({
                 />
               ) : (
                 <View style={styles.shiftmatesList}>
-                  {shiftmates.map((entry, index) => (
+                  {shiftmates.map(({ entry, segment }, index) => (
                     <ShiftmateRow
-                      renderSegmentList={(entry) => (
-                        <ShiftEntrySegmentList entry={entry} variant="supporting" />
-                      )}
                       key={`${entry.employeeId}-${entry.date}`}
                       entry={entry}
                       groupFocusAreaName={focusAreaName}
                       groupTimeRange={timeRange}
                       isFirst={index === 0}
                       linkedEmployeeId={linkedEmployeeId}
+                      matchedSegment={segment}
                     />
                   ))}
                 </View>
@@ -2040,9 +2020,6 @@ function ShiftmateSegmentGroups({
             <View style={styles.shiftmatesList}>
               {group.entries.map(({ entry, segment }, index) => (
                 <ShiftmateRow
-                  renderSegmentList={(entry) => (
-                    <ShiftEntrySegmentList entry={entry} variant="supporting" />
-                  )}
                   key={`${group.key}-${entry.employeeId}-${index}`}
                   entry={entry}
                   groupFocusAreaName={group.matchedFocusArea}
@@ -2191,27 +2168,19 @@ function SwapSummaryCard({
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  const isDark = useIsDarkMode();
-  const primarySegment =
-    segmentIndex != null
-      ? (getActionSegmentOptions(entry)[segmentIndex]?.segment ?? null)
-      : (getScheduleEntrySegments(entry)[0] ?? null);
-  // The picked shift's own job, not the first job of a day with two shifts.
-  const jobChip = primarySegment
-    ? buildSegmentJobChip(mobileColors, isDark, primarySegment)
-    : getEntryJobChip(mobileColors, isDark, entry);
   const summary = getSwapSummaryText(entry, segmentIndex);
 
   return (
     <View style={styles.swapSummaryCard}>
       <Text style={styles.swapSummaryLabel}>{label}</Text>
-      <View style={styles.swapSummaryTitleRow}>
-        <Text style={styles.swapSummaryTitle}>{summary.title}</Text>
-        <DetailJobPill chip={jobChip} isMentored={primarySegment?.isMentored === true} />
-      </View>
+      <Text style={styles.swapSummaryTitle}>{summary.title}</Text>
       <Text style={styles.swapSummaryDate}>{formatShiftDate(entry.date)}</Text>
       {summaryNote ? <Text style={styles.swapSummaryNote}>{summaryNote}</Text> : null}
-      <Text style={styles.swapSummaryMeta}>{summary.meta}</Text>
+      <View>
+        {/* The trade is read in full, so its job is text; lists of people keep the pill. */}
+        {summary.where ? <Text style={styles.swapSummaryMeta}>{summary.where}</Text> : null}
+        <Text style={styles.swapSummaryMeta}>{summary.time}</Text>
+      </View>
     </View>
   );
 }
@@ -2306,12 +2275,24 @@ function SwapOptionCard({
       .filter(Boolean)
       .join(" · ");
   const focusArea = detailLabel ? null : segment?.displayFocusAreaName?.trim() || null;
+  const isDark = useIsDarkMode();
+  const jobChip =
+    segment && !detailLabel ? buildSegmentJobChip(mobileColors, isDark, segment) : null;
+  const isMentored = !detailLabel && segment?.isMentored === true;
 
   return (
     <View>
       {first ? null : <View style={styles.swapOptionDivider} />}
       <PressableRow
-        accessibilityLabel={[entry.employeeName, shiftLine, focusArea].filter(Boolean).join(", ")}
+        accessibilityLabel={[
+          entry.employeeName,
+          jobChip?.label,
+          isMentored ? "Mentored" : null,
+          shiftLine,
+          focusArea,
+        ]
+          .filter(Boolean)
+          .join(", ")}
         disabled={disabled}
         onPress={onPress}
         selected={active}
@@ -2324,7 +2305,10 @@ function SwapOptionCard({
           size={TEAMMATE_FACE_SIZE}
         />
         <View style={styles.swapOptionCopy}>
-          <Text style={styles.swapOptionName}>{entry.employeeName}</Text>
+          <View style={styles.swapOptionHeader}>
+            <Text style={styles.swapOptionName}>{entry.employeeName}</Text>
+            <DetailJobPill chip={jobChip} isMentored={isMentored} />
+          </View>
           {shiftLine ? <Text style={styles.swapOptionShift}>{shiftLine}</Text> : null}
           {focusArea ? <Text style={styles.swapOptionArea}>{focusArea}</Text> : null}
         </View>
@@ -2346,7 +2330,6 @@ function ShiftEntrySegmentList({
   renderSegmentActions,
   suppressCountAccessibilityLabel = false,
   timeZone,
-  variant,
 }: {
   /** For the detail: what the org calls a focus area, over each shift's own. */
   areaLabel?: string;
@@ -2360,12 +2343,11 @@ function ShiftEntrySegmentList({
   suppressCountAccessibilityLabel?: boolean;
   /** For the detail: the org's time zone, to date a shift's request result. */
   timeZone?: string;
-  variant: "detail" | "supporting";
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const segments = sortSplitShiftSegments(getScheduleEntrySegments(entry));
-  const results = variant === "detail" ? requestResultLinesForEntry(entry, timeZone) : [];
+  const results = requestResultLinesForEntry(entry, timeZone);
   const getSegmentTiming = (segment: MobileScheduleEntrySegment, index: number) => {
     const status = getSegmentStatus?.(segment, index) ?? null;
     return now && status
@@ -2396,43 +2378,35 @@ function ShiftEntrySegmentList({
         const status = getSegmentStatus?.(segment, index) ?? null;
         return status ? <HeroStatusBadge status={status} /> : null;
       }}
-      renderSegmentFacts={
-        variant === "detail"
-          ? (segment, index) => {
-              const area =
-                segment.shiftId === null ? null : segment.displayFocusAreaName?.trim() || null;
-              const time = getScheduleEntrySegmentTimeRange(segment, entry.date);
-              const timing = getSegmentTiming(segment, index);
-              return area || time ? (
-                <>
-                  {area ? (
-                    <ShiftFactRow icon="area" label={areaLabel}>
-                      {area}
-                    </ShiftFactRow>
-                  ) : null}
-                  {time ? (
-                    <ShiftTimeFact
-                      hours={formatShiftHours(
-                        getSegmentStartTime(segment),
-                        getSegmentEndTime(segment),
-                      )}
-                      progressBar={
-                        timing?.progress != null ? (
-                          <HeroProgressBar progress={timing.progress} surface />
-                        ) : null
-                      }
-                      timeRange={time}
-                      timing={timing}
-                    />
-                  ) : null}
-                </>
-              ) : null;
-            }
-          : undefined
-      }
+      renderSegmentFacts={(segment, index) => {
+        const area = segment.shiftId === null ? null : segment.displayFocusAreaName?.trim() || null;
+        const time = getScheduleEntrySegmentTimeRange(segment, entry.date);
+        const timing = getSegmentTiming(segment, index);
+        return area || time ? (
+          <>
+            {area ? (
+              <ShiftFactRow icon="area" label={areaLabel}>
+                {area}
+              </ShiftFactRow>
+            ) : null}
+            {time ? (
+              <ShiftTimeFact
+                hours={formatShiftHours(getSegmentStartTime(segment), getSegmentEndTime(segment))}
+                progressBar={
+                  timing?.progress != null ? (
+                    <HeroProgressBar progress={timing.progress} surface />
+                  ) : null
+                }
+                timeRange={time}
+                timing={timing}
+              />
+            ) : null}
+          </>
+        ) : null;
+      }}
       renderSegmentFooter={(segment, index) => {
         const stretches = getSegmentCallOff(entry, segment);
-        const notes = variant === "detail" ? getSegmentScheduleNotes(entry, segment) : [];
+        const notes = getSegmentScheduleNotes(entry, segment);
         const actions = renderSegmentActions?.(segment) ?? null;
         const result = results.find((line) => line.key === segment.shiftKey)?.lines ?? null;
         return stretches || notes.length > 0 || result || actions ? (
@@ -2454,9 +2428,8 @@ function ShiftEntrySegmentList({
         ) : null;
       }}
       segments={segments}
-      showWhenSingle={variant === "supporting"}
       suppressCountAccessibilityLabel={suppressCountAccessibilityLabel}
-      variant={variant}
+      variant="detail"
     />
   );
 }

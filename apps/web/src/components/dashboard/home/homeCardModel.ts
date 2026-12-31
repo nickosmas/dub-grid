@@ -187,7 +187,7 @@ export function homeDayTileHint(row: HomeWeekRow): string[] {
     const parts = [line.title, line.time];
     if (line.kind === "shift") {
       if (line.struck) parts[0] = `${line.title} (removed)`;
-      parts.push(line.detail ?? "", line.result?.title ?? "");
+      parts.push(line.job?.name ?? "", line.detail ?? "", line.result?.title ?? "");
     }
     return parts.filter(Boolean).join(", ");
   });

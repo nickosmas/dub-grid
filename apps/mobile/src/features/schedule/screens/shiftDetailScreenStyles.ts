@@ -439,14 +439,6 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       ...mobileText.label,
       color: mobileColors.textSubtle,
     },
-    // The job sits beside the shift's name and drops under it when both don't fit.
-    swapSummaryTitleRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      flexWrap: "wrap",
-      columnGap: mobileSpace.sm,
-      rowGap: mobileSpace.xs,
-    },
     swapSummaryTitle: {
       ...mobileText.rowTitle,
       flexShrink: 1,
@@ -685,8 +677,18 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       minWidth: 0,
       gap: mobileSpace.xs,
     },
+    // The job sits at the right of the name and drops under it when both don't fit.
+    swapOptionHeader: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+      justifyContent: "space-between",
+      columnGap: mobileSpace.sm,
+      rowGap: mobileSpace.xs,
+    },
     swapOptionName: {
       ...mobileText.rowTitle,
+      flexShrink: 1,
       color: mobileColors.textPrimary,
     },
     swapOptionShift: {

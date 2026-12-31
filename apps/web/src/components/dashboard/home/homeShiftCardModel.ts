@@ -1,3 +1,4 @@
+import type { JobChipTone } from "@dubgrid/design-tokens";
 import {
   callOffStretches,
   compareShiftmates,
@@ -32,6 +33,8 @@ export interface HomeCardItem<Change = unknown, Note = unknown> {
   focusAreaId: number | null;
   focusAreaName: string | null;
   jobName: string | null;
+  /** The job's own color, as the grid draws it. */
+  jobTone?: JobChipTone | null;
   /** The job's place by qualification seniority; Working with lists it first. */
   jobRank?: number | null;
   employeeSeniority?: number | null;
@@ -54,6 +57,7 @@ export interface HomeCardMate {
   avatarColor: number | null;
   name: string;
   job: string | null;
+  jobTone: JobChipTone | null;
   mentored: boolean;
   /** Their schedule notes on this shift, drawn as the shift's own are. */
   notes: readonly unknown[];
@@ -340,6 +344,7 @@ function workingWith(
       name: item.employeeName,
       // Only the job, as on the phone; a default job names none.
       job: item.jobName,
+      jobTone: item.jobTone ?? null,
       mentored: item.isMentored,
       notes: item.notes,
     }));

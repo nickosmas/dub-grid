@@ -2869,13 +2869,14 @@ describe("ShiftDetailScreen", () => {
     expect(screen.getByText("You give")).toBeInTheDocument();
     expect(screen.getByText("You get")).toBeInTheDocument();
     expect(screen.getByText("From Chris Hall")).toBeInTheDocument();
-    expect(screen.getByText("ICU · 7:00 AM - 3:00 PM")).toBeInTheDocument();
-    // The job sits on the shift name's own row, never on a line under it.
+    // The trade is read in full, so its jobs are text, never pills.
     const given = within(screen.getByText("You give").parentElement!);
-    expect(given.getByLabelText(/^Job /).parentElement).toBe(
-      given.getByText("Day Shift").parentElement,
-    );
-    expect(screen.getByText("Emergency · 3:00 PM - 11:00 PM")).toBeInTheDocument();
+    expect(given.getByText("Mentor (Mentored) · ICU")).toBeInTheDocument();
+    expect(given.getByText("7:00 AM - 3:00 PM")).toBeInTheDocument();
+    expect(given.queryByLabelText(/^Job /)).not.toBeInTheDocument();
+    const received = within(screen.getByText("You get").parentElement!);
+    expect(received.getByText(/Emergency$/)).toBeInTheDocument();
+    expect(received.getByText("3:00 PM - 11:00 PM")).toBeInTheDocument();
     expect(screen.queryByLabelText("Eligible swap dates")).not.toBeInTheDocument();
     expect(screen.queryByText("Back to eligible teammates")).not.toBeInTheDocument();
     // The trade says it all, so the list it came from steps aside.

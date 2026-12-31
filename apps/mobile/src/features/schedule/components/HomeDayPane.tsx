@@ -145,7 +145,7 @@ export function HomeDayPane({
                 )}
                 onPress={() => onOpenEntry(item.entry)}
               />
-              {shiftmates.length > 0 ? <WorkingWithYou people={shiftmates} /> : null}
+              {shiftmates.length > 0 ? <WorkingWithYou people={shiftmates} shift={item} /> : null}
             </View>
           );
         })}

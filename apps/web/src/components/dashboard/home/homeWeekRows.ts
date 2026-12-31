@@ -1,3 +1,4 @@
+import type { JobChipTone } from "@dubgrid/design-tokens";
 import type { ShiftRequestResultKind, ShiftRequestResultLines } from "@dubgrid/domain";
 import { formatScheduleTimeValue } from "@dubgrid/schedule-core";
 import type { ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
@@ -17,6 +18,8 @@ export type HomeWeekRowLine =
       /** "Caregiver · Memory Care": the job and focus area, when there are any. */
       detail?: string | null;
       struck: boolean;
+      /** Its job, when it has one worth naming. */
+      job?: { name: string; tone: JobChipTone | null };
       /** This shift's own schedule notes. */
       noteMarks?: ScheduleNoteMark[];
       /** What an approved request did to this shift. */
@@ -57,6 +60,8 @@ export interface HomeWeekItem {
   title: string;
   /** Null for the default shift job, which goes without saying. */
   jobName?: string | null;
+  /** The job's own color, as the grid draws it. */
+  jobTone?: JobChipTone | null;
   focusAreaName?: string | null;
   startTime: string | null;
   endTime: string | null;
@@ -216,10 +221,13 @@ interface DayFacts {
   beforeFirstDay: boolean;
 }
 
-/** The job and focus area under a shift; a General shift's job is already its name. */
-export function shiftDetail(item: Pick<HomeWeekItem, "title" | "jobName" | "focusAreaName">) {
+/** A shift's job, beside its name, and its focus area, under it; a General shift's job is already its name. */
+function shiftJobAndArea(item: HomeWeekItem) {
   const job = item.jobName && item.jobName !== item.title ? item.jobName : null;
-  return [job, item.focusAreaName].filter(Boolean).join(" · ") || null;
+  return {
+    detail: item.focusAreaName || null,
+    ...(job ? { job: { name: job, tone: item.jobTone ?? null } } : {}),
+  };
 }
 
 function lineResult(
@@ -245,7 +253,7 @@ function buildDayRow(day: DayFacts, input: HomeWeekRowsInput): HomeWeekRow {
         kind: "shift",
         title: item.title,
         time: formatHomeShiftTime(dateKey, item.startTime, item.endTime),
-        detail: shiftDetail(item),
+        ...shiftJobAndArea(item),
         struck: false,
         ...(item.noteMarks?.length ? { noteMarks: item.noteMarks } : {}),
         ...(past || !item.shiftKey
@@ -281,7 +289,7 @@ function buildDayRow(day: DayFacts, input: HomeWeekRowsInput): HomeWeekRow {
         kind: "shift",
         title: item.title,
         time: formatHomeShiftTime(dateKey, item.startTime, item.endTime),
-        detail: shiftDetail(item),
+        ...shiftJobAndArea(item),
         struck: true,
         ...(item.shiftKey ? lineResult(input.departedResultFor?.(dateKey, item.shiftKey)) : {}),
       });
