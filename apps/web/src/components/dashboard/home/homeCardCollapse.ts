@@ -12,208 +12,187 @@ export interface HomeCardRest {
   roomWidth: number;
   hasSwitch: boolean;
   figures: number;
-  /** The figures' numerals at rest: 48 beside team coverage, 60 alone. */
-  figureFont: number;
-  /** Figures under a label (a manager's pair) need a taller small form. */
-  figuresLabeled: boolean;
 }
 
-/** The top of the card at one moment of the scroll. Heights include the space above. */
-export interface HomeCardTop {
+/** Heights in px that together make the top. Each includes the space above it. */
+interface HomeCardHeights {
   pad: number;
   date: number;
-  dateFade: number;
   greeting: number;
-  greetingScale: number;
-  nameBelow: number;
-  nameBeside: number;
   switchGap: number;
   switchHeight: number;
   period: number;
-  periodFade: number;
   figures: number;
-  figuresFade: number;
-  figureScale: number;
-  captionFade: number;
   rule: number;
 }
 
-const FADES = [
-  "dateFade",
-  "nameBelow",
-  "nameBeside",
-  "periodFade",
-  "figuresFade",
-  "captionFade",
-] as const satisfies ReadonlyArray<keyof HomeCardTop>;
-type Fade = (typeof FADES)[number];
-
-const SCALES: ReadonlyArray<keyof HomeCardTop> = ["greetingScale", "figureScale"];
-
-export function isHomeCardFade(key: string): key is Fade {
-  return (FADES as readonly string[]).includes(key);
+/** The top of the card at one moment of the scroll. */
+export interface HomeCardTop extends HomeCardHeights {
+  greetingScale: number;
+  dateScale: number;
+  periodScale: number;
+  figuresScale: number;
+  dateFade: number;
+  periodFade: number;
+  figuresFade: number;
+  captionFade: number;
+  nameBelow: number;
+  nameBeside: number;
 }
 
-export function homeCardUnit(key: keyof HomeCardTop): "px" | "" {
-  return isHomeCardFade(key) || SCALES.includes(key) ? "" : "px";
+/** The top whole, the top at its smallest, and the scroll between them. */
+export interface HomeCardCollapse {
+  whole: HomeCardHeights;
+  last: HomeCardHeights;
+  lastGreetingScale: number;
+  nameMoves: boolean;
+  end: number;
 }
 
-export interface HomeCardStep {
-  /** How far the card is scrolled when the top reaches this form. */
-  at: number;
-  top: HomeCardTop;
+export function isHomeCardFade(key: string): boolean {
+  return key.endsWith("Fade") || key.startsWith("name");
 }
 
-const LINE_HEIGHT = 38 / 32;
-const SMALLEST_GREETING = 13;
-
-function heightOf(top: HomeCardTop): number {
-  return (
-    top.pad +
-    top.date +
-    top.greeting +
-    top.switchGap +
-    top.switchHeight +
-    top.period +
-    top.figures +
-    top.rule
-  );
+export function homeCardUnit(key: string): "px" | "" {
+  return isHomeCardFade(key) || key.endsWith("Scale") ? "" : "px";
 }
 
-/**
- * The forms the top passes through: whole, small, faded, then only the greeting
- * and the view switch. Each is reached after scrolling exactly as far as the
- * top has shrunk, so the days stay under it and move with the pointer.
- */
-export function homeCardSteps(rest: HomeCardRest): HomeCardStep[] {
-  const oneLineLimit =
-    rest.nameBelow && rest.oneLineWidth > 0
-      ? (rest.roomWidth / rest.oneLineWidth) * rest.greetingFont
-      : Infinity;
-  const greetingAt = (font: number, oneLine: boolean) => {
-    const limit = oneLine ? Math.max(SMALLEST_GREETING, oneLineLimit) : Infinity;
-    const size = Math.min(font, rest.greetingFont, limit);
-    return size / rest.greetingFont;
-  };
-  const lineAt = (scale: number) => Math.ceil(rest.greetingFont * scale * LINE_HEIGHT);
-  const switchAt = (gap: number, height: number) =>
-    rest.hasSwitch ? { switchGap: gap, switchHeight: height } : { switchGap: 0, switchHeight: 0 };
+export const HOME_CARD_PERIOD = 50;
+const GREETING_PAD = 4;
+const GREETING_LINE = 38 / 32;
+const LAST_GREETING_FONT = 20;
+const SMALLEST_GREETING_FONT = 13;
 
-  const whole: HomeCardTop = {
+const heightOf = (top: HomeCardHeights) =>
+  top.pad +
+  top.date +
+  top.greeting +
+  top.switchGap +
+  top.switchHeight +
+  top.period +
+  top.figures +
+  top.rule;
+
+export function homeCardCollapse(rest: HomeCardRest): HomeCardCollapse {
+  const oneLineFont = rest.nameBelow
+    ? Math.max(SMALLEST_GREETING_FONT, (rest.roomWidth / rest.oneLineWidth) * rest.greetingFont)
+    : Infinity;
+  const lastGreetingScale =
+    Math.min(LAST_GREETING_FONT, oneLineFont, rest.greetingFont) / rest.greetingFont;
+  const lastLines = rest.nameBelow
+    ? rest.greetingFont * GREETING_LINE
+    : rest.greeting - GREETING_PAD;
+  const whole: HomeCardHeights = {
     pad: 24,
     date: rest.date,
-    dateFade: 1,
     greeting: rest.greeting,
-    greetingScale: 1,
-    nameBelow: 1,
-    nameBeside: 0,
-    ...switchAt(16, 36),
-    period: 50,
-    periodFade: 1,
+    switchGap: rest.hasSwitch ? 16 : 0,
+    switchHeight: rest.hasSwitch ? 36 : 0,
+    period: HOME_CARD_PERIOD,
     figures: rest.figures,
-    figuresFade: 1,
-    figureScale: 1,
-    captionFade: 1,
     rule: 21,
   };
-  const smallScale = greetingAt(26, false);
-  const small: HomeCardTop = {
-    ...whole,
-    pad: 20,
-    date: 0,
-    dateFade: 0,
-    greeting: rest.greeting * smallScale,
-    greetingScale: smallScale,
-    ...switchAt(12, 34),
-    period: 44,
-    figures: Math.min(rest.figures, rest.figuresLabeled ? 72 : 50),
-    figureScale: 30 / rest.figureFont,
-    captionFade: 0,
-    rule: 17,
-  };
-  const fadedScale = greetingAt(23, rest.nameBelow);
-  const names = rest.nameBelow ? { nameBelow: 0, nameBeside: 1 } : {};
-  const faded: HomeCardTop = {
-    ...small,
-    ...names,
-    pad: 18,
-    greeting: rest.nameBelow ? lineAt(fadedScale) + 18 : rest.greeting * fadedScale,
-    greetingScale: fadedScale,
-    ...switchAt(11, 33),
-    period: 20,
-    periodFade: 0,
-    figures: 22,
-    figuresFade: 0,
-    rule: 15,
-  };
-  const lastScale = greetingAt(20, rest.nameBelow);
-  const last: HomeCardTop = {
-    ...faded,
+  const last: HomeCardHeights = {
     pad: 16,
-    greeting: rest.nameBelow ? lineAt(lastScale) + 4 : rest.greeting * lastScale,
-    greetingScale: lastScale,
-    ...switchAt(10, 32),
+    date: 0,
+    greeting: GREETING_PAD + lastLines * lastGreetingScale,
+    switchGap: rest.hasSwitch ? 10 : 0,
+    switchHeight: rest.hasSwitch ? 32 : 0,
     period: 0,
     figures: 0,
     rule: 13,
   };
-
-  const full = heightOf(whole);
-  return [whole, small, faded, last].map((top) => ({ at: full - heightOf(top), top }));
+  return {
+    whole,
+    last,
+    lastGreetingScale,
+    nameMoves: rest.nameBelow,
+    end: heightOf(whole) - heightOf(last),
+  };
 }
 
-/** The top of the card at `scrollTop`, and how much shorter it is than whole. */
-export function homeCardAt(
-  steps: readonly HomeCardStep[],
-  scrollTop: number,
-): { top: HomeCardTop; shrunk: number } {
-  const end = steps[steps.length - 1];
-  const shrunk = Math.min(Math.max(0, scrollTop), end.at);
-  let index = 0;
-  while (index < steps.length - 2 && shrunk > steps[index + 1].at) index += 1;
-  const from = steps[index];
-  const to = steps[index + 1];
-  const part = to.at > from.at ? (shrunk - from.at) / (to.at - from.at) : 0;
-  const top = { ...from.top };
-  for (const key of Object.keys(top) as Array<keyof HomeCardTop>) {
-    const change = to.top[key] - from.top[key];
-    // Words are gone before the room for them closes, and come back only after.
-    const eased = !isHomeCardFade(key)
-      ? part
-      : change < 0
-        ? Math.min(1, part * 1.6)
-        : Math.max(0, part * 2 - 1);
-    top[key] = from.top[key] + change * eased;
-  }
-  return { top, shrunk };
+/** 0 at `from`, 1 at `to`, easing in and out between them. */
+function ramp(value: number, from: number, to: number): number {
+  const part = Math.min(1, Math.max(0, (value - from) / (to - from)));
+  return part * part * (3 - 2 * part);
 }
 
 /**
- * Room to add under the days so a scroll never stops between two forms, with
- * the figures half faded. `overflow` is how far the card scrolls without it.
+ * The top of the card at `scrollTop`, and how much shorter it is than whole.
+ * Every part closes at one steady pace, by exactly what is scrolled, so the
+ * days stay under the top. What leaves is scaled to the room it still has, so
+ * it is always whole, and has faded out before that room closes.
  */
-export function homeCardFiller(steps: readonly HomeCardStep[], overflow: number): number {
-  if (overflow <= 0) return 0;
-  const reached = steps.find((step) => step.at >= overflow);
-  return reached ? reached.at - overflow : 0;
+export function homeCardAt(
+  collapse: HomeCardCollapse,
+  scrollTop: number,
+): { top: HomeCardTop; shrunk: number } {
+  const { whole, last, lastGreetingScale, nameMoves, end } = collapse;
+  const shrunk = Math.min(Math.max(0, scrollTop), end);
+  const part = shrunk / end;
+  const between = (from: number, to: number) => from + (to - from) * part;
+  const left = 1 - part;
+  const fade = ramp(left, 0.12, 0.7);
+  return {
+    shrunk,
+    top: {
+      pad: between(whole.pad, last.pad),
+      date: between(whole.date, last.date),
+      greeting: between(whole.greeting, last.greeting),
+      switchGap: between(whole.switchGap, last.switchGap),
+      switchHeight: between(whole.switchHeight, last.switchHeight),
+      period: between(whole.period, last.period),
+      figures: between(whole.figures, last.figures),
+      rule: between(whole.rule, last.rule),
+      greetingScale: between(1, lastGreetingScale),
+      dateScale: left,
+      periodScale: left,
+      figuresScale: left,
+      dateFade: fade,
+      periodFade: fade,
+      figuresFade: fade,
+      captionFade: ramp(left, 0.35, 0.9),
+      // The second line is gone before the switch reaches it.
+      nameBelow: nameMoves ? 1 - ramp(part, 0, 0.3) : 1,
+      nameBeside: nameMoves ? ramp(part, 0.3, 0.6) : 0,
+    },
+  };
+}
+
+/** Past this much of the collapse, what is leaving is too faint to rest on. */
+const FAINT_FROM = 0.4;
+
+const isFaint = ({ end }: HomeCardCollapse, scrollTop: number) =>
+  scrollTop > end * FAINT_FROM && scrollTop < end;
+
+/**
+ * Room to add under the days so a scroll never ends with the figures half
+ * faded. `overflow` is how far the card scrolls without it.
+ */
+export function homeCardFiller(collapse: HomeCardCollapse, overflow: number): number {
+  return isFaint(collapse, overflow) ? collapse.end - overflow : 0;
 }
 
 const EDGE = 12;
 
 /** The nearest scroll position that shows a whole row, given in the card's own coordinates. */
 export function homeCardScrollFor(input: {
-  steps: readonly HomeCardStep[];
+  collapse: HomeCardCollapse;
   rowTop: number;
   rowBottom: number;
   scrollTop: number;
   viewHeight: number;
 }): number {
-  const { steps, rowTop, rowBottom, scrollTop, viewHeight } = input;
-  const end = steps[steps.length - 1];
-  if (rowBottom > scrollTop + viewHeight) return rowBottom + EDGE - viewHeight;
+  const { collapse, rowTop, rowBottom, scrollTop, viewHeight } = input;
+  const { end } = collapse;
+  if (rowBottom > scrollTop + viewHeight) {
+    const next = rowBottom + EDGE - viewHeight;
+    return isFaint(collapse, next) ? end : next;
+  }
   // Days pass under the top only once it has finished shrinking.
-  if (scrollTop > end.at && rowTop < scrollTop + heightOf(end.top)) {
-    return Math.max(end.at, rowTop - heightOf(end.top) - EDGE);
+  const lastHeight = heightOf(collapse.last);
+  if (scrollTop > end && rowTop < scrollTop + lastHeight) {
+    return Math.max(end, rowTop - lastHeight - EDGE);
   }
   return scrollTop;
 }
