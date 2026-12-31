@@ -136,9 +136,14 @@ describe("buildHomeWeekRows: shifts, absences and today", () => {
       shift("2026-12-02", "Day Shift", "07:00", "15:00", { jobName: null, focusAreaName: null }),
     ]);
     const detail = (index: number) =>
-      result[index].lines.map((line) => (line.kind === "shift" ? line.detail : undefined));
-    expect(detail(2)).toEqual(["Caregiver · Memory Care", null]);
-    expect(detail(3)).toEqual([null]);
+      result[index].lines.map((line) =>
+        line.kind === "shift" ? [line.job?.name, line.detail] : undefined,
+      );
+    expect(detail(2)).toEqual([
+      ["Caregiver", "Memory Care"],
+      [undefined, null],
+    ]);
+    expect(detail(3)).toEqual([[undefined, null]]);
   });
 
   it("shows an absence beside a shift with its time, after when they left early", () => {

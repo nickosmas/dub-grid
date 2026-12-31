@@ -31,6 +31,8 @@ describe("the portal's address", () => {
     { page: "organization", orgId: ID, tab: "staff" },
     { page: "person", target: { kind: "user", userId: ID }, tab: "devices" },
     { page: "person", target: { kind: "staff", employeeId: ID } },
+    { page: "past-organization", orgId: ID },
+    { page: "organizations", view: "past" },
     { page: "new-organization" },
     { page: "impersonate", userId: ID, orgIds: [ID, OTHER] },
     { page: "alerts", alertId: ID },

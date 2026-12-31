@@ -103,7 +103,7 @@ function sectionWords({
     },
     "org-danger": {
       title: "Delete Organization",
-      body: "This closes your organization’s account. Everyone loses access and billing stops. It can be restored for 90 days, and after that everything is permanently deleted.",
+      body: "This closes your organization’s account. Everyone loses access and billing stops. It can be restored for 90 days, and after that your schedules, requests, staff records and activity log are permanently deleted.",
     },
   };
 }

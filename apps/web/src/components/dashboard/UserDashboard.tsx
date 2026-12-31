@@ -101,7 +101,7 @@ import {
   splitPipeParts,
 } from "@dubgrid/schedule-core";
 import type { OpenShiftVisibility } from "@dubgrid/domain";
-import { resolveAvatarSeed } from "@dubgrid/design-tokens";
+import { resolveAvatarSeed, type JobChipTone } from "@dubgrid/design-tokens";
 import { isEmployeeEligibleForOpenShift } from "@/app/(app)/schedule/_lib/open-shifts";
 import type {
   AbsenceType,
@@ -517,6 +517,7 @@ export default function UserDashboard(props: DashboardContentProps) {
           : null,
       title: item.segment.title,
       jobName: item.segment.isAbsence ? null : item.segment.jobName,
+      jobTone: jobToneOf(item.segment),
       focusAreaName: item.segment.isAbsence ? null : item.segment.focusAreaName,
       startTime: item.segment.startTime,
       endTime: item.segment.endTime,
@@ -636,6 +637,7 @@ export default function UserDashboard(props: DashboardContentProps) {
         focusAreaId: item.segment.focusAreaId,
         focusAreaName: item.segment.focusAreaName,
         jobName: item.segment.jobName,
+        jobTone: jobToneOf(item.segment),
         jobRank: item.segment.jobId != null ? (jobRankById?.get(item.segment.jobId) ?? null) : null,
         employeeSeniority: employeeById.get(item.employeeId)?.seniority ?? null,
         isMentored: item.segment.isMentored,
@@ -1860,6 +1862,17 @@ function getPreviousChangeSummary(input: {
     return area ? `${name} · ${area}` : name;
   });
   return stateSummaries.length > 0 ? withRestOfDay(stateSummaries) : null;
+}
+
+/** The colors the grid gives this shift and job; none when it has no assignment. */
+function jobToneOf(segment: DashboardScheduleSegment): JobChipTone | null {
+  return segment.assignment
+    ? {
+        backgroundColor: segment.backgroundColor,
+        borderColor: segment.borderColor,
+        textColor: segment.textColor,
+      }
+    : null;
 }
 
 function getWorkedSegments(entry: ScheduleCellStateEntry): Array<Partial<ShiftJobSegment>> {

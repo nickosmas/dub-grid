@@ -7,6 +7,7 @@ import {
   type InvoiceEventRow,
   type SeatHistoryRow,
 } from "@/features/gridmaster/billing-history";
+import { readDeletedBillingHistory } from "@/features/gridmaster/server/deleted-organizations";
 import logger from "@/lib/logger";
 
 const orgIdSchema = z.guid();
@@ -42,7 +43,7 @@ export async function GET(req: NextRequest) {
     const windowStart = new Date(
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (REPORT_MONTHS - 1), 1),
     );
-    const [invoices, firstInvoice, seats] = await Promise.all([
+    const [invoices, firstInvoice, seats, deleted] = await Promise.all([
       db
         .from("billing_invoice_events")
         .select("org_id, kind, amount_cents, currency, occurred_at")
@@ -57,6 +58,7 @@ export async function GET(req: NextRequest) {
         .select("org_id, seats, recorded_at")
         .order("recorded_at", { ascending: true })
         .limit(SEAT_ROW_CAP),
+      readDeletedBillingHistory(db),
     ]);
     for (const result of [invoices, firstInvoice, seats]) {
       if (result.error) throw result.error;
@@ -64,8 +66,8 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(
       summarizeBillingHistory(
-        (invoices.data ?? []) as InvoiceEventRow[],
-        (seats.data ?? []) as SeatHistoryRow[],
+        [...((invoices.data ?? []) as InvoiceEventRow[]), ...deleted.invoices],
+        [...((seats.data ?? []) as SeatHistoryRow[]), ...deleted.seats],
         {
           now,
           months: REPORT_MONTHS,

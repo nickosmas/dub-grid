@@ -271,7 +271,8 @@ describe("homeDayTileHint", () => {
           kind: "shift",
           title: "Day Shift",
           time: "7:00 AM - 3:00 PM",
-          detail: "Caregiver · Memory Care",
+          job: { name: "Caregiver", tone: null },
+          detail: "Memory Care",
           struck: false,
           result: { kind: "taken", title: "Picked up" },
         },
@@ -283,7 +284,7 @@ describe("homeDayTileHint", () => {
       claimOutline: false,
     };
     expect(homeDayTileHint(row)).toEqual([
-      "Day Shift, 7:00 AM - 3:00 PM, Caregiver · Memory Care, Picked up",
+      "Day Shift, 7:00 AM - 3:00 PM, Caregiver, Memory Care, Picked up",
       "Evening Shift (removed), 3:00 PM - 11:00 PM",
       "Swap waiting",
       "2 schedule notes",

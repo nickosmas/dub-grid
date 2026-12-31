@@ -16,6 +16,7 @@ import {
   type HomeTeamFigure,
 } from "./homeCardModel";
 import { Hint } from "@/components/ui/hint";
+import { JobPill } from "@/components/ui/job-pill";
 import { hint } from "@/components/ui/hint.types";
 import { TruncationHint } from "@/components/ui/truncation-hint";
 import { TEAM_COVERAGE_ID, TEAM_SHORT_ID } from "../team/teamIds";
@@ -192,6 +193,8 @@ function RowLine({
   if (line.kind === "empty") {
     return <span style={{ color: INK_MUTED, fontSize: 14 }}>{line.title}</span>;
   }
+  // A shift that's gone keeps its job as crossed-out text, with no color.
+  const where = [line.struck ? line.job?.name : null, line.detail].filter(Boolean).join(" · ");
   return (
     <div style={{ display: "flex", flexDirection: "column" }}>
       <div
@@ -201,7 +204,15 @@ function RowLine({
           textDecoration: line.struck ? "line-through" : undefined,
         }}
       >
-        <span style={{ alignItems: "center", display: "flex", gap: 8, minWidth: 0 }}>
+        <span
+          style={{
+            alignItems: "center",
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "2px 8px",
+            minWidth: 0,
+          }}
+        >
           <span
             style={{
               fontSize: 14,
@@ -212,6 +223,7 @@ function RowLine({
             {line.struck ? <span className="sr-only">Removed: </span> : null}
             {line.title}
           </span>
+          {line.job && !line.struck ? <JobPill job={line.job.name} tone={line.job.tone} /> : null}
         </span>
         <span
           className="dg-tabular-nums"
@@ -223,7 +235,7 @@ function RowLine({
         >
           {line.time}
         </span>
-        {line.detail ? (
+        {where ? (
           <span
             style={{
               color: INK_MUTED,
@@ -231,7 +243,7 @@ function RowLine({
               overflowWrap: "anywhere",
             }}
           >
-            {line.detail}
+            {where}
           </span>
         ) : null}
         {line.noteMarks?.length ? (
@@ -302,7 +314,7 @@ function rowLabel(row: HomeWeekRow): string {
     day + more,
     ...row.lines.flatMap((line) =>
       line.kind === "shift"
-        ? [line.title, line.detail ?? "", line.result?.title ?? ""]
+        ? [line.title, line.job?.name ?? "", line.detail ?? "", line.result?.title ?? ""]
         : [line.title],
     ),
     ...row.tags.map((tag) => tag.label),

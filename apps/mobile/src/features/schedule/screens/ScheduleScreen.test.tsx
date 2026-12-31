@@ -614,6 +614,10 @@ describe("ScheduleScreen", () => {
     expect(screen.getByText(/^\d+ shifts? · Apr 12 - 18$/)).toBeInTheDocument();
     expect(screen.getByTestId("upcoming-today-date-2026-04-16")).toBeInTheDocument();
     expect(screen.getByTestId("upcoming-today-row-2026-04-16")).toBeInTheDocument();
+    // The job sits on the shift name's own row, never on a line under it.
+    const week = within(screen.getByLabelText("Your week"));
+    const evening = week.getByText("Evening Shift");
+    expect(within(evening.parentElement!).getByLabelText(/^Job /)).toBeInTheDocument();
     expect(screen.getAllByText("FRI").length).toBeGreaterThan(0);
     expect(screen.getAllByText("17").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Evening Shift").length).toBeGreaterThan(0);

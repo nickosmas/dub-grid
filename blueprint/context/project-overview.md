@@ -1028,8 +1028,14 @@ one it names.
   a soft shadow, dark gray in dark. Design: "One rule for both" on the "Shift
   page, restructured" canvas.
 - The shift page on the phone (owner, 2026-12-22): its title is "Shift" and the
-  card's corner holds the date box. The job is a colored pill to the right of the shift's name,
-  dropping under it only when it doesn't fit, on Home's shift card too. Area,
+  card's corner holds the date box. A job is a colored pill wherever people read
+  down a list looking for it, and on the one shift open on the phone: beside the
+  shift's name in Your week and on Home's shift card, beside the person's name in
+  Working with you, the teammates to swap with and the web Home's Working with. It drops
+  under the name only when it doesn't fit. Where one or two shifts are read in
+  full (a swap's You give and You get, a request, the web hover card) the job is
+  plain text before the area (owner, 2026-12-31). A teammate who works another shift
+  too is one row, with their job on the shift you share. Area,
   time and schedule notes sit under small labels, the shift's length beside
   Time. Drop shift and Swap are both neutral. "Working with you" is a plain list
   on the page, never in a card, and its rows open nothing. Being offline is
@@ -1404,6 +1410,13 @@ apps/web` draws the files.
   requests, activity log) and a Gridmaster can produce the same ZIP in the
   window. The Privacy Policy states the 90 days and the backup window
   (2026-11-13; shipped 2026-11-14, migration 142).
+- DubGrid keeps its own records of an organization for good (owner, 2026-12-30,
+  migration 219): its name and address, when it joined and left, its Super
+  Admins' names, its subscription, seats and payments, the team's notes on it and
+  when the team visited. `deleted_organizations` holds them, written in the step
+  that deletes the organization's data and read by the server alone. It stores
+  no customer email and not which team member wrote a note or visited. Gridmaster lists them under
+  Organizations, Past, and billing history counts what they paid.
 - Realtime reaches the apps only on private Broadcast topics (the
   organization, its schedule editors' drafts, the person, Gridmasters, and
   everyone signed in for DubGrid's switches and messages), one
@@ -1611,7 +1624,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `218`.
+  checksum-locked through `219`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

@@ -16,13 +16,21 @@ import {
   mobileTextWeighted,
   type MobileColors,
 } from "../../../shared/theme/tokens";
+import { doScheduleEntrySegmentsShareShiftAndFocusArea } from "../lib/schedule";
 import { getScheduleItemTypeChip } from "../lib/scheduleScreenChips";
 import { JobPill, getInitials } from "./MyScheduleSections";
 
 const AVATAR_SIZE = 40;
 
 /** Who works the viewer's shift with them, under a heading: a job where they have one. */
-export function WorkingWithYou({ people }: { people: MobileScheduleEntry[] }) {
+export function WorkingWithYou({
+  people,
+  shift,
+}: {
+  people: MobileScheduleEntry[];
+  /** The viewer's shift: someone with two that day is named by their job on this one. */
+  shift?: MeScheduleSegmentItem;
+}) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
@@ -46,7 +54,7 @@ export function WorkingWithYou({ people }: { people: MobileScheduleEntry[] }) {
       <View style={styles.peopleCard}>
         {people.map((entry, index) => {
           const tone = getAvatarTone(entry.employeeId, isDark, entry.employeeAvatarColor);
-          const chip = getScheduleItemTypeChip(mobileColors, isDark, firstItemOf(entry));
+          const chip = getScheduleItemTypeChip(mobileColors, isDark, sharedItemOf(entry, shift));
           return (
             <View
               key={entry.employeeId}
@@ -77,14 +85,26 @@ export function WorkingWithYou({ people }: { people: MobileScheduleEntry[] }) {
   );
 }
 
-function firstItemOf(entry: MobileScheduleEntry): MeScheduleSegmentItem | null {
-  return (
-    buildUpcomingMeScheduleItems({
-      entries: [entry],
-      featuredItem: null,
-      selectedDate: entry.date,
-    })[0] ?? null
-  );
+function sharedItemOf(
+  entry: MobileScheduleEntry,
+  shift: MeScheduleSegmentItem | undefined,
+): MeScheduleSegmentItem | null {
+  const items = buildUpcomingMeScheduleItems({
+    entries: [entry],
+    featuredItem: null,
+    selectedDate: entry.date,
+  });
+  const shared = shift
+    ? items.find((item) =>
+        doScheduleEntrySegmentsShareShiftAndFocusArea(
+          shift.entry,
+          shift.segment,
+          entry,
+          item.segment,
+        ),
+      )
+    : null;
+  return shared ?? items[0] ?? null;
 }
 
 const createStyles = (mobileColors: MobileColors, isDark: boolean) =>

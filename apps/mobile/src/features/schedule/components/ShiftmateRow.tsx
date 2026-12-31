@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
 import { View, useWindowDimensions } from "react-native";
 import type { MobileScheduleEntry, MobileScheduleEntrySegment } from "@dubgrid/contracts";
 import { getAvatarTone } from "@dubgrid/design-tokens";
@@ -164,16 +164,14 @@ export function ShiftmateRow({
   isFirst,
   linkedEmployeeId,
   matchedSegment,
-  renderSegmentList,
 }: {
   entry: MobileScheduleEntry;
   groupFocusAreaName: string | null;
   groupTimeRange: string | null;
   isFirst: boolean;
   linkedEmployeeId: string | null;
+  /** The shift of theirs the reader shares; without it, the entry's own first job. */
   matchedSegment?: MobileScheduleEntrySegment | null;
-  /** A split shift's own lines under the name; shift detail draws them. */
-  renderSegmentList?: (entry: MobileScheduleEntry) => ReactNode;
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
@@ -194,11 +192,9 @@ export function ShiftmateRow({
   const entryFocusAreaName = matchedSegment
     ? getMobileScheduleEntrySegmentFocusAreaName(entry, matchedSegment)
     : getMobileScheduleEntryDisplayFocusAreaName(entry);
-  const segments = getScheduleEntrySegments(entry);
-  const shouldShowSegments = !matchedSegment && segments.length > 1;
   const isMentored = matchedSegment
     ? matchedSegment.isMentored === true
-    : hasMentoredSegments(segments);
+    : hasMentoredSegments(getScheduleEntrySegments(entry));
   const metaItems = [
     entryFocusAreaName && entryFocusAreaName !== groupFocusAreaName ? entryFocusAreaName : null,
     entryTimeRange && entryTimeRange !== groupTimeRange ? entryTimeRange : null,
@@ -223,9 +219,7 @@ export function ShiftmateRow({
             </View>
           ) : null}
         </View>
-        {shouldShowSegments && renderSegmentList ? (
-          renderSegmentList(entry)
-        ) : metaItems.length > 0 ? (
+        {metaItems.length > 0 ? (
           <Text style={styles.shiftmateMeta}>{metaItems.join(" · ")}</Text>
         ) : null}
       </View>

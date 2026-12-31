@@ -4,7 +4,6 @@ import { ChevronLeft } from "lucide-react";
 import { isValidElement, useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { createPortal } from "react-dom";
-import { useTheme } from "next-themes";
 import type { ReactNode } from "react";
 import type { ShiftRequest, ShiftRequestStatus, ShiftRequestType, AbsenceType } from "@/types";
 import { Button } from "@/components/Button";
@@ -105,7 +104,6 @@ import {
   formatScheduleTimeRange,
   getIsoDateInTimeZone,
 } from "@dubgrid/schedule-core";
-import { resolveJobChipTone } from "@dubgrid/design-tokens";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -280,8 +278,6 @@ export default function ShiftRequestBoard({
     () => new Map(staffOptions.map((person) => [person.id, person])),
     [staffOptions],
   );
-  const { resolvedTheme } = useTheme();
-  const isDarkTheme = resolvedTheme === "dark";
   const canReviewOrg = canApprove || canViewAllRequests;
   const [activeTab, setActiveTab] = useState<Tab>(
     initialTab === "history" ? "history" : "requests",
@@ -722,7 +718,7 @@ export default function ShiftRequestBoard({
     name: string;
     shiftLabel: string;
     /** Named jobs on the shift; the default shift job stays unnamed. */
-    jobs: Array<{ label: string; isMentored: boolean }>;
+    jobs: string[];
     focusAreaName: string | null;
     date: string;
     timeRange: string | null;
@@ -746,7 +742,7 @@ export default function ShiftRequestBoard({
     const jobs = segments.flatMap((segment) => {
       // The default shift job is the shift itself, not a job worth naming.
       const jobName = segment.isShiftOnly ? null : segment.jobName?.trim();
-      return jobName ? [{ label: jobName, isMentored: segment.isMentored === true }] : [];
+      return jobName ? [segment.isMentored ? `${jobName} (Mentored)` : jobName] : [];
     });
     const focusAreaId =
       (isRequester ? req.requesterFocusAreaId : req.targetFocusAreaId) ??
@@ -767,43 +763,6 @@ export default function ShiftRequestBoard({
       date,
       timeRange,
     };
-  }
-
-  // The same tone rule the grid and mobile use, on the page's own tokens.
-  const jobChipContext = {
-    surfaceSecondary: "var(--dg-color-surface-alt)",
-    border: "var(--dg-color-border)",
-    textMuted: "var(--dg-color-text-muted)",
-    warningSoft: "var(--dg-color-warning-bg)",
-    warningBorder: "var(--dg-color-warning-border)",
-    warningText: "var(--dg-color-warning-text)",
-  };
-
-  function renderJobPill(job: ShiftParty["jobs"][number], key: number) {
-    const tone = resolveJobChipTone(job.label, isDarkTheme, jobChipContext);
-    return (
-      <span
-        key={key}
-        aria-label={`Job ${job.label}${job.isMentored ? ", mentored assignment" : ""}`}
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 4,
-          padding: "2px 8px",
-          borderRadius: "var(--dg-radius-sm)",
-          border: `1px solid ${tone.borderColor}`,
-          background: tone.backgroundColor,
-          color: tone.textColor,
-          fontSize: "var(--dg-type-badge-size)",
-          fontWeight: 600,
-          lineHeight: 1.4,
-          whiteSpace: "nowrap",
-        }}
-      >
-        {job.label}
-        {job.isMentored ? <span style={{ fontWeight: 500 }}>Mentored</span> : null}
-      </span>
-    );
   }
 
   function clearNote(requestId: string) {
@@ -966,13 +925,7 @@ export default function ShiftRequestBoard({
         label={party.name}
         shiftName={party.shiftLabel}
         struck={struck && absence != null}
-        jobs={
-          party.jobs.length > 0 ? (
-            <span style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-              {party.jobs.map((job, index) => renderJobPill(job, index))}
-            </span>
-          ) : null
-        }
+        jobs={party.jobs.join(" / ") || null}
         date={party.date}
         todayIso={todayIso}
         time={party.timeRange}

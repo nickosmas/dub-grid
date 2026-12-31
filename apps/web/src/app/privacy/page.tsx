@@ -311,12 +311,13 @@ export default function PrivacyPolicyPage() {
             are retained while the organization uses the Service. Alerts you have read or archived
             are deleted after 180 days, and records of the emails we sent you after 90 days; unread
             alerts stay until you read them. When an organization is deleted, we keep its data for
-            90 days so it can be restored, then delete it, together with the accounts of people who
-            belong to no other organization. We may also delete an account that nobody can use: 30
-            days after it was created if the person never joined an organization, or 90 days after
-            they left their last one. We email the person when this happens. Copies in our database
-            backups expire within 7 days after that. We may retain data for a limited period where
-            needed for security, legal obligations, or dispute resolution.
+            90 days so it can be restored, then delete its schedules, shift requests, staff records,
+            and activity log, together with the accounts of people who belong to no other
+            organization. We may also delete an account that nobody can use: 30 days after it was
+            created if the person never joined an organization, or 90 days after they left their
+            last one. We email the person when this happens. Copies in our database backups expire
+            within 7 days after that. We may retain data for a limited period where needed for
+            security, legal obligations, or dispute resolution.
           </p>
           <p
             style={{
@@ -335,6 +336,21 @@ export default function PrivacyPolicyPage() {
             records still say who you are, and your email until you ask us to delete your data. If
             we closed your account for breaking our Terms, we keep the email so it can&apos;t be
             used again.
+          </p>
+          <p
+            style={{
+              fontSize: "var(--dg-fs-body)",
+              lineHeight: 1.7,
+              color: "var(--dg-color-text-secondary)",
+              marginTop: "12px",
+            }}
+          >
+            <strong>We keep our own records of past organizations.</strong> After an
+            organization&apos;s data is deleted, we still keep its name and web address, when it
+            joined and left, how many staff records it had, the names of its Super Admins and when
+            they belonged to it, its subscription, seat, and payment history, our private notes
+            about it, and when our team accessed it and what we did. We keep these for our business,
+            financial, and security records.
           </p>
           <p
             style={{

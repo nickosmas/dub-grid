@@ -17,7 +17,7 @@ import {
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { AppIcon } from "../../../shared/components/AppIcon";
 
-type SplitShiftVariant = "compact" | "hero" | "detail" | "supporting";
+type SplitShiftVariant = "compact" | "hero" | "detail";
 const SPLIT_SHIFT_DIVIDER_DASHES = Array.from({ length: 18 });
 
 /**
@@ -90,7 +90,6 @@ export function SplitShiftSegmentList({
 
   const isHero = variant === "hero";
   const isDetail = variant === "detail";
-  const isSupporting = variant === "supporting";
   const segmentCount = segments.length;
   const labelTotalCount = segmentLabelTotalCount ?? segmentCount;
 
@@ -132,7 +131,6 @@ export function SplitShiftSegmentList({
                 styles.segmentBlock,
                 isHero && styles.segmentBlockHero,
                 isDetail && styles.segmentBlockDetail,
-                isSupporting && styles.segmentBlockSupporting,
                 hasDivider &&
                   !dashedDividers &&
                   (isHero ? styles.segmentDividerHero : styles.segmentDivider),
@@ -234,16 +232,12 @@ export function SplitShiftSegmentList({
                           styles.segmentTitleMain,
                           inverse && styles.segmentTitleInverse,
                           isDetail && styles.segmentTitleDetail,
-                          isSupporting && styles.segmentTitleSupporting,
                         ]}
                       >
                         {title}
                       </Text>
-                      {chip && isDetail ? (
-                        <View style={styles.segmentChipBeside}>{chip}</View>
-                      ) : null}
+                      {chip ? <View style={styles.segmentChipBeside}>{chip}</View> : null}
                     </View>
-                    {chip && !isDetail ? <View style={styles.segmentChipRow}>{chip}</View> : null}
                   </View>
                   {facts}
                   {!facts && (focusAreaName || timeRange || timingLabel || countdown) ? (
@@ -353,9 +347,6 @@ const createStyles = (mobileColors: MobileColors) =>
     segmentBlockDetail: {
       width: "100%",
       gap: mobileSpace.lg,
-    },
-    segmentBlockSupporting: {
-      gap: 4,
     },
     segmentDivider: {
       borderTopColor: mobileColors.borderSubtle,
@@ -502,10 +493,6 @@ const createStyles = (mobileColors: MobileColors) =>
     segmentTitleInverse: {
       color: mobileColors.textInverse,
     },
-    segmentTitleSupporting: {
-      ...mobileTextWeighted("meta", "bold"),
-      color: mobileColors.textSecondary,
-    },
     segmentMeta: {
       ...mobileTextWeighted("meta", "medium"),
       color: mobileColors.textMuted,
@@ -520,8 +507,5 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     segmentTimingInverse: {
       color: mobileColors.textInverse,
-    },
-    segmentChipRow: {
-      alignItems: "flex-start",
     },
   });

@@ -121,7 +121,8 @@ export const PLATFORM_SWITCHES: readonly PlatformSwitch[] = [
     key: "cron_purge_archived_orgs",
     kind: "job",
     label: "Archived Organization Deletion",
-    whenOff: "Archived organizations are kept past their 90 days instead of being deleted.",
+    whenOff:
+      "The data of archived organizations is kept past its 90 days instead of being deleted.",
   },
   {
     key: "cron_unused_accounts",

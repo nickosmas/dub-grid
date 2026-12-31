@@ -247,12 +247,6 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       paddingHorizontal: mobileSpace.md,
       paddingVertical: mobileSpace.xs,
     },
-    detailJobPillRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      flexWrap: "wrap",
-      gap: 8,
-    },
     detailJobChipTextStack: {
       gap: mobileSpace.xs,
     },
@@ -447,6 +441,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
     },
     swapSummaryTitle: {
       ...mobileText.rowTitle,
+      flexShrink: 1,
       color: mobileColors.textPrimary,
     },
     swapSummaryDate: {
@@ -682,8 +677,18 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       minWidth: 0,
       gap: mobileSpace.xs,
     },
+    // The job sits at the right of the name and drops under it when both don't fit.
+    swapOptionHeader: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+      justifyContent: "space-between",
+      columnGap: mobileSpace.sm,
+      rowGap: mobileSpace.xs,
+    },
     swapOptionName: {
       ...mobileText.rowTitle,
+      flexShrink: 1,
       color: mobileColors.textPrimary,
     },
     swapOptionShift: {

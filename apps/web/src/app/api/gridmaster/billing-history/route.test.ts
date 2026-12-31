@@ -26,6 +26,9 @@ vi.mock("@/lib/api-auth", () => ({
   }),
   refusePlatformAction: () => null,
 }));
+vi.mock("@/features/gridmaster/server/deleted-organizations", () => ({
+  readDeletedBillingHistory: async () => ({ invoices: [], seats: [] }),
+}));
 vi.mock("@/lib/logger", () => ({ default: { error: vi.fn() } }));
 vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => ({
