@@ -256,10 +256,13 @@ pass `sky` so its dark thumb takes the sky's hue.
   where it exists: Liquid Glass through `isLiquidGlassAvailable()` (read once
   at module scope) and Android's ripple through `android_ripple`. Shape, size,
   position, content and behavior are the same on both phones.
-- **Every button is Liquid Glass on iOS 26** (owner, 2026-12-30), sheets, forms
-  and lists included. `Button` tints it with the tone's own fill, so a tone keeps
-  its color and contrast; `ghost` and `link` are only text and stay so. Never
-  draw a filled pressable by hand: use `Button` or `ChromeIconButton`.
+- **A button that stands on its own is Liquid Glass on iOS 26; one among content
+  is flat** (owner, 2026-12-31). At the foot of a page, sheet or popup `Button`
+  tints the glass with the tone's own fill. In a card, a list or a banner pass
+  `inline` and it is that fill alone: glass there reads as a card on a card.
+  Arrows that step weeks are the round clear glass of `ChromeIconButton`, in a
+  card too.
+  `ghost` and `link` are only text.
 - **Where a platform check may live.** Only in `src/shared` (a primitive, a
   `src/shared/lib` constant such as `KEYBOARD_DISMISS_MODE`, or a feature's
   `lib` helper such as `features/profile/lib/device-copy.ts`). Screens and
@@ -336,7 +339,7 @@ import path screens should use. **The package is shared with `apps/web`** — ad
 | Need                        | Use                                                                                                                                |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Any text                    | `<AppText variant tone>` — carries a theme-correct color by default                                                                |
-| Any button                  | `<Button>` — Liquid Glass on iOS 26, else a solid fill; pill, sizes `sm`/`md`/`lg`, `iconOnly`                                     |
+| Any button                  | `<Button>` — Liquid Glass on iOS 26, flat with `inline`; pill, sizes `sm`/`md`/`lg`, `iconOnly`                                    |
 | A pressable list row        | `<PressableRow>` — background highlight on iOS, ripple on Android                                                                  |
 | A scrolling tab strip       | `<ScrollableTabStrip>` — pill tabs, optional count badges, scrolls the active tab into view                                        |
 | A text action in the bar    | `createHeaderTextAction()` — `HeaderTextButton` in `headerRight`; iOS 26 wraps it in Liquid Glass itself                           |

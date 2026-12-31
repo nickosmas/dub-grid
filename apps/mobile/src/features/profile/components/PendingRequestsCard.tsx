@@ -108,6 +108,7 @@ export function PendingRequestsCard({
               <View style={styles.rowAction}>
                 <Button
                   compact
+                  inline
                   label="Cancel request"
                   loading={isCancelling}
                   onPress={() => onCancel(request)}

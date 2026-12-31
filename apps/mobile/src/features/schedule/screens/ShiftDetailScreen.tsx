@@ -59,6 +59,7 @@ import {
   SheetHeader,
 } from "../../../shared/components/BottomSheetModal";
 import { Button } from "../../../shared/components/Button";
+import { ChromeIconButton } from "../../../shared/components/ChromeIconButton";
 import { ScheduleNoteLabels } from "../../../shared/components/ScheduleNoteLabels";
 import { PersonAvatar } from "../../../shared/components/PersonAvatar";
 import { PressableRow } from "../../../shared/components/PressableRow";
@@ -1410,27 +1411,39 @@ export default function ShiftDetailScreen({
                   ) : (
                     <View style={sheetStyles.swapDateFilteredList}>
                       <View style={sheetStyles.swapWeekNav}>
-                        <Button
+                        <ChromeIconButton
                           accessibilityLabel="Go to previous week"
                           disabled={previousEligibleSwapWeekStart == null}
-                          icon="back"
-                          iconOnly
-                          shape="squircle"
-                          tone="secondary"
                           onPress={() => handleSwapWeek(-1)}
-                        />
+                        >
+                          <AppIcon
+                            color={
+                              previousEligibleSwapWeekStart == null
+                                ? sheetColors.textSubtle
+                                : sheetColors.textPrimary
+                            }
+                            name="back"
+                            size={18}
+                          />
+                        </ChromeIconButton>
                         <Text style={sheetStyles.swapWeekRangeLabel}>
                           {activeSwapWeekStart ? formatWeekRangeLabel(activeSwapWeekStart) : ""}
                         </Text>
-                        <Button
+                        <ChromeIconButton
                           accessibilityLabel="Go to next week"
                           disabled={nextEligibleSwapWeekStart == null}
-                          icon="forward"
-                          iconOnly
-                          shape="squircle"
-                          tone="secondary"
                           onPress={() => handleSwapWeek(1)}
-                        />
+                        >
+                          <AppIcon
+                            color={
+                              nextEligibleSwapWeekStart == null
+                                ? sheetColors.textSubtle
+                                : sheetColors.textPrimary
+                            }
+                            name="forward"
+                            size={18}
+                          />
+                        </ChromeIconButton>
                       </View>
                       <View
                         accessibilityLabel="Eligible swap dates"
@@ -1644,6 +1657,7 @@ export default function ShiftDetailScreen({
                                 disabled={createRequestMutation.isPending}
                                 fullWidth
                                 icon="dropShift"
+                                inline
                                 label="Drop shift"
                                 onPress={() => openRequestForSegment("coverage", segment)}
                                 shape="pill"
@@ -1658,6 +1672,7 @@ export default function ShiftDetailScreen({
                                   disabled={createRequestMutation.isPending}
                                   fullWidth
                                   icon="swap"
+                                  inline
                                   label="Swap"
                                   onPress={() => openRequestForSegment("swap", segment)}
                                   shape="pill"
@@ -1724,6 +1739,7 @@ export default function ShiftDetailScreen({
                     disabled={createRequestMutation.isPending}
                     fullWidth
                     icon="dropShift"
+                    inline
                     label="Drop shift"
                     onPress={() => resetRequestMode("coverage")}
                     shape="pill"
@@ -1738,6 +1754,7 @@ export default function ShiftDetailScreen({
                       disabled={createRequestMutation.isPending}
                       fullWidth
                       icon="swap"
+                      inline
                       label="Swap"
                       onPress={() => resetRequestMode("swap")}
                       shape="pill"
@@ -1756,6 +1773,7 @@ export default function ShiftDetailScreen({
                 {requestAvailability.canRetry ? (
                   <Button
                     fullWidth={false}
+                    inline
                     label="Try again"
                     loading={requestsQuery.isFetching}
                     onPress={() => requestsQuery.refetch()}

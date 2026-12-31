@@ -126,7 +126,13 @@ export function StatusBanner({
       </View>
       {actionLabel && onAction ? (
         <View style={styles.actionRow}>
-          <Button compact label={actionLabel} onPress={onAction} tone={palette.inlineActionTone} />
+          <Button
+            compact
+            inline
+            label={actionLabel}
+            onPress={onAction}
+            tone={palette.inlineActionTone}
+          />
         </View>
       ) : null}
     </View>
