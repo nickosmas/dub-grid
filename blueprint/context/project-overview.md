@@ -828,8 +828,9 @@ one it names.
   (2026-11-09). A lint rule keeps platform checks out of screens.
 - In the iPhone app a button that stands on its own, at the foot of a page, sheet
   or popup, is Apple's Liquid Glass, tinted with the color it already had. One
-  that sits in a card, a list or a banner stays flat, such as the arrows that
-  step weeks in Swap (owner, 2026-12-31, replacing 2026-12-30's every button).
+  that sits in a card, a list or a banner stays flat; the arrows that step weeks,
+  in Swap as on Home, are round clear glass (owner, 2026-12-31, replacing
+  2026-12-30's every button).
   Text links stay text. Android and older iPhones keep the solid fill.
 - Every icon in the app is the phone's own symbol, SF Symbols on iPhone and
   Material Symbols on Android, named by meaning in one map (`AppIcon`; owner,

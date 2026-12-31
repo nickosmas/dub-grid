@@ -59,6 +59,7 @@ import {
   SheetHeader,
 } from "../../../shared/components/BottomSheetModal";
 import { Button } from "../../../shared/components/Button";
+import { ChromeIconButton } from "../../../shared/components/ChromeIconButton";
 import { ScheduleNoteLabels } from "../../../shared/components/ScheduleNoteLabels";
 import { PersonAvatar } from "../../../shared/components/PersonAvatar";
 import { PressableRow } from "../../../shared/components/PressableRow";
@@ -1410,29 +1411,39 @@ export default function ShiftDetailScreen({
                   ) : (
                     <View style={sheetStyles.swapDateFilteredList}>
                       <View style={sheetStyles.swapWeekNav}>
-                        <Button
+                        <ChromeIconButton
                           accessibilityLabel="Go to previous week"
                           disabled={previousEligibleSwapWeekStart == null}
-                          icon="back"
-                          iconOnly
-                          inline
-                          shape="squircle"
-                          tone="secondary"
                           onPress={() => handleSwapWeek(-1)}
-                        />
+                        >
+                          <AppIcon
+                            color={
+                              previousEligibleSwapWeekStart == null
+                                ? sheetColors.textSubtle
+                                : sheetColors.textPrimary
+                            }
+                            name="back"
+                            size={18}
+                          />
+                        </ChromeIconButton>
                         <Text style={sheetStyles.swapWeekRangeLabel}>
                           {activeSwapWeekStart ? formatWeekRangeLabel(activeSwapWeekStart) : ""}
                         </Text>
-                        <Button
+                        <ChromeIconButton
                           accessibilityLabel="Go to next week"
                           disabled={nextEligibleSwapWeekStart == null}
-                          icon="forward"
-                          iconOnly
-                          inline
-                          shape="squircle"
-                          tone="secondary"
                           onPress={() => handleSwapWeek(1)}
-                        />
+                        >
+                          <AppIcon
+                            color={
+                              nextEligibleSwapWeekStart == null
+                                ? sheetColors.textSubtle
+                                : sheetColors.textPrimary
+                            }
+                            name="forward"
+                            size={18}
+                          />
+                        </ChromeIconButton>
                       </View>
                       <View
                         accessibilityLabel="Eligible swap dates"

@@ -260,6 +260,8 @@ pass `sky` so its dark thumb takes the sky's hue.
   is flat** (owner, 2026-12-31). At the foot of a page, sheet or popup `Button`
   tints the glass with the tone's own fill. In a card, a list or a banner pass
   `inline` and it is that fill alone: glass there reads as a card on a card.
+  Arrows that step weeks are the round clear glass of `ChromeIconButton`, in a
+  card too.
   `ghost` and `link` are only text.
 - **Where a platform check may live.** Only in `src/shared` (a primitive, a
   `src/shared/lib` constant such as `KEYBOARD_DISMISS_MODE`, or a feature's
