@@ -92,6 +92,7 @@ export function getGridmasterRealtimeInvalidationKeys(
     case "organizations":
       return uniqueKeys([
         ...platformSummaryKeys,
+        queryKeys.gridmaster.allOrganizations(),
         queryKeys.gridmaster.billing(),
         queryKeys.gridmaster.compliance(),
         ...(orgId ? orgKeys : []),
@@ -132,26 +133,25 @@ export function getGridmasterRealtimeInvalidationKeys(
         ...(orgId ? [queryKeys.gridmaster.orgAudit(orgId, 0, 50)] : []),
       ]);
     // The person pages show sessions, profiles, staff records and invitations
-    // (F-81). A change that names its person refreshes that page only; one
-    // that does not (an unlinked staff record, an invitation) refreshes every
-    // open person page, which are few.
+    // (F-81). A change that names its person refreshes that page; one that does
+    // not (an unlinked staff record, an invitation) refreshes every open one.
     case "user_sessions":
       return uniqueKeys([
         queryKeys.gridmaster.security(),
         queryKeys.gridmaster.compliance(),
-        personPageKey(userId),
+        ...personPageKeys(userId),
       ]);
     case "profiles":
       return uniqueKeys([
         queryKeys.gridmaster.accounts(),
         queryKeys.gridmaster.allUsers(),
         ...platformSummaryKeys,
-        personPageKey(userId),
+        ...personPageKeys(userId),
       ]);
     case "employees":
       return uniqueKeys([
         ...platformSummaryKeys,
-        personPageKey(userId),
+        ...personPageKeys(userId),
         ...(orgId
           ? [
               queryKeys.gridmaster.org(orgId),
@@ -167,7 +167,7 @@ export function getGridmasterRealtimeInvalidationKeys(
         ...(orgId
           ? [queryKeys.gridmaster.orgUsers(orgId), queryKeys.gridmaster.orgHealth(orgId)]
           : []),
-        ...(userId ? [queryKeys.gridmaster.person("user", userId)] : []),
+        ...personPageKeys(userId),
       ]);
     case "invitations":
       return uniqueKeys([
@@ -232,8 +232,15 @@ export function resolveGridmasterRealtimeOrgIds(payload: RealtimePayload): (stri
   return payload.orgIds && payload.orgIds.length > 0 ? [...payload.orgIds] : [null];
 }
 
-function personPageKey(userId: string | null | undefined) {
-  return userId ? queryKeys.gridmaster.person("user", userId) : queryKeys.gridmaster.personAll();
+/**
+ * The named person's page, or every open one. A page opened from an
+ * organization's staff list is keyed by the staff record, which a change
+ * naming only the user can't find, so those always refresh.
+ */
+function personPageKeys(userId: string | null | undefined) {
+  return userId
+    ? [queryKeys.gridmaster.person("user", userId), queryKeys.gridmaster.personStaffAll()]
+    : [queryKeys.gridmaster.personAll()];
 }
 
 /** The people whose pages a platform change touched, for the tables that

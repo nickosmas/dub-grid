@@ -2,7 +2,7 @@
 
 import { changeFailedMessage } from "@/lib/organization-view-cookie";
 import { TruncationHint } from "@/components/ui/truncation-hint";
-import React, { useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { JobDefinition, Organization, ShiftCategory, ShiftDisplayMode } from "@/types";
 import { Button } from "@/components/Button";
 import { singularLabelNoun } from "@dubgrid/domain";
@@ -462,6 +462,12 @@ export default function DisplayMode({
     organization.staffSeePublisher,
     organization.staffSeeAbsenceNames,
   ]);
+
+  // Only a changed setting resets the form, as someone else saving here does;
+  // left alone, the next Save would quietly put the old values back.
+  useEffect(() => {
+    handleCancel();
+  }, [handleCancel]);
 
   const modes = DISPLAY_MODES;
 

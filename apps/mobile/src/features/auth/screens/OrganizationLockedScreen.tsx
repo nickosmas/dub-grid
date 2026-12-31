@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { useQuery } from "@tanstack/react-query";
@@ -61,6 +61,9 @@ function getDetailLine(
   return "This organization may be available again.";
 }
 
+const LOCKED_RECHECK_MS = 60_000;
+const CLOSED_STATES: ReadonlySet<string> = new Set(["locked", "suspended", "trial_pending"]);
+
 export function OrganizationLockedScreen({
   accessToken = null,
   message,
@@ -78,13 +81,22 @@ export function OrganizationLockedScreen({
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const insets = useSafeAreaInsets();
 
+  const onRetryRef = useRef(onRetry);
+  onRetryRef.current = onRetry;
+
   const statusQuery = useQuery({
     queryKey: mobileQueryKeys.orgStatus(accessToken),
     queryFn: ({ signal }) => getOrgStatus(accessToken!, signal),
     enabled: Boolean(accessToken),
     retry: false,
+    // Nothing is live while the organization is locked, so ask now and then.
+    refetchInterval: LOCKED_RECHECK_MS,
   });
   const status = statusQuery.data ?? null;
+  const reopened = status !== null && !CLOSED_STATES.has(status.state);
+  useEffect(() => {
+    if (reopened) onRetryRef.current();
+  }, [reopened, statusQuery.dataUpdatedAt]);
   const isSuperAdmin = status?.orgRole === "super_admin";
   // Only a Super Admin can act on why the organization is closed, so nobody
   // else is told that it is: they see a neutral screen that names no cause.
