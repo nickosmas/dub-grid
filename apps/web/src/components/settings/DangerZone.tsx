@@ -144,8 +144,8 @@ export default function DangerZone({ organization }: DangerZoneProps) {
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <div>
           <p className="dg-card-description">
-            Everyone loses access and billing stops. We can restore it for 90 days, then it's
-            deleted for good.
+            Everyone loses access and billing stops. We can restore it for 90 days, then your
+            organization's data is deleted for good.
           </p>
         </div>
       </div>
@@ -192,7 +192,7 @@ export default function DangerZone({ organization }: DangerZoneProps) {
             points: [
               "Billing for the organization is canceled.",
               `Everyone in ${organization.name} loses access.`,
-              "We can restore it for 90 days. After that it's deleted for good, with your staff's data.",
+              "We can restore it for 90 days. After that its schedules, requests, staff records and activity log are deleted for good.",
             ],
           }}
         />

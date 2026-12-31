@@ -35,6 +35,7 @@ import type {
   PlatformUser,
 } from "@/types";
 import type { DeletedAccount } from "../deleted-accounts";
+import type { DeletedOrganization, DeletedOrganizationSummary } from "../deleted-organizations";
 import type { EmailResult, GridmasterEmailPage } from "../emails";
 import type { PlatformJobRun, PlatformJobStatus } from "../platform-jobs";
 import { formatClientErrorMessage } from "@/lib/client-facing";
@@ -182,6 +183,18 @@ export function fetchGridmasterUsers(): Promise<{
   deletesUnused: boolean;
 }> {
   return requestGridmasterJson("/api/gridmaster/users");
+}
+
+export function fetchDeletedOrganizations(): Promise<{
+  organizations: DeletedOrganizationSummary[];
+}> {
+  return requestGridmasterJson("/api/gridmaster/organizations/deleted");
+}
+
+export function fetchDeletedOrganization(
+  orgId: string,
+): Promise<{ organization: DeletedOrganization }> {
+  return requestGridmasterJson(`/api/gridmaster/organizations/deleted?orgId=${orgId}`);
 }
 
 export function fetchDeletedAccounts(): Promise<{ accounts: DeletedAccount[] }> {

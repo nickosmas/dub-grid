@@ -20,7 +20,7 @@ const TABS = {
   person: ["overview", "staff", "schedule", "notifications", "devices", "history"],
 } as const;
 const VIEWS = {
-  organizations: ["all", "active", "at-risk", "setup", "suspended", "archived"],
+  organizations: ["all", "active", "at-risk", "setup", "suspended", "archived", "past"],
   people: ["all", "admins", "never", "blocked"],
   sessions: ["all", "active", "stale"],
 } as const;
@@ -31,6 +31,7 @@ export function placeToSearch(place: PortalPlace): string {
   if (place.page !== "home") params.set("page", place.page);
   switch (place.page) {
     case "organization":
+    case "past-organization":
       params.set("id", place.orgId);
       break;
     case "person":
@@ -130,6 +131,10 @@ export function placeFromSearch(search: string): PortalPlace | null {
       const orgId = id("id");
       return orgId ? { page, orgId, tab: one("tab", TABS.organization) } : null;
     }
+    case "past-organization": {
+      const orgId = id("id");
+      return orgId ? { page, orgId } : null;
+    }
     case "person": {
       const userId = id("user");
       const employeeId = id("staff");
@@ -157,6 +162,7 @@ export function canOpenPlace(access: PlatformAccess, place: PortalPlace): boolea
     case "alerts":
       return true;
     case "organization":
+    case "past-organization":
       return can("organizations.lookup") || can("billing.read");
     case "new-organization":
       return can("organizations.manage");

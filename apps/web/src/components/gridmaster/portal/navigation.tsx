@@ -11,7 +11,8 @@ import type {
   PortalArea,
 } from "@/features/gridmaster/portal-areas";
 
-export type OrganizationsView = "all" | "active" | "at-risk" | "setup" | "suspended" | "archived";
+export type OrganizationsView =
+  "all" | "active" | "at-risk" | "setup" | "suspended" | "archived" | "past";
 /** Accounts that aren't in an organization, by how that came about. */
 export const PEOPLE_GROUPS = [
   "left",
@@ -42,6 +43,8 @@ export type PortalPlace =
   | { page: "organization"; orgId: string; tab?: OrganizationTab }
   /** `orgId` is the organization whose staff record and schedule are shown. */
   | { page: "person"; target: GridmasterPersonTarget; tab?: PersonTab; orgId?: string }
+  /** What is kept of an organization that was deleted for good. */
+  | { page: "past-organization"; orgId: string }
   | { page: "new-organization" }
   | { page: "impersonate"; userId?: string; orgIds?: string[] }
   | { page: "alerts"; alertId?: string };
@@ -50,6 +53,7 @@ export type PortalPlace =
 export function areaOf(place: PortalPlace): PortalArea | null {
   switch (place.page) {
     case "organization":
+    case "past-organization":
     case "new-organization":
       return "organizations";
     case "person":

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:c88c327300ad4cf7ecbe154fdd36e0920cc7e12239e0c556f2291b8febb7bd36",
+  "sourceDigest": "sha256:63b84a5ca34c14348c920f3fff795adb12e4a8cdc52dec2265c7a2da82ec5b48",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1671,6 +1671,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/organizations/counts/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/gridmaster/organizations/deleted",
+      "method": "GET",
+      "path": "/api/gridmaster/organizations/deleted",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/organizations/deleted/route.ts"
       }
     },
     {
@@ -6704,6 +6713,16 @@
       "source": {
         "path": "supabase/migrations/218_publishing_keeps_who_last_edited.sql"
       }
+    },
+    {
+      "id": "migration:219_keep_records_of_deleted_organizations.sql",
+      "version": "219",
+      "name": "keep_records_of_deleted_organizations",
+      "file": "219_keep_records_of_deleted_organizations.sql",
+      "sha256": "316c1535b4eadaf8d101f70d45b023a5e6b802363a9a71ad11c96c6803f133b0",
+      "source": {
+        "path": "supabase/migrations/219_keep_records_of_deleted_organizations.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6849,6 +6868,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/197_deleted_accounts.sql"
+      }
+    },
+    {
+      "id": "rls:public.deleted_organizations",
+      "schema": "public",
+      "table": "deleted_organizations",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/219_keep_records_of_deleted_organizations.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/219_keep_records_of_deleted_organizations.sql"
       }
     },
     {

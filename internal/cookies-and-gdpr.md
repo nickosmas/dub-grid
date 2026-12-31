@@ -504,6 +504,22 @@ Follows the same erasure path with additional guards:
 - Sole super_admins cannot delete their account (must transfer ownership
   first); archived memberships never count as a peer.
 
+### Deleted organizations
+
+90 days after an organization is archived, `purge_archived_organization` deletes its
+schedules, requests, staff records and activity log. In the same step it saves DubGrid's
+own record in `deleted_organizations` (migration 219), which is kept for good: name and
+address, dates, staff count, Super Admins' names, subscription, seats and payments, the
+team's notes, and when the team visited.
+
+- It has no field for a customer's email or phone number, or for who on the DubGrid team
+  wrote a note or visited. Who visited and why stays in `audit_log` until the 7-year rule
+  removes it. A note's own text is kept as written.
+- Its Super Admins include those whose account was deleted earlier, and leave out
+  DubGrid's own accounts.
+- Only the function writes it and only the server reads it.
+- Organizations deleted before 219 have no record.
+
 ### Automated Account Cleanup
 
 Two SQL functions handle inactive-account lifecycle:
