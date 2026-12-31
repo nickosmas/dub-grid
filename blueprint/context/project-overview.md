@@ -1031,10 +1031,11 @@ one it names.
   card's corner holds the date box. A job is a colored pill wherever people read
   down a list looking for it, and on the one shift open on the phone: beside the
   shift's name in Your week and on Home's shift card, beside the person's name in
-  Working with you, the teammates to swap with and the web Home's Working with. It drops
+  Working with you and the web Home's Working with. It drops
   under the name only when it doesn't fit. Where one or two shifts are read in
-  full (a swap's You give and You get, a request, the web hover card) the job is
-  plain text before the area (owner, 2026-12-31). A teammate who works another shift
+  full (a swap's You give and You get, a request, the web hover card), and in the
+  list of teammates to swap with, the job is plain text before the area (owner,
+  2026-12-31). A teammate who works another shift
   too is one row, with their job on the shift you share. Area,
   time and schedule notes sit under small labels, the shift's length beside
   Time. Drop shift and Swap are both neutral. "Working with you" is a plain list

@@ -321,6 +321,16 @@ describe("ShiftDetailScreen", () => {
                 displayFocusAreaName: "Emergency",
                 startTime: "15:00:00",
                 endTime: "23:00:00",
+                segments: [
+                  {
+                    shiftId: 2,
+                    shiftName: "Evening Shift",
+                    jobName: "Lead",
+                    startTime: "15:00:00",
+                    endTime: "23:00:00",
+                    displayFocusAreaName: "Emergency",
+                  },
+                ],
                 customStartTime: null,
                 customEndTime: null,
                 publishedAt: "2026-04-15T18:30:00.000Z",
@@ -1944,12 +1954,14 @@ describe("ShiftDetailScreen", () => {
       screen.getByLabelText("Show eligible teammates for Friday, April 17, 2026"),
     ).toHaveAttribute("aria-valuetext", "1 eligible teammate");
 
-    // Name, then the shift and its time, then the focus area.
+    // Name, then the shift and its time, then the job and the focus area, all as text.
     expect(screen.getByText("Chris Hall")).toBeInTheDocument();
+    const option = within(screen.getByRole("button", { name: /^Chris Hall, / }));
+    expect(option.getByText("Lead · Emergency")).toBeInTheDocument();
+    expect(option.queryByLabelText(/^Job /)).not.toBeInTheDocument();
     expect(screen.getByText("Evening Shift · 3:00 PM - 11:00 PM")).toBeInTheDocument();
     expect(screen.queryByText("Shift")).not.toBeInTheDocument();
     expect(screen.queryByText("E")).not.toBeInTheDocument();
-    expect(screen.getAllByText("Emergency").length).toBeGreaterThan(0);
     expect(screen.queryByText("Submit")).not.toBeInTheDocument();
     expect(screen.queryByText("Choose a teammate shift")).not.toBeInTheDocument();
   });
