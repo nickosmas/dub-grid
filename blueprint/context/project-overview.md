@@ -1226,6 +1226,9 @@ one it names.
   told the date (2026-12-27). A subscription Stripe ends or marks unpaid
   meanwhile gets the same 7 days; one a Gridmaster cancels locks at once
   (2026-12-28).
+- Open pages follow a switch by themselves, off and back on, within a few seconds
+  and with no refresh; so do DubGrid's messages, and the phone app's full screen
+  (owner, 2026-12-30, migration 216).
 - Every switch says what happens when it is off, and turning one off shows the
   exact words people will read (`feature-outage.ts`, `platform-switches.ts`).
 
@@ -1358,7 +1361,8 @@ apps/web` draws the files.
   window. The Privacy Policy states the 90 days and the backup window
   (2026-11-13; shipped 2026-11-14, migration 142).
 - Realtime reaches the apps only on private Broadcast topics (the
-  organization, its schedule editors' drafts, the person, Gridmasters), one
+  organization, its schedule editors' drafts, the person, Gridmasters, and
+  everyone signed in for DubGrid's switches and messages), one
   message per statement with no row data; nothing is published to Postgres
   Changes (2026-11-14, migrations 140 and 141).
 - Public documentation covers customer behavior only. Gridmaster tooling,
@@ -1563,7 +1567,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `215`.
+  checksum-locked through `216`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

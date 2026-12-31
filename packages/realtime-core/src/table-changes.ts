@@ -8,7 +8,7 @@ import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 export interface RealtimeChangePayload {
   eventType?: "INSERT" | "UPDATE" | "DELETE";
   /** Which topic carried it; a draft change arrives on the drafts topic. */
-  scope?: "org" | "drafts" | "user" | "platform";
+  scope?: "org" | "drafts" | "user" | "platform" | "everyone";
   /** Set when a membership update only stamped who opened Schedule. */
   viewStamps?: ReadonlyArray<{ userId: string; updatedAt: string }>;
   /** On the platform topic: the organizations the statement touched. */
@@ -25,6 +25,15 @@ export const orgDraftsTopic = (orgId: string) => `org:${orgId}:drafts`;
 export const userTopic = (userId: string) => `user:${userId}`;
 /** Gridmasters, for every change. */
 export const PLATFORM_TOPIC = "platform";
+/** Anyone signed in: DubGrid's own switches and messages (migration 216). */
+export const EVERYONE_TOPIC = "everyone";
+
+/**
+ * How long to wait before refetching what the `everyone` topic announced. Every
+ * open page hears it at once, so each waits its own moment, and at least long
+ * enough for the server's cleared caches to have cleared everywhere.
+ */
+export const everyoneRefetchDelay = () => 1_000 + Math.random() * 3_000;
 
 export interface TableChangeListener<Table extends string = string> {
   table: Table;
@@ -133,7 +142,7 @@ function acquireTopic(
 }
 
 const OPERATIONS = new Set(["INSERT", "UPDATE", "DELETE"]);
-const SCOPES = new Set(["org", "drafts", "user", "platform"]);
+const SCOPES = new Set(["org", "drafts", "user", "platform", "everyone"]);
 
 function strings(value: unknown): string[] | undefined {
   return Array.isArray(value) ? value.filter((item) => typeof item === "string") : undefined;
