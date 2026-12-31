@@ -131,8 +131,8 @@ const DAYS = {
     look: "christmas",
   },
   new_years_eve: {
-    greetings: ["Cheers to {next},", "Ringing in {next},", "Here's to {next},"],
-    enjoy: "Enjoy ringing in {next}!",
+    greetings: ["Cheers to {next},", "Happy New Year's Eve,", "Here's to {next},"],
+    enjoy: "Enjoy New Year's Eve!",
     gentle: "this New Year's Eve",
     look: "newyear",
   },
