@@ -8,6 +8,7 @@ import {
   isEmployeeEligibleForOpenShift,
   openShiftSourceText,
   selectVisibleCoverageGaps,
+  withoutPlacesSpokenFor,
 } from "./open-shifts";
 import type {
   AssignmentDefinition,
@@ -409,6 +410,27 @@ describe("buildGridCalloffOpenShiftsFromRequests", () => {
 
     expect(calledOff!.focusAreaId).toBe(11);
     expect([11, 12, 13].map(countedIn)).toEqual([1, 1, 0]);
+  });
+
+  it("leaves only the places no volunteer or called-off shift already has", () => {
+    const place = { ...buildCoverageGap(), needed: 2 };
+    const calledOff = buildShiftRequest({ status: "open", parentRequestId: "calloff-1" });
+    const volunteer = buildShiftRequest({
+      id: "request-2",
+      status: "pending_approval",
+      parentRequestId: null,
+    });
+    const left = (requests: ShiftRequest[]) =>
+      withoutPlacesSpokenFor([place], {
+        requests,
+        employees: [buildEmployee()],
+        mentoredCredit: 0.5,
+      }).map((shift) => shift.needed);
+
+    expect(left([])).toEqual([2]);
+    expect(left([calledOff])).toEqual([1]);
+    expect(left([calledOff, volunteer])).toEqual([]);
+    expect(left([{ ...calledOff, status: "cancelled" }])).toEqual([2]);
   });
 
   it("ignores pending volunteer requests that do not match the coverage focus area", () => {
