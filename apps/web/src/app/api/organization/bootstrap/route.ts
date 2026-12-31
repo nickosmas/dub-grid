@@ -15,7 +15,7 @@ import type {
 } from "@dubgrid/db-types";
 import { requireOrgPermissions } from "@/app/api/shared/permissions";
 import { findUsableSandbox } from "@/lib/sandbox-access";
-import { getServiceClient } from "@/lib/supabase-service";
+import { getServiceClient, getUncachedServiceClient } from "@/lib/supabase-service";
 import { requireAuthenticatedUserWithClaims } from "@/lib/api-auth";
 import { parseHost } from "@/lib/subdomain";
 import { getImpersonationFromCookie, IMPERSONATION_COOKIE_NAME } from "@/lib/impersonation";
@@ -163,6 +163,7 @@ async function resolveOrganizationId(
  */
 function loadBootstrapData(timer: Timer, deadlineAt: number, targetOrgId: string, userId: string) {
   const serviceClient = getServiceClient();
+  const configClient = getUncachedServiceClient();
   return timeBootstrapStage(timer, deadlineAt, "fanout", () =>
     Promise.all([
       // Authorization is deliberately outside this cache. The cached
@@ -175,45 +176,45 @@ function loadBootstrapData(timer: Timer, deadlineAt: number, targetOrgId: string
           TTL.MIDDLEWARE,
           () =>
             Promise.all([
-              serviceClient
+              configClient
                 .from("organizations")
                 .select(`${ORGANIZATION_COLS}, ${BILLING_ACCESS_SELECT}`)
                 .eq("id", targetOrgId)
                 .single(),
-              orgDb(serviceClient, targetOrgId)
+              orgDb(configClient, targetOrgId)
                 .query("focus_areas", (rows) => rows.select(FOCUS_AREA_COLS))
                 .order("sort_order", { ascending: true }),
-              orgDb(serviceClient, targetOrgId)
+              orgDb(configClient, targetOrgId)
                 .query("shift_categories", (rows) => rows.select(SHIFT_CATEGORY_COLS))
                 .order("sort_order", { ascending: true }),
-              orgDb(serviceClient, targetOrgId)
+              orgDb(configClient, targetOrgId)
                 .query("jobs", (rows) => rows.select(JOB_COLS))
                 .order("sort_order", { ascending: true }),
-              orgDb(serviceClient, targetOrgId)
+              orgDb(configClient, targetOrgId)
                 .query("indicator_types", (rows) => rows.select(INDICATOR_TYPE_COLS))
                 .is("archived_at", null)
                 .order("sort_order", { ascending: true }),
-              orgDb(serviceClient, targetOrgId)
+              orgDb(configClient, targetOrgId)
                 .query("certifications", (rows) => rows.select(NAMED_ITEM_COLS))
                 .is("archived_at", null)
                 .order("sort_order", { ascending: true }),
-              orgDb(serviceClient, targetOrgId)
+              orgDb(configClient, targetOrgId)
                 .query("organization_roles", (rows) => rows.select(ORG_ROLE_COLS))
                 .is("archived_at", null)
                 .order("sort_order", { ascending: true }),
-              orgDb(serviceClient, targetOrgId)
+              orgDb(configClient, targetOrgId)
                 .query("departments", (rows) => rows.select(DEPARTMENT_COLS))
                 .is("archived_at", null)
                 .order("sort_order", { ascending: true }),
               // One row per area, job, shift and weekday, so it alone can pass
               // the response cap; paged, it never comes back quietly short.
               fetchAllRowsResult((from, to) =>
-                orgDb(serviceClient, targetOrgId)
+                orgDb(configClient, targetOrgId)
                   .query("coverage_requirements", (rows) => rows.select(COVERAGE_REQ_COLS))
                   .order("id", { ascending: true })
                   .range(from, to),
               ),
-              orgDb(serviceClient, targetOrgId)
+              orgDb(configClient, targetOrgId)
                 .query("absence_types", (rows) => rows.select(ABSENCE_TYPE_COLS))
                 .order("sort_order", { ascending: true }),
             ]),

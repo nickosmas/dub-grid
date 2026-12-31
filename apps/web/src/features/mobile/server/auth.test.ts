@@ -724,4 +724,27 @@ describe("mobile auth server boundaries", () => {
     expect("response" in (await request())).toBe(false);
     expect(verifyAccessToken).toHaveBeenCalledTimes(2);
   });
+
+  it("resolves the token again for a bootstrap asked for after a change", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      getServiceClient.mockReturnValue(createServiceClient({ setupComplete: true }));
+      const { requireFreshMobileAuth, requireMobileAuth } = await import("./auth");
+      const request = () =>
+        new Request("http://localhost/api/mobile/v1/bootstrap", {
+          headers: { authorization: "Bearer fresh-token" },
+        }) as never;
+
+      await requireMobileAuth(request());
+      vi.setSystemTime(Date.now() + 1_000);
+      const fresh = await requireFreshMobileAuth(request());
+      expect(verifyAccessToken).toHaveBeenCalledTimes(2);
+
+      // What it read serves the requests that follow it.
+      expect(await requireMobileAuth(request())).toBe(fresh);
+      expect(verifyAccessToken).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

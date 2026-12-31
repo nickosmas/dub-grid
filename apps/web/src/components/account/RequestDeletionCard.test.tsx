@@ -1,3 +1,5 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RequestDeletionCard } from "./RequestDeletionCard";
@@ -15,6 +17,13 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const PENDING = { id: "r1", type: "account_deletion", status: "pending" };
 
+function InQueryClient({ children }: { children: ReactNode }) {
+  const [client] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  );
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
 describe("RequestDeletionCard", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -23,7 +32,7 @@ describe("RequestDeletionCard", () => {
 
   it("asks first, then sends the request and offers to cancel it", async () => {
     createOwnProfileChangeRequest.mockResolvedValue({ request: PENDING });
-    render(<RequestDeletionCard orgId="org-1" isOrgMember />);
+    render(<RequestDeletionCard orgId="org-1" isOrgMember />, { wrapper: InQueryClient });
 
     fireEvent.click(await screen.findByRole("button", { name: "Request account deletion" }));
     fireEvent.click(await screen.findByRole("button", { name: "Request deletion" }));
@@ -41,7 +50,7 @@ describe("RequestDeletionCard", () => {
     cancelOwnProfileChangeRequest.mockResolvedValue({
       request: { ...PENDING, status: "canceled" },
     });
-    render(<RequestDeletionCard orgId="org-1" isOrgMember />);
+    render(<RequestDeletionCard orgId="org-1" isOrgMember />, { wrapper: InQueryClient });
 
     fireEvent.click(await screen.findByRole("button", { name: "Cancel request" }));
 
@@ -52,14 +61,16 @@ describe("RequestDeletionCard", () => {
   });
 
   it("doesn't ask a non-member's organization for requests", async () => {
-    render(<RequestDeletionCard orgId="org-1" isOrgMember={false} />);
+    render(<RequestDeletionCard orgId="org-1" isOrgMember={false} />, { wrapper: InQueryClient });
 
     expect(await screen.findByRole("button", { name: "Request account deletion" })).toBeEnabled();
     expect(fetchOwnProfileChangeRequests).not.toHaveBeenCalled();
   });
 
   it("offers nothing to send while a manager looks at the app as a User", async () => {
-    render(<RequestDeletionCard orgId="org-1" isOrgMember isUserViewActive />);
+    render(<RequestDeletionCard orgId="org-1" isOrgMember isUserViewActive />, {
+      wrapper: InQueryClient,
+    });
 
     expect(await screen.findByRole("button", { name: "Request account deletion" })).toHaveAttribute(
       "aria-disabled",

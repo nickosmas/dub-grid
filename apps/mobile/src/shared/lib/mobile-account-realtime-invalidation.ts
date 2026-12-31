@@ -8,7 +8,11 @@ import { getOrgIdFromAccessToken } from "./access-token";
 import { mobileQueryKeys } from "./mobile-query-keys";
 
 export type MobileAccountRealtimeTable =
-  "profiles" | "user_sessions" | "notification_preferences" | "notifications";
+  | "profiles"
+  | "user_sessions"
+  | "notification_preferences"
+  | "notifications"
+  | "schedule_change_views";
 
 export function getMobileAccountRealtimeInvalidationKeys(
   accessToken: string,
@@ -33,6 +37,9 @@ export function getMobileAccountRealtimeInvalidationKeys(
       return [notificationPreferences];
     case "notifications":
       return [notifications, bootstrap, notificationFacets, notificationDetail];
+    // "Your schedule changed" was read on another device.
+    case "schedule_change_views":
+      return [mobileQueryKeys.scheduleChanges(accessToken)];
   }
 }
 

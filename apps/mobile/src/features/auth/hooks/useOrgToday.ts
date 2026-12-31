@@ -1,4 +1,5 @@
 import { getIsoDateInTimeZone } from "@dubgrid/schedule-core";
+import { useRealtimeNow } from "../../../shared/hooks/useRealtimeNow";
 import { useAccessToken } from "./useAccessToken";
 import { useBootstrap } from "./useBootstrap";
 
@@ -6,5 +7,5 @@ import { useBootstrap } from "./useBootstrap";
 export function useOrgToday(): string {
   const accessToken = useAccessToken();
   const timeZone = useBootstrap(accessToken).data?.currentOrg?.timezone ?? null;
-  return getIsoDateInTimeZone(new Date(), timeZone);
+  return getIsoDateInTimeZone(useRealtimeNow(), timeZone);
 }

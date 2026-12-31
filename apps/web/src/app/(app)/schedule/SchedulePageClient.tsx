@@ -17,7 +17,9 @@ import {
   withoutAbsenceBesideShifts,
   type AbsencePillLayout,
 } from "@/lib/absence-pill";
+import { useChannelRejoin } from "@/hooks/useChannelRejoin";
 import { useGlideOnOffsetChange } from "@/hooks/useGlideOnOffsetChange";
+import { useScheduleLiveRefresh } from "./_hooks/useScheduleLiveRefresh";
 import * as Sentry from "@/lib/sentry";
 import { Button } from "@/components/Button";
 import { formatClientErrorMessage } from "@/lib/client-facing";
@@ -1001,6 +1003,8 @@ function SchedulerContent({
     setLoadedShiftWindow(next);
   }, []);
 
+  // Goes up when a published day changed elsewhere, to read the marks again.
+  const [correctionsRead, setCorrectionsRead] = useState(0);
   useEffect(() => {
     const orgId = org?.id;
     if (!orgId || !canEditShifts) return;
@@ -1020,7 +1024,7 @@ function SchedulerContent({
     return () => {
       cancelled = true;
     };
-  }, [org?.id, canEditShifts, shiftFetchStart, shiftFetchEnd]);
+  }, [org?.id, canEditShifts, shiftFetchStart, shiftFetchEnd, correctionsRead]);
 
   // Added open shifts (item 64b): editors count them against the draft schedule,
   // everyone else the published one. A need is a requirement, so coverage reads
@@ -1811,6 +1815,10 @@ function SchedulerContent({
   // "sync loaded window to current view" effect below). A bare call refetches
   // the live loaded window, read when the call starts rather than from the
   // caller's closure, and every fetch records its bounds in `loadedShiftWindow`.
+  const visibleWindowRef = useRef({ start: "", end: "" });
+  // When the newest read of the dates on screen began, so a change it already
+  // holds isn't read a second time.
+  const gridReadAtRef = useRef(0);
   const refetchScheduleData = useCallback(
     async (opts?: {
       ensureStart?: string;
@@ -1829,6 +1837,7 @@ function SchedulerContent({
           ? { start: opts.ensureStart, end: opts.ensureEnd }
           : widenFetchWindow(loaded.start, loaded.end, opts);
       const { start, end } = fetchedWindow;
+      const readAt = Date.now();
       const startedAt = localWrites.current.generation;
       const [fetchedShifts, noteRows] = await Promise.all([
         fetchShifts(
@@ -1876,6 +1885,9 @@ function SchedulerContent({
         });
       }
       lastRefetchAtRef.current = Date.now();
+      if (start <= visibleWindowRef.current.start && end >= visibleWindowRef.current.end) {
+        gridReadAtRef.current = Math.max(gridReadAtRef.current, readAt);
+      }
       return { shiftData, noteMap };
     },
     [org, commitLoadedShiftWindow],
@@ -1885,7 +1897,6 @@ function SchedulerContent({
   // publish or discard) fetches the dates on screen first and the rest of the
   // window when the browser is idle, so the grid updates without waiting on
   // months nobody is looking at (F-138). A newer refresh drops a pending rest.
-  const visibleWindowRef = useRef({ start: "", end: "" });
   visibleWindowRef.current = {
     start: formatDateKey(currentPublishWindow.startDate),
     end: formatDateKey(currentPublishWindow.endDate),
@@ -2856,6 +2867,33 @@ function SchedulerContent({
     refetchScheduleData().catch((err: unknown) => Sentry.captureException(err));
   };
   const refetchPublishedRangesRef = useRef<() => Promise<void>>(async () => {});
+  const [openedAt] = useState(() => new Date().toISOString());
+  const reloadPublishHistory = async () => {
+    const orgId = org?.id;
+    if (!orgId) return;
+    // Without a baseline the API answers with nothing, and whatever was
+    // published since this page opened is news to whoever has it open.
+    const since = lastViewedRef.current ?? (canNavigatePublishHistory ? openedAt : null);
+    const recentPublishes = await fetchRecentPublishHistory(
+      orgId,
+      since,
+      !canNavigatePublishHistory,
+      !canNavigatePublishHistory
+        ? { startDate: defaultShiftFetchStart, endDate: defaultShiftFetchEnd }
+        : undefined,
+    );
+    // Nothing newer: what is shown, or was closed, stays as it is.
+    if (currentOrgIdRef.current !== orgId || recentPublishes.length === 0) return;
+    setPublishHistory(
+      canNavigatePublishHistory
+        ? markOwnPublicationAsAdditions(recentPublishes, currentUserRef.current?.id, since, {
+            justPublished: false,
+          })
+        : recentPublishes,
+    );
+  };
+  const reloadPublishHistoryRef = useRef(reloadPublishHistory);
+  reloadPublishHistoryRef.current = reloadPublishHistory;
   // Tracks when data was last fetched — used to throttle tab-visibility refetches
   const lastRefetchAtRef = useRef(0);
 
@@ -2892,6 +2930,8 @@ function SchedulerContent({
   // and drop `draft_changed` messages sent meanwhile (F-170). Callbacks read
   // from refs so permission, user or callback changes never tear it down.
   const realtimeOrgId = liveUpdatesOrgId(org?.id ?? null);
+  const { attempt: scheduleChannelAttempt, rejoin: rejoinScheduleChannel } = useChannelRejoin();
+  const { attempt: draftsChannelAttempt, rejoin: rejoinDraftsChannel } = useChannelRejoin();
   useEffect(() => {
     if (!realtimeOrgId) return;
 
@@ -2904,7 +2944,8 @@ function SchedulerContent({
     // mount's realtime. Strict Mode reuses one component instance across
     // mount/cleanup/mount, so shared refs are exactly the wrong lifetime here.
     let disposed = false;
-    let hadError = false;
+    // A channel opened again after a close has changes to catch up on.
+    let hadError = scheduleChannelAttempt > 0;
     // Resolves once subscribe() reports a terminal status. Tearing a channel
     // down while it is still joining drops it locally without a clean leave,
     // and the join then lands server-side with nobody left to untrack it. Those
@@ -2943,8 +2984,7 @@ function SchedulerContent({
           try {
             await refetchVisibleFirstRef.current();
             await refetchPublishedRangesRef.current();
-            const history = await fetchRecentPublishHistory(realtimeOrgId, lastViewedRef.current);
-            setPublishHistory(history);
+            await reloadPublishHistoryRef.current();
           } catch (err) {
             Sentry.captureException(err);
           }
@@ -3014,6 +3054,7 @@ function SchedulerContent({
               Promise.all([
                 refetchScheduleDataRef.current(),
                 refetchPublishedRangesRef.current(),
+                reloadPublishHistoryRef.current(),
               ]).catch(() => {});
             }
             if (currentUserRef.current && (canEditShiftsRef.current || canEditNotesRef.current)) {
@@ -3042,6 +3083,8 @@ function SchedulerContent({
           } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
             hadError = true;
             console.warn("[Realtime] Channel error (auto-retrying):", err ?? "unknown");
+          } else if (status === "CLOSED" && !disposed) {
+            rejoinScheduleChannel();
           }
         });
 
@@ -3100,6 +3143,8 @@ function SchedulerContent({
     removeBrowserRealtimeChannel,
     announceEditingCell,
     refreshPresence,
+    rejoinScheduleChannel,
+    scheduleChannelAttempt,
   ]);
 
   // The editor-only draft channel. Viewers never join: the server refuses
@@ -3112,7 +3157,7 @@ function SchedulerContent({
 
     const channelName = getScheduleDraftsChannelName(realtimeOrgId);
     let disposed = false;
-    let hadError = false;
+    let hadError = draftsChannelAttempt > 0;
     let channel: ReturnType<typeof createBrowserRealtimeChannel> | null = null;
     void (async () => {
       for (const stale of getBrowserRealtimeChannels()) {
@@ -3175,6 +3220,8 @@ function SchedulerContent({
           } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
             hadError = true;
             console.warn("[Realtime] Draft channel error (auto-retrying):", err ?? "unknown");
+          } else if (status === "CLOSED" && !disposed) {
+            rejoinDraftsChannel();
           }
         });
 
@@ -3191,12 +3238,32 @@ function SchedulerContent({
     };
   }, [
     createBrowserRealtimeChannel,
+    draftsChannelAttempt,
     flushPendingDraftBroadcasts,
     joinsDraftsChannel,
     realtimeOrgId,
+    rejoinDraftsChannel,
     removeBrowserRealtimeChannel,
     resetPendingDraftBroadcasts,
   ]);
+
+  useScheduleLiveRefresh({
+    orgId: realtimeOrgId,
+    includeDrafts: joinsDraftsChannel,
+    onRefresh: async (refresh, changedAt) => {
+      if (refresh.corrections) setCorrectionsRead((current) => current + 1);
+      const results = await Promise.allSettled([
+        refresh.grid && gridReadAtRef.current <= changedAt
+          ? refetchVisibleFirstRef.current()
+          : null,
+        refresh.publication ? refetchPublishedRangesRef.current() : null,
+        refresh.publication ? reloadPublishHistoryRef.current() : null,
+      ]);
+      for (const result of results) {
+        if (result.status === "rejected") Sentry.captureException(result.reason);
+      }
+    },
+  });
 
   // A view of the organization gets no live changes, so it reads the schedule again.
   const refreshesOnTimer = Boolean(org?.id) && !realtimeOrgId;
@@ -3208,7 +3275,9 @@ function SchedulerContent({
       void Promise.allSettled([
         refetchVisibleFirstRef.current(),
         refetchPublishedRangesRef.current(),
+        reloadPublishHistoryRef.current(),
       ]);
+      setCorrectionsRead((current) => current + 1);
     }, ORGANIZATION_VIEW_REFRESH_MS);
     return () => clearInterval(timer);
   }, [refreshesOnTimer]);
@@ -3292,12 +3361,15 @@ function SchedulerContent({
       }
 
       if (isVisible && Date.now() - lastRefetchAtRef.current > 10_000) {
-        Promise.all([refetchVisibleFirstRef.current(), refetchPublishedRangesRef.current()]).catch(
-          (err) => {
-            Sentry.captureException(err);
-            toast.error("Couldn't refresh the schedule. Try reloading the page.");
-          },
-        );
+        setCorrectionsRead((current) => current + 1);
+        Promise.all([
+          refetchVisibleFirstRef.current(),
+          refetchPublishedRangesRef.current(),
+          reloadPublishHistoryRef.current(),
+        ]).catch((err) => {
+          Sentry.captureException(err);
+          toast.error("Couldn't refresh the schedule. Try reloading the page.");
+        });
       }
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);

@@ -42,8 +42,8 @@ export interface RealtimeErrorHooks {
    */
   onError?: (error: Error, consecutiveErrorCount: number) => void;
   /**
-   * Called once when a topic re-SUBSCRIBEs after a CHANNEL_ERROR or a
-   * TIMED_OUT: the "events may have been missed" catch-up signal.
+   * Called once when a topic re-SUBSCRIBEs after a CHANNEL_ERROR, a
+   * TIMED_OUT or a CLOSED: the "events may have been missed" catch-up signal.
    */
   onReconnectAfterError?: () => void;
 }
@@ -65,6 +65,10 @@ type TopicEntry = {
   messageHandlers: Set<MessageHandler>;
   statusHandlers: Set<StatusHandler>;
   teardown: ReturnType<typeof setTimeout> | null;
+  reopen: ReturnType<typeof setTimeout> | null;
+  /** Closes in a row, each after too short a life to count as working. */
+  closes: number;
+  subscribedAt: number | null;
 };
 
 /**
@@ -74,7 +78,57 @@ type TopicEntry = {
  * route change) takes the channel back instead of racing its removal.
  */
 const TEARDOWN_DELAY_MS = 1_000;
+const REOPEN_DELAY_MS = 2_000;
+const REOPEN_MAX_DELAY_MS = 60_000;
 const topicsByClient = new WeakMap<SupabaseClient, Map<string, TopicEntry>>();
+
+function openChannel(client: SupabaseClient, topic: string, entry: Omit<TopicEntry, "channel">) {
+  const held = entry as TopicEntry;
+  const channel = client.channel(topic, { config: { private: true } });
+  held.channel = channel;
+  channel.on("broadcast", { event: "change" }, (message: { payload?: WireChange }) => {
+    for (const handler of [...held.messageHandlers]) handler(message.payload ?? {});
+  });
+  channel.subscribe((status: string, error?: Error) => {
+    if (held.channel !== channel) return;
+    if (status === "SUBSCRIBED") held.subscribedAt = Date.now();
+    if (status === "CLOSED") reopenLater(client, topic, held);
+    for (const handler of [...held.statusHandlers]) handler(status, error);
+  });
+  return held;
+}
+
+/**
+ * The server closes a channel whose token ran out before a new one reached
+ * it. The Supabase client rejoins after an error but never after a close, so
+ * the page would stop hearing changes for good while its socket looks healthy.
+ * Sign-out closes channels too, but its hooks leave before the delay is over.
+ */
+function reopenLater(client: SupabaseClient, topic: string, entry: TopicEntry) {
+  if (entry.reopen || entry.teardown || entry.messageHandlers.size === 0) return;
+  const lasted = entry.subscribedAt === null ? 0 : Date.now() - entry.subscribedAt;
+  entry.closes = lasted > REOPEN_MAX_DELAY_MS ? 0 : entry.closes;
+  entry.subscribedAt = null;
+  const delay = Math.min(REOPEN_MAX_DELAY_MS, REOPEN_DELAY_MS * 2 ** entry.closes);
+  entry.closes += 1;
+  entry.reopen = setTimeout(() => {
+    void refreshSocketToken(client).then(() => {
+      entry.reopen = null;
+      const wanted = topicsByClient.get(client)?.get(topic) === entry;
+      if (!wanted || entry.teardown || entry.messageHandlers.size === 0) return;
+      openChannel(client, topic, entry);
+    });
+  }, delay);
+}
+
+/** Joining with the token that just ran out would only be refused. */
+async function refreshSocketToken(client: SupabaseClient): Promise<void> {
+  try {
+    await client.realtime?.setAuth?.();
+  } catch {
+    // The join is refused and retried with whichever token comes next.
+  }
+}
 
 function acquireTopic(
   client: SupabaseClient,
@@ -92,28 +146,25 @@ function acquireTopic(
   // replaced rather than listened on.
   if (entry && entry.channel.state === "closed") {
     if (entry.teardown) clearTimeout(entry.teardown);
-    topics.delete(topic);
-    entry = undefined;
+    if (entry.reopen) clearTimeout(entry.reopen);
+    entry.teardown = null;
+    entry.reopen = null;
+    openChannel(client, topic, entry);
   }
   if (entry?.teardown) {
     clearTimeout(entry.teardown);
     entry.teardown = null;
   }
   if (!entry) {
-    const created: TopicEntry = {
-      channel: client.channel(topic, { config: { private: true } }),
+    entry = openChannel(client, topic, {
       messageHandlers: new Set(),
       statusHandlers: new Set(),
       teardown: null,
-    };
-    created.channel.on("broadcast", { event: "change" }, (message: { payload?: WireChange }) => {
-      for (const handler of [...created.messageHandlers]) handler(message.payload ?? {});
+      reopen: null,
+      closes: 0,
+      subscribedAt: null,
     });
-    created.channel.subscribe((status: string, error?: Error) => {
-      for (const handler of [...created.statusHandlers]) handler(status, error);
-    });
-    topics.set(topic, created);
-    entry = created;
+    topics.set(topic, entry);
   }
   const held = entry;
   held.messageHandlers.add(onMessage);
@@ -126,6 +177,8 @@ function acquireTopic(
     held.teardown = setTimeout(() => {
       held.teardown = null;
       if (held.messageHandlers.size > 0) return;
+      if (held.reopen) clearTimeout(held.reopen);
+      held.reopen = null;
       if (topics?.get(topic) === held) topics.delete(topic);
       void client.removeChannel(held.channel);
     }, TEARDOWN_DELAY_MS);
@@ -173,8 +226,8 @@ export function subscribeToTableChanges<Table extends string>(
   hooks: RealtimeErrorHooks = {},
 ): () => void {
   let errorCount = 0;
-  // A TIMED_OUT join is a gap in the stream like an error, but arrives with
-  // no error object, so it is tracked apart from the count onError sees.
+  // A TIMED_OUT join or a CLOSED channel is a gap in the stream like an error,
+  // but arrives with no error object, so it is tracked apart from the count onError sees.
   let interrupted = false;
 
   const onStatus: StatusHandler = (status, error) => {
@@ -188,7 +241,7 @@ export function subscribeToTableChanges<Table extends string>(
       } catch (hookError) {
         console.error("[realtime-core] onReconnectAfterError hook threw", hookError);
       }
-    } else if (status === "TIMED_OUT") {
+    } else if (status === "TIMED_OUT" || status === "CLOSED") {
       interrupted = true;
     } else if (status === "CHANNEL_ERROR") {
       errorCount += 1;

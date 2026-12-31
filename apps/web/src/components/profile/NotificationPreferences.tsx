@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/AuthProvider";
 import { toast } from "sonner";
 import { Bell, Mail } from "lucide-react";
@@ -10,6 +11,7 @@ import {
   fetchNotificationPreferences,
   saveNotificationPreferences,
 } from "@/features/account/client";
+import { queryKeys } from "@/lib/query-keys";
 import { storedPreference } from "@/features/account/shared/preferences";
 
 interface CategoryPrefs {
@@ -140,6 +142,19 @@ function normalizePrefs(nextPrefs: AllPrefs): AllPrefs {
   ) as AllPrefs;
 }
 
+/** The newest saved settings, with the edits made here on top of them. */
+export function mergeLatestPrefs(edited: AllPrefs, saved: AllPrefs, latest: AllPrefs): AllPrefs {
+  return Object.fromEntries(
+    Object.entries(latest).map(([category, channels]) => {
+      const keep = (channel: "in_app" | "email") => {
+        const mine = edited[category]?.[channel];
+        return mine !== undefined && mine !== saved[category]?.[channel] ? mine : channels[channel];
+      };
+      return [category, { in_app: keep("in_app"), email: keep("email") }];
+    }),
+  );
+}
+
 export function NotificationPreferences({
   visibleCategories,
   disabled = false,
@@ -148,52 +163,37 @@ export function NotificationPreferences({
   const [prefs, setPrefs] = useState<AllPrefs>(DEFAULT_PREFS);
   const [savedPrefs, setSavedPrefs] = useState<AllPrefs>(normalizePrefs(DEFAULT_PREFS));
   const [saving, setSaving] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const queryClient = useQueryClient();
+  const queryKey = queryKeys.account.notificationPrefs(user?.id ?? "");
+  const query = useQuery({
+    queryKey,
+    queryFn: async () =>
+      normalizePrefs(
+        ((await fetchNotificationPreferences()).prefs as AllPrefs | undefined) ?? DEFAULT_PREFS,
+      ),
+    enabled: !authLoading && Boolean(user),
+  });
+  const latest = query.data;
+  const [adopted, setAdopted] = useState<AllPrefs | null>(null);
+  const loaded = !authLoading && (!user || query.isError || adopted !== null);
+  const failed = query.isError && adopted === null;
   const normalizedPrefs = normalizePrefs(prefs);
   const hasChanges = JSON.stringify(normalizedPrefs) !== JSON.stringify(savedPrefs);
 
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      if (authLoading) return;
-      if (!user || cancelled) {
-        if (!cancelled) {
-          setLoaded(true);
-        }
-        return;
-      }
-
-      try {
-        const data = await fetchNotificationPreferences();
-
-        if (!cancelled) {
-          const initialPrefs = normalizePrefs(
-            (data.prefs as AllPrefs | undefined) ?? DEFAULT_PREFS,
-          );
-          setPrefs(initialPrefs);
-          setSavedPrefs(initialPrefs);
-          setLoaded(true);
-        }
-      } catch {
-        if (!cancelled) {
-          setFailed(true);
-          setLoaded(true);
-        }
-      }
-    }
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [authLoading, user, attempt]);
+  // Saving sends every setting at once, so a change made on another device is
+  // taken in here, around whatever is being edited, or a save would undo it.
+  if (latest && latest !== adopted) {
+    setAdopted(latest);
+    setPrefs(adopted ? mergeLatestPrefs(prefs, savedPrefs, latest) : latest);
+    setSavedPrefs(latest);
+  }
 
   async function save(): Promise<boolean> {
     setSaving(true);
     try {
       if (!user) throw new Error("Not authenticated");
       await saveNotificationPreferences(normalizedPrefs);
+      queryClient.setQueryData(queryKey, normalizedPrefs);
       setPrefs(normalizedPrefs);
       setSavedPrefs(normalizedPrefs);
       toast.success("Notification preferences saved.");
@@ -237,11 +237,7 @@ export function NotificationPreferences({
         <button
           type="button"
           className="dg-btn dg-btn-secondary"
-          onClick={() => {
-            setFailed(false);
-            setLoaded(false);
-            setAttempt((count) => count + 1);
-          }}
+          onClick={() => void query.refetch()}
         >
           Try again
         </button>
