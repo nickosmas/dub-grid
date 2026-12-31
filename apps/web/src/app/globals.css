@@ -470,7 +470,6 @@
   --tooltip-shadow: 0 0 18px rgba(0, 0, 0, 0.14), 0 0 36px rgba(0, 0, 0, 0.1);
   --dg-shadow-sidebar-toggle: 0 1px 4px rgba(0, 0, 0, 0.08);
   --dg-shadow-staff-detail: 0 8px 40px rgba(0, 0, 0, 0.16), 0 2px 12px rgba(0, 0, 0, 0.08);
-  --dg-shadow-banner: 0 5px 16px rgba(0, 0, 0, 0.1);
   --dg-color-icon-shadow: rgba(15, 23, 42, 0.16);
   --dg-color-close-outline: rgba(23, 23, 23, 0.3);
   --dg-shadow-auth-card: none;
@@ -647,7 +646,6 @@
   --tooltip-shadow: 0 0 18px rgba(0, 0, 0, 0.6), 0 0 36px rgba(0, 0, 0, 0.5);
   --dg-shadow-sidebar-toggle: 0 1px 4px rgba(0, 0, 0, 0.5);
   --dg-shadow-staff-detail: 0 8px 40px rgba(0, 0, 0, 0.7), 0 2px 12px rgba(0, 0, 0, 0.5);
-  --dg-shadow-banner: 0 5px 16px rgba(0, 0, 0, 0.45);
   --dg-color-icon-shadow: rgba(0, 0, 0, 0.3);
   --dg-color-close-outline: rgba(255, 255, 255, 0.34);
   --dg-shadow-auth-card: none;
