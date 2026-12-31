@@ -46,22 +46,18 @@ describe("useFitLines", () => {
     const chars = (this.textContent ?? "").length;
     const lines = Math.ceil(chars / 20) + (br && br.style.display !== "none" ? 1 : 0);
     const scale = Number(this.style.getPropertyValue("--fit-scale") || 1);
-    return { height: lines * LINE * scale, width: 300 } as DOMRect;
+    return lines * LINE * scale;
   }
 
   it("shows a short greeting and the name on one line", () => {
-    const spy = vi
-      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-      .mockImplementation(measure);
+    const spy = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(measure);
     const { container } = render(<Greeting text="Hello," />);
     expect(container.querySelector("br")?.style.display).toBe("none");
     spy.mockRestore();
   });
 
   it("puts the name on its own line when the greeting runs long", () => {
-    const spy = vi
-      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-      .mockImplementation(measure);
+    const spy = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(measure);
     const { container } = render(<Greeting text="Happy first day of fall," />);
     expect(container.querySelector("br")?.style.display).toBe("");
     spy.mockRestore();
