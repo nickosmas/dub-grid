@@ -99,8 +99,11 @@ export function selectVisibleCoverageGaps({
   return canEditShifts ? allCoverageGaps : publishedCoverageGaps;
 }
 
+/** Where and when a gap is, which is all that matching a request to it needs. */
+type GapPlace = Pick<CoverageGap, "date" | "focusAreaId" | "eligibleAssignmentDefinitionIds">;
+
 interface CountPendingVolunteerRequestsForCoverageGapInput {
-  gap: CoverageGap;
+  gap: GapPlace;
   requests: ShiftRequest[];
   actionableAssignmentIds?: number[];
 }
@@ -148,10 +151,10 @@ export function countCalledOffShiftsForCoverageGap({
   mentoredCredit,
   actionableAssignmentIds = gap.eligibleAssignmentDefinitionIds,
 }: {
-  gap: CoverageGap;
+  gap: GapPlace;
   calloffOpenShifts: readonly Pick<
     GridOpenShift,
-    "date" | "focusAreaId" | "assignmentIds" | "segments"
+    "date" | "focusAreaId" | "countedInAreaIds" | "assignmentIds" | "segments"
   >[];
   mentoredCredit: number;
   actionableAssignmentIds?: number[];
@@ -161,7 +164,7 @@ export function countCalledOffShiftsForCoverageGap({
     .filter(
       (openShift) =>
         openShift.date === gapDate &&
-        openShift.focusAreaId === gap.focusAreaId &&
+        (openShift.countedInAreaIds ?? [openShift.focusAreaId]).includes(gap.focusAreaId) &&
         openShift.assignmentIds.some((id) => actionableAssignmentIds.includes(id)),
     )
     .reduce(
@@ -218,8 +221,8 @@ export function buildGridCalloffOpenShiftsFromRequests({
   endDate,
   viewerEmpId = null,
 }: BuildGridCalloffOpenShiftsFromRequestsInput): GridOpenShift[] {
-  const employeeHomeFocusAreaById = new Map(
-    employees.map((employee) => [employee.id, employee.focusAreaIds[0] ?? null]),
+  const areaIdsByEmployee = new Map(
+    employees.map((employee) => [employee.id, employee.focusAreaIds]),
   );
 
   return requests.reduce<GridOpenShift[]>((openShifts, request) => {
@@ -235,8 +238,13 @@ export function buildGridCalloffOpenShiftsFromRequests({
       return openShifts;
     }
 
-    const focusAreaId =
-      request.requesterFocusAreaId ?? employeeHomeFocusAreaById.get(request.requesterEmpId) ?? null;
+    // Work with no shift names no area: it's listed in the person's first one
+    // and counts in each of them.
+    const countedInAreaIds =
+      request.requesterFocusAreaId == null
+        ? areaIdsByEmployee.get(request.requesterEmpId)
+        : undefined;
+    const focusAreaId = request.requesterFocusAreaId ?? countedInAreaIds?.[0] ?? null;
 
     if (focusAreaId == null) {
       return openShifts;
@@ -247,6 +255,7 @@ export function buildGridCalloffOpenShiftsFromRequests({
       source: "calloff",
       date: request.requesterShiftDate,
       focusAreaId,
+      countedInAreaIds,
       shiftIds: request.requesterShiftIds,
       jobIds: request.requesterJobIds,
       segments: request.requesterSegments,
@@ -268,6 +277,33 @@ export function buildGridCalloffOpenShiftsFromRequests({
 
     return openShifts;
   }, []);
+}
+
+/**
+ * Open shifts less the places a waiting volunteer or a called-off shift already
+ * has, so Home counts each place once, as the Schedule does.
+ */
+export function withoutPlacesSpokenFor<T extends GapPlace & { needed: number }>(
+  openShifts: T[],
+  {
+    requests,
+    employees,
+    mentoredCredit,
+  }: { requests: ShiftRequest[]; employees: Employee[]; mentoredCredit: number },
+): T[] {
+  const calloffOpenShifts = buildGridCalloffOpenShiftsFromRequests({
+    requests,
+    employees,
+    startDate: "0000-01-01",
+    endDate: "9999-12-31",
+  });
+  return openShifts.flatMap((openShift) => {
+    const needed =
+      openShift.needed -
+      countPendingVolunteerRequestsForCoverageGap({ gap: openShift, requests }) -
+      countCalledOffShiftsForCoverageGap({ gap: openShift, calloffOpenShifts, mentoredCredit });
+    return needed > 0 ? [{ ...openShift, needed }] : [];
+  });
 }
 
 /**

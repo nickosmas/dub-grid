@@ -1518,6 +1518,8 @@ export interface GridOpenShift {
   source: "calloff" | "coverage_gap";
   date: string;
   focusAreaId: number;
+  /** Every area a call-off with no shift counted in, where that is more than one. */
+  countedInAreaIds?: number[];
   requirementAssignmentDefinitionId?: number;
   shiftIds?: Array<number | null>;
   jobIds?: number[];
