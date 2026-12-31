@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:9668884f183104d1eacf5d00fbe6d034b9a9ed235df265b5552f96c7327eacdd",
+  "sourceDigest": "sha256:4257e8366d79e91e200d4e7df0c06a01eab88e364e1f31f14c5513f7280ac2f7",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6693,6 +6693,16 @@
       "sha256": "86aeebaeb6b827abdab95a1c82f3c0c5b9cc0ead17c2e6bf9cc52dcd1110925f",
       "source": {
         "path": "supabase/migrations/217_everyone_hears_platform_changes.sql"
+      }
+    },
+    {
+      "id": "migration:218_publishing_keeps_who_last_edited.sql",
+      "version": "218",
+      "name": "publishing_keeps_who_last_edited",
+      "file": "218_publishing_keeps_who_last_edited.sql",
+      "sha256": "8279321838cc904c46f48e639624597cdbb1389b69e06cfa72ca9e9bf2c4f225",
+      "source": {
+        "path": "supabase/migrations/218_publishing_keeps_who_last_edited.sql"
       }
     }
   ],
