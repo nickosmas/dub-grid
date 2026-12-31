@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { writeGridmasterAuditLogAfterCommit } from "@/app/api/gridmaster/_lib/audit";
 import { stopMessage } from "@/features/gridmaster/server/messages";
+import { announcePlatformChange } from "@/lib/announce-platform-change";
 import { requirePlatformPermission } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import logger from "@/lib/logger";
@@ -23,6 +24,7 @@ export async function DELETE(
     const db = getServiceClient();
     const stopped = await stopMessage(db, id.data, auth.user.id);
     if (stopped) {
+      after(() => announcePlatformChange(db, "platform_messages"));
       await writeGridmasterAuditLogAfterCommit({
         serviceClient: db,
         actor: auth.user,

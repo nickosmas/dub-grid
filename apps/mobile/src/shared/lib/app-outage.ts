@@ -26,6 +26,10 @@ export function clearAppOutage(): void {
   set(false);
 }
 
+export function isAppOutage(): boolean {
+  return unavailable;
+}
+
 export function useAppOutage(): boolean {
   return useSyncExternalStore(
     (listener) => {
