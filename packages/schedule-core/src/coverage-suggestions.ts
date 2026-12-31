@@ -1,11 +1,11 @@
 import {
   computeCoverageCategorySnapshots,
-  type CoverageCategorySnapshot,
   type CoverageComputationInput,
   type CoverageStatus,
 } from "./coverage";
 import {
   buildCoverageMatrix,
+  summarizeCoverageMatrixRows,
   type CoverageMatrix,
   type CoverageMatrixCell,
 } from "./coverage-matrix";
@@ -161,6 +161,71 @@ function countBefore(
   return counts;
 }
 
+// What one person's day adds to each count, by the inputs it depends on. Two
+// people in the same areas with the same day add the same.
+const dayParts = new WeakMap<
+  CoverageMeasureInput["coverage"],
+  Map<string, Map<string, CoverageStatus>>
+>();
+const areasOfPeople = new WeakMap<
+  CoverageMeasureInput["coverage"],
+  Map<string, ReadonlySet<number>>
+>();
+
+function areasOf(coverage: CoverageMeasureInput["coverage"], employeeId: string) {
+  let known = areasOfPeople.get(coverage);
+  if (!known) areasOfPeople.set(coverage, (known = new Map()));
+  let areas = known.get(employeeId);
+  if (!areas) {
+    areas = new Set(
+      [...coverage.employeesByFocusArea]
+        .filter(([, employees]) => employees.some((employee) => employee.id === employeeId))
+        .map(([focusAreaId]) => focusAreaId),
+    );
+    known.set(employeeId, areas);
+  }
+  return areas;
+}
+
+/** One person's part of a side's counts on one date, were `day` their day. */
+function partOfDay(
+  input: CoverageMeasureInput,
+  side: CoverageSide,
+  employeeId: string,
+  dateKey: string,
+  day: CoverageSuggestionDay,
+): Map<string, CoverageStatus> {
+  const { coverage } = input;
+  const areas = areasOf(coverage, employeeId);
+  let known = dayParts.get(coverage);
+  if (!known) dayParts.set(coverage, (known = new Map()));
+  const key = [
+    dateKey,
+    [...areas].join(),
+    day.assignmentIds.join(),
+    day.mentoredAssignmentIds.join(),
+    input.mentoredCredit,
+  ].join("|");
+  let part = known.get(key);
+  if (!part) {
+    part = countSide(
+      {
+        ...input,
+        coverage: {
+          ...coverage,
+          focusAreas: coverage.focusAreas.filter((area) => areas.has(area.id)),
+          employeesByFocusArea: new Map([...areas].map((id) => [id, [{ id: employeeId }]])),
+        },
+      },
+      side,
+      [dateKey],
+      new Map([[`${side}|${employeeId}|${dateKey}`, day]]),
+    );
+    known.set(key, part);
+  }
+  return part;
+}
+
 /** The input counting only these people, for their part of each count. */
 function onlyEmployees(
   input: CoverageMeasureInput,
@@ -230,13 +295,27 @@ export function measureCoverageChange(
 
   // Only the people changed count differently, so the after side is the
   // before side with their own part counted again; the rest is never recounted.
-  const changed = onlyEmployees(input, new Set(overrides.map((override) => override.employeeId)));
-  const afterOf = (side: CoverageSide, before: Map<string, CoverageStatus>) =>
-    withPartReplaced(
+  const employeeIds = new Set(overrides.map((override) => override.employeeId));
+  const [firstDate] = dateKeys;
+  const afterOf = (side: CoverageSide, before: Map<string, CoverageStatus>) => {
+    if (employeeIds.size === 1 && dateKeys.length === 1) {
+      const [employeeId] = employeeIds;
+      const lookup = side === "draft" ? input.draftDay : input.publishedDay;
+      const was = lookup(employeeId, firstDate);
+      const now = overrideMap.get(`${side}|${employeeId}|${firstDate}`) ?? was;
+      return withPartReplaced(
+        before,
+        partOfDay(input, side, employeeId, firstDate, was),
+        partOfDay(input, side, employeeId, firstDate, now),
+      );
+    }
+    const changed = onlyEmployees(input, employeeIds);
+    return withPartReplaced(
       before,
       countSide(changed, side, dateKeys, none),
       countSide(changed, side, dateKeys, overrideMap),
     );
+  };
   const draftBefore = countBefore(input, "draft", dateKeys);
   const draftAfter = afterOf("draft", draftBefore);
   const publishedBefore = touchesPublished ? countBefore(input, "published", dateKeys) : null;
@@ -746,6 +825,44 @@ type PersonOutcome =
   | { ruledOut: CoverageRuledOut; suggestion?: undefined }
   | null;
 
+/** A matrix with some of its dates' cells taken from a count of just those dates. */
+function withColumnsReplaced(matrix: CoverageMatrix, fresh: CoverageMatrix): CoverageMatrix {
+  const columns = fresh.dateKeys.map((dateKey) => matrix.dateKeys.indexOf(dateKey));
+  const freshRows = new Map(fresh.rows.map((row) => [row.rowKey, row]));
+  const rows = matrix.rows.map((row) => {
+    const cells = [...row.cells];
+    const from = freshRows.get(row.rowKey);
+    columns.forEach((column, index) => {
+      cells[column] = from?.cells[index] ?? null;
+    });
+    return { ...row, cells };
+  });
+  return { ...matrix, rows, totals: summarizeCoverageMatrixRows(rows, matrix.dateKeys) };
+}
+
+/** What each planned step keeps from the schedule it started on: started cells and published dates. */
+const startedParts = new WeakMap<
+  CoverageMatrix,
+  { started: ReadonlySet<string>; publishedDateKeys: ReadonlySet<string>; dates: Date[] }
+>();
+
+function startOf(matrix: CoverageMatrix) {
+  let parts = startedParts.get(matrix);
+  if (!parts) {
+    const started = new Set<string>();
+    const publishedDateKeys = new Set<string>();
+    for (const row of matrix.rows) {
+      for (const cell of row.cells) {
+        if (cell?.past) started.add(`${row.rowKey}|${cell.dateKey}`);
+        if (cell?.published) publishedDateKeys.add(cell.dateKey);
+      }
+    }
+    parts = { started, publishedDateKeys, dates: matrix.dateKeys.map(parseLocalDateKey) };
+    startedParts.set(matrix, parts);
+  }
+  return parts;
+}
+
 /**
  * What a build carries from one step to the next: coverage counts by date, and
  * what each person can do about each gap. A planned day moves only its own
@@ -753,11 +870,9 @@ type PersonOutcome =
  * out again.
  */
 class BuildMemory {
-  private snapshots: {
-    draft: CoverageCategorySnapshot[];
-    published: CoverageCategorySnapshot[];
-  } | null = null;
+  private matrix: CoverageMatrix | null = null;
   private readonly staleDates = new Set<string>();
+  private readonly before = new Map<string, Map<string, CoverageStatus>>();
   private readonly byDate = new Map<string, Map<string, Map<string, PersonOutcome>>>();
 
   forGap(dateKey: string, rowKey: string): Map<string, PersonOutcome> {
@@ -768,30 +883,40 @@ class BuildMemory {
     return people;
   }
 
-  /** Both sides' counts, with only the dates a planned day changed counted again. */
-  counts(
-    dates: Date[],
-    draft: (dates: Date[]) => CoverageCategorySnapshot[],
-    published: (dates: Date[]) => CoverageCategorySnapshot[],
-  ) {
-    const cellKey = (snapshot: CoverageCategorySnapshot) =>
-      `${snapshot.rowKey}|${formatLocalDateKey(snapshot.date)}`;
-    if (!this.snapshots) {
-      this.snapshots = { draft: draft(dates), published: published(dates) };
+  /** The schedule's coverage, with only the dates a planned day changed counted again. */
+  coverage(dates: Date[], count: (dates: Date[]) => CoverageMatrix): CoverageMatrix {
+    if (!this.matrix) {
+      this.matrix = count(dates);
+      this.keepCounts(this.matrix);
     } else if (this.staleDates.size > 0) {
-      const stale = dates.filter((date) => this.staleDates.has(formatLocalDateKey(date)));
-      const fresh = new Map(draft(stale).map((snapshot) => [cellKey(snapshot), snapshot]));
-      this.snapshots = {
-        ...this.snapshots,
-        draft: this.snapshots.draft.map((snapshot) => fresh.get(cellKey(snapshot)) ?? snapshot),
-      };
+      const fresh = count(dates.filter((date) => this.staleDates.has(formatLocalDateKey(date))));
+      this.keepCounts(fresh);
+      this.matrix = withColumnsReplaced(this.matrix, fresh);
     }
     this.staleDates.clear();
-    return this.snapshots;
+    return this.matrix;
+  }
+
+  // The matrix's own draft counts are what measuring a change starts from.
+  private keepCounts(matrix: CoverageMatrix) {
+    matrix.dateKeys.forEach((dateKey, column) => {
+      const counts = new Map<string, CoverageStatus>();
+      for (const row of matrix.rows) {
+        const cell = row.cells[column];
+        if (cell) counts.set(`${row.rowKey}|${dateKey}`, cell.draft);
+      }
+      this.before.set(`draft|${dateKey}`, counts);
+    });
+  }
+
+  /** Hands the next step's schedule the counts of every date no planned day changed. */
+  carryCounts(next: CoverageMeasureInput) {
+    beforeCounts.set(next, this.before);
   }
 
   forget(changed: ReadonlyArray<CoverageDayOverride>) {
     for (const { dateKey } of changed) {
+      this.before.delete(`draft|${dateKey}`);
       this.byDate.delete(dateKey);
       this.staleDates.add(dateKey);
     }
@@ -945,7 +1070,8 @@ export function suggestCoverageFixes(input: CoverageSuggestionInput): CoverageSu
   return suggestFixes(input);
 }
 
-function suggestFixes(input: CoverageSuggestionInput, memory?: BuildMemory): CoverageSuggestions {
+/** Every fix found, unsorted, with what sorting them needs. */
+function findFixes(input: CoverageSuggestionInput, memory?: BuildMemory) {
   const gaps = shortCells(input.matrix);
   const byId = new Map<string, CoverageSuggestion>();
   const undo = draftUndoSuggestions(input, gaps);
@@ -957,36 +1083,61 @@ function suggestFixes(input: CoverageSuggestionInput, memory?: BuildMemory): Cov
     ),
   );
   const staffing = staffingSuggestions(input, gaps, undone, memory);
-  for (const suggestion of [...undo, ...staffing.suggestions]) {
+  for (const suggestion of undo) if (!byId.has(suggestion.id)) byId.set(suggestion.id, suggestion);
+  for (const suggestion of staffing.suggestions) {
     if (!byId.has(suggestion.id)) byId.set(suggestion.id, suggestion);
   }
-  const fixes = [...byId.values()];
+  return { gaps, fixes: [...byId.values()], ruledOut: staffing.ruledOut };
+}
+
+/** Each person's place by name, from 1; people with the same name share one. */
+function nameOrder(input: CoverageSuggestionInput): ReadonlyMap<string, number> {
+  const byName = [...input.people].sort((left, right) => left.name.localeCompare(right.name));
+  const places = new Map<string, number>();
+  let place = 0;
+  byName.forEach((person, index) => {
+    if (index === 0 || byName[index - 1].name.localeCompare(person.name) !== 0) place += 1;
+    places.set(person.id, place);
+  });
+  return places;
+}
+
+/** Order of two YYYY-MM-DD dates. */
+function compareDates(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
+/** Best fix first: what it closes, what it fills, its kind, its date, then the person's name. */
+function compareFixes(places: ReadonlyMap<string, number>) {
+  return (left: CoverageSuggestion, right: CoverageSuggestion) =>
+    right.closes - left.closes ||
+    right.filled - left.filled ||
+    KIND_ORDER[left.kind] - KIND_ORDER[right.kind] ||
+    compareDates(earliestTarget(left), earliestTarget(right)) ||
+    (places.get(left.employeeId ?? "") ?? 0) - (places.get(right.employeeId ?? "") ?? 0) ||
+    left.id.localeCompare(right.id);
+}
+
+function sortRuledOut(ruledOut: CoverageRuledOut[], places: ReadonlyMap<string, number>) {
+  return ruledOut.sort(
+    (left, right) =>
+      compareDates(left.dateKey, right.dateKey) ||
+      left.rowKey.localeCompare(right.rowKey) ||
+      (places.get(left.employeeId) ?? 0) - (places.get(right.employeeId) ?? 0),
+  );
+}
+
+function suggestFixes(input: CoverageSuggestionInput): CoverageSuggestions {
+  const { gaps, fixes, ruledOut } = findFixes(input);
   const suggested = new Set(
     fixes.flatMap((fix) => fix.targets.map((t) => `${t.rowKey}|${t.dateKey}`)),
   );
-  const nameOf = new Map(input.people.map((person) => [person.id, person.name]));
-
-  fixes.sort(
-    (left, right) =>
-      right.closes - left.closes ||
-      right.filled - left.filled ||
-      KIND_ORDER[left.kind] - KIND_ORDER[right.kind] ||
-      earliestTarget(left).localeCompare(earliestTarget(right)) ||
-      (nameOf.get(left.employeeId ?? "") ?? "").localeCompare(
-        nameOf.get(right.employeeId ?? "") ?? "",
-      ) ||
-      left.id.localeCompare(right.id),
-  );
+  const places = nameOrder(input);
+  fixes.sort(compareFixes(places));
   const patterns = patternSuggestions(gaps, suggested).sort((left, right) =>
     left.id.localeCompare(right.id),
   );
-  const ruledOut = staffing.ruledOut.sort(
-    (left, right) =>
-      left.dateKey.localeCompare(right.dateKey) ||
-      left.rowKey.localeCompare(right.rowKey) ||
-      (nameOf.get(left.employeeId) ?? "").localeCompare(nameOf.get(right.employeeId) ?? ""),
-  );
-  return { suggestions: [...fixes, ...patterns], ruledOut };
+  return { suggestions: [...fixes, ...patterns], ruledOut: sortRuledOut(ruledOut, places) };
 }
 
 const DRAFT_KINDS: ReadonlySet<CoverageSuggestionKind> = new Set(["moveBack", "restore", "assign"]);
@@ -1004,16 +1155,8 @@ function withDraftOverrides(
   );
   const draftDay = (employeeId: string, dateKey: string) =>
     changed.get(`${employeeId}|${dateKey}`) ?? input.draftDay(employeeId, dateKey);
-  const started = new Set<string>();
-  const publishedDateKeys = new Set<string>();
-  for (const row of input.matrix.rows) {
-    for (const cell of row.cells) {
-      if (cell?.past) started.add(`${row.rowKey}|${cell.dateKey}`);
-      if (cell?.published) publishedDateKeys.add(cell.dateKey);
-    }
-  }
-  const dates = input.matrix.dateKeys.map(parseLocalDateKey);
-  const snapshots = (dayOf: typeof draftDay, side: CoverageSide) => (dates: Date[]) =>
+  const { started, publishedDateKeys, dates } = startOf(input.matrix);
+  const snapshots = (dayOf: typeof draftDay, side: CoverageSide, dates: Date[]) =>
     computeCoverageCategorySnapshots({
       ...input.coverage,
       ...(side === "published" ? { datedNeeds: input.publishedDatedNeeds } : {}),
@@ -1026,21 +1169,29 @@ function withDraftOverrides(
           : 1,
       includeContributors: true,
     });
-  const matrix = buildCoverageMatrix({
-    ...memory.counts(
-      dates,
-      snapshots(draftDay, "draft"),
-      snapshots(input.publishedDay, "published"),
-    ),
-    dates,
-    publishedDateKeys,
-    isStarted: (snapshot) => started.has(`${snapshot.rowKey}|${formatLocalDateKey(snapshot.date)}`),
-  });
+  const matrix = memory.coverage(dates, (counted) =>
+    buildCoverageMatrix({
+      draft: snapshots(draftDay, "draft", counted),
+      published: snapshots(input.publishedDay, "published", counted),
+      dates: counted,
+      publishedDateKeys,
+      isStarted: (snapshot) =>
+        started.has(`${snapshot.rowKey}|${formatLocalDateKey(snapshot.date)}`),
+    }),
+  );
   return { ...input, matrix, draftDay };
 }
 
+const dayNumbers = new Map<string, number>();
+
 function dayNumber(dateKey: string): number {
-  return Math.round(parseLocalDateKey(dateKey).getTime() / 86_400_000);
+  let day = dayNumbers.get(dateKey);
+  if (day === undefined) {
+    if (dayNumbers.size >= 5000) dayNumbers.clear();
+    day = Math.round(parseLocalDateKey(dateKey).getTime() / 86_400_000);
+    dayNumbers.set(dateKey, day);
+  }
+  return day;
 }
 
 /** The organization's weekly overtime threshold, with the caller's own hour counting. */
@@ -1287,7 +1438,7 @@ function* planSteps(
             candidate.employeeId!,
             candidate.subject.dateKey,
             candidate.subject.assignmentId,
-            overrides,
+            plannedFor(candidate.employeeId!),
           ),
         ),
       }))
@@ -1326,6 +1477,19 @@ function* planSteps(
     return best.candidate;
   };
   const overrides: CoverageDayOverride[] = [...(options.baseOverrides ?? [])];
+  // Hours, days worked and standing read only one person's planned days.
+  let plannedByPerson: Map<string, CoverageDayOverride[]> | null = null;
+  const plannedFor = (employeeId: string): ReadonlyArray<CoverageDayOverride> => {
+    if (!plannedByPerson) {
+      plannedByPerson = new Map();
+      for (const day of overrides) {
+        const days = plannedByPerson.get(day.employeeId);
+        if (days) days.push(day);
+        else plannedByPerson.set(day.employeeId, [day]);
+      }
+    }
+    return plannedByPerson.get(employeeId) ?? [];
+  };
   const reach = options.availabilityWith ? 0 : 1;
   /** Whether a day is one a fix already changed, or too near one. */
   const clashesNow = () => {
@@ -1354,7 +1518,7 @@ function* planSteps(
   const memory = new BuildMemory();
   const withPlanned = (): CoverageSuggestionInput => {
     const next = withDraftOverrides(input, overrides, memory);
-    return withLeftOut(
+    const planned = withLeftOut(
       options.availabilityWith
         ? {
             ...next,
@@ -1371,29 +1535,40 @@ function* planSteps(
           }
         : next,
     );
+    memory.carryCounts(planned);
+    return planned;
   };
   let ruledOut: CoverageRuledOut[] = [];
   // A fix goes over when it adds hours to a week that ends up past the threshold.
   const goesOver = (suggestion: CoverageSuggestion) => {
     if (!overtime) return [];
-    const planned = [...overrides, ...suggestion.overrides];
     return suggestion.overrides.filter((override) => {
       if (override.side !== "draft" || override.day.assignmentIds.length === 0) return false;
+      const before = plannedFor(override.employeeId);
+      const planned = [...before, ...suggestion.overrides];
       const after = overtime.weekHours(override.employeeId, override.dateKey, planned);
       return (
         after > overtime.thresholdHours + EPSILON &&
-        after > overtime.weekHours(override.employeeId, override.dateKey, overrides) + EPSILON
+        after > overtime.weekHours(override.employeeId, override.dateKey, before) + EPSILON
       );
     });
   };
+  const places = nameOrder(input);
+  const byRank = compareFixes(places);
+  // The best fix and those it is weighed against, in order; the rest never need sorting.
+  const bestGroup = (candidates: CoverageSuggestion[]): CoverageSuggestion[] => {
+    if (candidates.length === 0) return candidates;
+    const first = candidates.reduce((best, next) => (byRank(next, best) < 0 ? next : best));
+    return candidates.filter((next) => next === first || samePeer(first, next)).sort(byRank);
+  };
   const finish = (final: CoverageSuggestionInput): PlanWithLeftovers => ({
     fixes: plan,
-    ruledOut,
+    ruledOut: sortRuledOut(ruledOut, places),
     final,
     overThreshold: overtime
       ? taken.map((entry) => ({
           ...entry,
-          hours: overtime.weekHours(entry.employeeId, entry.dateKey, overrides),
+          hours: overtime.weekHours(entry.employeeId, entry.dateKey, plannedFor(entry.employeeId)),
         }))
       : [],
     choices,
@@ -1409,6 +1584,7 @@ function* planSteps(
     }
     plan.push(next);
     overrides.push(...next.overrides);
+    plannedByPerson = null;
     memory.forget(next.overrides);
     current = withPlanned();
   };
@@ -1429,6 +1605,18 @@ function* planSteps(
         dateKeys.some((dateKey) => current.draftDay(person.id, dateKey).assignmentIds.length > 0),
     );
     const exhausted = new Set<string>();
+    // Days a week, worked out again only for the person last given a shift.
+    const weekDays = new Map<string, Map<string, number>>();
+    const daysIn = (personId: string, week: string) => {
+      let known = weekDays.get(personId);
+      if (!known) weekDays.set(personId, (known = new Map()));
+      let days = known.get(week);
+      if (days === undefined) {
+        days = rule.weekDays(personId, week, plannedFor(personId));
+        known.set(week, days);
+      }
+      return days;
+    };
     const candidatesFor = (personId: string, focusAreaIds: number[], week: string) => {
       const found: {
         dateKey: string;
@@ -1519,7 +1707,7 @@ function* planSteps(
         for (const week of weeks) {
           for (const person of people) {
             if (exhausted.has(`${person.id}|${week}`)) continue;
-            const days = rule.weekDays(person.id, week, overrides);
+            const days = daysIn(person.id, week);
             const short = rule.target(person.id) - days;
             if (short > 0) remaining += short;
             if (short > 0 && (!neediest || short > neediest.short)) {
@@ -1535,7 +1723,7 @@ function* planSteps(
               person.id,
               candidate.dateKey,
               candidate.assignmentId,
-              overrides,
+              plannedFor(person.id),
             );
             const { actual, required } = candidate.cell.draft;
             return {
@@ -1581,6 +1769,7 @@ function* planSteps(
           count: days,
           others: 0,
         });
+        weekDays.delete(person.id);
         given += 1;
         remaining -= 1;
         return chosen;
@@ -1658,8 +1847,9 @@ function* planSteps(
         const from = placed.subject.dateKey;
         if (Math.abs(dayNumber(from) - dayNumber(to)) >= 7) continue;
         if (!peopleById.get(personId)?.focusAreaIds.includes(gap.focusAreaId)) continue;
-        const rest = overrides.filter((override) => !placed.overrides.includes(override));
-        if (from !== to && rest.some((day) => day.employeeId === personId && day.dateKey === to)) {
+        // Their own planned days without this shift; nobody else's change.
+        const rest = plannedFor(personId).filter((day) => !placed.overrides.includes(day));
+        if (from !== to && rest.some((day) => day.dateKey === to)) {
           continue;
         }
         const assignmentId = tryOrder.find(
@@ -1686,7 +1876,6 @@ function* planSteps(
           return true;
         }
         const left = { ...placed.subject };
-        const afterMove = [...rest, moved];
         const backfills: CoverageSuggestion[] = [];
         const leftCell = cellLookup(current.matrix).get(`${left.rowKey}|${from}`);
         const leftOrder = [left.assignmentId, ...(leftCell?.eligibleAssignmentDefinitionIds ?? [])];
@@ -1694,14 +1883,15 @@ function* planSteps(
           if (other.id === personId || !other.active) continue;
           if (!other.focusAreaIds.includes(left.focusAreaId)) continue;
           const otherId = other.id;
-          if (dayIn(afterMove, otherId, from).assignmentIds.some((id) => leftOrder.includes(id))) {
+          const theirs = plannedFor(otherId);
+          if (dayIn(theirs, otherId, from).assignmentIds.some((id) => leftOrder.includes(id))) {
             continue;
           }
           const fillId = leftOrder.find(
-            (id) => current.qualifiedFor(otherId, id) && isFree(afterMove, otherId, from, id),
+            (id) => current.qualifiedFor(otherId, id) && isFree(theirs, otherId, from, id),
           );
           if (fillId == null) continue;
-          const fill = withShift(afterMove, otherId, from, fillId);
+          const fill = withShift(theirs, otherId, from, fillId);
           const measurement = measureCoverageChange(current, [...back, moved, fill]);
           if (keeps(measurement)) {
             backfills.push(
@@ -1710,7 +1900,12 @@ function* planSteps(
           }
         }
         const within = backfills.filter(
-          (fix) => !overThresholdWith([...afterMove, ...fix.overrides], fix.employeeId!, from),
+          (fix) =>
+            !overThresholdWith(
+              [...plannedFor(fix.employeeId!), ...fix.overrides],
+              fix.employeeId!,
+              from,
+            ),
         );
         const candidates = within.length > 0 || !allowOver ? within : backfills;
         const backfill = fairest(candidates, backfills);
@@ -1725,6 +1920,7 @@ function* planSteps(
   const replace = (placed: CoverageSuggestion, next: CoverageSuggestion[]) => {
     plan.splice(plan.indexOf(placed), 1);
     for (const override of placed.overrides) overrides.splice(overrides.indexOf(override), 1);
+    plannedByPerson = null;
     memory.forget(placed.overrides);
     for (let index = taken.length - 1; index >= 0; index -= 1) {
       if (taken[index].suggestionId === placed.id) taken.splice(index, 1);
@@ -1776,11 +1972,11 @@ function* planSteps(
         !(suggestion.employeeId && leftOut.has(suggestion.employeeId)),
     );
   };
-  // Every fix kept closes or fills a gap, so the loop ends; the bound is a backstop.
+  // No two fixes change the same person's day, so a build never needs more than this.
+  const mostFixes = input.people.length * input.matrix.dateKeys.length;
   const fill = function* (): Generator<CoverageBuildProgress> {
-    for (let step = 0; step < 500; step += 1) {
-      const pass = suggestFixes(current, memory);
-      const eligible = usable(pass.suggestions);
+    for (let step = 0; step < mostFixes; step += 1) {
+      const eligible = usable(findFixes(current, memory).fixes);
       const within = eligible.filter((suggestion) => {
         let over = pastThreshold.get(suggestion);
         if (over === undefined) {
@@ -1789,7 +1985,7 @@ function* planSteps(
         }
         return !over;
       });
-      const next = fairest(within.length > 0 ? within : eligible, eligible);
+      const next = fairest(bestGroup(within.length > 0 ? within : eligible), eligible);
       if (!next) break;
       take(next);
       filled += next.filled;
@@ -1825,7 +2021,7 @@ function* planSteps(
     }
   }
   // Moves and the top-up change who is free, so the reasons come from the end.
-  ruledOut = suggestFixes(current, memory).ruledOut;
+  ruledOut = findFixes(current, memory).ruledOut;
   return finish(current);
 }
 

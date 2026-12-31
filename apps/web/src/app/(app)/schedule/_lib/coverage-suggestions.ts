@@ -1,6 +1,7 @@
 import { isInAwayRange, type AwayRange } from "./away-coverage";
 import {
   absenceBlocksWork,
+  addDaysToIsoDate,
   MAX_DAYS_IN_A_ROW,
   MAX_DAYS_IN_A_WEEK,
   computeShiftSegmentHours,
@@ -400,10 +401,9 @@ export function availabilityFromShifts(
   if (over) return over;
   if (!range) return { kind: "free" };
 
-  const date = parseLocalDateKey(dateKey);
   const neighbours = [
-    { key: formatDateKey(addDays(date, -1)), side: "prev" as const },
-    { key: formatDateKey(addDays(date, 1)), side: "next" as const },
+    { key: addDaysToIsoDate(dateKey, -1), side: "prev" as const },
+    { key: addDaysToIsoDate(dateKey, 1), side: "next" as const },
   ];
   for (const { key, side } of neighbours) {
     const neighbour = stateOn(key);
@@ -426,6 +426,28 @@ export function availabilityFromShifts(
   return { kind: "free" };
 }
 
+type AvailabilityCheck = (
+  employeeId: string,
+  dateKey: string,
+  assignmentId: number,
+) => CoverageAvailability;
+
+/** {@link availabilityFromShifts} for one plan, working out each answer once: the shifts it reads don't change. */
+export function rememberedAvailability(
+  input: Parameters<typeof availabilityFromShifts>[0],
+): AvailabilityCheck {
+  const known = new Map<string, CoverageAvailability>();
+  return (employeeId, dateKey, assignmentId) => {
+    const key = `${employeeId}|${dateKey}|${assignmentId}`;
+    let answer = known.get(key);
+    if (!answer) {
+      answer = availabilityFromShifts(input, employeeId, dateKey, assignmentId);
+      known.set(key, answer);
+    }
+    return answer;
+  };
+}
+
 /**
  * Availability once Apply all's planned days are written: the page's own
  * check, then each planned shift's default times on that day and the days
@@ -445,7 +467,10 @@ export function availabilityWithPlanned(
     | "hasStarted"
   >,
   planned: ReadonlyArray<CoverageDayOverride>,
-): (employeeId: string, dateKey: string, assignmentId: number) => CoverageAvailability {
+  /** The page's own check, when the caller keeps its answers from one plan to the next. */
+  ownCheck: AvailabilityCheck = (employeeId, dateKey, assignmentId) =>
+    availabilityFromShifts(input, employeeId, dateKey, assignmentId),
+): AvailabilityCheck {
   const rangeOf = (assignmentId: number) => {
     const assignment = input.assignments.find((candidate) => candidate.id === assignmentId);
     return assignment ? assignmentTimeRange(assignment, input.shiftCategories) : null;
@@ -460,13 +485,12 @@ export function availabilityWithPlanned(
     else plannedByEmployee.set(day.employeeId, [day]);
   }
   return (employeeId, dateKey, assignmentId) => {
-    const base = availabilityFromShifts(input, employeeId, dateKey, assignmentId);
+    const base = ownCheck(employeeId, dateKey, assignmentId);
     if (base.kind !== "free") return base;
     const range = rangeOf(assignmentId);
-    const date = parseLocalDateKey(dateKey);
     const sideOf = new Map([
-      [formatDateKey(addDays(date, -1)), "prev" as const],
-      [formatDateKey(addDays(date, 1)), "next" as const],
+      [addDaysToIsoDate(dateKey, -1), "prev" as const],
+      [addDaysToIsoDate(dateKey, 1), "next" as const],
     ]);
     const theirs = plannedByEmployee.get(employeeId) ?? [];
     for (const day of theirs) {
@@ -552,6 +576,12 @@ function draftDaysWithPlanned(input: DraftHoursInput) {
   };
 }
 
+/** The seven dates of the schedule week (Sunday to Saturday) holding a date. */
+function weekDateKeys(dateKey: string): string[] {
+  const sunday = getScheduleWeekStartDate(dateKey);
+  return Array.from({ length: 7 }, (_, offset) => addDaysToIsoDate(sunday, offset));
+}
+
 function roundHours(hours: number): number {
   return Math.round(hours * 100) / 100;
 }
@@ -560,10 +590,9 @@ function roundHours(hours: number): number {
 export function weekHoursWithPlanned(input: DraftHoursInput): CoverageOvertimeRule["weekHours"] {
   const daysOf = draftDaysWithPlanned(input);
   return (employeeId, dateKey, planned) => {
-    const date = parseLocalDateKey(dateKey);
-    const sunday = addDays(date, -date.getDay());
-    const week = Array.from({ length: 7 }, (_, offset) => formatDateKey(addDays(sunday, offset)));
-    return roundHours(daysOf(employeeId, week, planned).reduce((sum, day) => sum + day.hours, 0));
+    return roundHours(
+      daysOf(employeeId, weekDateKeys(dateKey), planned).reduce((sum, day) => sum + day.hours, 0),
+    );
   };
 }
 
@@ -705,11 +734,7 @@ export function weekDaysWithPlanned(
           : null;
       return absence != null && absence !== dayOffAbsenceTypeId;
     };
-    const date = parseLocalDateKey(dateKey);
-    const sunday = addDays(date, -date.getDay());
-    return Array.from({ length: 7 }, (_, offset) => formatDateKey(addDays(sunday, offset))).filter(
-      (day) => worked(day) || away(day),
-    ).length;
+    return weekDateKeys(dateKey).filter((day) => worked(day) || away(day)).length;
   };
 }
 
@@ -769,8 +794,7 @@ export function fairnessStandingWithPlanned(
     const days = daysOf(employeeId, periodDateKeys, planned);
     const before = past.get(employeeId) ?? { weekends: 0, nights: 0 };
     const worked = workedWith(input.shifts, planned, employeeId);
-    const date = parseLocalDateKey(dateKey);
-    const on = (offset: number) => worked(formatDateKey(addDays(date, offset)));
+    const on = (offset: number) => worked(addDaysToIsoDate(dateKey, offset));
     // Preferred only when the shift matches every preference the person set.
     const assignment = assignmentById.get(assignmentId);
     const shiftPreference = input.preferences?.get(employeeId);

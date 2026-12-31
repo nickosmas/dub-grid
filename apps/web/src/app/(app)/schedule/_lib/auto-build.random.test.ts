@@ -4,6 +4,7 @@ import {
   buildCoverageMatrix,
   computeCoverageCategorySnapshots,
   hasShiftStartedAtTimeRanges,
+  measureCoverageChange,
   previewCoverageBuild,
   type CoverageDayOverride,
 } from "@dubgrid/schedule-core";
@@ -23,7 +24,6 @@ import { startedShiftsAt } from "@/lib/started-shifts-key";
 import { addDays, formatDateKey } from "@/lib/utils";
 import { parseLocalDateKey } from "@dubgrid/schedule-core";
 import {
-  availabilityFromShifts,
   availabilityWithPlanned,
   buildCoverageSuggestionInput,
   draftDayFromShifts,
@@ -32,6 +32,7 @@ import {
   hasOpenRequest,
   planDaysOff,
   publishedDayFromShifts,
+  rememberedAvailability,
   weekDaysWithPlanned,
   weekHoursWithPlanned,
   workLimitWith,
@@ -274,10 +275,11 @@ function build(seed: number) {
       restOfDayAbsenceTypeId: null,
     },
   }));
+  const ownAvailability = rememberedAvailability(adapter);
   const options = {
     baseOverrides: base,
     availabilityWith: (planned: ReadonlyArray<CoverageDayOverride>) =>
-      availabilityWithPlanned(adapter, planned),
+      availabilityWithPlanned(adapter, planned, ownAvailability),
     overtime: { thresholdHours: 40, weekHours: weekHoursWithPlanned(adapter) },
     fairness: { standing: fairnessStandingWithPlanned(adapter, PERIOD) },
     topUp: {
@@ -289,8 +291,7 @@ function build(seed: number) {
   const preview = previewCoverageBuild(
     {
       ...engine,
-      availability: (employeeId, dateKey, assignmentId) =>
-        availabilityFromShifts(adapter, employeeId, dateKey, assignmentId),
+      availability: ownAvailability,
       workLimit: workLimitWith(adapter),
     },
     options,
@@ -306,6 +307,7 @@ function build(seed: number) {
     holdsBlank: (employeeId, dateKey) => hasOpenRequest(requests, employeeId, dateKey),
   });
   return {
+    engine,
     adapter,
     preview,
     planned,
@@ -374,6 +376,34 @@ function brokenRules(seed: number): string[] {
       say("day off on work", employeeId, dateKey);
     if (hasOpenRequest(requests, employeeId, dateKey))
       say("day off on a request", employeeId, dateKey);
+  }
+  // Counts carried from step to step match a count from nothing.
+  const shortNow = world.preview
+    .matrix!.rows.flatMap((row) =>
+      row.cells.flatMap((cell) =>
+        cell && !cell.past && cell.kind === "short"
+          ? [`${row.rowKey} ${cell.dateKey} ${cell.draft.required - cell.draft.actual}`]
+          : [],
+      ),
+    )
+    .sort();
+  const shortListed = world.preview.shortCells
+    .map((cell) => `${cell.rowKey} ${cell.dateKey} ${cell.staffShort}`)
+    .sort();
+  if (shortNow.join() !== shortListed.join()) broken.push(`seed ${seed}: miscounted short shifts`);
+  // One person's day is measured by a shortcut; a second person, unchanged, counts it in full.
+  for (const override of planned) {
+    const other = world.employees.find(({ id }) => id !== override.employeeId)!.id;
+    const same: CoverageDayOverride = {
+      ...override,
+      employeeId: other,
+      day: draftDayFromShifts(shifts, other, override.dateKey),
+    };
+    const quick = measureCoverageChange(world.engine, [override]);
+    const full = measureCoverageChange(world.engine, [override, same]);
+    if (JSON.stringify(quick) !== JSON.stringify(full)) {
+      say("mismeasured", override.employeeId, override.dateKey);
+    }
   }
   // Whoever could still take a shift left short, by the page's own rules.
   const free = availabilityWithPlanned(world.adapter, planned);

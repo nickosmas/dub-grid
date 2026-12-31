@@ -187,8 +187,8 @@ import {
   type CoverageSuggestion,
 } from "@dubgrid/schedule-core";
 import {
-  availabilityFromShifts,
   availabilityWithPlanned,
+  rememberedAvailability,
   weekDaysWithPlanned,
   fairnessStandingWithPlanned,
   planDaysOff,
@@ -9249,11 +9249,11 @@ function SchedulerContent({
         ...planningLimits(allowSixthDay),
         hasStarted: startedNow(Date.now()),
       };
+      const ownAvailability = rememberedAvailability(adapterInput);
       const engine = {
         ...coverageSuggestions.engine,
         hasStarted: adapterInput.hasStarted,
-        availability: (employeeId: string, dateKey: string, assignmentId: number) =>
-          availabilityFromShifts(adapterInput, employeeId, dateKey, assignmentId),
+        availability: ownAvailability,
         workLimit: workLimitWith(adapterInput),
       };
       return {
@@ -9261,7 +9261,7 @@ function SchedulerContent({
         options: {
           ...planned,
           availabilityWith: (planned: ReadonlyArray<CoverageDayOverride>) =>
-            availabilityWithPlanned(adapterInput, planned),
+            availabilityWithPlanned(adapterInput, planned, ownAvailability),
           overtime: {
             thresholdHours: WEEKLY_OVERTIME_HOURS,
             weekHours: weekHoursWithPlanned({ ...adapterInput, timeZone: orgTimeZone }),
