@@ -35,6 +35,9 @@ vi.mock("@/features/mobile/server", () => ({
   fetchLinkedEmployeeForUser: (...args: unknown[]) => fetchLinkedEmployeeForUser(...args),
 }));
 
+const sendNotificationsToMany = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => undefined));
+vi.mock("@/features/notifications/server", () => ({ sendNotificationsToMany }));
+
 vi.mock("@/lib/logger", () => ({
   default: {
     error: (...args: unknown[]) => loggerError(...args),
@@ -249,7 +252,12 @@ describe("listAdminProfileChangeRequests", () => {
     const tables: Record<string, unknown[]> = {
       profile_change_requests: requests,
       employees: [makeEmployeeRow({ first_name: "Alexis", last_name: "Real" })],
-      profiles: [{ id: "unlinked", first_name: "Una", last_name: "Linked" }],
+      profiles: [
+        { id: "unlinked", first_name: "Una", last_name: "Linked" },
+        { id: "manager", first_name: "Omar", last_name: "Haddad" },
+        { id: "team", first_name: "Internal", last_name: "Person" },
+      ],
+      organization_memberships: [{ user_id: "manager" }],
     };
     return {
       from: (table: string) => {
@@ -307,6 +315,19 @@ describe("listAdminProfileChangeRequests", () => {
     });
   });
 
+  it("names who answered, and the DubGrid team only as DubGrid", async () => {
+    const requests = await list([
+      makeRequestRow({ status: "approved", resolver_user_id: "manager" }),
+      makeRequestRow({ status: "rejected", resolver_user_id: "team" }),
+      makeRequestRow({ status: "approved", resolver_user_id: "gone" }),
+    ]);
+    expect(requests.map((request) => request.resolverName)).toEqual([
+      "Omar Haddad",
+      "DubGrid",
+      null,
+    ]);
+  });
+
   it("skips a request that can't be read and lists the rest", async () => {
     const requests = await list([
       makeRequestRow({ id: "bad", requested_changes: { firstName: 7, surprise: true } }),
@@ -316,17 +337,6 @@ describe("listAdminProfileChangeRequests", () => {
     expect(loggerError).toHaveBeenCalled();
   });
 });
-
-/** One of the two managers told about a request has turned these alerts off. */
-function preferencesTable() {
-  const rows = [
-    {
-      user_id: "77777777-7777-4777-8777-777777777777",
-      prefs: { account: { in_app: false, email: false } },
-    },
-  ];
-  return { select: () => ({ in: async () => ({ data: rows, error: null }) }) };
-}
 
 describe("createProfileChangeRequest", () => {
   it("refuses a role or area a direct staff edit would refuse", async () => {
@@ -392,7 +402,6 @@ describe("createProfileChangeRequest", () => {
       .fn()
       .mockReturnValueOnce(makeExistingRequestBuilder())
       .mockReturnValueOnce(makeRequestInsertBuilder(createdRequestRow));
-    const notificationInsert = vi.fn().mockResolvedValue({ error: null });
 
     const serviceClient = {
       from: vi.fn((table: string) => {
@@ -401,12 +410,6 @@ describe("createProfileChangeRequest", () => {
         }
         if (table === "profile_change_requests") {
           return requestFrom();
-        }
-        if (table === "notification_preferences") {
-          return preferencesTable();
-        }
-        if (table === "notifications") {
-          return { insert: notificationInsert };
         }
         throw new Error(`Unexpected table: ${table}`);
       }),
@@ -423,30 +426,29 @@ describe("createProfileChangeRequest", () => {
       requestedChanges: { firstName: "Alexandra" },
     });
 
-    expect(notificationInsert).toHaveBeenCalledWith([
-      expect.objectContaining({
-        user_id: "66666666-6666-4666-8666-666666666666",
-        org_id: ORG_ID,
-        type: "system",
-        title: "Name change request",
-        message: 'Alex Old requested name change: "Alex Old" → "Alexandra Old".',
-        metadata: expect.objectContaining({
-          requestedBy: "Alex Old",
-          Name: "Alex Old → Alexandra Old",
-          note: "Please update my legal name.",
-          actionUrl: "/people?section=requests",
-          actionLabel: "Review request",
-        }),
-      }),
-      expect.objectContaining({
-        user_id: "77777777-7777-4777-8777-777777777777",
-        org_id: ORG_ID,
-        type: "system",
-        category: "account",
-        archived_at: expect.any(String),
-      }),
-    ]);
-    expect(notificationInsert.mock.calls[0]![0][0]).not.toHaveProperty("archived_at");
+    // Pushed as well as listed, and never by email.
+    const metadata = expect.objectContaining({
+      requestId: createdRequestRow.id,
+      requestedBy: "Alex Old",
+      Name: "Alex Old → Alexandra Old",
+      note: "Please update my legal name.",
+      actionUrl: `/people?section=requests&requestId=${createdRequestRow.id}`,
+      actionLabel: "Open request",
+    });
+    const alert = {
+      title: "Name change request",
+      message: "Alex Old asked to change their name to Alexandra Old.",
+      metadata,
+    };
+    expect(sendNotificationsToMany).toHaveBeenCalledWith(
+      ORG_ID,
+      "system",
+      [
+        { userId: "66666666-6666-4666-8666-666666666666", ...alert },
+        { userId: "77777777-7777-4777-8777-777777777777", ...alert },
+      ],
+      { category: "account", push: true, email: false },
+    );
   });
 });
 
@@ -458,7 +460,6 @@ describe("createProfileChangeRequest for account deletion", () => {
 
   function serviceClientFor(input: {
     membership: { org_role: string; admin_permissions: Record<string, boolean> | null };
-    notificationInsert: ReturnType<typeof vi.fn>;
   }) {
     const createdRequestRow = makeRequestRow({
       request_type: "account_deletion",
@@ -477,18 +478,14 @@ describe("createProfileChangeRequest for account deletion", () => {
       from: vi.fn((table: string) => {
         if (table === "organization_memberships") return membershipFrom();
         if (table === "profile_change_requests") return requestFrom();
-        if (table === "notifications") return { insert: input.notificationInsert };
-        if (table === "notification_preferences") return preferencesTable();
         throw new Error(`Unexpected table: ${table}`);
       }),
     } as unknown as SupabaseClient;
   }
 
   it("lets a people manager request deletion and tells only super admins", async () => {
-    const notificationInsert = vi.fn().mockResolvedValue({ error: null });
     const serviceClient = serviceClientFor({
       membership: { org_role: "admin", admin_permissions: { canManageEmployees: true } },
-      notificationInsert,
     });
 
     await createProfileChangeRequest({
@@ -498,18 +495,23 @@ describe("createProfileChangeRequest for account deletion", () => {
       type: "account_deletion",
     });
 
-    expect(notificationInsert).toHaveBeenCalledWith([
-      expect.objectContaining({
-        user_id: "77777777-7777-4777-8777-777777777777",
-        title: "Account deletion request",
-      }),
-    ]);
+    expect(sendNotificationsToMany).toHaveBeenCalledWith(
+      ORG_ID,
+      "system",
+      [
+        expect.objectContaining({
+          userId: "77777777-7777-4777-8777-777777777777",
+          title: "Account deletion request",
+          message: "Alex Old asked to delete their account.",
+        }),
+      ],
+      expect.objectContaining({ push: true }),
+    );
   });
 
   it("sends a super admin to the direct path instead", async () => {
     const serviceClient = serviceClientFor({
       membership: { org_role: "super_admin", admin_permissions: null },
-      notificationInsert: vi.fn(),
     });
 
     await expect(
@@ -557,10 +559,23 @@ describe("resolveProfileChangeRequest", () => {
     const profileFrom = vi
       .fn()
       .mockReturnValueOnce(profileUpdate)
-      .mockReturnValueOnce(makeSelectMaybeSingleBuilder({ first_name: "Sam", last_name: "Reed" }));
+      .mockReturnValueOnce({
+        select: () => ({
+          in: async () => ({
+            data: [{ id: ACTOR_ID, first_name: "Sam", last_name: "Reed" }],
+            error: null,
+          }),
+        }),
+      });
+    const members = {
+      select: () => members,
+      eq: () => members,
+      in: async () => ({ data: [{ user_id: ACTOR_ID }], error: null }),
+    };
 
     const serviceClient = {
       from: vi.fn((table: string) => {
+        if (table === "organization_memberships") return members;
         if (table === "profile_change_requests") {
           return profileChangeRequestFrom();
         }
@@ -577,7 +592,7 @@ describe("resolveProfileChangeRequest", () => {
           return { insert: auditInsert };
         }
         if (table === "notification_preferences") {
-          return preferencesTable();
+          return { select: () => ({ in: async () => ({ data: [], error: null }) }) };
         }
         if (table === "notifications") {
           return { insert: notificationInsert };
@@ -606,6 +621,9 @@ describe("resolveProfileChangeRequest", () => {
         resource_type: "employee",
         resource_id: EMPLOYEE_ID,
       }),
+    );
+    expect(notificationInsert).toHaveBeenCalledWith(
+      expect.objectContaining({ message: expect.stringMatching(/^Sam Reed approved your /) }),
     );
   });
 
@@ -750,7 +768,17 @@ describe("resolveProfileChangeRequest", () => {
       let requestReads = 0;
       const chain = (result: unknown) => {
         const builder: Record<string, unknown> = {};
-        for (const method of ["select", "eq", "neq", "is", "update", "order", "limit"]) {
+        for (const method of [
+          "select",
+          "eq",
+          "neq",
+          "in",
+          "is",
+          "insert",
+          "update",
+          "order",
+          "limit",
+        ]) {
           builder[method] = vi.fn(() => builder);
         }
         builder.maybeSingle = vi.fn(async () => result);
@@ -758,14 +786,31 @@ describe("resolveProfileChangeRequest", () => {
         builder.then = (resolve: (value: unknown) => unknown) => resolve(result);
         return builder;
       };
+      const insertAlert = vi.fn(async () => ({ error: null }));
       return {
+        insertAlert,
         from: vi.fn((table: string) => {
+          if (table === "notifications") return { insert: insertAlert };
+          if (table === "profiles") {
+            return {
+              ...chain({ data: null, error: null }),
+              select: () => ({
+                in: async () => ({
+                  data: [{ id: ACTOR_ID, first_name: "Jane", last_name: "Smith" }],
+                  error: null,
+                }),
+              }),
+            };
+          }
           if (table === "organization_memberships") {
-            return chain({
+            const members = chain({
               data: { org_role: "super_admin", admin_permissions: null },
               count: otherOrganizations,
               error: null,
             });
+            // Whoever answers here is on the DubGrid team, not a member.
+            members.in = vi.fn(async () => ({ data: [], error: null }));
+            return members;
           }
           if (table === "profile_change_requests") {
             requestReads += 1;
@@ -773,16 +818,34 @@ describe("resolveProfileChangeRequest", () => {
           }
           return chain({ data: null, error: null });
         }),
-      } as unknown as SupabaseClient;
+      } as unknown as SupabaseClient & { insertAlert: typeof insertAlert };
     }
-    const approve = (serviceClient: SupabaseClient) =>
+    const answer = (serviceClient: SupabaseClient, action: "approve" | "reject") =>
       resolveProfileChangeRequest({
         serviceClient,
         actor: { id: ACTOR_ID, email: "owner@example.com" } as User,
         orgId: ORG_ID,
         requestId: REQUEST_ID,
-        action: "approve",
+        action,
       });
+    const approve = (serviceClient: SupabaseClient) => answer(serviceClient, "approve");
+
+    it("tells the person when it's declined, and nobody once the account is gone", async () => {
+      const declined = approvalClient(0);
+      await answer(declined, "reject");
+      expect(deleteUserAccountWithCleanup).not.toHaveBeenCalled();
+      // Customers never read who on the DubGrid team answered.
+      expect(declined.insertAlert).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          message: "DubGrid declined your account deletion request.",
+          metadata: expect.objectContaining({ reviewedBy: "DubGrid" }),
+        }),
+      );
+
+      const approved = approvalClient(0);
+      await approve(approved);
+      expect(approved.insertAlert).not.toHaveBeenCalled();
+    });
 
     it("deletes an account only this organization uses", async () => {
       await approve(approvalClient(0));

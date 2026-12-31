@@ -39,6 +39,8 @@ export const queryKeys = {
     users: (orgId: string) => ["org", orgId, "users"] as const,
     directory: (orgId: string) => ["org", orgId, "directory"] as const,
     invitations: (orgId: string) => ["org", orgId, "invitations"] as const,
+    /** Every people requests list: waiting, past and one person's. */
+    peopleChangeRequestsAll: (orgId: string) => ["org", orgId, "peopleChangeRequests"] as const,
     peopleChangeRequests: (orgId: string, status: string) =>
       ["org", orgId, "peopleChangeRequests", status] as const,
     publishHistory: (orgId: string) => ["org", orgId, "publishHistory"] as const,

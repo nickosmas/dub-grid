@@ -163,7 +163,7 @@ export function getOrgRealtimeInvalidationKeys(
     case "day_staffing_needs":
       return uniqueKeys([queryKeys.shifts.needsAll(orgId)]);
     case "profile_change_requests":
-      return uniqueKeys([queryKeys.org.peopleChangeRequests(orgId, "pending")]);
+      return uniqueKeys([queryKeys.org.peopleChangeRequestsAll(orgId)]);
     case "invitations":
       return uniqueKeys([
         queryKeys.org.invitations(orgId),

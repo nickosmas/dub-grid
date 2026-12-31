@@ -88,7 +88,14 @@ import { PersonListSkeleton } from "../components/PersonListSkeleton";
 import { AccessInsignia } from "../../../shared/components/AccessInsignia";
 import { ORG_ROLE_LABELS } from "../lib/orgRoleBadges";
 import { getMobileStatusPill } from "../lib/statusPill";
-import { requestedName } from "../lib/requestedName";
+import { requesterFace } from "../lib/requesterFace";
+import { PeopleRequestsCard } from "../components/PeopleRequestRow";
+import { usePeopleRequests } from "../hooks/usePeopleRequests";
+import { usePeopleRequestSheet } from "../hooks/usePeopleRequestSheet";
+import {
+  PAST_REQUESTS_PILL_CLEARANCE,
+  PastRequestsPill,
+} from "../../shift-requests/components/RequestListSection";
 import { statusForViewer } from "../lib/statusForViewer";
 import { StatusMarkIcon } from "../components/StatusMark";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
@@ -189,10 +196,6 @@ function countActiveFilters<Filters extends object>(filters: Filters, defaults: 
     return Array.isArray(value) ? value.length > 0 : value !== defaults[key];
   }).length;
 }
-type ProfileRequestConfirmation = {
-  request: MobileProfileChangeRequest;
-  action: "approve" | "reject";
-} | null;
 
 function getFullName(person: MobilePerson): string {
   return `${person.firstName} ${person.lastName}`.trim() || person.email || "Unnamed person";
@@ -251,8 +254,6 @@ export default function PeopleScreen() {
   const [managementUserActions, setManagementUserActions] = useState<MobileManagementUser | null>(
     null,
   );
-  const [profileRequestConfirmation, setProfileRequestConfirmation] =
-    useState<ProfileRequestConfirmation>(null);
   const canManageEmployees = Boolean(bootstrapQuery.data?.permissions.canManageEmployees);
   const regularUserMode = !canManageEmployees;
   const canManageManagementAccess = Boolean(
@@ -270,45 +271,15 @@ export default function PeopleScreen() {
     queryFn: ({ signal }) => getManagementUsers(accessToken!, signal),
     enabled: Boolean(accessToken) && (canManageManagementAccess || canManageEmployees),
   });
-  const profileRequestsQuery = useQuery({
-    queryKey: mobileQueryKeys.adminProfileChangeRequests(accessToken),
-    queryFn: ({ signal }) => getAdminProfileChangeRequests(accessToken!, signal),
-    enabled: Boolean(accessToken) && canManageEmployees,
-  });
-  const resolveRequestMutation = useMutation({
-    mutationFn: ({ requestId, action }: { requestId: string; action: "approve" | "reject" }) =>
-      updateProfileChangeRequest(accessToken!, requestId, { action }),
-    onSuccess: async (_, variables) => {
-      await Promise.all([profileRequestsQuery.refetch(), peopleQuery.refetch()]);
-      pushToast({
-        tone: "success",
-        message: variables.action === "approve" ? "Request approved" : "Request declined",
-      });
-    },
-    onError: (error) => {
-      pushClientFriendlyErrorToast(pushToast, {
-        error,
-        title: "Couldn't update request",
-        fallbackMessage: "Try again.",
-      });
-    },
-  });
-  // Nobody answers their own: they can only take it back.
-  const cancelRequestMutation = useMutation({
-    mutationFn: (requestId: string) =>
-      updateProfileChangeRequest(accessToken!, requestId, { action: "cancel" }),
-    onSuccess: async () => {
-      await profileRequestsQuery.refetch();
-      pushToast({ tone: "success", message: "Request canceled" });
-    },
-    onError: (error) => {
-      pushClientFriendlyErrorToast(pushToast, {
-        error,
-        title: "Couldn't cancel request",
-        fallbackMessage: "Try again.",
-      });
-    },
-  });
+  const {
+    waiting: waitingRequests,
+    past: pastRequests,
+    waitingQuery,
+    pastQuery,
+    viewerUserId,
+    timeZone,
+    references,
+  } = usePeopleRequests({ past: true });
   const inviteManagementUserMutation = useMutation({
     mutationFn: (body: MobileManagementUserInviteBody) =>
       inviteMobileManagementUser(accessToken!, body),
@@ -332,7 +303,7 @@ export default function PeopleScreen() {
     Promise.all([
       peopleQuery.refetch(),
       bootstrapQuery.refetch(),
-      profileRequestsQuery.refetch(),
+      ...(canManageEmployees ? [waitingQuery.refetch(), pastQuery.refetch()] : []),
       managementUsersQuery.refetch(),
     ]),
   );
@@ -398,19 +369,6 @@ export default function PeopleScreen() {
     setManagementFilters((current) => ({ ...current, [key]: value }));
   }
 
-  function confirmProfileRequestAction(): Promise<void> | undefined {
-    if (!profileRequestConfirmation) return;
-
-    const input = {
-      requestId: profileRequestConfirmation.request.id,
-      action: profileRequestConfirmation.action,
-    };
-    setProfileRequestConfirmation(null);
-    return new Promise<void>((resolve) => {
-      resolveRequestMutation.mutate(input, { onSettled: () => resolve() });
-    });
-  }
-
   const focusAreaMap = useMemo(
     () =>
       new Map(
@@ -439,7 +397,6 @@ export default function PeopleScreen() {
     [bootstrapQuery.data?.roles],
   );
   const people = peopleQuery.data?.people ?? [];
-  const profileRequests = profileRequestsQuery.data?.requests ?? [];
   const focusAreas = bootstrapQuery.data?.focusAreas ?? [];
   const certifications = bootstrapQuery.data?.certifications ?? [];
   // A row names a certification by its short form (owner, 2026-12-20).
@@ -492,17 +449,12 @@ export default function PeopleScreen() {
     else openAddPersonKind(canAddScheduled ? "scheduled" : "management");
   }
   const managementUsers = managementUsersQuery.data?.managementUsers ?? [];
-  /** The color their row in the list below has. */
-  const requesterFace = (request: MobileProfileChangeRequest) => {
-    const { requesterEmployeeId: id, requesterUserId: userId } = request;
-    const person =
-      people.find((row) => row.id === id || (userId != null && row.userId === userId)) ??
-      managementUsers.find((row) => userId != null && row.userId === userId);
-    return {
-      id: person ? resolveAvatarSeed(person) : (userId ?? id ?? request.id),
-      avatarColor: person?.avatarColor,
-    };
-  };
+  const faceOf = (request: MobileProfileChangeRequest) =>
+    requesterFace(request, people, managementUsers);
+  const requestSheet = usePeopleRequestSheet({ faceOf, viewerUserId, timeZone, references });
+  const showsRequests = canManageEmployees && waitingRequests.length > 0;
+  // With something waiting, the card's page leads to the past ones.
+  const showsPastPill = canManageEmployees && !showsRequests && pastRequests.length > 0;
   const isManagementTab = rosterTab === "management" && canSeeManagementRoster;
   const currentUserId = bootstrapQuery.data?.user?.id ?? null;
   const currentEmployeeId = bootstrapQuery.data?.linkedEmployee?.id ?? null;
@@ -855,10 +807,6 @@ export default function PeopleScreen() {
     );
   };
 
-  const confirmedName = profileRequestConfirmation
-    ? requestedName(profileRequestConfirmation.request)
-    : null;
-
   const listScreen = (
     <Screen
       // The only field here is the search bar at the top, which the keyboard
@@ -866,6 +814,11 @@ export default function PeopleScreen() {
       // jumps the page open.
       adjustsForKeyboard={false}
       bottomPaddingMode="tabbed"
+      renderOverlay={
+        showsPastPill
+          ? () => <PastRequestsPill onPress={() => router.push("/(tabs)/people/history")} />
+          : undefined
+      }
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
       // A skeleton is a placeholder, not content: it must not scroll. Empty and
@@ -876,9 +829,10 @@ export default function PeopleScreen() {
         data: rosterItems,
         keyExtractor: (item) => (item.kind === "management" ? `m-${item.user.id}` : item.person.id),
         renderItem: renderRosterItem,
-        // Under the search field the list starts close by; a People requests
-        // section above it keeps the full section gap.
-        headerGap: canManageEmployees && profileRequests.length > 0 ? undefined : 0,
+        // Under the search field the list starts close by; under the Requests
+        // card it starts a step below.
+        headerGap: showsRequests ? mobileSpace.md : 0,
+        listFooter: showsPastPill ? <View style={styles.pastRequestsClearance} /> : undefined,
       }}
     >
       <FilterSheet
@@ -1111,82 +1065,15 @@ export default function PeopleScreen() {
         <ScreenSearch placeholder={searchPlaceholder} onSearchChange={setSearchValue} />
       )}
 
-      {canManageEmployees && profileRequests.length > 0 ? (
-        // One grouped section on the phones: each request a row, its answers
-        // under it so a long name keeps the row's width.
-        <ProfileSection title="People requests">
-          <ProfileList>
-            {profileRequests.map((request: MobileProfileChangeRequest, index: number) => (
-              <View
-                key={request.id}
-                style={[
-                  styles.requestRow,
-                  index < profileRequests.length - 1 && !IS_NATIVE_LIST && styles.rowDivider,
-                ]}
-              >
-                <View style={styles.requestWho}>
-                  <PersonAvatar
-                    {...requesterFace(request)}
-                    name={request.requesterName}
-                    size={REQUEST_FACE_SIZE}
-                  />
-                  <View style={styles.requestCopy}>
-                    <Text style={styles.personName}>{request.requesterName}</Text>
-                    <Text style={styles.personSubtitle}>{describeProfileRequest(request)}</Text>
-                  </View>
-                </View>
-                {request.requesterUserId === bootstrapQuery.data?.user?.id ? (
-                  <>
-                    <Text style={styles.personSubtitle}>
-                      Someone else has to answer your request.
-                    </Text>
-                    <Button
-                      compact
-                      disabled={cancelRequestMutation.isPending}
-                      label="Cancel request"
-                      onPress={() => cancelRequestMutation.mutate(request.id)}
-                      tone="neutral"
-                    />
-                  </>
-                ) : (
-                  <ActionButtons
-                    primaryAction={
-                      <Button
-                        compact
-                        disabled={resolveRequestMutation.isPending}
-                        label="Approve"
-                        tone={request.type === "account_deletion" ? "danger" : "primary"}
-                        onPress={() => {
-                          setProfileRequestConfirmation({
-                            request,
-                            action: "approve",
-                          });
-                        }}
-                      />
-                    }
-                    style={styles.requestActions}
-                  >
-                    <Button
-                      compact
-                      disabled={resolveRequestMutation.isPending}
-                      label="Decline"
-                      onPress={() => {
-                        setProfileRequestConfirmation({
-                          request,
-                          action: "reject",
-                        });
-                      }}
-                      tone="neutral"
-                    />
-                  </ActionButtons>
-                )}
-                {index < profileRequests.length - 1 && IS_NATIVE_LIST ? (
-                  <View style={styles.requestDivider} />
-                ) : null}
-              </View>
-            ))}
-          </ProfileList>
-        </ProfileSection>
+      {showsRequests ? (
+        <PeopleRequestsCard
+          faceOf={faceOf}
+          requests={waitingRequests}
+          timeZone={timeZone}
+          viewerUserId={viewerUserId}
+          onOpen={(request) => requestSheet.open(request)}
+          onOpenAll={() => router.push("/(tabs)/people/requests")}
+        />
       ) : null}
 
       {contentState.kind === "loading" ? (
@@ -1214,6 +1101,11 @@ export default function PeopleScreen() {
             void peopleQuery.refetch();
             void bootstrapQuery.refetch();
             if (canSeeManagementRoster) void managementUsersQuery.refetch();
+            // Whatever kept people from loading likely kept these back too.
+            if (canManageEmployees) {
+              void waitingQuery.refetch();
+              void pastQuery.refetch();
+            }
           }}
         />
       ) : isManagementTab ? (
@@ -1275,32 +1167,7 @@ export default function PeopleScreen() {
         }
         visible={showInviteManagementUser}
       />
-      <ConfirmationModal
-        body={
-          profileRequestConfirmation?.request.type === "account_deletion" &&
-          profileRequestConfirmation.action === "approve"
-            ? "Their account is deleted and they're removed from your organization. This can't be undone."
-            : profileRequestConfirmation?.action === "approve"
-              ? confirmedName
-                ? `Their name changes to ${confirmedName} right away.`
-                : "Their profile changes right away."
-              : "Their profile stays as it is."
-        }
-        confirmLabel={profileRequestConfirmation?.action === "approve" ? "Approve" : "Decline"}
-        confirmTone={
-          profileRequestConfirmation?.request.type === "account_deletion" &&
-          profileRequestConfirmation.action === "approve"
-            ? "danger"
-            : "primary"
-        }
-        loading={resolveRequestMutation.isPending}
-        onCancel={() => setProfileRequestConfirmation(null)}
-        onConfirm={confirmProfileRequestAction}
-        title={`${profileRequestConfirmation?.action === "approve" ? "Approve" : "Decline"} ${
-          profileRequestConfirmation?.request.requesterName ?? "this person"
-        }'s request?`}
-        visible={profileRequestConfirmation != null}
-      />
+      {requestSheet.sheet}
     </Screen>
   );
 
@@ -1335,13 +1202,6 @@ export default function PeopleScreen() {
   );
 }
 
-/** What a People request asks for, naming the new name so nobody approves it unseen. */
-function describeProfileRequest(request: MobileProfileChangeRequest): string {
-  if (request.type === "account_deletion") return "Account deletion";
-  const name = requestedName(request);
-  return name ? `Change name to ${name}` : "Name change";
-}
-
 function formatPeopleCount(count: number): string {
   return count === 1 ? "1 person" : `${count} people`;
 }
@@ -1357,7 +1217,6 @@ function countManagementUsersInDepartment(
 
 const PERSON_ROW_INSET = mobileSpace.sm;
 const PERSON_AVATAR_SIZE = 44;
-const REQUEST_FACE_SIZE = 40;
 const PERSON_ROW_GAP = mobileSpace.md;
 
 function PersonRow({
@@ -1494,38 +1353,8 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       height: StyleSheet.hairlineWidth,
       marginLeft: PERSON_AVATAR_SIZE + PERSON_ROW_GAP,
     },
-    rowDivider: {
-      borderBottomColor: mobileColors.borderSubtle,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-    },
-    requestRow: {
-      gap: 12,
-      paddingHorizontal: 16,
-      paddingVertical: mobileSpace.md,
-    },
-    requestWho: {
-      alignItems: "center",
-      flexDirection: "row",
-      gap: PERSON_ROW_GAP,
-    },
-    requestCopy: {
-      flex: 1,
-      gap: mobileSpace.xs,
-      minWidth: 0,
-    },
-    // Inset to the text, between rows only.
-    requestDivider: {
-      backgroundColor: mobileColors.borderSubtle,
-      bottom: 0,
-      height: StyleSheet.hairlineWidth,
-      left: 16 + REQUEST_FACE_SIZE + PERSON_ROW_GAP,
-      position: "absolute",
-      right: 0,
-    },
-    requestActions: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: 8,
+    pastRequestsClearance: {
+      height: PAST_REQUESTS_PILL_CLEARANCE,
     },
     personCopy: {
       flex: 1,

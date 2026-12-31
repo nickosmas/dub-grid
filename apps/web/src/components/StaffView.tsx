@@ -418,7 +418,12 @@ export default function StaffView({
             {activeSection === "requests" && canAccessPeopleAdminSurfaces && orgId && (
               <ProfileChangeRequestQueue
                 orgId={orgId}
-                employees={[...employees, ...(inactiveEmployees ?? [])]}
+                employees={[...employees, ...inactiveEmployees, ...removedEmployees]}
+                timeZone={timeZone}
+                viewer={{
+                  canManageEmployees: Boolean(canManageEmployees),
+                  isSuperAdmin: isSuperAdmin || isGridmaster,
+                }}
                 focusAreas={focusAreas}
                 certifications={certifications}
                 roles={roles}

@@ -18,6 +18,9 @@ const swap = {
   targetSegments: [{ shiftName: "Day Shift" }],
   targetShiftLabel: "D",
   adminUserId: null,
+  adminNote: null,
+  absenceTypeId: null,
+  parentRequestId: null,
   createdAt: "2026-10-28T12:00:00Z",
 } as unknown as ShiftRequest;
 
@@ -35,6 +38,7 @@ const pickupTheyTook = {
   targetShiftLabel: "Day Shift",
   adminUserId: "user-admin",
   createdAt: "2026-10-15T12:00:00Z",
+  resolvedAt: "2026-10-16T02:00:00Z",
 } as unknown as ShiftRequest;
 
 const profile = {
@@ -42,7 +46,10 @@ const profile = {
   type: "profile_update",
   status: "pending",
   requesterEmployeeId: "emp",
-  requestedChanges: { lastName: "Hart-Lee", focusAreaIds: [1] },
+  requesterUserId: "user-emp",
+  requesterName: "Ann Hart",
+  currentValues: { firstName: "Ann", lastName: "Hart" },
+  requestedChanges: { lastName: "Hart-Lee" },
   requestNote: "Married",
   resolverUserId: null,
   createdAt: "2026-10-26T09:00:00Z",
@@ -50,128 +57,115 @@ const profile = {
 
 const names = (id: string) => (id === "user-admin" ? "QA SuperAdmin" : null);
 
+const ZONE = "America/Los_Angeles";
+const build = (
+  shifts: ShiftRequest[],
+  people: ProfileChangeRequest[],
+  context: Parameters<typeof buildPersonRequestRows>[4] = {},
+) => buildPersonRequestRows("emp", shifts, people, names, { timeZone: ZONE, ...context });
+
 describe("buildPersonRequestRows", () => {
-  it("lists shift and profile requests newest first, spelled out", () => {
-    const rows = buildPersonRequestRows("emp", [swap, pickupTheyTook], [profile], names, {
-      focusAreaLabel: "Wings",
-    });
-    expect(rows.map((row) => row.key)).toEqual(["shift-r1", "profile-p1", "shift-r2"]);
-    expect(rows[0]).toMatchObject({
-      type: "Swap",
-      details: "Sun, Nov 8 · Evening Shift",
-      secondary: "with Margaret Sullivan",
-      state: "Awaiting approval",
-      tone: "warning",
-      waiting: true,
-      reviewHref: "/schedule?requests=approval&requestId=r1",
-    });
-    expect(rows[1]).toMatchObject({
-      type: "Profile change",
-      details: "Last name, Wings",
-      secondary: "Married",
-      waiting: true,
-      reviewHref: "/people",
+  it("keeps what waits apart from what was answered, the longest waiting first", () => {
+    const { waiting, past } = build([swap, pickupTheyTook], [profile]);
+    expect(waiting.map((row) => row.key)).toEqual(["people-p1", "shift-r1"]);
+    expect(past.map((row) => row.key)).toEqual(["shift-r2"]);
+    expect(waiting[0]).toMatchObject({ title: "Change name to Ann Hart-Lee", request: profile });
+    expect(waiting[1]).toMatchObject({
+      title: "Swap with Margaret Sullivan",
+      detail: "Evening Shift on Sun, Nov 8 for Day Shift on Mon, Nov 9",
+      waitingOn: "Waiting for approval",
     });
   });
 
-  it("reads their side of a request someone else made, with who decided", () => {
-    const [row] = buildPersonRequestRows("emp", [pickupTheyTook], [], names);
+  it("reads their side of a request someone else made, on the organization's day", () => {
+    const [row] = build([pickupTheyTook], []).past;
     expect(row).toMatchObject({
-      type: "Pickup",
-      details: "Mon, Oct 19 · Day Shift",
-      secondary: "from Cal Moss",
-      state: "Approved",
-      decidedBy: "QA SuperAdmin",
-      waiting: false,
+      title: "Pickup from Cal Moss",
+      detail: "Day Shift, Mon, Oct 19",
+      outcome: "Approved",
+      approved: true,
+      // 7:00 PM on Oct 15 in Los Angeles.
+      day: "2026-10-15",
     });
+    expect(row!.steps.at(-1)?.title).toContain("QA SuperAdmin");
   });
 
-  it("names the year of a shift more than 6 months from today", () => {
-    const [near] = buildPersonRequestRows("emp", [pickupTheyTook], [], names, {
-      todayDate: "2026-12-08",
-    });
-    expect(near?.details).toBe("Mon, Oct 19 · Day Shift");
-    const [far] = buildPersonRequestRows("emp", [pickupTheyTook], [], names, {
-      todayDate: "2027-06-08",
-    });
-    expect(far?.details).toBe("Mon, Oct 19, 2026 · Day Shift");
+  it("names a call-off by its absence", () => {
+    const callOff = { ...swap, type: "calloff", targetEmpId: null, absenceTypeId: 4 };
+    const [row] = build([callOff as ShiftRequest], [], { absenceNameOf: () => "Sick" }).waiting;
+    expect(row!.title).toBe("Sick call-off");
   });
 
-  it("says you when the viewer decided it or is the other side", () => {
-    const [row] = buildPersonRequestRows(
-      "emp",
-      [pickupTheyTook],
-      [],
-      (userId) => (userId === "user-admin" ? "you" : null),
-      { viewerEmpId: "emp-3" },
-    );
-    expect(row).toMatchObject({ secondary: "from you", decidedBy: "you" });
+  it("calls the viewer you when they are the other side of the request", () => {
+    expect(build([swap], [], { viewerEmpId: "emp-2" }).waiting[0]!.title).toBe("Swap with you");
   });
 
-  it("names the focus area of a shift whose name another area shares", () => {
+  it("keeps the area on a shift name another area shares", () => {
     const request = {
       ...pickupTheyTook,
       targetSegments: [{ shiftId: 5, jobId: 1, position: 0, shiftName: "Day Shift" }],
     } as unknown as ShiftRequest;
-    const [row] = buildPersonRequestRows("emp", [request], [], names, {
+    const [row] = build([request], [], {
       shiftLabelById: new Map([[5, "Day Shift (East Wing)"]]),
-    });
-    expect(row.details).toBe("Mon, Oct 19 · Day Shift (East Wing)");
+    }).past;
+    expect(row!.detail).toBe("Day Shift (East Wing), Mon, Oct 19");
   });
 
   it("keeps a request a teammate hasn't answered among the waiting ones", () => {
-    const [row] = buildPersonRequestRows(
-      "emp",
-      [{ ...swap, status: "open" } as ShiftRequest],
-      [],
-      names,
-      { viewerCanApproveShifts: true },
-    );
+    const [row] = build([{ ...swap, status: "open" } as ShiftRequest], [], {
+      viewerCanApproveShifts: true,
+    }).waiting;
     expect(row).toMatchObject({
-      waiting: true,
       needsViewer: false,
-      state: "Waiting for Margaret to respond",
+      waitingOn: "Waiting for Margaret to respond",
+      reviewHref: null,
     });
   });
 
   it("waits on the viewer only when they can answer it", () => {
-    const needsViewer = (labels: Parameters<typeof buildPersonRequestRows>[4]) =>
-      buildPersonRequestRows("emp", [swap], [profile], names, labels).map((row) => row.needsViewer);
-    expect(needsViewer({})).toEqual([false, false]);
-    expect(needsViewer({ viewerCanApproveShifts: true })).toEqual([true, false]);
-    expect(needsViewer({ viewerCanManageEmployees: true })).toEqual([false, true]);
-    // Nobody decides their own.
-    expect(needsViewer({ viewerCanApproveShifts: true, viewerEmpId: "emp" })[0]).toBe(false);
+    const needs = (context: Parameters<typeof buildPersonRequestRows>[4], person = profile) =>
+      build([swap], [person], context).waiting.map((row) => row.needsViewer);
+    const deletion = { ...profile, type: "account_deletion", requestedChanges: {} };
+    expect(needs({})).toEqual([false, false]);
+    expect(needs({ viewerCanApproveShifts: true })).toEqual([false, true]);
+    expect(needs({ viewerCanManageEmployees: true })).toEqual([true, false]);
+    // Nobody decides their own, and only a Super Admin deletes an account.
+    expect(needs({ viewerCanManageEmployees: true, viewerUserId: "user-emp" })[0]).toBe(false);
+    expect(needs({ viewerCanManageEmployees: true }, deletion as never)[0]).toBe(false);
+    expect(needs({ viewerIsSuperAdmin: true }, deletion as never)[0]).toBe(true);
   });
 
-  it("calls a rejected profile change declined", () => {
-    const [row] = buildPersonRequestRows(
-      "emp",
+  it("calls a rejected name change declined", () => {
+    const [row] = build(
       [],
-      [{ ...profile, status: "rejected" } as ProfileChangeRequest],
-      names,
-    );
-    expect(row.state).toBe("Declined");
+      [
+        {
+          ...profile,
+          status: "rejected",
+          resolvedAt: "2026-10-20T18:00:00Z",
+        } as ProfileChangeRequest,
+      ],
+    ).past;
+    expect(row).toMatchObject({
+      outcome: "Declined",
+      title: "Asked to change name to Ann Hart-Lee",
+    });
   });
 
-  it("leaves out someone else's profile request", () => {
-    const rows = buildPersonRequestRows(
-      "emp",
-      [],
-      [{ ...profile, requesterEmployeeId: "emp-9" } as ProfileChangeRequest],
-      names,
-    );
-    expect(rows).toEqual([]);
+  it("leaves out someone else's people request", () => {
+    expect(build([], [{ ...profile, requesterEmployeeId: "emp-9" }])).toEqual({
+      waiting: [],
+      past: [],
+    });
   });
 });
 
 describe("requestRowsInRange", () => {
-  it("keeps the requests sent inside the period", () => {
-    const rows = buildPersonRequestRows("emp", [swap, pickupTheyTook], [profile], names);
-    expect(
-      requestRowsInRange(rows, { startDate: "2026-10-25", endDate: "2026-10-31" }).map(
-        (row) => row.key,
-      ),
-    ).toEqual(["shift-r1", "profile-p1"]);
+  it("keeps the requests answered inside the period", () => {
+    const { past } = build([pickupTheyTook], []);
+    const inRange = (startDate: string, endDate: string) =>
+      requestRowsInRange(past, { startDate, endDate }).length;
+    expect(inRange("2026-10-15", "2026-10-15")).toBe(1);
+    expect(inRange("2026-10-16", "2026-10-31")).toBe(0);
   });
 });

@@ -129,6 +129,7 @@ import { ScheduleTab } from "./tabs/ScheduleTab";
 import { buildPersonRequestRows } from "@/lib/person-requests";
 import { fetchPeopleProfileChangeRequests } from "@/features/account/client/api";
 import { ActivityTab } from "./tabs/ActivityTab";
+import { WaitingRequestCard } from "@/components/people-requests/WaitingRequestCard";
 import { RequestsTab } from "./tabs/RequestsTab";
 import { getPersonAccountState } from "@/lib/person-account-state";
 
@@ -917,8 +918,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
       ? [...queryKeys.shiftRequests.all(orgId), "employee", employeeId]
       : ["shiftRequests", "anon", "employee", employeeId],
     queryFn: () => fetchShiftRequests(orgId!, assignmentLabelMapRef.current, { empId: employeeId }),
-    enabled:
-      Boolean(orgId) && canReviewRequests && (activeTab === "requests" || activeTab === "account"),
+    enabled: Boolean(orgId) && canReviewRequests,
   });
   const canSeeProfileRequests = Boolean(
     perms.isGridmaster || perms.isSuperAdmin || perms.canManageEmployees,
@@ -929,50 +929,54 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
       : ["org", "anon", "peopleChangeRequests", "all"],
     queryFn: async () =>
       (await fetchPeopleProfileChangeRequests(orgId!, null, employeeId)).requests,
-    enabled:
-      Boolean(orgId) &&
-      canSeeProfileRequests &&
-      (activeTab === "requests" || activeTab === "account"),
+    enabled: Boolean(orgId) && canSeeProfileRequests,
   });
+  const requestsPending =
+    shiftRequestsQuery.isPending || (canSeeProfileRequests && profileRequestsQuery.isPending);
   const requestRows = useMemo(() => {
-    if (!shiftRequestsQuery.data) return undefined;
+    // One that failed never hides what the other found.
+    if (requestsPending) return undefined;
     const peopleByUserId = new Map(
       directory.flatMap((entry) => (entry.userId ? [[entry.userId, entry] as const] : [])),
     );
     const nameOfUser = (userId: string) => {
-      if (userId === currentUser?.id) return "you";
+      if (userId === currentUser?.id) return "You";
       const person = peopleByUserId.get(userId);
       return person ? `${person.firstName} ${person.lastName}`.trim() : null;
     };
     return buildPersonRequestRows(
       employeeId,
-      shiftRequestsQuery.data,
+      shiftRequestsQuery.data ?? [],
       profileRequestsQuery.data ?? [],
       nameOfUser,
       {
-        focusAreaLabel: org?.focusAreaLabel,
         shiftLabelById: shiftDisplayNamesById(shiftCategories, focusAreas),
+        absenceNameOf: (id) => absenceTypes.find((absence) => absence.id === id)?.name ?? null,
+        viewerUserId: currentUser?.id ?? null,
+        timeZone: org?.timezone ?? null,
         viewerEmpId: ownEmployeeId ?? null,
         todayDate: today,
         viewerCanApproveShifts:
           perms.isGridmaster || perms.isSuperAdmin || perms.canApproveShiftRequests,
-        viewerCanManageEmployees:
-          perms.isGridmaster || perms.isSuperAdmin || perms.canManageEmployees,
+        viewerCanManageEmployees: canSeeProfileRequests,
+        viewerIsSuperAdmin: perms.isGridmaster || perms.isSuperAdmin,
       },
     );
   }, [
+    absenceTypes,
+    canSeeProfileRequests,
     currentUser?.id,
     directory,
     employeeId,
     ownEmployeeId,
     focusAreas,
     shiftCategories,
-    org?.focusAreaLabel,
+    org?.timezone,
     perms.canApproveShiftRequests,
-    perms.canManageEmployees,
     perms.isGridmaster,
     perms.isSuperAdmin,
     profileRequestsQuery.data,
+    requestsPending,
     shiftRequestsQuery.data,
     today,
   ]);
@@ -1327,7 +1331,28 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
           focusAreaLabel: org?.focusAreaLabel || DEFAULT_ORGANIZATION_LABELS.focusArea,
         }
       : null;
-  const waitingRequests = canReviewRequests ? requestRows?.filter((row) => row.waiting) : undefined;
+  const waitingRequests = canReviewRequests ? requestRows?.waiting : undefined;
+  const requestsToAnswer = (waitingRequests ?? []).flatMap((row) =>
+    row.needsViewer && row.request ? [row.request] : [],
+  );
+  const showsWaitingRequest = activeTab !== "requests" && requestsToAnswer.length > 0;
+  const showsInvitation =
+    perms.canManageEmployees &&
+    accountState != null &&
+    accountState.kind !== "linked" &&
+    employee?.status !== "removed";
+  const periodControl = (
+    <PersonPeriodControl
+      span={periodSpan}
+      period={period}
+      today={periodToday}
+      payPeriodStartDate={payPeriodStartDate}
+      onSpanChange={setPeriodSpan}
+      onStep={stepPeriod}
+      onToday={goToPeriodToday}
+      onCustomRangeChange={setPeriodRange}
+    />
+  );
   const showsManagement =
     (canManageManagementAccess || perms.canManageEmployees) &&
     Boolean(directoryPerson?.isManagementUser || hasPendingManagementInvite);
@@ -1436,34 +1461,40 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
                     : undefined
                 }
                 companion={
-                  perms.canManageEmployees &&
-                  accountState &&
-                  accountState.kind !== "linked" &&
-                  employee.status !== "removed" ? (
-                    <InvitationCard
-                      state={accountState}
-                      onInvite={canSendInvitation ? () => setShowInviteModal(true) : undefined}
-                      onEditDetails={
-                        canEditDetails
-                          ? () => {
-                              router.replace(hrefForTab("account"), { scroll: false });
-                              setFocusEmailOnAccount(true);
-                            }
-                          : undefined
-                      }
-                      onResend={handleResendInvitation}
-                      onRevoke={handleRevokeInvitation}
-                      footer={
-                        orgId ? (
-                          <MoveBackAction
-                            employee={employee}
-                            orgId={orgId}
-                            hasOpenInvite={pendingInvite !== null}
-                            onMovedBack={syncMovedEmployee}
-                          />
-                        ) : undefined
-                      }
-                    />
+                  showsWaitingRequest || showsInvitation ? (
+                    <>
+                      <WaitingRequestCard
+                        requests={showsWaitingRequest ? requestsToAnswer : []}
+                        href={hrefForTab("requests")}
+                        timeZone={org.timezone ?? null}
+                      />
+                      {showsInvitation && accountState ? (
+                        <InvitationCard
+                          state={accountState}
+                          onInvite={canSendInvitation ? () => setShowInviteModal(true) : undefined}
+                          onEditDetails={
+                            canEditDetails
+                              ? () => {
+                                  router.replace(hrefForTab("account"), { scroll: false });
+                                  setFocusEmailOnAccount(true);
+                                }
+                              : undefined
+                          }
+                          onResend={handleResendInvitation}
+                          onRevoke={handleRevokeInvitation}
+                          footer={
+                            orgId ? (
+                              <MoveBackAction
+                                employee={employee}
+                                orgId={orgId}
+                                hasOpenInvite={pendingInvite !== null}
+                                onMovedBack={syncMovedEmployee}
+                              />
+                            ) : undefined
+                          }
+                        />
+                      ) : null}
+                    </>
                   ) : undefined
                 }
               />
@@ -1482,19 +1513,9 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
                   value={activeTab}
                   onChange={(tab) => router.replace(hrefForTab(tab), { scroll: false })}
                 />
-                {activeTab !== "account" ? (
-                  <div className="dg-tab-row-aside">
-                    <PersonPeriodControl
-                      span={periodSpan}
-                      period={period}
-                      today={periodToday}
-                      payPeriodStartDate={payPeriodStartDate}
-                      onSpanChange={setPeriodSpan}
-                      onStep={stepPeriod}
-                      onToday={goToPeriodToday}
-                      onCustomRangeChange={setPeriodRange}
-                    />
-                  </div>
+                {/* On Requests it steps the past ones only, beside their heading. */}
+                {activeTab !== "account" && activeTab !== "requests" ? (
+                  <div className="dg-tab-row-aside">{periodControl}</div>
                 ) : null}
               </div>
 
@@ -1621,16 +1642,23 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
                 )}
                 {activeTab === "requests" && (
                   <RequestsTab
+                    orgId={org.id}
                     rows={requestRows}
-                    loading={shiftRequestsQuery.isPending}
-                    error={
-                      shiftRequestsQuery.error
-                        ? formatClientErrorMessage(
-                            shiftRequestsQuery.error,
-                            "Couldn't load their requests.",
-                          )
-                        : null
-                    }
+                    loading={requestsPending}
+                    references={{
+                      certifications,
+                      focusAreas,
+                      roles: orgRoles,
+                      departments: departments ?? [],
+                    }}
+                    failed={shiftRequestsQuery.isError || profileRequestsQuery.isError}
+                    onRetry={() => {
+                      if (shiftRequestsQuery.isError) void shiftRequestsQuery.refetch();
+                      if (profileRequestsQuery.isError) void profileRequestsQuery.refetch();
+                    }}
+                    viewerUserId={currentUser?.id ?? null}
+                    timeZone={org.timezone ?? null}
+                    periodControl={periodControl}
                     range={period.range}
                     periodPhrase={periodRange.phrase}
                     onJumpToDate={goToPeriodMonthOf}

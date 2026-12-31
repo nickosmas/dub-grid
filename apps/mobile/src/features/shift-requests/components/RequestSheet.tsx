@@ -51,6 +51,7 @@ import { ManagerNote } from "./ManagerNote";
 import { RequestCardActions, type RequestCardAction } from "./RequestCardActions";
 import { describeRequestRowState } from "./RequestRow";
 import { RequestMarkBadge } from "./RequestMarkBadge";
+import { RequestStepList } from "./RequestStepList";
 import { RequestStatusBanner } from "./RequestStatusBanner";
 import { lowerFirst } from "./RequestTicket";
 import { AppIcon } from "../../../shared/components/AppIcon";
@@ -470,29 +471,7 @@ export function PastRequestReceipt({
         <SheetCloseButton />
       </View>
       <ShiftLines lines={requestShiftLines(request, copy, absenceName, day)} />
-      <View style={styles.steps}>
-        {steps.map((step, index) => (
-          <View key={`${index}-${step.title}`} accessible style={styles.step}>
-            <View style={styles.stepMark}>
-              <View
-                style={[
-                  styles.stepDot,
-                  {
-                    backgroundColor: step.changedShifts
-                      ? mobileColors.successText
-                      : mobileColors.textSubtle,
-                  },
-                ]}
-              />
-              {index < steps.length - 1 ? <View style={styles.stepLine} /> : null}
-            </View>
-            <View style={styles.stepText}>
-              <Text style={styles.stepTitle}>{step.title}</Text>
-              <Text style={styles.shiftDetail}>{step.when}</Text>
-            </View>
-          </View>
-        ))}
-      </View>
+      <RequestStepList steps={steps} />
       <ManagerNote request={request} />
     </View>
   );
@@ -836,40 +815,6 @@ const createStyles = (mobileColors: MobileColors) =>
       flex: 1,
       minWidth: 0,
       paddingTop: mobileSpace.xs,
-      color: mobileColors.textPrimary,
-    },
-    steps: {
-      paddingTop: mobileSpace.md,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: mobileColors.border,
-    },
-    step: {
-      flexDirection: "row",
-      gap: mobileSpace.md,
-    },
-    stepMark: {
-      width: 10,
-      alignItems: "center",
-    },
-    stepDot: {
-      width: 10,
-      height: 10,
-      marginTop: mobileSpace.sm,
-      borderRadius: 5,
-    },
-    stepLine: {
-      flex: 1,
-      width: 2,
-      marginTop: mobileSpace.xs,
-      backgroundColor: mobileColors.border,
-    },
-    stepText: {
-      flex: 1,
-      minWidth: 0,
-      paddingBottom: mobileSpace.md,
-    },
-    stepTitle: {
-      ...mobileTextWeighted("rowTitle", "regular"),
       color: mobileColors.textPrimary,
     },
     noteText: {

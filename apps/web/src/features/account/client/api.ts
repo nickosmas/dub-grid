@@ -89,6 +89,7 @@ export interface ProfileChangeRequest {
   currentValues: Record<string, unknown>;
   requestNote: string;
   resolverUserId: string | null;
+  resolverName?: string | null;
   resolverNote: string;
   resolvedAt: string | null;
   cancelledAt: string | null;
@@ -340,10 +341,10 @@ export function cancelOwnProfileChangeRequest(
   });
 }
 
-/** People's profile change requests; a null status reads every status. */
+/** People's profile change requests; "past" reads every answered one, null every status. */
 export function fetchPeopleProfileChangeRequests(
   orgId: string,
-  status: string | null = "pending",
+  status: ProfileChangeRequest["status"] | "past" | null = "pending",
   employeeId?: string,
 ): Promise<{ requests: ProfileChangeRequest[] }> {
   const params = new URLSearchParams({

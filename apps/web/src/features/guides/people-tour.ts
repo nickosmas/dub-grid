@@ -134,7 +134,7 @@ export function peopleTourSteps({
       target: "people-requests-title",
       side: "bottom",
       title: "People requests",
-      body: "Staff can ask you to correct their name or to delete their account, and those requests are answered here. Requests about shifts are on the Schedule instead.",
+      body: "Staff can ask you to correct their name or to delete their account. Those still waiting are under Waiting, and the ones already answered are under History. Requests about shifts are on the Schedule instead.",
     },
     canViewRecurring && {
       id: "recurring",

@@ -587,7 +587,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:eb4b9484117328d593148d51b06c4e511aa5dcd76b55f6abcd41f878861b51cb"
+      "evidenceFingerprint": "sha256:1effb56e758a1f772d9edd4207ed94baf91cd398ee428b254059040e2ea53691"
     },
     {
       "id": "realtime",
@@ -712,7 +712,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:5fc55a696726dce54049055934541ad6800c9c7d07f0e9f04056f4fd2a67a3ad"
+      "evidenceFingerprint": "sha256:cd9839a2fe88aee118114d99b30d3f2f2f6b3ee766de08d089b3478cbe4dee42"
     },
     {
       "id": "dashboard",
@@ -784,7 +784,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:7f7670fb6795600c4a5b143a0ad8c0bf3b33013bb62cc07fbde00315a91ce260"
+      "evidenceFingerprint": "sha256:f13f4ecc4e37b2c32228a89711c6f95bcb77099b71df675f37ec02ef47a6d131"
     },
     {
       "id": "roster",
@@ -858,7 +858,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:bc3cefdd4fa39a77e34c380dd35eea7b16eedc418f459d5f388a771b102daaff"
+      "evidenceFingerprint": "sha256:57d4e16db4a8805e522daf4adb0a57eae51a1bc925a1fa35fcbdaede6006b906"
     },
     {
       "id": "person-detail",
@@ -879,6 +879,8 @@
       "surfaceIds": [
         "web:/people/[id]",
         "mobile:screen:/(tabs)/people/[id]:all",
+        "mobile:screen:/(tabs)/people/history:all",
+        "mobile:screen:/(tabs)/people/requests:all",
         "mobile:screen:/person/[id]:all",
         "mobile:screen:/person/[id]/schedule:all"
       ],
@@ -927,6 +929,7 @@
             "apps/web/src/features/employees/server/login-email-follow-up.ts",
             "apps/web/src/components/account/ProfilePanel.tsx",
             "apps/web/src/components/staff/ProfileChangeRequestQueue.tsx",
+            "apps/mobile/src/features/people/screens/PeopleRequestsScreen.tsx",
             "apps/web/src/components/staff/PendingInvitationBanner.tsx",
             "apps/mobile/src/features/people/screens/PersonDetailScreen.tsx"
           ],
@@ -939,7 +942,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:0a7007588eb27436c3a74dc1b8a05eb2621fbf230134eeefee23383f44707dd9"
+      "evidenceFingerprint": "sha256:957b2c0329a8f44e628e47edba0de70a0055725aa0925dea0be467bc51d9c25b"
     },
     {
       "id": "invitations",
@@ -1417,7 +1420,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:e93341f90618254b5602ca27a907a98fd4d8ff44b8af7ccc1a6a68fa55afe8b5"
+      "evidenceFingerprint": "sha256:f7a880602c64b75848fc04acabe62e42ef424b92b77f77e9448524736d538e6d"
     },
     {
       "id": "alerts",
@@ -1485,7 +1488,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:6f485a135ab059a6159d0d7b600e2989d56f25cbf93d57e5e88899fd7749a9bb"
+      "evidenceFingerprint": "sha256:526989c2c5a8beef859b78d0f5cd4b197e1770b07075bd130546c35b4634d1be"
     },
     {
       "id": "reports",
@@ -1642,7 +1645,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:108ffa8a2ea26515ec993a36232ce565e42808f647b271e5c7cd6cdccb53cd53"
+      "evidenceFingerprint": "sha256:f5820e060d0c82ebf026536800711feb2d39aeeeff5c5cfc82b15338bbf158a9"
     },
     {
       "id": "security-sessions",
@@ -1726,7 +1729,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:8cd2340bbb0a7eaf5601ecaeee6ababca04683479bd8aa9b76e48b41daa162cd"
+      "evidenceFingerprint": "sha256:fbfb192fe69513e6f787185126373aaf907f76b8a43752bf75e766a782c3c997"
     },
     {
       "id": "privacy-controls",
@@ -1789,7 +1792,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:3cac8f24a6d137e45337bc21141ec407edd2d4e9b413441e4790f8f9b876e62d"
+      "evidenceFingerprint": "sha256:c9f6b7e7e4333be64ba6c535c5563e2806b37a4d4e58290ab3f58b798729ad88"
     },
     {
       "id": "schedule-rules-display",

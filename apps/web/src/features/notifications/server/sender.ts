@@ -321,6 +321,16 @@ export interface BulkNotification {
   email?: SendNotificationOptions["email"];
 }
 
+/** For an alert whose type is shared by many kinds, such as `system`. */
+export interface BulkSendOptions {
+  /** The category it is filed and turned off under; its type's own by default. */
+  category?: string;
+  /** Push it even though its type isn't one that always pushes. */
+  push?: boolean;
+  /** False keeps it to the app and its push. */
+  email?: boolean;
+}
+
 /** How many people's push and email go out at once. */
 const BULK_SEND_CONCURRENCY = 8;
 
@@ -335,8 +345,10 @@ export async function sendNotificationsToMany(
   orgId: string,
   type: NotificationType,
   items: BulkNotification[],
+  options: BulkSendOptions = {},
 ): Promise<void> {
-  const category = NOTIFICATION_CATEGORIES[type] ?? "system";
+  const category = options.category ?? NOTIFICATION_CATEGORIES[type] ?? "system";
+  const pushes = options.push ?? isPushEligibleNotificationType(type);
   if (category === "security") throw new Error("Security alerts are sent one at a time");
   const userIds = items.map((item) => item.userId);
   if (new Set(userIds).size !== userIds.length) {
@@ -363,13 +375,14 @@ export async function sendNotificationsToMany(
     (userId) => facts?.get(userId)?.sandbox === true || showsInApp(prefs, userId, category),
   );
 
-  const emailUsers = userIds.filter((id) => channelsFor.get(id)?.email);
+  const emailUsers =
+    options.email === false ? [] : userIds.filter((id) => channelsFor.get(id)?.email);
   const emailing = await loadEmailReaders(supabase, orgId, category, emailUsers, prefs);
 
   const records = await mapInBatches(items, BULK_SEND_CONCURRENCY, async (item) => {
     const channels = channelsFor.get(item.userId)!;
     const metadata = item.metadata ?? {};
-    if (channels.push && isPushEligibleNotificationType(type)) {
+    if (channels.push && pushes) {
       await sendMobilePushNotifications(
         item.userId,
         orgId,

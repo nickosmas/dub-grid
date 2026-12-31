@@ -6,7 +6,11 @@ import "server-only";
 import { z } from "zod";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import type { Employee } from "@dubgrid/domain";
-import { indefiniteArticle } from "@dubgrid/domain";
+import {
+  describePeopleRequestSentence,
+  peopleRequestHref,
+  peopleRequestNote,
+} from "@dubgrid/domain";
 import { buildPermissionContext } from "@dubgrid/authz";
 import { endAccessInOrganization } from "@/features/employees/server/offboard-access";
 import {
@@ -18,6 +22,7 @@ import { deleteUserAccountWithCleanup } from "@/features/account/server/account-
 import { cacheDel, CacheKey } from "@/lib/cache";
 import { mapInBatches } from "@/lib/async-batch";
 import { chunkIds } from "@/features/notifications/server/contact-eligibility";
+import { sendNotificationsToMany } from "@/features/notifications/server";
 import { validateStaffOrgReferences } from "@/lib/staff-validation";
 import { EMPLOYEE_COLS } from "@/lib/db/shared";
 import { rowToEmployee } from "@/lib/db/mappers";
@@ -84,6 +89,8 @@ export interface ProfileChangeRequestRecord {
   currentValues: Record<string, unknown>;
   requestNote: string;
   resolverUserId: string | null;
+  /** Who answered it; the DubGrid team reads as "DubGrid", never by name. */
+  resolverName?: string | null;
   resolverNote: string;
   resolvedAt: string | null;
   cancelledAt: string | null;
@@ -179,7 +186,8 @@ export async function listOwnProfileChangeRequests(input: {
 export async function listAdminProfileChangeRequests(input: {
   serviceClient: SupabaseClient;
   orgId: string;
-  status?: ProfileChangeRequestStatus;
+  /** "past" is every answered or canceled one. */
+  status?: ProfileChangeRequestStatus | "past";
   /** One person's requests, for their staff page. */
   requesterEmployeeId?: string;
   /** Account deletions are a super admin's call; other managers never see them. */
@@ -189,7 +197,9 @@ export async function listAdminProfileChangeRequests(input: {
     .query("profile_change_requests", (rows) => rows.select(PROFILE_CHANGE_REQUEST_COLS))
     .order("created_at", { ascending: false });
 
-  if (input.status) {
+  if (input.status === "past") {
+    query = query.neq("status", "pending");
+  } else if (input.status) {
     query = query.eq("status", input.status);
   }
   if (input.requesterEmployeeId) {
@@ -201,11 +211,60 @@ export async function listAdminProfileChangeRequests(input: {
 
   const { data, error } = await query;
   if (error) throw error;
-  return withLivePeople(
+  return withResolverNames(
     input.serviceClient,
     input.orgId,
-    mapReadableRequests((data ?? []) as Record<string, unknown>[]),
+    await withLivePeople(
+      input.serviceClient,
+      input.orgId,
+      mapReadableRequests((data ?? []) as Record<string, unknown>[]),
+    ),
   );
+}
+
+/**
+ * Who answered, by account. Someone who was never in the organization is on
+ * the DubGrid team, and customers read only the team's name.
+ */
+async function fetchResolverNames(
+  serviceClient: SupabaseClient,
+  orgId: string,
+  ids: string[],
+): Promise<Map<string, string | null>> {
+  const chunks = await Promise.all(
+    chunkIds(ids).map(async (chunk) => {
+      const [members, profiles] = await Promise.all([
+        orgDb(serviceClient, orgId)
+          .query("organization_memberships", (rows) => rows.select("user_id"))
+          .in("user_id", chunk),
+        serviceClient.from("profiles").select("id, first_name, last_name").in("id", chunk),
+      ]);
+      if (members.error) throw members.error;
+      if (profiles.error) throw profiles.error;
+      const memberIds = new Set((members.data ?? []).map((row) => row.user_id as string));
+      return (profiles.data ?? []).map((profile): [string, string | null] => [
+        profile.id as string,
+        memberIds.has(profile.id as string)
+          ? [profile.first_name, profile.last_name].filter(Boolean).join(" ") || null
+          : "DubGrid",
+      ]);
+    }),
+  );
+  return new Map(chunks.flat());
+}
+
+async function withResolverNames(
+  serviceClient: SupabaseClient,
+  orgId: string,
+  requests: ProfileChangeRequestRecord[],
+): Promise<ProfileChangeRequestRecord[]> {
+  const ids = [...new Set(requests.flatMap((request) => request.resolverUserId ?? []))];
+  if (ids.length === 0) return requests;
+  const names = await fetchResolverNames(serviceClient, orgId, ids);
+  return requests.map((request) => ({
+    ...request,
+    resolverName: request.resolverUserId ? (names.get(request.resolverUserId) ?? null) : null,
+  }));
 }
 
 /** Leaves out a request whose changes can't be read, so one bad row never empties a list. */
@@ -420,6 +479,14 @@ function capitalizeFirst(value: string): string {
   return value.length > 0 ? `${value.slice(0, 1).toUpperCase()}${value.slice(1)}` : value;
 }
 
+function describeChangeDetails(
+  changes: ReturnType<typeof summarizeProfileChange>["changes"],
+): Record<string, string> {
+  return Object.fromEntries(
+    changes.flatMap(({ field, from, to }) => (to ? [[field, from ? `${from} → ${to}` : to]] : [])),
+  );
+}
+
 async function notifyProfileChangeRequestReviewers(input: {
   serviceClient: SupabaseClient;
   request: ProfileChangeRequestRecord;
@@ -445,58 +512,24 @@ async function notifyProfileChangeRequestReviewers(input: {
       input.request.currentValues,
     );
     const requesterName = input.request.requesterName || "A teammate";
+    const metadata = {
+      requestId: input.request.id,
+      requestedBy: requesterName,
+      ...describeChangeDetails(changes),
+      ...(peopleRequestNote(input.request) ? { note: input.request.requestNote } : {}),
+      actionUrl: peopleRequestHref(input.request.id),
+      actionLabel: "Open request",
+    };
     const title = capitalizeFirst(`${shortLabel} request`);
+    const message = `${requesterName} ${describePeopleRequestSentence(input.request)}.`;
 
-    let message: string;
-    if (input.request.type === "account_deletion") {
-      message = `${requesterName} requested to delete their account.`;
-    } else if (changes.length === 1) {
-      const change = changes[0]!;
-      if (change.from && change.to) {
-        message = `${requesterName} requested ${shortLabel}: "${change.from}" → "${change.to}".`;
-      } else if (change.to) {
-        message = `${requesterName} requested ${shortLabel}: "${change.to}".`;
-      } else {
-        message = `${requesterName} requested ${shortLabel}.`;
-      }
-    } else if (changes.length > 1) {
-      const fields = changes.map((c) => c.field.toLowerCase()).join(", ");
-      message = `${requesterName} requested a profile change to: ${fields}.`;
-    } else {
-      message = `${requesterName} submitted ${indefiniteArticle(shortLabel)} ${shortLabel} request.`;
-    }
-
-    const changeDetails = changes
-      .filter((c) => c.from || c.to)
-      .reduce<Record<string, string>>((acc, c) => {
-        if (c.from && c.to) acc[c.field] = `${c.from} → ${c.to}`;
-        else if (c.to) acc[c.field] = c.to;
-        return acc;
-      }, {});
-
-    const prefs = await loadAlertPreferences(input.serviceClient, reviewerIds);
-    const { error } = await input.serviceClient.from("notifications").insert(
-      reviewerIds.map((userId) => ({
-        user_id: userId,
-        org_id: input.request.orgId,
-        type: "system",
-        channel: "in_app",
-        category: "account",
-        title,
-        message,
-        metadata: {
-          requestedBy: requesterName,
-          ...changeDetails,
-          ...(input.request.requestNote ? { note: input.request.requestNote } : {}),
-          actionUrl: "/people?section=requests",
-          actionLabel: "Review request",
-        },
-        ...hiddenAlertStamp(showsInApp(prefs, userId, "account")),
-      })),
+    // Pushed as well as listed: someone is waiting on the answer.
+    await sendNotificationsToMany(
+      input.request.orgId,
+      "system",
+      reviewerIds.map((userId) => ({ userId, title, message, metadata })),
+      { category: "account", push: true, email: false },
     );
-    if (error) {
-      throw error;
-    }
   } catch (error) {
     logger.error(
       { error, requestId: input.request.id, orgId: input.request.orgId },
@@ -875,14 +908,23 @@ export async function resolveProfileChangeRequest(input: {
     }
   }
 
-  if (request.requesterUserId && request.type !== "account_deletion") {
+  // An approved deletion leaves no account to tell.
+  const isDeleted = request.type === "account_deletion" && input.action === "approve";
+  if (request.requesterUserId && !isDeleted) {
     // Resolve a human-readable description of the field(s) the admin acted on.
     const { shortLabel, changes } = summarizeProfileChange(
       request.type,
       request.requestedChanges,
       request.currentValues,
     );
-    const resolverName = await fetchResolverDisplayName(input.serviceClient, input.actor.id);
+    // The answer already stands, so a name that can't be read never fails it.
+    const names = await fetchResolverNames(input.serviceClient, input.orgId, [
+      input.actor.id,
+    ]).catch((error: unknown) => {
+      logger.error({ error, requestId: request.id }, "Couldn't read who answered a people request");
+      return new Map<string, string | null>();
+    });
+    const resolverName = names.get(input.actor.id) ?? "An administrator";
     const verb = input.action === "approve" ? "approved" : "declined";
 
     let message: string;
@@ -902,13 +944,7 @@ export async function resolveProfileChangeRequest(input: {
       message = `${resolverName} ${verb} your ${shortLabel} request.`;
     }
 
-    const changeDetails = changes
-      .filter((c) => c.from || c.to)
-      .reduce<Record<string, string>>((acc, c) => {
-        if (c.from && c.to) acc[c.field] = `${c.from} → ${c.to}`;
-        else if (c.to) acc[c.field] = c.to;
-        return acc;
-      }, {});
+    const changeDetails = describeChangeDetails(changes);
 
     const title = capitalizeFirst(
       `${shortLabel} ${input.action === "approve" ? "approved" : "declined"}`,
@@ -933,21 +969,6 @@ export async function resolveProfileChangeRequest(input: {
   }
 
   return mapProfileChangeRequest(data as Record<string, unknown>);
-}
-
-async function fetchResolverDisplayName(
-  serviceClient: SupabaseClient,
-  userId: string,
-): Promise<string> {
-  const { data } = await serviceClient
-    .from("profiles")
-    .select("first_name, last_name")
-    .eq("id", userId)
-    .maybeSingle();
-  const first = (data?.first_name as string | null) ?? "";
-  const last = (data?.last_name as string | null) ?? "";
-  const full = `${first} ${last}`.trim();
-  return full || "An administrator";
 }
 
 /**
