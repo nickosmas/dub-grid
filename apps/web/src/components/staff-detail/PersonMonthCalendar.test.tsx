@@ -8,7 +8,13 @@ import {
   monthsInRange,
   periodGridRange,
 } from "./PersonMonthCalendar";
-import type { AssignmentDefinition, ShiftCategory, ShiftMap } from "@/types";
+import type {
+  AssignmentDefinition,
+  FocusArea,
+  JobDefinition,
+  ShiftCategory,
+  ShiftMap,
+} from "@/types";
 
 vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light" }) }));
 
@@ -48,7 +54,7 @@ describe("PersonMonthCalendar", () => {
   const lookups = {
     assignmentById: new Map([[1, assignment]]),
     shiftById: new Map([[10, { id: 10, name: "Day Shift" } as ShiftCategory]]),
-    jobById: new Map([[100, { name: "Mentor" }]]),
+    jobById: new Map([[100, { id: 100, name: "Mentor" } as JobDefinition]]),
     focusAreaById: new Map(),
     absenceById: new Map(),
   };
@@ -108,8 +114,8 @@ describe("PersonMonthCalendar", () => {
             [11, { id: 11, name: "Day Shift", focusAreaId: 2 } as ShiftCategory],
           ]),
           focusAreaById: new Map([
-            [1, { name: "East Wing" }],
-            [2, { name: "West Wing" }],
+            [1, { id: 1, name: "East Wing" } as FocusArea],
+            [2, { id: 2, name: "West Wing" } as FocusArea],
           ]),
         }}
       />,
