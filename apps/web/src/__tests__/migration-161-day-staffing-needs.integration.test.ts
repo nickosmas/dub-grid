@@ -44,6 +44,7 @@ const MIGRATION = readFileSync(migrationPath("161_day_staffing_needs.sql"), "utf
 
 // A database that already has 161 (CI) starts from before it.
 const REWIND = `
+  DROP FUNCTION IF EXISTS public.staffing_need_after_drafts(public.day_staffing_needs);
   DROP TABLE IF EXISTS public.day_staffing_needs;
   DROP FUNCTION IF EXISTS public.add_open_shifts(UUID, BIGINT, DATE, BIGINT, BIGINT, INTEGER, INTEGER);
   DROP FUNCTION IF EXISTS public.add_open_shifts(UUID, BIGINT, DATE, BIGINT, BIGINT, INTEGER, INTEGER, INTEGER);

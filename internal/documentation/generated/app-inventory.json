@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:c188f16e232d6019cfb2c527c9849ed9d610a4287e53e6f7173c2f81099bcee2",
+  "sourceDigest": "sha256:6982284d678f3f030340e07b182501e6d53765a24d9223c33a7ec6fc8f688ca2",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6673,6 +6673,16 @@
       "sha256": "0e83277d6d8a1038d4d46b5ec7cc7485dc7d22f0c53ddc0417fe75afb7ebd99d",
       "source": {
         "path": "supabase/migrations/215_requests_and_imports_hold_up.sql"
+      }
+    },
+    {
+      "id": "migration:216_open_shift_counts_follow_drafts.sql",
+      "version": "216",
+      "name": "open_shift_counts_follow_drafts",
+      "file": "216_open_shift_counts_follow_drafts.sql",
+      "sha256": "381f8bf7cca76f5a42c9a3615a0beaaef96123268377483f71b21a09b0245236",
+      "source": {
+        "path": "supabase/migrations/216_open_shift_counts_follow_drafts.sql"
       }
     }
   ],
