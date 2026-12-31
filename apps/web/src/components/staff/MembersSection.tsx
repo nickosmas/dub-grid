@@ -23,7 +23,7 @@ import { getEmployeeProfileHref, isCurrentUsersEmployee } from "@/lib/profile-li
 import { savePeopleOrder } from "@/lib/people-order";
 import { getPersonAccountState } from "@/lib/person-account-state";
 import { Button } from "@/components/Button";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Search, SlidersHorizontal, User } from "lucide-react";
 import { toast } from "sonner";
 import { queryKeys } from "@/lib/query-keys";
@@ -333,40 +333,27 @@ export function MembersSection({
   const [lockedEmailEmpId, setLockedEmailEmpId] = useState<string | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const filterBtnRef = useRef<HTMLButtonElement>(null);
-  const [pendingInvitations, setPendingInvitations] = useState<Invitation[]>([]);
+  // Under the key realtime refreshes, so an invitation sent, resent, revoked or
+  // accepted anywhere shows here.
+  const invitationsQuery = useQuery({
+    queryKey: queryKeys.org.invitations(orgId ?? ""),
+    queryFn: () => fetchOrganizationInvitations(orgId!),
+    enabled: Boolean(orgId) && !regularUserMode,
+  });
+  const invitations = regularUserMode ? undefined : invitationsQuery.data;
+  const pendingInvitations = useMemo(
+    () =>
+      (invitations ?? []).filter(
+        (inv) => !inv.acceptedAt && !inv.revokedAt && new Date(inv.expiresAt) > new Date(),
+      ),
+    [invitations],
+  );
   // Kept apart from the pending ones, which drive the list; the slideover's invite card names them.
-  const [expiredInvitations, setExpiredInvitations] = useState<Invitation[]>([]);
-  const loadedInvitationsForOrgIdRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!orgId || regularUserMode) return;
-    let cancelled = false;
-
-    fetchOrganizationInvitations(orgId)
-      .then((invites) => {
-        if (cancelled) return;
-        loadedInvitationsForOrgIdRef.current = orgId;
-        setPendingInvitations(
-          invites.filter(
-            (inv) => !inv.acceptedAt && !inv.revokedAt && new Date(inv.expiresAt) > new Date(),
-          ),
-        );
-        setExpiredInvitations(invites.filter(isExpiredInvitation));
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        Sentry.captureException(err);
-        loadedInvitationsForOrgIdRef.current = orgId;
-        setPendingInvitations([]);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [orgId, regularUserMode]);
-
-  const invitationStateReady =
-    regularUserMode || !orgId || loadedInvitationsForOrgIdRef.current === orgId;
+  const expiredInvitations = useMemo(
+    () => (invitations ?? []).filter(isExpiredInvitation),
+    [invitations],
+  );
+  const invitationStateReady = regularUserMode || !orgId || !invitationsQuery.isPending;
 
   // Re-derive against "now" on a slow tick so invitations that cross their
   // 72h expiry while the page is open stop rendering as "Pending". Without
@@ -557,9 +544,9 @@ export function MembersSection({
         },
         accessToken,
       );
-      setPendingInvitations((current) => [
+      queryClient.setQueryData<Invitation[]>(queryKeys.org.invitations(orgId), (current) => [
         replacement.invitation,
-        ...current.filter((invitation) => invitation.id !== pendingInvitation.id),
+        ...(current ?? []).filter((invitation) => invitation.id !== pendingInvitation.id),
       ]);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.org.invitations(orgId) }),
@@ -781,17 +768,7 @@ export function MembersSection({
 
   function refreshInvitations() {
     if (!orgId || regularUserMode) return;
-
-    fetchOrganizationInvitations(orgId)
-      .then((invites) => {
-        setPendingInvitations(
-          invites.filter(
-            (inv) => !inv.acceptedAt && !inv.revokedAt && new Date(inv.expiresAt) > new Date(),
-          ),
-        );
-        setExpiredInvitations(invites.filter(isExpiredInvitation));
-      })
-      .catch(() => {});
+    void queryClient.invalidateQueries({ queryKey: queryKeys.org.invitations(orgId) });
   }
 
   // The slideover's editor offers an invite beside the email, as the staff page does.

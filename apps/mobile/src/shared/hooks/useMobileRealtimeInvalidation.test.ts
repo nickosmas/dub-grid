@@ -33,6 +33,7 @@ describe("getMobileRealtimeInvalidationKeys", () => {
       ["mobile", "requests"],
       mobileQueryKeys.personPrefix(TOKEN),
       ["mobile", "dashboard"],
+      ["mobile", "shift-swap-options"],
     ]);
   });
 
@@ -42,6 +43,7 @@ describe("getMobileRealtimeInvalidationKeys", () => {
       mobileQueryKeys.profile(TOKEN),
       mobileQueryKeys.people(TOKEN),
       mobileQueryKeys.personPrefix(TOKEN),
+      mobileQueryKeys.managementUsers(TOKEN),
       ["mobile", "schedule"],
       ["mobile", "requests"],
       ["mobile", "dashboard"],
@@ -55,6 +57,7 @@ describe("getMobileRealtimeInvalidationKeys", () => {
       mobileQueryKeys.profile(TOKEN),
       mobileQueryKeys.people(TOKEN),
       mobileQueryKeys.personPrefix(TOKEN),
+      mobileQueryKeys.managementUsers(TOKEN),
     ]);
     // invitations also feeds the dashboard's activity feed (accepted
     // invitations show up as "user_signup" activity items).
@@ -63,6 +66,7 @@ describe("getMobileRealtimeInvalidationKeys", () => {
       mobileQueryKeys.profile(TOKEN),
       mobileQueryKeys.people(TOKEN),
       mobileQueryKeys.personPrefix(TOKEN),
+      mobileQueryKeys.managementUsers(TOKEN),
       ["mobile", "dashboard"],
     ]);
   });
@@ -89,6 +93,7 @@ describe("getMobileRealtimeInvalidationKeys", () => {
     expect(getMobileRealtimeInvalidationKeys(TOKEN, "profile_change_requests")).toEqual([
       mobileQueryKeys.adminProfileChangeRequests(TOKEN),
       mobileQueryKeys.profileChangeRequests(TOKEN),
+      mobileQueryKeys.profile(TOKEN),
     ]);
   });
 
@@ -109,9 +114,18 @@ describe("getMobileRealtimeInvalidationKeys", () => {
     ]);
   });
 
-  it("refreshes schedule and the dashboard on publish history changes", () => {
+  it("refreshes open shifts wherever they show when one is added or removed", () => {
+    expect(getMobileRealtimeInvalidationKeys(TOKEN, "day_staffing_needs")).toEqual([
+      ["mobile", "requests"],
+      ["mobile", "schedule"],
+      ["mobile", "dashboard"],
+    ]);
+  });
+
+  it("refreshes schedule, requests and the dashboard on publish history changes", () => {
     expect(getMobileRealtimeInvalidationKeys(TOKEN, "publish_history")).toEqual([
       ["mobile", "schedule"],
+      ["mobile", "requests"],
       ["mobile", "dashboard"],
     ]);
   });

@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { resetOversightFactsMemo } from "@/app/api/gridmaster/_lib/oversight";
 import { alertOwnersOfTeamEvent } from "@/features/gridmaster/server/owner-alerts";
 import { auditOrigin } from "@/lib/audit/origin";
 import type { getServiceClient } from "@/lib/supabase-service";
@@ -36,6 +37,9 @@ export async function writeGridmasterAuditLog({
   details = {},
   request,
 }: GridmasterAuditInput): Promise<void> {
+  // Every change the portal makes is logged after it is saved, and the page
+  // reads its shared figures again at once.
+  resetOversightFactsMemo();
   const { error } = await serviceClient.from("audit_log").insert({
     ...(await auditOrigin()),
     org_id: orgId,

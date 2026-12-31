@@ -34,6 +34,7 @@ describe("getOrgRealtimeInvalidationKeys", () => {
   it("invalidates settings and derived assignment data for job changes", () => {
     expect(getOrgRealtimeInvalidationKeys("org-1", "jobs")).toEqual([
       queryKeys.org.bootstrap(),
+      queryKeys.reports.operationsAll("org-1"),
       queryKeys.org.jobs("org-1"),
       queryKeys.org.assignments("org-1"),
       queryKeys.org.coverageRequirements("org-1"),

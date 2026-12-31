@@ -36,6 +36,7 @@ function useOrganizationCounts(query: OrganizationCountsQuery | null): Organizat
     queryFn: () => fetchOrganizationCounts(query!),
     enabled: query !== null,
     staleTime: 30_000,
+    refetchInterval: 5 * 60_000,
   });
   return data ?? null;
 }

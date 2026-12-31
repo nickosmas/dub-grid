@@ -1,7 +1,7 @@
 "use client";
 
 import { changeFailedMessage } from "@/lib/organization-view-cookie";
-import React, { useState, useCallback, useRef } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import { Organization } from "@/types";
 import { saveOrganizationSettingsWithRecovery } from "@/features/organization/client";
 import { toast } from "sonner";
@@ -35,9 +35,14 @@ export default function OrganizationLabels({
       certificationLabel: organization.certificationLabel,
       roleLabel: organization.roleLabel,
     }),
-    [organization],
+    [organization.focusAreaLabel, organization.certificationLabel, organization.roleLabel],
   );
   const [form, setForm] = useState(buildForm);
+  // Only a changed label resets the form, as someone else saving here does;
+  // left alone, the next Save would quietly put the old labels back.
+  useEffect(() => {
+    setForm(buildForm());
+  }, [buildForm]);
   const [saving, setSaving] = useState(false);
   const fieldErrors = {
     focusAreaLabel:
