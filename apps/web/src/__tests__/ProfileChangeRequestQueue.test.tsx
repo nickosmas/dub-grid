@@ -112,6 +112,11 @@ function makeRequest(overrides: Partial<ProfileChangeRequest> = {}): ProfileChan
   };
 }
 
+const nav = vi.hoisted(() => ({ search: "" }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(nav.search),
+}));
+
 function renderQueue() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -120,6 +125,8 @@ function renderQueue() {
     <QueryClientProvider client={queryClient}>
       <ProfileChangeRequestQueue
         orgId="org-1"
+        timeZone="America/Los_Angeles"
+        viewer={{ canManageEmployees: true, isSuperAdmin: true }}
         focusAreas={focusAreas}
         certifications={certifications}
         roles={roles}
@@ -131,6 +138,7 @@ function renderQueue() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  nav.search = "";
   stepUpRun.mockImplementation(async (action: (token: string) => Promise<unknown>) => {
     await action("fresh-token");
     return true;
@@ -142,76 +150,91 @@ beforeEach(() => {
   });
 });
 
+const nameChange = (overrides: Partial<ProfileChangeRequest> = {}) =>
+  makeRequest({
+    requestedChanges: { firstName: "Alicia" },
+    currentValues: { firstName: "Alice", lastName: "Smith" },
+    ...overrides,
+  });
+const deletion = (overrides: Partial<ProfileChangeRequest> = {}) =>
+  makeRequest({ type: "account_deletion", requestedChanges: {}, currentValues: {}, ...overrides });
+
+function serve(waiting: ProfileChangeRequest[], past: ProfileChangeRequest[] = []) {
+  vi.mocked(fetchPeopleProfileChangeRequests).mockImplementation(async (_org, status) => ({
+    requests: status === "past" ? past : waiting,
+  }));
+}
+const openRow = async (text: string) =>
+  fireEvent.click(await screen.findByRole("button", { name: `Show details: ${text}` }));
+const confirmIn = (title: string, label: string) =>
+  fireEvent.click(
+    within(screen.getByRole("alertdialog", { name: title })).getByRole("button", { name: label }),
+  );
+
 describe("ProfileChangeRequestQueue", () => {
-  it("shows detailed current and requested values for profile updates", async () => {
-    vi.mocked(fetchPeopleProfileChangeRequests).mockResolvedValue({
-      requests: [makeRequest()],
-    });
-
+  it("says what is asked in one row, with no before and after", async () => {
+    serve([nameChange()]);
     renderQueue();
 
-    expect(await screen.findByText("Profile update")).toBeInTheDocument();
-    expect(screen.getByText("Email")).toBeInTheDocument();
-    expect(screen.getByText("alice@example.com")).toBeInTheDocument();
-    expect(screen.queryByText("Employee version at request")).not.toBeInTheDocument();
-    expect(screen.queryByText("Request version")).not.toBeInTheDocument();
-    expect(screen.queryByText("Request ID")).not.toBeInTheDocument();
-    expect(screen.queryByText("Requester user ID")).not.toBeInTheDocument();
-    expect(screen.queryByText("Employee ID")).not.toBeInTheDocument();
-    expect(screen.getByText("Current")).toBeInTheDocument();
-    expect(screen.getByText("Requested")).toBeInTheDocument();
-    expect(screen.getByText("Alice")).toBeInTheDocument();
-    expect(screen.getByText("Alicia")).toBeInTheDocument();
-    expect(screen.getByText("Full-time")).toBeInTheDocument();
-    expect(screen.getByText("Part-time")).toBeInTheDocument();
-    expect(screen.getByText("North")).toBeInTheDocument();
-    expect(screen.getByText("South")).toBeInTheDocument();
-    expect(screen.getByText("Staff")).toBeInTheDocument();
-    expect(screen.getByText("Lead")).toBeInTheDocument();
-    expect(screen.getByText("Coordinator")).toBeInTheDocument();
-    expect(screen.getByText("Residential")).toBeInTheDocument();
-    expect(screen.getByText("Please update my work profile.")).toBeInTheDocument();
+    expect(await screen.findByText("Change name to Alicia Smith")).toBeInTheDocument();
+    expect(screen.getByText("Alice Smith")).toBeInTheDocument();
+    expect(screen.getByText("Apr 30")).toBeInTheDocument();
+    expect(screen.queryByText("Current")).not.toBeInTheDocument();
+    expect(screen.queryByText("alice@example.com")).not.toBeInTheDocument();
   });
 
-  it("shows account deletion warning and account snapshots", async () => {
-    vi.mocked(fetchPeopleProfileChangeRequests).mockResolvedValue({
-      requests: [
-        makeRequest({
-          type: "account_deletion",
-          requestedChanges: {},
-          currentValues: {},
-          requestNote: "",
-        }),
-      ],
-    });
-
+  it("spells out anything it asks for besides a name", async () => {
+    serve([makeRequest()]);
     renderQueue();
-
-    expect(await screen.findByText("Account deletion")).toBeInTheDocument();
-    expect(screen.getByText("Account deletion request")).toBeInTheDocument();
-    expect(
-      screen.getByText(/approving will permanently delete this user's account/i),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("Requester user ID")).not.toBeInTheDocument();
-    expect(screen.queryByText("Linked employee ID")).not.toBeInTheDocument();
-    expect(screen.queryByText("Request ID")).not.toBeInTheDocument();
-
-    await waitFor(() => {
-      expect(fetchPeopleProfileChangeRequests).toHaveBeenCalledWith("org-1", "pending");
-    });
+    await openRow(
+      "Alice Smith, Change name to Alicia, employment type, certification, schedule areas, roles and departments",
+    );
+    for (const value of ["Part-time", "Lead", "South", "Coordinator", "Residential"]) {
+      expect(screen.getByText(value)).toBeInTheDocument();
+    }
   });
 
-  it("requires fresh assurance only when approving account deletion", async () => {
-    vi.mocked(fetchPeopleProfileChangeRequests).mockResolvedValue({
-      requests: [makeRequest({ type: "account_deletion", requestedChanges: {} })],
-    });
+  it("sends the note with the answer", async () => {
+    serve([nameChange()]);
     renderQueue();
-
-    fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
-    const dialog = screen.getByRole("alertdialog", {
-      name: "Approve Alice Smith's account deletion?",
+    await openRow("Alice Smith, Change name to Alicia Smith");
+    expect(screen.getByText("Alice's note")).toBeInTheDocument();
+    expect(screen.getByText("Asked Apr 30, 11:00 AM")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Note to Alice (optional)"), {
+      target: { value: "  Bring your new license " },
     });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Approve" }));
+    fireEvent.click(screen.getByRole("button", { name: "Decline" }));
+    expect(screen.getByText("Their name stays Alice Smith.")).toBeInTheDocument();
+    expect(screen.getByText("Bring your new license", { selector: "em" })).toBeInTheDocument();
+    confirmIn("Decline Alice Smith's name change?", "Decline");
+
+    await waitFor(() =>
+      expect(resolvePeopleProfileChangeRequest).toHaveBeenCalledWith({
+        orgId: "org-1",
+        requestId: "request-1",
+        action: "reject",
+        resolverNote: "Bring your new license",
+      }),
+    );
+    expect(stepUpRun).not.toHaveBeenCalled();
+  });
+
+  it("approves a name change from its row, after a confirmation", async () => {
+    serve([nameChange()]);
+    renderQueue();
+    fireEvent.click(await screen.findByRole("button", { name: "Approve Alice Smith's request" }));
+    expect(resolvePeopleProfileChangeRequest).not.toHaveBeenCalled();
+    confirmIn("Approve Alice Smith's name change?", "Approve");
+    await waitFor(() => expect(resolvePeopleProfileChangeRequest).toHaveBeenCalledOnce());
+  });
+
+  it("opens an account deletion before it can be approved, and asks for fresh proof", async () => {
+    serve([deletion()]);
+    renderQueue();
+    fireEvent.click(await screen.findByRole("button", { name: "Review Alice Smith's request" }));
+    expect(screen.getByText("Approving deletes Alice's account")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    confirmIn("Delete Alice Smith's account?", "Delete account");
 
     await waitFor(() => expect(resolvePeopleProfileChangeRequest).toHaveBeenCalledOnce());
     expect(requireCredentialAssurance).toHaveBeenCalledWith("fresh-token");
@@ -223,40 +246,83 @@ describe("ProfileChangeRequestQueue", () => {
     });
   });
 
-  it("does not require step-up when rejecting an account deletion request", async () => {
-    vi.mocked(fetchPeopleProfileChangeRequests).mockResolvedValue({
-      requests: [makeRequest({ type: "account_deletion", requestedChanges: {} })],
-    });
+  it("does not ask for fresh proof to decline an account deletion", async () => {
+    serve([deletion()]);
     renderQueue();
-
-    fireEvent.click(await screen.findByRole("button", { name: "Decline" }));
-    fireEvent.click(
-      within(
-        screen.getByRole("alertdialog", { name: "Decline Alice Smith's account deletion?" }),
-      ).getByRole("button", {
-        name: "Decline",
-      }),
-    );
-
+    await openRow("Alice Smith, Delete their account");
+    fireEvent.click(screen.getByRole("button", { name: "Decline" }));
+    confirmIn("Decline Alice Smith's account deletion?", "Decline");
     await waitFor(() => expect(resolvePeopleProfileChangeRequest).toHaveBeenCalledOnce());
     expect(stepUpRun).not.toHaveBeenCalled();
-    expect(requireCredentialAssurance).not.toHaveBeenCalled();
+  });
+
+  it("keeps the popup and says why when the answer fails", async () => {
+    serve([nameChange()]);
+    vi.mocked(resolvePeopleProfileChangeRequest).mockRejectedValue(new Error("Already answered."));
+    renderQueue();
+    fireEvent.click(await screen.findByRole("button", { name: "Approve Alice Smith's request" }));
+    confirmIn("Approve Alice Smith's name change?", "Approve");
+    await waitFor(() => expect(mockToastError).toHaveBeenCalled());
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
   });
 
   it("lets a manager only cancel their own request", async () => {
-    vi.mocked(fetchPeopleProfileChangeRequests).mockResolvedValue({
-      requests: [makeRequest({ requesterUserId: "manager-1" })],
-    });
+    serve([nameChange({ requesterUserId: "manager-1" })]);
     vi.mocked(cancelOwnProfileChangeRequest).mockResolvedValue({
       success: true,
-      request: makeRequest({ status: "cancelled" }),
+      request: nameChange({ status: "cancelled" }),
     });
     renderQueue();
-
-    fireEvent.click(await screen.findByRole("button", { name: "Cancel request" }));
-    expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Decline" })).not.toBeInTheDocument();
+    await openRow("Alice Smith, Change name to Alicia Smith");
+    expect(screen.getByText("You")).toBeInTheDocument();
+    expect(screen.getByText("Someone else has to answer your request.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Approve|Decline/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel request" }));
     await waitFor(() => expect(cancelOwnProfileChangeRequest).toHaveBeenCalledWith("request-1"));
-    await waitFor(() => expect(screen.queryByText("Profile update")).not.toBeInTheDocument());
+  });
+
+  it("keeps what was answered under History, with who answered", async () => {
+    serve(
+      [],
+      [
+        nameChange({
+          status: "rejected",
+          requestNote: "",
+          resolverUserId: "omar",
+          resolverName: "Omar Haddad",
+          resolverNote: "It has to match your license.",
+          resolvedAt: "2026-05-01T18:00:00.000Z",
+        }),
+      ],
+    );
+    renderQueue();
+    expect(await screen.findByText("No requests waiting")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "History" }));
+    fireEvent.click(await screen.findByText("Asked to change name to Alicia Smith"));
+    expect(screen.getByText("Declined")).toBeInTheDocument();
+    expect(screen.getByText("Note from Omar Haddad")).toBeInTheDocument();
+    expect(screen.getByText("Omar Haddad declined it")).toBeInTheDocument();
+  });
+
+  it("opens the request an alert points at, answered or not", async () => {
+    nav.search = "section=requests&requestId=request-2";
+    serve(
+      [nameChange()],
+      [nameChange({ id: "request-2", status: "approved", resolvedAt: "2026-05-01T18:00:00.000Z" })],
+    );
+    renderQueue();
+    expect(await screen.findByText("Name changed to Alicia Smith")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "History" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Alice Smith asked")).toBeInTheDocument();
+  });
+
+  it("never reads a failed load as nothing waiting", async () => {
+    vi.mocked(fetchPeopleProfileChangeRequests).mockRejectedValueOnce(new Error("offline"));
+    renderQueue();
+    expect(await screen.findByText("Couldn't load the requests.")).toBeInTheDocument();
+    expect(screen.queryByText("No requests waiting")).not.toBeInTheDocument();
+    serve([nameChange()]);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Change name to Alicia Smith")).toBeInTheDocument();
   });
 });

@@ -81,7 +81,6 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
     mutationFn: () =>
       createProfileChangeRequest(accessToken!, {
         type: "account_deletion",
-        requestNote: "Account deletion requested from mobile profile.",
       }),
     onSuccess: async () => {
       await profileQuery.refetch();

@@ -319,38 +319,88 @@ describe("PeopleScreen", () => {
     expect(refetchManagement).toHaveBeenCalled();
   });
 
-  it("names the new name before a name change is approved", () => {
-    mockManagementRoster();
-    const people = useQuery();
-    useQuery.mockImplementation(({ queryKey }: { queryKey: readonly unknown[] }) =>
-      JSON.stringify(queryKey) ===
-      JSON.stringify(mobileQueryKeys.adminProfileChangeRequests("token-123"))
-        ? {
-            ...people,
-            data: {
-              requests: [
-                {
-                  id: "request-1",
-                  type: "profile_change",
-                  status: "pending",
-                  requesterName: "Dana Reed",
-                  requesterUserId: "user-7",
-                  requesterEmployeeId: null,
-                  requestedChanges: { lastName: "Cole" },
-                  currentValues: { firstName: "Dana", lastName: "Reed" },
-                },
-              ],
-            },
-          }
-        : people,
-    );
+  it("tries the requests again along with the people", () => {
+    const refetches = new Map<string, ReturnType<typeof vi.fn>>();
+    useQuery.mockImplementation(({ queryKey }: { queryKey: readonly unknown[] }) => {
+      const key = JSON.stringify(queryKey);
+      if (!refetches.has(key)) refetches.set(key, vi.fn());
+      return {
+        data: undefined,
+        error: new Error("boom"),
+        isFetching: false,
+        isLoading: false,
+        refetch: refetches.get(key),
+      };
+    });
 
     render(<PeopleScreen />);
 
-    expect(screen.getByText("Change name to Dana Cole")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    for (const key of [
+      mobileQueryKeys.adminProfileChangeRequests("token-123"),
+      mobileQueryKeys.pastAdminProfileChangeRequests("token-123"),
+    ]) {
+      expect(refetches.get(JSON.stringify(key))).toHaveBeenCalledOnce();
+    }
+  });
+
+  const nameChange = {
+    id: "request-1",
+    type: "profile_update",
+    status: "pending",
+    requesterName: "Dana Reed",
+    requesterUserId: "user-7",
+    requesterEmployeeId: null,
+    requestedChanges: { lastName: "Cole" },
+    currentValues: { firstName: "Dana", lastName: "Reed" },
+    requestNote: "I got married.",
+    resolverUserId: null,
+    resolverNote: "",
+    resolvedAt: null,
+    cancelledAt: null,
+    createdAt: "2026-04-24T12:00:00.000Z",
+    updatedAt: "2026-04-24T12:00:00.000Z",
+  };
+
+  function mockPeopleRequests(waiting: unknown[], past: unknown[]) {
+    mockManagementRoster();
+    const people = useQuery();
+    const waitingKey = JSON.stringify(mobileQueryKeys.adminProfileChangeRequests("token-123"));
+    const pastKey = JSON.stringify(mobileQueryKeys.pastAdminProfileChangeRequests("token-123"));
+    useQuery.mockImplementation(({ queryKey }: { queryKey: readonly unknown[] }) => {
+      const key = JSON.stringify(queryKey);
+      if (key === waitingKey) return { ...people, data: { requests: waiting } };
+      if (key === pastKey) return { ...people, data: { requests: past } };
+      return people;
+    });
+  }
+
+  it("leads with the waiting requests, and opens one with its note", () => {
+    mockPeopleRequests([nameChange], [{ ...nameChange, id: "old", status: "approved" }]);
+    render(<PeopleScreen />);
+
+    expect(screen.queryByText("Past requests")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Dana Reed. Change name to Dana Cole/ }));
+    expect(screen.getByText("I got married.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
-    expect(screen.getByText("Approve Dana Reed's request?")).toBeInTheDocument();
+    expect(screen.getByText("Approve Dana Reed's name change?")).toBeInTheDocument();
     expect(screen.getByText("Their name changes to Dana Cole right away.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Account requests, 1" }));
+    expect(routerPush).toHaveBeenCalledWith("/(tabs)/people/requests");
+  });
+
+  it("keeps the way to past requests when nothing waits, and shows nothing without any", () => {
+    mockPeopleRequests([], [{ ...nameChange, status: "approved" }]);
+    const { unmount } = render(<PeopleScreen />);
+    expect(screen.queryByTestId("people-requests-card")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Past requests/ }));
+    expect(routerPush).toHaveBeenCalledWith("/(tabs)/people/history");
+    unmount();
+
+    mockPeopleRequests([], []);
+    render(<PeopleScreen />);
+    expect(screen.queryByRole("button", { name: /Past requests/ })).toBeNull();
   });
 
   it("shows plain person rows and opens details by tapping a user", () => {

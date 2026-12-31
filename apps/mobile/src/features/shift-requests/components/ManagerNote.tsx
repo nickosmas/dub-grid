@@ -15,16 +15,24 @@ import {
 
 /** What the manager wrote on a request, the same block wherever it opens. */
 export function ManagerNote({ request }: { request: MobileShiftRequest }) {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const note = managerNoteOf(request.adminNote);
   if (!note) return null;
   return (
+    <RequestNote
+      heading={request.adminName ? `Note from ${request.adminName}` : "Manager note"}
+      text={note}
+    />
+  );
+}
+
+/** Someone's own words on a request, under whose they are. */
+export function RequestNote({ heading, text }: { heading: string; text: string }) {
+  const mobileColors = useMobileColors();
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  return (
     <View style={styles.note}>
-      <Text style={styles.heading}>
-        {request.adminName ? `Note from ${request.adminName}` : "Manager note"}
-      </Text>
-      <Text style={styles.text}>{note}</Text>
+      <Text style={styles.heading}>{heading}</Text>
+      <Text style={styles.text}>{text}</Text>
     </View>
   );
 }

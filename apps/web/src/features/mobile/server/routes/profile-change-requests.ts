@@ -33,7 +33,8 @@ export async function GET(req: NextRequest) {
     const requests = await listAdminProfileChangeRequests({
       serviceClient: auth.serviceClient,
       orgId: auth.currentOrg.id,
-      status: "pending",
+      // An app from before past requests asks for no status and shows them all as waiting.
+      status: req.nextUrl.searchParams.get("status") === "past" ? "past" : "pending",
       includeAccountDeletion: auth.permissions.isGridmaster || auth.permissions.isSuperAdmin,
     });
     return NextResponse.json(mobileProfileChangeRequestsResponseSchema.parse({ requests }));
