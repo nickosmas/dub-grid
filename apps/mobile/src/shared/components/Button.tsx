@@ -133,6 +133,11 @@ type ButtonProps = PropsWithChildren<
      * by row, say); an `onPress` returning a promise already spins on its own.
      */
     loading?: boolean;
+    /**
+     * The button sits among content (a card, a list, a banner), so it stays a
+     * flat fill. One at the foot of a page, sheet or popup leaves this off.
+     */
+    inline?: boolean;
     /** Defaults to true for text buttons, false for `iconOnly`. */
     fullWidth?: boolean;
     haptic?: PressHaptic;
@@ -145,9 +150,10 @@ type ButtonProps = PropsWithChildren<
 >;
 
 /**
- * The app's button. On iOS 26 every tone but the two that are only text
- * (`ghost`, `link`) is Liquid Glass tinted with the tone's fill, and the
- * system draws its press (owner, 2026-12-30); elsewhere it is that fill.
+ * The app's button. On iOS 26 one that stands on its own is Liquid Glass
+ * tinted with the tone's fill, and the system draws its press; one `inline`
+ * with content is that flat fill (owner, 2026-12-31), as everywhere else.
+ * `ghost` and `link` are only text.
  */
 export function Button({
   children,
@@ -166,6 +172,7 @@ export function Button({
   expanded,
   disabled = false,
   loading,
+  inline = false,
   fullWidth,
   haptic = "selection",
   onPress,
@@ -205,7 +212,7 @@ export function Button({
   // Only the fill fades, so the label still reads.
   const isUnavailable = disabled && !isBusy;
   const fillToken = FILL_TOKEN[tone];
-  const isGlass = HAS_LIQUID_GLASS && tone !== "ghost" && tone !== "link";
+  const isGlass = HAS_LIQUID_GLASS && !inline && tone !== "ghost" && tone !== "link";
   const fill = mobileColors[fillToken ?? QUIET_FILL_TOKEN[tone] ?? "controlNeutralBg"];
   const labelColor = resolveLabelColor(tone, mobileColors);
   const rippleColor = resolveRippleColor(tone, mobileColors);

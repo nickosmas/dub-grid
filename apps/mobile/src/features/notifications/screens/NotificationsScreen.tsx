@@ -272,6 +272,7 @@ export default function NotificationsScreen() {
           <View style={styles.loadMore}>
             <Button
               compact
+              inline
               tone="secondary"
               label="Show older"
               loading={notificationsQuery.isFetchingNextPage}

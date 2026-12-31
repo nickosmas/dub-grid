@@ -1415,6 +1415,7 @@ export default function ShiftDetailScreen({
                           disabled={previousEligibleSwapWeekStart == null}
                           icon="back"
                           iconOnly
+                          inline
                           shape="squircle"
                           tone="secondary"
                           onPress={() => handleSwapWeek(-1)}
@@ -1427,6 +1428,7 @@ export default function ShiftDetailScreen({
                           disabled={nextEligibleSwapWeekStart == null}
                           icon="forward"
                           iconOnly
+                          inline
                           shape="squircle"
                           tone="secondary"
                           onPress={() => handleSwapWeek(1)}
@@ -1644,6 +1646,7 @@ export default function ShiftDetailScreen({
                                 disabled={createRequestMutation.isPending}
                                 fullWidth
                                 icon="dropShift"
+                                inline
                                 label="Drop shift"
                                 onPress={() => openRequestForSegment("coverage", segment)}
                                 shape="pill"
@@ -1658,6 +1661,7 @@ export default function ShiftDetailScreen({
                                   disabled={createRequestMutation.isPending}
                                   fullWidth
                                   icon="swap"
+                                  inline
                                   label="Swap"
                                   onPress={() => openRequestForSegment("swap", segment)}
                                   shape="pill"
@@ -1724,6 +1728,7 @@ export default function ShiftDetailScreen({
                     disabled={createRequestMutation.isPending}
                     fullWidth
                     icon="dropShift"
+                    inline
                     label="Drop shift"
                     onPress={() => resetRequestMode("coverage")}
                     shape="pill"
@@ -1738,6 +1743,7 @@ export default function ShiftDetailScreen({
                       disabled={createRequestMutation.isPending}
                       fullWidth
                       icon="swap"
+                      inline
                       label="Swap"
                       onPress={() => resetRequestMode("swap")}
                       shape="pill"
@@ -1756,6 +1762,7 @@ export default function ShiftDetailScreen({
                 {requestAvailability.canRetry ? (
                   <Button
                     fullWidth={false}
+                    inline
                     label="Try again"
                     loading={requestsQuery.isFetching}
                     onPress={() => requestsQuery.refetch()}
