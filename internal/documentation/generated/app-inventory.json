@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:32bfa59387a7220b4a3427b5bac7dd55b182791727f5231a93d146c094f696f2",
+  "sourceDigest": "sha256:9fd9ff5b10408d8f2b487402daba4166fd1e6718cd1028bc03ca800c8a8ed3cd",
   "webRoutes": [
     {
       "id": "web:/",
@@ -513,6 +513,28 @@
       ],
       "source": {
         "path": "apps/mobile/app/(tabs)/people/[id].tsx"
+      }
+    },
+    {
+      "id": "mobile:screen:/(tabs)/people/history:all",
+      "routerPath": "/(tabs)/people/history",
+      "urlPattern": "/people/history",
+      "kind": "screen",
+      "platform": "all",
+      "dynamicParameters": [],
+      "source": {
+        "path": "apps/mobile/app/(tabs)/people/history.tsx"
+      }
+    },
+    {
+      "id": "mobile:screen:/(tabs)/people/requests:all",
+      "routerPath": "/(tabs)/people/requests",
+      "urlPattern": "/people/requests",
+      "kind": "screen",
+      "platform": "all",
+      "dynamicParameters": [],
+      "source": {
+        "path": "apps/mobile/app/(tabs)/people/requests.tsx"
       }
     },
     {

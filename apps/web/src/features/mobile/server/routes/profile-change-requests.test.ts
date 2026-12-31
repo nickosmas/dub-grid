@@ -62,6 +62,22 @@ describe("mobile profile change requests route", () => {
     );
   });
 
+  it("lists what waits unless the past ones are asked for", async () => {
+    requireMobileAuth.mockResolvedValue(
+      authFor({ canManageEmployees: true, isSuperAdmin: false, isGridmaster: false }),
+    );
+    const { GET } = await import("./profile-change-requests");
+    const url = "http://localhost/api/mobile/v1/profile/change-requests?scope=admin";
+
+    await GET({ nextUrl: new URL(url) } as never);
+    await GET({ nextUrl: new URL(`${url}&status=past`) } as never);
+
+    expect(listAdminProfileChangeRequests.mock.calls.map(([options]) => options.status)).toEqual([
+      "pending",
+      "past",
+    ]);
+  });
+
   it("refuses a manager's decision on an account deletion", async () => {
     requireMobileAuth.mockResolvedValue(
       authFor({ canManageEmployees: true, isSuperAdmin: false, isGridmaster: false }),

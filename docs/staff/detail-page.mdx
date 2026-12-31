@@ -54,15 +54,18 @@ See their hours, shifts and average hours per week for the period, and what they
 - **Show as list**: the same period as a list, newest first. Choose **Shifts and time off**, **Shifts only** or **Time off only**.
 - **Export CSV**: download the shifts.
 
-The list also marks drafts and corrections, with the reason for a correction. Your organization's regular day off is left out unless you choose to show it.
+The list also marks drafts, with what a draft changed, and corrections, with their reason. Your organization's regular day off is left out unless you choose to show it.
 
 ### Requests
 
-See the pickups, swaps, call-offs and profile changes they asked for or were part of in the period, newest first. Each one says where it stands and who decided it.
+See the pickups, swaps, call-offs, name changes and account deletions they asked for or were part of.
 
-- **Waiting on you** marks a request you can answer. Select **Review** to open it.
-- **The number on the tab** counts requests that aren't decided yet, whoever they're waiting on.
-- **The filter** shows all requests, those still waiting, or those decided or closed.
+- **Waiting**: requests that aren't decided yet, whenever they were asked, and who each one waits on.
+- **Answering**: answer a name change or account deletion right here. For a shift request, select **Review** to open it on the schedule.
+- **Past requests**: the ones answered in the period you choose, newest first. Select one to see who asked, who answered, when, and any note.
+- **The number on the tab** counts the requests under **Waiting**.
+
+When a name change or account deletion is waiting for your answer, a card at the top of the page says so on the other tabs. Select **Review** to answer it.
 
 You see this tab if you can edit shifts, approve shift requests or manage staff.
 
@@ -142,18 +145,25 @@ If the account is also used outside your organization, it can't be deleted. Offb
 
 Staff who can't edit their own record change their phone number on their profile. They ask for name changes or account deletion on the same page.
 
-Their requests appear under **People**, in **Requests**:
+Their requests appear under **People**, in **Account requests**:
 
 - **Name changes**: people who manage staff approve or decline them.
-- **Account deletions**: a Super Admin decides them.
+- **Account deletions**: a Super Admin decides them, and confirms their identity before approving one.
+
+**Waiting** lists the requests nobody has answered, the oldest first. Select one to read their note, add a note of your own, and approve or decline it. Nobody can answer their own request. **History** keeps the answered ones, with who answered and when.
+
+Requests you can answer also appear on the Dashboard, under **Needs you**.
 
 ## In the DubGrid app
 
 A person's screen opens with **Call**, **Message** and **Email**, if you can see staff details. Each opens your phone's own app.
 
 - **Status**: select it to change it. If you can't change statuses, you don't see one. You can mark someone away, suspend them, offboard them or bring them back, now or on a date.
+- **A waiting request**: if they asked to change their name or delete their account, it shows under the contact buttons. Select it to answer.
 - **App invite**: **Send**, **Resend** or **Send again** until they join. You can also revoke an invitation.
 - **Email**: a joined person's email is locked. Select it in the editor, then **Move to a new email**. **Move back** undoes the move until they join with the new one.
 - **Teams and schedule**: add them to the schedule or to an administrative team.
 
 A Super Admin can also change **Access role**, **Permissions** and **Administrative Teams**.
+
+If you manage staff, everyone's waiting account requests are at the top of **People**. Select one to answer it, or select **Account requests** to see them all. **Past requests** shows the answered ones.

@@ -74,7 +74,7 @@ vi.mock("@/lib/resend", () => ({
   sendResendEmail: (...args: unknown[]) => sendResendEmail(...args),
 }));
 vi.mock("@/features/mobile/server", () => ({
-  isPushEligibleNotificationType: () => true,
+  isPushEligibleNotificationType: (type: string) => type !== "system",
   isAccountWidePushType: () => false,
   sendMobilePushNotifications: (...args: unknown[]) => sendMobilePushNotifications(...args),
 }));
@@ -133,6 +133,23 @@ describe("sendNotificationsToMany", () => {
     const data = sendMobilePushNotifications.mock.calls[0]![2].data as Record<string, unknown>;
     expect(data).toMatchObject({ notificationId: "n-0", type: "shift_change", date: "2026-10-22" });
     expect(data).not.toHaveProperty("changes");
+  });
+
+  it("pushes a shared type only when asked, under the category given, with no email", async () => {
+    person("user-0");
+    await sendNotificationsToMany(ORG, "system", [alertFor("user-0")]);
+    expect(sendMobilePushNotifications).not.toHaveBeenCalled();
+
+    inserts.length = 0;
+    sendResendEmail.mockClear();
+    await sendNotificationsToMany(ORG, "system", [alertFor("user-0")], {
+      category: "account",
+      push: true,
+      email: false,
+    });
+    expect(sendMobilePushNotifications).toHaveBeenCalledTimes(1);
+    expect(inserts[0]).toEqual([expect.objectContaining({ category: "account" })]);
+    expect(sendResendEmail).not.toHaveBeenCalled();
   });
 
   it("reads each fact once for everyone, however many people (F-146)", async () => {
