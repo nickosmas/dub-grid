@@ -1,6 +1,7 @@
 import type { RequestSearchSuggestions } from "@dubgrid/domain";
 import { useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import { Button } from "../../../shared/components/Button";
 import { PersonAvatar } from "../../../shared/components/PersonAvatar";
 import { Pressable } from "../../../shared/components/Pressable";
 import { PressableRow } from "../../../shared/components/PressableRow";
@@ -14,9 +15,6 @@ import {
   type MobileColors,
 } from "../../../shared/theme/tokens";
 import { REQUEST_ROW_AVATAR_SIZE } from "./RequestRow";
-
-/** The smallest comfortable touch target. */
-const CHIP_HEIGHT = 44;
 
 /**
  * The search before anything is typed: days, kinds and people that would find
@@ -45,17 +43,14 @@ export function RequestSearchStart({
   const chips = (labels: string[]) => (
     <View style={styles.chips}>
       {labels.map((label) => (
-        <Pressable
+        <Button
           key={label}
           accessibilityLabel={`Search ${label}`}
-          accessibilityRole="button"
+          fullWidth={false}
+          label={label}
           onPress={() => onPick(label)}
-          style={({ pressed }) => [styles.chip, pressed && styles.chipPressed]}
-        >
-          <Text fit="compact" numberOfLines={1} style={styles.chipText}>
-            {label}
-          </Text>
-        </Pressable>
+          tone="plain"
+        />
       ))}
     </View>
   );
@@ -147,22 +142,6 @@ const createStyles = (mobileColors: MobileColors) =>
       flexDirection: "row",
       flexWrap: "wrap",
       gap: mobileSpace.sm,
-    },
-    chip: {
-      height: CHIP_HEIGHT,
-      justifyContent: "center",
-      paddingHorizontal: mobileSpace.lg,
-      borderRadius: mobileRadii.pill,
-      borderWidth: 1,
-      borderColor: mobileColors.border,
-      backgroundColor: mobileColors.surface,
-    },
-    chipPressed: {
-      backgroundColor: mobileColors.selectedRowBg,
-    },
-    chipText: {
-      ...mobileText.body,
-      color: mobileColors.textPrimary,
     },
     person: {
       flexDirection: "row",
