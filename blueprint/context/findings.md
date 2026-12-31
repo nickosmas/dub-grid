@@ -2176,11 +2176,11 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 
 ### F-412 [P2] fixed - Invitations, preferences and profile requests did not update on the pages that show them
 
-**File:** `apps/web/src/components/staff/MembersSection.tsx; components/account/ProfilePanel.tsx; supabase/migrations/218_live_preferences_and_seen_changes.sql`
+**File:** `apps/web/src/components/staff/MembersSection.tsx; components/account/ProfilePanel.tsx`
 **Found:** 2026-12-30 by /audit (scope: live updates on web, phone and Gridmaster; lens: quality)
 **Why it matters:** People read invitations once per visit, a person's page and My profile read requests under keys nothing refreshed, and shift and job preferences announced no change.
 **Suggested fix:** As resolved.
-**Resolution:** Fixed on fix/live-updates-everywhere. All are queries under refreshed keys, and migration 218 announces preference changes.
+**Resolution:** Fixed on fix/live-updates-everywhere. Invitations and requests are queries under refreshed keys. Preferences are too, but the database announces them only once the follow-up migration lands (F-416).
 
 ### F-413 [P2] fixed - On the phone, a changed permission or a quick reopening kept old data on screen
 
@@ -2204,4 +2204,12 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Found:** 2026-12-30 by /audit (scope: live updates on web, phone and Gridmaster; lens: quality)
 **Why it matters:** An open shift popup shows the shift as it was when opened, and the alerts list stops adding new alerts once older ones are shown. The server still refuses an outdated action.
 **Suggested fix:** Read the row from the live list by its key, and merge new alerts into the first page.
+**Resolution:**
+
+### F-416 [P3] open - Preferences, and "Your schedule changed" read elsewhere, wait for a migration
+
+**File:** `supabase/migrations`
+**Found:** 2026-12-30 by /audit (scope: live updates on web, phone and Gridmaster; lens: quality)
+**Why it matters:** The apps already listen for changes to shift and job preferences and to `schedule_change_views`, but the database announces neither, so an open page shows them after its next refresh.
+**Suggested fix:** Add the broadcast triggers in the next free migration.
 **Resolution:**

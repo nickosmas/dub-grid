@@ -3,7 +3,7 @@
 **Type:** Fix
 
 An audit of live updates on the web, the phone and Gridmaster (findings F-406 to
-F-415). What changed, by finding, is in the ledger. The rules later work keeps:
+F-416). What changed, by finding, is in the ledger. The rules later work keeps:
 
 - A page reads what it shows through a query whose key realtime refreshes, never
   once into its own state.
