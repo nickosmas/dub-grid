@@ -39,8 +39,9 @@ export const queryKeys = {
     users: (orgId: string) => ["org", orgId, "users"] as const,
     directory: (orgId: string) => ["org", orgId, "directory"] as const,
     invitations: (orgId: string) => ["org", orgId, "invitations"] as const,
-    /** Every people requests list: waiting, past and one person's. */
+    // Bare prefix: the queue, a person's page and the reader's own requests.
     peopleChangeRequestsAll: (orgId: string) => ["org", orgId, "peopleChangeRequests"] as const,
+    ownChangeRequests: (orgId: string) => ["org", orgId, "peopleChangeRequests", "own"] as const,
     peopleChangeRequests: (orgId: string, status: string) =>
       ["org", orgId, "peopleChangeRequests", status] as const,
     publishHistory: (orgId: string) => ["org", orgId, "publishHistory"] as const,
@@ -159,6 +160,7 @@ export const queryKeys = {
     compliance: () => ["gm", "compliance"] as const,
     orgHealth: (orgId: string | null) => ["gm", "org-health", orgId ?? "all"] as const,
     personAll: () => ["gm", "person"] as const,
+    personStaffAll: () => ["gm", "person", "staff"] as const,
     person: (kind: "user" | "staff", id: string) => ["gm", "person", kind, id] as const,
     /** Under `personAll`, so whatever refreshes an open person page refreshes these too. */
     personActivity: (employeeId: string, from: string) =>

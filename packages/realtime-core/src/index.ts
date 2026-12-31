@@ -13,6 +13,8 @@ export {
   type TableChangeListener,
 } from "./table-changes";
 export {
+  SETTINGS_REREAD_MS,
+  SETTINGS_TABLES,
   subscribeOrgScopedRealtime,
   type OrgScopedRealtimeOptions,
 } from "./org-scoped-subscription";

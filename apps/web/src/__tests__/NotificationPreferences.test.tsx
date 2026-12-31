@@ -1,3 +1,5 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -30,6 +32,13 @@ vi.mock("sonner", () => ({
   },
 }));
 
+function InQueryClient({ children }: { children: ReactNode }) {
+  const [client] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  );
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
 describe("NotificationPreferences", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -52,7 +61,7 @@ describe("NotificationPreferences", () => {
   it("shows the Unsaved changes bar only while preferences differ from what's saved", async () => {
     const user = userEvent.setup();
 
-    render(<NotificationPreferences />);
+    render(<NotificationPreferences />, { wrapper: InQueryClient });
 
     await screen.findAllByRole("switch");
     expect(screen.queryByRole("region", { name: "Unsaved changes" })).not.toBeInTheDocument();
@@ -69,7 +78,7 @@ describe("NotificationPreferences", () => {
   });
 
   it("puts the preferences back on Discard", async () => {
-    render(<NotificationPreferences />);
+    render(<NotificationPreferences />, { wrapper: InQueryClient });
 
     const [scheduleInApp] = await screen.findAllByRole("switch");
     const before = scheduleInApp.getAttribute("aria-checked");
@@ -92,7 +101,7 @@ describe("NotificationPreferences", () => {
       },
     });
 
-    render(<NotificationPreferences />);
+    render(<NotificationPreferences />, { wrapper: InQueryClient });
 
     expect(await screen.findByText("Always on")).toBeInTheDocument();
     expect(screen.queryByRole("switch", { name: /security alerts/i })).not.toBeInTheDocument();
@@ -113,7 +122,7 @@ describe("NotificationPreferences", () => {
   it("shows a layout skeleton while notification preferences load", () => {
     mockFetchNotificationPreferences.mockReturnValue(new Promise(() => {}));
 
-    render(<NotificationPreferences />);
+    render(<NotificationPreferences />, { wrapper: InQueryClient });
 
     const skeleton = screen.getByRole("status", { name: /loading notification preferences/i });
     expect(skeleton).toBeInTheDocument();
@@ -121,7 +130,7 @@ describe("NotificationPreferences", () => {
   });
 
   it("centers the notification channel headers over the checkbox columns", async () => {
-    render(<NotificationPreferences />);
+    render(<NotificationPreferences />, { wrapper: InQueryClient });
 
     const inAppHeader = (await screen.findByText("In-App")).parentElement;
     const emailHeader = screen.getByText("Email").parentElement;
@@ -139,7 +148,9 @@ describe("NotificationPreferences", () => {
   });
 
   it("hides Billing & Payments from non-super-admins", async () => {
-    render(<NotificationsPanel isGridmaster={false} isSuperAdmin={false} />);
+    render(<NotificationsPanel isGridmaster={false} isSuperAdmin={false} />, {
+      wrapper: InQueryClient,
+    });
 
     await screen.findByText("Schedule changes");
     expect(screen.queryByText("Billing and payments")).not.toBeInTheDocument();
@@ -148,14 +159,18 @@ describe("NotificationPreferences", () => {
   });
 
   it("shows Billing & Payments to super_admins", async () => {
-    render(<NotificationsPanel isGridmaster={false} isSuperAdmin={true} />);
+    render(<NotificationsPanel isGridmaster={false} isSuperAdmin={true} />, {
+      wrapper: InQueryClient,
+    });
 
     await screen.findByText("Schedule changes");
     expect(screen.getByText("Billing and payments")).toBeInTheDocument();
   });
 
   it("shows a gridmaster only the alerts they get", async () => {
-    render(<NotificationsPanel isGridmaster={true} isSuperAdmin={false} />);
+    render(<NotificationsPanel isGridmaster={true} isSuperAdmin={false} />, {
+      wrapper: InQueryClient,
+    });
 
     await screen.findByText("Security alerts");
     expect(screen.queryByText("Schedule changes")).not.toBeInTheDocument();
@@ -164,7 +179,9 @@ describe("NotificationPreferences", () => {
 
   it("holds every switch in the test sandbox, where they'd change the real account", async () => {
     useIsInSandbox.mockReturnValueOnce(true).mockReturnValueOnce(true);
-    render(<NotificationsPanel isGridmaster={false} isSuperAdmin={true} />);
+    render(<NotificationsPanel isGridmaster={false} isSuperAdmin={true} />, {
+      wrapper: InQueryClient,
+    });
 
     await screen.findByText("Security alerts");
     expect(screen.getByText("Exit Practice Mode to change these.")).toBeInTheDocument();

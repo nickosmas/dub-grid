@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { toast } from "sonner";
 import { Button } from "@/components/Button";
@@ -11,9 +11,8 @@ import { Banner } from "@/components/ui/Banner";
 import {
   cancelOwnProfileChangeRequest,
   createOwnProfileChangeRequest,
-  fetchOwnProfileChangeRequests,
-  type ProfileChangeRequest,
 } from "@/features/account/client";
+import { useOwnProfileChangeRequests } from "@/hooks/useOwnProfileChangeRequests";
 import { extractErrorMessage } from "@/lib/error-handling";
 
 export const EXIT_USER_VIEW_HINT = "Exit User view to change this.";
@@ -29,27 +28,13 @@ export function RequestDeletionCard({
   /** A manager looking at the app as a User: this isn't theirs to ask for. */
   isUserViewActive?: boolean;
 }) {
-  const [pending, setPending] = useState<ProfileChangeRequest | null>(null);
+  const { requests, putRequest } = useOwnProfileChangeRequests(orgId, isOrgMember);
+  const pending =
+    requests.find(
+      (request) => request.type === "account_deletion" && request.status === "pending",
+    ) ?? null;
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (!orgId || !isOrgMember) return;
-    let cancelled = false;
-    fetchOwnProfileChangeRequests(orgId)
-      .then((result) => {
-        if (cancelled) return;
-        setPending(
-          result.requests.find(
-            (request) => request.type === "account_deletion" && request.status === "pending",
-          ) ?? null,
-        );
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [isOrgMember, orgId]);
 
   async function sendRequest() {
     if (!orgId) return;
@@ -60,7 +45,7 @@ export function RequestDeletionCard({
         orgId,
         type: "account_deletion",
       });
-      setPending(result.request);
+      putRequest(result.request);
       toast.success("Account deletion request sent.");
     } catch (err) {
       toast.error(extractErrorMessage(err, "Couldn't request account deletion. Try again."));
@@ -73,8 +58,8 @@ export function RequestDeletionCard({
     if (!pending) return;
     setBusy(true);
     try {
-      await cancelOwnProfileChangeRequest(pending.id);
-      setPending(null);
+      const result = await cancelOwnProfileChangeRequest(pending.id);
+      putRequest(result.request);
       toast.success("Account deletion request canceled.");
     } catch (err) {
       toast.error(extractErrorMessage(err, "Couldn't cancel that request. Try again."));

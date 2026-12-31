@@ -1136,7 +1136,13 @@ export default function PeopleScreen() {
       ) : null}
       <ManagementUserActionsSheet
         managementDepartments={managementDepartments}
-        managementUser={managementUserActions}
+        managementUser={
+          managementUserActions &&
+          (managementUsersQuery.data?.managementUsers.find(
+            (user) => user.id === managementUserActions.id,
+          ) ??
+            managementUserActions)
+        }
         onDismiss={() => setManagementUserActions(null)}
       />
 

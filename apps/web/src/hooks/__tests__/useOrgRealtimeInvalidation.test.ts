@@ -41,13 +41,13 @@ describe("getOrgRealtimeInvalidationKeys", () => {
     ]);
   });
 
-  it("invalidates the audit-log prefix, which covers person timelines, on role_change_log changes", () => {
-    expect(getOrgRealtimeInvalidationKeys(ORG, "role_change_log")).toEqual([
-      [...queryKeys.org.auditLog(ORG)],
+  it("refreshes shift and job preferences when one is saved", () => {
+    expect(getOrgRealtimeInvalidationKeys(ORG, "employee_shift_preferences")).toEqual([
+      [...queryKeys.recurringShifts.all(ORG)],
     ]);
   });
 
-  it("invalidates the pending people-change-requests queue on profile_change_requests changes", () => {
+  it("invalidates every list of profile requests on profile_change_requests changes", () => {
     expect(getOrgRealtimeInvalidationKeys(ORG, "profile_change_requests")).toEqual([
       [...queryKeys.org.peopleChangeRequestsAll(ORG)],
     ]);

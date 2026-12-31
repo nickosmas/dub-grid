@@ -14,11 +14,12 @@ import { uniqueKeys } from "@/lib/realtime-invalidation";
 import { getBrowserSupabaseClient } from "@/features/account/client";
 import type { DirectoryPerson } from "@/types";
 
-type OrgRealtimeTable =
+export type OrgRealtimeTable =
   | "organizations"
   | "subscriptions"
   | "focus_areas"
   | "jobs"
+  | "job_shift_overrides"
   | "absence_types"
   | "coverage_requirements"
   | "departments"
@@ -37,14 +38,16 @@ type OrgRealtimeTable =
   | "profile_change_requests"
   | "invitations"
   | "recurring_shifts"
+  | "employee_shift_preferences"
+  | "employee_job_preferences"
   | "publish_history"
-  | "audit_log"
-  | "role_change_log";
+  | "audit_log";
 
-const ORG_FILTER_TABLES: OrgRealtimeTable[] = [
+export const ORG_FILTER_TABLES: OrgRealtimeTable[] = [
   "organizations",
   "focus_areas",
   "jobs",
+  "job_shift_overrides",
   "absence_types",
   "coverage_requirements",
   "departments",
@@ -64,9 +67,10 @@ const ORG_FILTER_TABLES: OrgRealtimeTable[] = [
   "profile_change_requests",
   "invitations",
   "recurring_shifts",
+  "employee_shift_preferences",
+  "employee_job_preferences",
   "publish_history",
   "audit_log",
-  "role_change_log",
 ];
 
 /** What the drafts topic carries: draft cells, snapshots, notes (140) and needs (161). */
@@ -84,6 +88,8 @@ export function getOrgRealtimeInvalidationKeys(
 ): readonly unknown[][] {
   const bootstrap = queryKeys.org.bootstrap();
   const detail = queryKeys.org.detail(orgId);
+  // The report names areas, jobs, shifts, certifications, roles and absences.
+  const reports = queryKeys.reports.operationsAll(orgId);
 
   switch (table) {
     case "organizations":
@@ -93,19 +99,22 @@ export function getOrgRealtimeInvalidationKeys(
     case "focus_areas":
       return uniqueKeys([
         bootstrap,
+        reports,
         queryKeys.org.focusAreas(orgId),
         queryKeys.org.assignments(orgId),
         queryKeys.org.coverageRequirements(orgId),
       ]);
     case "jobs":
+    case "job_shift_overrides":
       return uniqueKeys([
         bootstrap,
+        reports,
         queryKeys.org.jobs(orgId),
         queryKeys.org.assignments(orgId),
         queryKeys.org.coverageRequirements(orgId),
       ]);
     case "absence_types":
-      return uniqueKeys([bootstrap, queryKeys.org.absenceTypes(orgId)]);
+      return uniqueKeys([bootstrap, reports, queryKeys.org.absenceTypes(orgId)]);
     case "coverage_requirements":
       return uniqueKeys([bootstrap, queryKeys.org.coverageRequirements(orgId)]);
     case "departments":
@@ -118,6 +127,7 @@ export function getOrgRealtimeInvalidationKeys(
     case "shift_categories":
       return uniqueKeys([
         bootstrap,
+        reports,
         queryKeys.org.shiftCategories(orgId),
         queryKeys.org.assignments(orgId),
         queryKeys.org.jobs(orgId),
@@ -125,6 +135,7 @@ export function getOrgRealtimeInvalidationKeys(
     case "certifications":
       return uniqueKeys([
         bootstrap,
+        reports,
         queryKeys.org.certifications(orgId),
         queryKeys.org.assignments(orgId),
         queryKeys.org.directory(orgId),
@@ -133,6 +144,7 @@ export function getOrgRealtimeInvalidationKeys(
     case "organization_roles":
       return uniqueKeys([
         bootstrap,
+        reports,
         queryKeys.org.orgRoles(orgId),
         queryKeys.org.assignments(orgId),
         queryKeys.org.directory(orgId),
@@ -177,6 +189,9 @@ export function getOrgRealtimeInvalidationKeys(
         queryKeys.shifts.all(orgId),
         queryKeys.reports.operationsAll(orgId),
       ]);
+    case "employee_shift_preferences":
+    case "employee_job_preferences":
+      return uniqueKeys([queryKeys.recurringShifts.all(orgId)]);
     case "publish_history":
       return uniqueKeys([
         queryKeys.org.publishHistory(orgId),
@@ -184,8 +199,6 @@ export function getOrgRealtimeInvalidationKeys(
         queryKeys.reports.operationsAll(orgId),
       ]);
     case "audit_log":
-      return uniqueKeys([queryKeys.org.auditLog(orgId)]);
-    case "role_change_log":
       return uniqueKeys([queryKeys.org.auditLog(orgId)]);
   }
 }

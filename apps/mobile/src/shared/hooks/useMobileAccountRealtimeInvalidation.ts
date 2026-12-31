@@ -42,18 +42,22 @@ export function useMobileAccountRealtimeInvalidation({
       if (!token) return;
       invalidateMobileAccountRealtimeQueries(queryClient, token, table);
     };
+    const tables = [
+      "profiles",
+      "user_sessions",
+      "notification_preferences",
+      "notifications",
+      "schedule_change_views",
+    ] as const;
     // A change carries no row (140), so a new alert refetches the inbox
     // rather than being added to the cache from the event.
     const topic = userTopic(userId);
     return subscribeToTableChanges<MobileAccountRealtimeTable>(
       supabase,
-      [
-        { table: "profiles", topic, onEvent: handleChange },
-        { table: "user_sessions", topic, onEvent: handleChange },
-        { table: "notification_preferences", topic, onEvent: handleChange },
-        { table: "notifications", topic, onEvent: handleChange },
-      ],
+      tables.map((table) => ({ table, topic, onEvent: handleChange })),
       {
+        // Whatever arrived while the channel was down was never heard.
+        onReconnectAfterError: () => tables.forEach(handleChange),
         onError: (error) => {
           console.error("Mobile account realtime freshness channel error", error);
         },
