@@ -118,6 +118,7 @@ import {
 } from "../../../shared/theme/tokens";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
+import { useOrgToday } from "../../auth/hooks/useOrgToday";
 import {
   buildScheduleSections,
   buildScheduleShiftGroups,
@@ -316,7 +317,7 @@ export default function ShiftDetailScreen({
   const requestViewer = { employeeId: linkedEmployeeId, canApprove: canApproveShiftRequests };
   const linkedEmployeeFocusAreaIds = bootstrapQuery.data?.linkedEmployee?.focusAreaIds ?? [];
   const timeZone = bootstrapQuery.data?.currentOrg.timezone;
-  const todayDateKey = getCurrentDateTimeParts(timeZone).dateKey;
+  const todayDateKey = useOrgToday();
   const canViewTeamSchedule = bootstrapQuery.data
     ? bootstrapQuery.data.permissions.canViewSchedule
     : false;

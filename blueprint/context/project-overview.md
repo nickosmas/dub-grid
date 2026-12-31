@@ -300,8 +300,10 @@ one it names.
   2026-12-08). Design: "Working that day" canvas, web boards.
 - The whole card scrolls (owner, 2026-12-30): its top shrinks all together as
   the days move up, until only the greeting on one line and the view switch
-  stay, and the days take the room. It opens scrolled only as far as it takes to
-  show the chosen shift, or today. Design: option A on the "Home card:
+  stay, and the days take the room. Each part that leaves shrinks whole and has
+  faded out before its room closes, so nothing ever looks cut off (owner,
+  2026-12-30). It opens scrolled only as far as it takes to show the chosen
+  shift, or today, and never half faded. Design: option A on the "Home card:
   collapsing on scroll" canvas
   (https://claude.ai/artifact/9dwuwLmJoT4Mm5TBxzGRua).
 - A 2 Weeks | Month switch sits in the card, as on the open iPhone Duo; it

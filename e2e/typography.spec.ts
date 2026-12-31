@@ -439,7 +439,6 @@ test("productive typography keeps its hierarchy across routes, themes, widths, a
               return {
                 titleFontSize: titleStyle?.fontSize,
                 titleFitScale: title?.style.getPropertyValue("--fit-scale") || "1",
-                titleScrollScale: titleStyle?.getPropertyValue("--home-greeting-scale") || "1",
                 titleWeight: titleStyle?.fontWeight,
                 titleColor: titleStyle?.color,
                 descriptionColor: descriptionStyle?.color,
@@ -474,15 +473,13 @@ test("productive typography keeps its hierarchy across routes, themes, widths, a
             if (route.homeGreeting) {
               // The floating card's greeting; below 1024px the card is a band (61e).
               // A greeting past two lines shrinks every line together, so its
-              // size is the base size times the scale it was fitted to. The card
-              // can also open scrolled to the chosen shift, which shrinks its top.
+              // size is the base size times the scale it was fitted to.
               const base = effectiveWidth <= 1024 ? 24 : 32;
               expect(parseFloat(hierarchy.titleFontSize ?? "")).toBeCloseTo(
-                base * Number(hierarchy.titleFitScale) * Number(hierarchy.titleScrollScale),
+                base * Number(hierarchy.titleFitScale),
                 1,
               );
               expect(Number(hierarchy.titleFitScale)).toBeGreaterThanOrEqual(0.5);
-              expect(Number(hierarchy.titleScrollScale)).toBeLessThanOrEqual(1);
               expect(hierarchy.titleWeight).toBe("600");
             } else if (route.expectsPageTitle) {
               expect(hierarchy.titleFontSize).toBe(effectiveWidth <= 767 ? "24px" : "28px");

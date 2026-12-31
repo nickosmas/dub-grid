@@ -209,4 +209,49 @@ describe("subscribeToTableChanges", () => {
 
     expect(onReconnectAfterError).toHaveBeenCalledOnce();
   });
+
+  it("rejoins a channel the server closed, then catches up", async () => {
+    const mock = createMockClient();
+    const onEvent = vi.fn();
+    const onReconnectAfterError = vi.fn();
+    subscribeToTableChanges(mock.client, [{ table: "jobs", topic: "org:o1", onEvent }], {
+      onReconnectAfterError,
+    });
+    mock.status("org:o1", "SUBSCRIBED");
+
+    mock.status("org:o1", "CLOSED");
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(mock.raw.channel).toHaveBeenCalledTimes(2);
+    mock.status("org:o1", "SUBSCRIBED");
+    mock.send("org:o1", { table: "jobs", op: "UPDATE" });
+
+    expect(onReconnectAfterError).toHaveBeenCalledOnce();
+    expect(onEvent).toHaveBeenCalledOnce();
+  });
+
+  it("waits longer each time a channel is closed again at once", async () => {
+    const mock = createMockClient();
+    subscribeToTableChanges(mock.client, [{ table: "jobs", topic: "org:o1", onEvent: vi.fn() }]);
+
+    mock.status("org:o1", "CLOSED");
+    await vi.advanceTimersByTimeAsync(2_000);
+    mock.status("org:o1", "CLOSED");
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(mock.raw.channel).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(mock.raw.channel).toHaveBeenCalledTimes(3);
+  });
+
+  it("leaves a closed channel closed once nobody listens, as after sign-out", async () => {
+    const mock = createMockClient();
+    const leave = subscribeToTableChanges(mock.client, [
+      { table: "jobs", topic: "org:o1", onEvent: vi.fn() },
+    ]);
+
+    mock.status("org:o1", "CLOSED");
+    leave();
+    await vi.runAllTimersAsync();
+
+    expect(mock.raw.channel).toHaveBeenCalledOnce();
+  });
 });

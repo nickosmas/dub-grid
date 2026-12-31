@@ -28,6 +28,24 @@ export interface OrgScopedRealtimeOptions<Table extends string> extends Realtime
   skipEvent?: (table: Table, payload: RealtimeChangePayload) => boolean;
 }
 
+/** Tables the server keeps answers for, for a few seconds, across its instances. */
+export const SETTINGS_TABLES: ReadonlySet<string> = new Set([
+  "organizations",
+  "absence_types",
+  "certifications",
+  "coverage_requirements",
+  "departments",
+  "focus_areas",
+  "indicator_types",
+  "jobs",
+  "job_shift_overrides",
+  "organization_roles",
+  "shift_categories",
+]);
+
+/** Past the 5 seconds a server instance keeps a settings read. */
+export const SETTINGS_REREAD_MS = 6_000;
+
 /** A publish reaches everyone at once, so their refetches are spread over this long (F-330). */
 const PUBLISH_SPREAD_MS = 2_000;
 
@@ -39,7 +57,14 @@ const PUBLISH_SPREAD_MS = 2_000;
 export function subscribeOrgScopedRealtime<Table extends string>(
   options: OrgScopedRealtimeOptions<Table>,
 ): () => void {
-  const flusher = createDebouncedTableFlusher<Table>(options.debounceMs, options.onFlush, {
+  // The first read after a settings change can be answered from a server
+  // instance that still holds the old value, with no later change to correct it.
+  const reread = createDebouncedTableFlusher<Table>(SETTINGS_REREAD_MS, options.onFlush);
+  const onFlush = (tables: Table[]) => {
+    options.onFlush(tables);
+    for (const table of tables) if (SETTINGS_TABLES.has(table)) reread.markChanged(table);
+  };
+  const flusher = createDebouncedTableFlusher<Table>(options.debounceMs, onFlush, {
     maxWaitMs: options.maxWaitMs,
     extraDelayMs: (table) => (table === "publish_history" ? Math.random() * PUBLISH_SPREAD_MS : 0),
   });
@@ -61,6 +86,7 @@ export function subscribeOrgScopedRealtime<Table extends string>(
 
   return () => {
     flusher.dispose();
+    reread.dispose();
     unsubscribe();
   };
 }

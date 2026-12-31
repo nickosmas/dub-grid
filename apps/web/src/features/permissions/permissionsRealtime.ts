@@ -57,20 +57,26 @@ export function acquirePermissionsSubscription(
     // membership update that only stamped when they opened Schedule never
     // reaches it (140), so every change here may move their permissions; a
     // bench or activate flips the read-only override at once too.
-    const unsubscribe = subscribeToTableChanges(getBrowserSupabaseClient(), [
-      {
-        table: "organization_memberships",
-        topic: userTopic(userId),
-        event: "UPDATE",
-        onEvent: () => forEachClient((client) => invalidatePermissions(client, userId, () => true)),
-      },
-      {
-        table: "employees",
-        topic: userTopic(userId),
-        event: "UPDATE",
-        onEvent: () => forEachClient((client) => invalidatePermissions(client, userId, () => true)),
-      },
-    ]);
+    const refresh = () =>
+      forEachClient((client) => invalidatePermissions(client, userId, () => true));
+    const unsubscribe = subscribeToTableChanges(
+      getBrowserSupabaseClient(),
+      [
+        {
+          table: "organization_memberships",
+          topic: userTopic(userId),
+          event: "UPDATE",
+          onEvent: refresh,
+        },
+        {
+          table: "employees",
+          topic: userTopic(userId),
+          event: "UPDATE",
+          onEvent: refresh,
+        },
+      ],
+      { onReconnectAfterError: refresh },
+    );
 
     permissionSubscriptions.set(userId, {
       count: 1,

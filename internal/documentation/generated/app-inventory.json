@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:63b84a5ca34c14348c920f3fff795adb12e4a8cdc52dec2265c7a2da82ec5b48",
+  "sourceDigest": "sha256:32bfa59387a7220b4a3427b5bac7dd55b182791727f5231a93d146c094f696f2",
   "webRoutes": [
     {
       "id": "web:/",
@@ -8224,6 +8224,9 @@
         },
         {
           "path": "e2e/invitation-reissue.spec.ts"
+        },
+        {
+          "path": "e2e/live-updates.spec.ts"
         },
         {
           "path": "e2e/platform-switches.spec.ts"

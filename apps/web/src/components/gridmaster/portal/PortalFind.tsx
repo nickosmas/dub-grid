@@ -94,12 +94,14 @@ export function PeopleResults({ term, title }: { term: string; title?: string })
     queryFn: fetchGridmasterUsers,
     enabled: can("people.lookup"),
     staleTime: 30_000,
+    refetchInterval: 5 * 60_000,
   });
   const staff = useQuery({
     queryKey: queryKeys.gridmaster.staffSearch(query),
     queryFn: () => searchGridmasterStaff(query).then((result) => result.staff),
     enabled: can("people.record.read") && query.length >= MIN_FIND_LENGTH,
     staleTime: 30_000,
+    refetchInterval: false,
   });
   const failure = accounts.error ?? staff.error;
   const users = (accounts.data?.users ?? []).filter(
