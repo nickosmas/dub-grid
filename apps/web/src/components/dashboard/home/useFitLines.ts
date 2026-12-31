@@ -37,8 +37,8 @@ export function useFitLines<T extends HTMLElement>(
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
-    const lines = (scale: number) =>
-      Math.round(element.getBoundingClientRect().height / (lineHeight * scale));
+    // Offset sizes, since the Home card scales the greeting as it scrolls.
+    const lines = (scale: number) => Math.round(element.offsetHeight / (lineHeight * scale));
     const fit = () => {
       element.style.setProperty("--fit-scale", "1");
       const breaks = element.querySelectorAll<HTMLElement>(`[${FIT_BREAK}]`);
@@ -59,10 +59,10 @@ export function useFitLines<T extends HTMLElement>(
     };
     fit();
     if (typeof ResizeObserver === "undefined") return;
-    let width = element.getBoundingClientRect().width;
+    let width = element.offsetWidth;
     const observer = new ResizeObserver(() => {
-      const next = element.getBoundingClientRect().width;
-      if (Math.abs(next - width) < 0.5) return;
+      const next = element.offsetWidth;
+      if (next === width) return;
       width = next;
       fit();
     });

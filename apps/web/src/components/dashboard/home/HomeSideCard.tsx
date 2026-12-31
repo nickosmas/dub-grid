@@ -21,6 +21,7 @@ import { TruncationHint } from "@/components/ui/truncation-hint";
 import { TEAM_COVERAGE_ID, TEAM_SHORT_ID } from "../team/teamIds";
 import { RequestResultIcon } from "@/components/request-result/RequestResultIcon";
 import { useFitLines } from "./useFitLines";
+import { HOME_CARD_PERIOD } from "./homeCardCollapse";
 import { homeCardVar, useHomeCardCollapse } from "./useHomeCardCollapse";
 import type { HomeWeekRow, HomeWeekRowTone } from "./homeWeekRows";
 
@@ -878,17 +879,15 @@ function CardFigure({
   size: number;
   lineHeight: number;
 }) {
-  const scale = homeCardVar("figureScale", "1");
   return (
     <div
       aria-label={label}
       className="dg-tabular-nums"
-      data-home-figure=""
       style={{
-        fontSize: `calc(${size}px * ${scale})`,
+        fontSize: size,
         fontWeight: 600,
         letterSpacing: "-0.02em",
-        lineHeight: `calc(${lineHeight}px * ${scale})`,
+        lineHeight: `${lineHeight}px`,
       }}
     >
       {value}
@@ -898,6 +897,12 @@ function CardFigure({
 }
 
 const figureLabelStyle: CSSProperties = { color: INK_MUTED, fontSize: 13, fontWeight: 500 };
+/** Shrinks a part of the top to the room it has left, so none of it is cut off. */
+const shrinking = (key: "dateScale" | "periodScale" | "figuresScale", origin = "0 0") =>
+  ({
+    transform: `scale(${homeCardVar(key, "1")})`,
+    transformOrigin: origin,
+  }) satisfies CSSProperties;
 const captionStyle: CSSProperties = {
   ...figureLabelStyle,
   opacity: homeCardVar("captionFade", "1"),
@@ -907,7 +912,7 @@ function CardFigures(props: HomeSideCardProps) {
   const { team } = props;
   if (!team) {
     return (
-      <>
+      <div style={{ paddingTop: 10, ...shrinking("figuresScale") }}>
         <CardFigure
           value={props.hoursWhole}
           unit={props.hoursRest}
@@ -918,7 +923,7 @@ function CardFigures(props: HomeSideCardProps) {
         <div className="dg-tabular-nums" data-home-fade="captionFade" style={captionStyle}>
           {props.caption}
         </div>
-      </>
+      </div>
     );
   }
   return (
@@ -930,7 +935,7 @@ function CardFigures(props: HomeSideCardProps) {
         gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
       }}
     >
-      <div>
+      <div style={{ paddingTop: 14, ...shrinking("figuresScale") }}>
         <div style={figureLabelStyle}>Your hours</div>
         <CardFigure
           value={props.hoursWhole}
@@ -943,7 +948,14 @@ function CardFigures(props: HomeSideCardProps) {
           {props.caption}
         </div>
       </div>
-      <div style={{ borderLeft: "1px solid rgba(255, 255, 255, 0.18)", paddingLeft: 14 }}>
+      <div
+        style={{
+          borderLeft: "1px solid rgba(255, 255, 255, 0.18)",
+          paddingLeft: 14,
+          ...shrinking("figuresScale", "0 -14px"),
+          marginTop: 14,
+        }}
+      >
         <div style={figureLabelStyle}>Team coverage</div>
         <CardFigure
           value={team.value ?? ""}
@@ -971,68 +983,85 @@ function CardFigures(props: HomeSideCardProps) {
   );
 }
 
+/** The space over the period row, which closes with it. */
+const PERIOD_GAP = HOME_CARD_PERIOD - 34;
+
 function CardPeriodRow(props: HomeSideCardProps) {
-  const height = homeCardVar("period", "50px");
   return (
     <div
       data-home-fade="periodFade"
       style={{
-        alignItems: "flex-start",
-        boxSizing: "border-box",
-        display: "flex",
-        gap: 6,
-        height,
+        height: homeCardVar("period", `${HOME_CARD_PERIOD}px`),
         opacity: homeCardVar("periodFade", "1"),
-        overflow: "hidden",
-        paddingTop: `calc(${height} - 34px)`,
       }}
     >
-      <TruncationHint content={props.periodLabel}>
+      <div
+        style={{
+          alignItems: "flex-start",
+          boxSizing: "border-box",
+          display: "flex",
+          gap: 6,
+          height: HOME_CARD_PERIOD,
+          paddingTop: PERIOD_GAP,
+        }}
+      >
+        <TruncationHint content={props.periodLabel}>
+          <div
+            className="dg-tabular-nums"
+            style={{
+              flex: 1,
+              fontSize: 14,
+              fontWeight: 600,
+              lineHeight: "34px",
+              minWidth: 0,
+              overflowX: "clip",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+              ...shrinking("periodScale", `0 -${PERIOD_GAP}px`),
+            }}
+          >
+            {props.periodLabel}
+          </div>
+        </TruncationHint>
         <div
-          className="dg-tabular-nums"
           style={{
-            flex: 1,
-            fontSize: 14,
-            fontWeight: 600,
-            lineHeight: "34px",
-            minWidth: 0,
-            overflowX: "clip",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
+            display: "flex",
+            flexShrink: 0,
+            gap: 6,
+            ...shrinking("periodScale", `100% -${PERIOD_GAP}px`),
           }}
         >
-          {props.periodLabel}
+          {props.isCurrentPeriod ? null : (
+            <button
+              type="button"
+              onClick={props.onThisWeek}
+              style={{ ...controlStyle, padding: "0 10px" }}
+            >
+              Today
+            </button>
+          )}
+          <Hint content={hint(homePeriodStepLabel(props.viewMode, "previous"))}>
+            <button
+              type="button"
+              aria-label="Go to previous period"
+              onClick={props.onPrev}
+              style={{ ...controlStyle, width: 32 }}
+            >
+              <ChevronLeft size={14} strokeWidth={2.5} aria-hidden />
+            </button>
+          </Hint>
+          <Hint content={hint(homePeriodStepLabel(props.viewMode, "next"))}>
+            <button
+              type="button"
+              aria-label="Go to next period"
+              onClick={props.onNext}
+              style={{ ...controlStyle, width: 32 }}
+            >
+              <ChevronRight size={14} strokeWidth={2.5} aria-hidden />
+            </button>
+          </Hint>
         </div>
-      </TruncationHint>
-      {props.isCurrentPeriod ? null : (
-        <button
-          type="button"
-          onClick={props.onThisWeek}
-          style={{ ...controlStyle, padding: "0 10px" }}
-        >
-          Today
-        </button>
-      )}
-      <Hint content={hint(homePeriodStepLabel(props.viewMode, "previous"))}>
-        <button
-          type="button"
-          aria-label="Go to previous period"
-          onClick={props.onPrev}
-          style={{ ...controlStyle, width: 32 }}
-        >
-          <ChevronLeft size={14} strokeWidth={2.5} aria-hidden />
-        </button>
-      </Hint>
-      <Hint content={hint(homePeriodStepLabel(props.viewMode, "next"))}>
-        <button
-          type="button"
-          aria-label="Go to next period"
-          onClick={props.onNext}
-          style={{ ...controlStyle, width: 32 }}
-        >
-          <ChevronRight size={14} strokeWidth={2.5} aria-hidden />
-        </button>
-      </Hint>
+      </div>
     </div>
   );
 }
@@ -1041,7 +1070,6 @@ function CardTop({
   greetingRef,
   ...props
 }: HomeSideCardProps & { greetingRef: RefObject<HTMLHeadingElement | null> }) {
-  const greetingScale = `var(--fit-scale, 1) * ${homeCardVar("greetingScale", "1")}`;
   const rule = homeCardVar("rule", "21px");
   return (
     <div
@@ -1060,17 +1088,16 @@ function CardTop({
           ...figureLabelStyle,
           height: homeCardVar("date", "auto"),
           opacity: homeCardVar("dateFade", "1"),
-          overflow: "hidden",
         }}
       >
-        {props.dateLine}
+        <div style={shrinking("dateScale")}>{props.dateLine}</div>
       </div>
       <div
         data-home-part="greeting"
         style={{
           boxSizing: "border-box",
           height: homeCardVar("greeting", "auto"),
-          paddingTop: `calc(4px * ${homeCardVar("dateFade", "1")})`,
+          paddingTop: 4,
         }}
       >
         <h1
@@ -1078,11 +1105,13 @@ function CardTop({
           style={{
             // One line when it fits, the name on its own line when not, never
             // past two: a long greeting or name shrinks both together.
-            fontSize: `calc(32px * ${greetingScale})`,
+            fontSize: "calc(32px * var(--fit-scale, 1))",
             fontWeight: 600,
             letterSpacing: "-0.01em",
-            lineHeight: `calc(38px * ${greetingScale})`,
+            lineHeight: "calc(38px * var(--fit-scale, 1))",
             margin: 0,
+            transform: `scale(${homeCardVar("greetingScale", "1")})`,
+            transformOrigin: "0 0",
           }}
         >
           {props.greeting}
@@ -1112,17 +1141,12 @@ function CardTop({
       <div
         data-home-part="figures"
         data-home-fade="figuresFade"
-        data-labeled={props.team ? "true" : "false"}
         style={{
           height: homeCardVar("figures", "auto"),
           opacity: homeCardVar("figuresFade", "1"),
-          overflow: "hidden",
         }}
       >
-        {/* Inside, so the block can close to nothing. */}
-        <div style={{ paddingTop: props.team ? 14 : 10 }}>
-          <CardFigures {...props} />
-        </div>
+        <CardFigures {...props} />
       </div>
       <div style={{ boxSizing: "border-box", height: rule, paddingTop: `calc(${rule} - 7px)` }}>
         <div style={{ background: "rgba(255, 255, 255, 0.18)", height: 1 }} />
