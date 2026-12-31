@@ -43,6 +43,10 @@ const PortalOrganizations = dynamic(() => import("./portal/PortalOrganizations")
   ssr: false,
   loading: LazyProgressFallback,
 });
+const PastOrganization = dynamic(() => import("./portal/PastOrganization"), {
+  ssr: false,
+  loading: LazyProgressFallback,
+});
 const PortalOrganization = dynamic(() => import("./portal/PortalOrganization"), {
   ssr: false,
   loading: LazyProgressFallback,
@@ -133,6 +137,8 @@ function Page({
           <PortalOrganization key={place.orgId} orgId={place.orgId} tab={place.tab} />
         </ByOrganization>
       );
+    case "past-organization":
+      return <PastOrganization key={place.orgId} orgId={place.orgId} />;
     case "new-organization":
       return <OrganizationSetupWizard onCreated={onOrganizationCreated} onCancel={back} />;
     case "people":

@@ -287,6 +287,7 @@ describe.runIf(dbReachable)("caller_org_id / caller_org_role SQL layer", () => {
       "data_requests",
       "day_staffing_needs",
       "deleted_accounts",
+      "deleted_organizations",
       "email_deliveries",
       "employee_job_preferences",
       "employee_shift_preferences",

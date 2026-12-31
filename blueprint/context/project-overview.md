@@ -1404,6 +1404,13 @@ apps/web` draws the files.
   requests, activity log) and a Gridmaster can produce the same ZIP in the
   window. The Privacy Policy states the 90 days and the backup window
   (2026-11-13; shipped 2026-11-14, migration 142).
+- DubGrid keeps its own records of an organization for good (owner, 2026-12-30,
+  migration 219): its name and address, when it joined and left, its Super
+  Admins' names, its subscription, seats and payments, the team's notes on it and
+  when the team visited. `deleted_organizations` holds them, written in the step
+  that deletes the organization's data and read by the server alone. It stores
+  no customer email and not which team member wrote a note or visited. Gridmaster lists them under
+  Organizations, Past, and billing history counts what they paid.
 - Realtime reaches the apps only on private Broadcast topics (the
   organization, its schedule editors' drafts, the person, Gridmasters, and
   everyone signed in for DubGrid's switches and messages), one
@@ -1611,7 +1618,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `218`.
+  checksum-locked through `219`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

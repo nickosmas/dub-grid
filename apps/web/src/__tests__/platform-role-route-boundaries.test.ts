@@ -48,6 +48,7 @@ const OPEN_TO: Record<PlatformStaffRole, string[]> = {
     "organization-view",
     "organizations",
     "organizations/counts",
+    "organizations/deleted",
     "organizations/names",
     "password-reset",
     "problems",
@@ -98,6 +99,7 @@ const OPEN_TO: Record<PlatformStaffRole, string[]> = {
     "org-health",
     "organizations",
     "organizations/counts",
+    "organizations/deleted",
     "organizations/manage",
     "organizations/names",
   ],
@@ -108,6 +110,7 @@ const OPEN_TO: Record<PlatformStaffRole, string[]> = {
     "notes",
     "notes/[noteId]",
     "notes/follow-ups",
+    "organizations/deleted",
     "organizations/names",
     "problems",
     "stripe-sync",
@@ -118,6 +121,8 @@ const OPEN_TO: Record<PlatformStaffRole, string[]> = {
 
 /** One read with the same answer for every role it opens to, so there is nothing to check again. */
 const SAME_FOR_EVERY_ROLE = "organizations/names";
+/** Its reader leaves out each part a role may not see (deleted-organizations.test.ts). */
+const CHECKED_WHEN_READ = "organizations/deleted";
 
 describe("Gridmaster routes by team role", () => {
   it("guards every handler with a named permission", () => {
@@ -148,6 +153,7 @@ describe("Gridmaster routes by team role", () => {
       .filter((route) => /requirePlatformPermission\(req, \[/.test(route.source))
       .filter((route) => !/refusePlatformAction\(/.test(route.source))
       .filter((route) => route.name !== SAME_FOR_EVERY_ROLE)
+      .filter((route) => route.name !== CHECKED_WHEN_READ)
       .map((route) => route.name);
     expect(unchecked).toEqual([]);
   });
