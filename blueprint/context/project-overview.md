@@ -1228,7 +1228,7 @@ one it names.
   (2026-12-28).
 - Open pages follow a switch by themselves, off and back on, within a few seconds
   and with no refresh; so do DubGrid's messages, and the phone app's full screen
-  (owner, 2026-12-30, migration 216).
+  (owner, 2026-12-30, migration 217).
 - Every switch says what happens when it is off, and turning one off shows the
   exact words people will read (`feature-outage.ts`, `platform-switches.ts`).
 
@@ -1567,7 +1567,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `216`.
+  checksum-locked through `217`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

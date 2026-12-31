@@ -25,7 +25,7 @@ export const orgDraftsTopic = (orgId: string) => `org:${orgId}:drafts`;
 export const userTopic = (userId: string) => `user:${userId}`;
 /** Gridmasters, for every change. */
 export const PLATFORM_TOPIC = "platform";
-/** Anyone signed in: DubGrid's own switches and messages (migration 216). */
+/** Anyone signed in: DubGrid's own switches and messages (migration 217). */
 export const EVERYONE_TOPIC = "everyone";
 
 /**

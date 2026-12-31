@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 /**
- * Migration 216: anyone signed in hears that DubGrid's switches or messages
+ * Migration 217: anyone signed in hears that DubGrid's switches or messages
  * changed, and only the server can say so. Runs in a transaction that is rolled
  * back. Skipped when the local Postgres is unreachable (CI without Supabase).
  */
@@ -38,7 +38,7 @@ const reachable = await probeDb();
 let db: Client;
 let viewer: { id: string; org: string };
 
-describe.runIf(reachable)("the everyone topic (216, live DB)", () => {
+describe.runIf(reachable)("the everyone topic (217, live DB)", () => {
   beforeAll(async () => {
     db = new Client(DB_CONFIG);
     await db.connect();
@@ -55,7 +55,7 @@ describe.runIf(reachable)("the everyone topic (216, live DB)", () => {
     await db?.end().catch(() => undefined);
   });
   beforeEach(async () => {
-    await db.query(`BEGIN READ WRITE; ${migration("216_everyone_hears_platform_changes.sql")}`);
+    await db.query(`BEGIN READ WRITE; ${migration("217_everyone_hears_platform_changes.sql")}`);
   });
   afterEach(async () => {
     await db.query("ROLLBACK");

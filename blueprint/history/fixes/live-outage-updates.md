@@ -6,7 +6,7 @@ A page left open kept saying a feature was unavailable after it came back, and
 kept offering one that had just been turned off, until the person left the tab
 and returned. The phone app's full screen checked once a minute.
 
-- Migration 216 adds one private live topic, `everyone`, that anyone signed in
+- Migration 217 adds one private live topic, `everyone`, that anyone signed in
   may hear. It says only that the switches or the messages changed, never which
   switch or what a message says. Only the server can send on it.
 - The server announces a change itself once its cached switches are cleared. A

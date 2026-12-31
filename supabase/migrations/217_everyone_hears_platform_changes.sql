@@ -1,4 +1,4 @@
--- 216: open pages follow DubGrid's switches and messages without a refresh.
+-- 217: open pages follow DubGrid's switches and messages without a refresh.
 --
 -- One private topic, `everyone`, that anyone signed in may listen to. It says
 -- only which of the two changed, never which switch or what a message says, so
