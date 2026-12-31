@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getHeroBackgroundCss } from "@dubgrid/design-tokens";
 import Link from "next/link";
@@ -21,6 +21,7 @@ import { TruncationHint } from "@/components/ui/truncation-hint";
 import { TEAM_COVERAGE_ID, TEAM_SHORT_ID } from "../team/teamIds";
 import { RequestResultIcon } from "@/components/request-result/RequestResultIcon";
 import { useFitLines } from "./useFitLines";
+import { homeCardVar, useHomeCardCollapse } from "./useHomeCardCollapse";
 import type { HomeWeekRow, HomeWeekRowTone } from "./homeWeekRows";
 
 /** Wide enough for the longest period name, "Dec 27, 2026 - Jan 2, 2027", beside Today and the arrows. */
@@ -501,7 +502,7 @@ function ViewSwitch({
               color: on ? "var(--dg-color-brand)" : "rgba(255, 255, 255, 0.88)",
               cursor: "pointer",
               font: `${on ? 600 : 500} 13px var(--font-sans)`,
-              height: 30,
+              height: `calc(${homeCardVar("switchHeight", "36px")} - 6px)`,
             }}
           >
             {label}
@@ -863,285 +864,371 @@ export default function HomeSideCard(props: HomeSideCardProps) {
   return props.stacked ? <HomeBand {...props} /> : <HomeFloatingCard {...props} />;
 }
 
-/** How much of the row above today stays in view when a period opens. */
-const TODAY_PEEK_PX = 36;
+/** One big number of the floating card, shrinking as the days scroll. */
+function CardFigure({
+  value,
+  unit,
+  label,
+  size,
+  lineHeight,
+}: {
+  value: string;
+  unit: string;
+  label: string;
+  size: number;
+  lineHeight: number;
+}) {
+  const scale = homeCardVar("figureScale", "1");
+  return (
+    <div
+      aria-label={label}
+      className="dg-tabular-nums"
+      data-home-figure=""
+      style={{
+        fontSize: `calc(${size}px * ${scale})`,
+        fontWeight: 600,
+        letterSpacing: "-0.02em",
+        lineHeight: `calc(${lineHeight}px * ${scale})`,
+      }}
+    >
+      {value}
+      <span style={{ color: INK_FAINT }}>{unit}</span>
+    </div>
+  );
+}
 
+const figureLabelStyle: CSSProperties = { color: INK_MUTED, fontSize: 13, fontWeight: 500 };
+const captionStyle: CSSProperties = {
+  ...figureLabelStyle,
+  opacity: homeCardVar("captionFade", "1"),
+};
+
+function CardFigures(props: HomeSideCardProps) {
+  const { team } = props;
+  if (!team) {
+    return (
+      <>
+        <CardFigure
+          value={props.hoursWhole}
+          unit={props.hoursRest}
+          label={props.hoursLabel}
+          size={60}
+          lineHeight={64}
+        />
+        <div className="dg-tabular-nums" data-home-fade="captionFade" style={captionStyle}>
+          {props.caption}
+        </div>
+      </>
+    );
+  }
+  return (
+    <div
+      data-testid="home-side-card-figures"
+      style={{
+        display: "grid",
+        gap: 12,
+        gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
+      }}
+    >
+      <div>
+        <div style={figureLabelStyle}>Your hours</div>
+        <CardFigure
+          value={props.hoursWhole}
+          unit={props.hoursRest}
+          label={props.hoursLabel}
+          size={48}
+          lineHeight={56}
+        />
+        <div className="dg-tabular-nums" data-home-fade="captionFade" style={captionStyle}>
+          {props.caption}
+        </div>
+      </div>
+      <div style={{ borderLeft: "1px solid rgba(255, 255, 255, 0.18)", paddingLeft: 14 }}>
+        <div style={figureLabelStyle}>Team coverage</div>
+        <CardFigure
+          value={team.value ?? ""}
+          unit={team.value != null ? "%" : "-"}
+          label={team.label}
+          size={48}
+          lineHeight={56}
+        />
+        <div data-home-fade="captionFade" style={captionStyle}>
+          {team.setupHref ? (
+            <Link href={team.setupHref} style={{ color: "inherit", textDecoration: "underline" }}>
+              Set up
+            </Link>
+          ) : team.value != null ? (
+            <TeamCounts team={team} lead={false} />
+          ) : (
+            team.caption
+          )}
+        </div>
+        <div data-home-fade="captionFade" style={{ opacity: homeCardVar("captionFade", "1") }}>
+          <WorkingTodayLink />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CardPeriodRow(props: HomeSideCardProps) {
+  const height = homeCardVar("period", "50px");
+  return (
+    <div
+      data-home-fade="periodFade"
+      style={{
+        alignItems: "flex-start",
+        boxSizing: "border-box",
+        display: "flex",
+        gap: 6,
+        height,
+        opacity: homeCardVar("periodFade", "1"),
+        overflow: "hidden",
+        paddingTop: `calc(${height} - 34px)`,
+      }}
+    >
+      <TruncationHint content={props.periodLabel}>
+        <div
+          className="dg-tabular-nums"
+          style={{
+            flex: 1,
+            fontSize: 14,
+            fontWeight: 600,
+            lineHeight: "34px",
+            minWidth: 0,
+            overflowX: "clip",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {props.periodLabel}
+        </div>
+      </TruncationHint>
+      {props.isCurrentPeriod ? null : (
+        <button
+          type="button"
+          onClick={props.onThisWeek}
+          style={{ ...controlStyle, padding: "0 10px" }}
+        >
+          Today
+        </button>
+      )}
+      <Hint content={hint(homePeriodStepLabel(props.viewMode, "previous"))}>
+        <button
+          type="button"
+          aria-label="Go to previous period"
+          onClick={props.onPrev}
+          style={{ ...controlStyle, width: 32 }}
+        >
+          <ChevronLeft size={14} strokeWidth={2.5} aria-hidden />
+        </button>
+      </Hint>
+      <Hint content={hint(homePeriodStepLabel(props.viewMode, "next"))}>
+        <button
+          type="button"
+          aria-label="Go to next period"
+          onClick={props.onNext}
+          style={{ ...controlStyle, width: 32 }}
+        >
+          <ChevronRight size={14} strokeWidth={2.5} aria-hidden />
+        </button>
+      </Hint>
+    </div>
+  );
+}
+
+function CardTop({
+  greetingRef,
+  ...props
+}: HomeSideCardProps & { greetingRef: RefObject<HTMLHeadingElement | null> }) {
+  const greetingScale = `var(--fit-scale, 1) * ${homeCardVar("greetingScale", "1")}`;
+  const rule = homeCardVar("rule", "21px");
+  return (
+    <div
+      style={{
+        flexShrink: 0,
+        padding: `${homeCardVar("pad", "24px")} 24px 0`,
+        position: "sticky",
+        top: 0,
+        zIndex: 1,
+      }}
+    >
+      <div
+        data-home-part="date"
+        data-home-fade="dateFade"
+        style={{
+          ...figureLabelStyle,
+          height: homeCardVar("date", "auto"),
+          opacity: homeCardVar("dateFade", "1"),
+          overflow: "hidden",
+        }}
+      >
+        {props.dateLine}
+      </div>
+      <div
+        data-home-part="greeting"
+        style={{
+          boxSizing: "border-box",
+          height: homeCardVar("greeting", "auto"),
+          paddingTop: `calc(4px * ${homeCardVar("dateFade", "1")})`,
+        }}
+      >
+        <h1
+          ref={greetingRef}
+          style={{
+            // One line when it fits, the name on its own line when not, never
+            // past two: a long greeting or name shrinks both together.
+            fontSize: `calc(32px * ${greetingScale})`,
+            fontWeight: 600,
+            letterSpacing: "-0.01em",
+            lineHeight: `calc(38px * ${greetingScale})`,
+            margin: 0,
+          }}
+        >
+          {props.greeting}
+          {props.name ? (
+            <>
+              <span
+                aria-hidden
+                className="dg-home-name-beside"
+                data-home-fade="nameBeside"
+                data-name={props.name}
+                style={{ opacity: homeCardVar("nameBeside", "0") }}
+              />{" "}
+              <br data-fit-break="" />
+              <span data-home-name="" style={{ opacity: homeCardVar("nameBelow", "1") }}>
+                {props.name}
+              </span>
+            </>
+          ) : null}
+        </h1>
+      </div>
+      {props.onViewModeChange ? (
+        <div data-home-part="switch" style={{ paddingTop: homeCardVar("switchGap", "16px") }}>
+          <ViewSwitch viewMode={props.viewMode} onChange={props.onViewModeChange} />
+        </div>
+      ) : null}
+      <CardPeriodRow {...props} />
+      <div
+        data-home-part="figures"
+        data-home-fade="figuresFade"
+        data-labeled={props.team ? "true" : "false"}
+        style={{
+          height: homeCardVar("figures", "auto"),
+          opacity: homeCardVar("figuresFade", "1"),
+          overflow: "hidden",
+        }}
+      >
+        {/* Inside, so the block can close to nothing. */}
+        <div style={{ paddingTop: props.team ? 14 : 10 }}>
+          <CardFigures {...props} />
+        </div>
+      </div>
+      <div style={{ boxSizing: "border-box", height: rule, paddingTop: `calc(${rule} - 7px)` }}>
+        <div style={{ background: "rgba(255, 255, 255, 0.18)", height: 1 }} />
+      </div>
+    </div>
+  );
+}
+
+/** The whole card scrolls: its top shrinks to the greeting and switch, giving its room to the days. */
 function HomeFloatingCard(props: HomeSideCardProps) {
   const greetingRef = useFitLines<HTMLHeadingElement>(
     `${props.greeting}\n${props.name ?? ""}`,
     2,
-    props.stacked ? 30 : 38,
+    38,
   );
-  const wash = props.isDark ? WASH_DARK : WASH_LIGHT;
-  const listRef = useRef<HTMLUListElement>(null);
-  const firstRowKey = props.rows[0]?.key;
-  // A period opens on today: its row near the top, with part of the day before
-  // still showing so the list plainly goes on above.
+  const { scrollerRef, onScroll, show, toTop } = useHomeCardCollapse();
+  const period = `${props.viewMode} ${props.rows[0]?.key ?? ""}`;
+  const shownPeriod = useRef(period);
+  // A period opens at its top, scrolled only as far as it takes to see the
+  // shift the shift card shows, or today.
   useEffect(() => {
-    const list = listRef.current;
-    const today = list?.querySelector<HTMLElement>('[aria-current="date"]');
-    if (!list || !today) return;
-    const offset = today.getBoundingClientRect().top - list.getBoundingClientRect().top;
-    list.scrollTop = Math.max(0, list.scrollTop + offset - TODAY_PEEK_PX);
-  }, [firstRowKey]);
-  // The shift the card shows stays in view.
-  useEffect(() => {
-    const picked = listRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (picked && typeof picked.scrollIntoView === "function") {
-      picked.scrollIntoView({ block: "nearest" });
+    if (shownPeriod.current !== period) {
+      shownPeriod.current = period;
+      toTop();
     }
-  }, [props.pickedDate]);
+    const card = scrollerRef.current;
+    show(
+      card?.querySelector<HTMLElement>('ul [aria-pressed="true"]') ??
+        card?.querySelector<HTMLElement>('ul [aria-current="date"]'),
+    );
+  }, [period, props.pickedDate, scrollerRef, show, toTop]);
   return (
     <aside
       aria-label="Your week"
       data-testid="home-side-card"
       data-tour="home-week"
       style={{
-        ...wash,
+        ...(props.isDark ? WASH_DARK : WASH_LIGHT),
         borderRadius: 20,
         boxShadow: props.isDark
           ? "0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.55)"
           : "0 2px 6px rgba(29, 59, 168, 0.12), 0 18px 40px rgba(29, 59, 168, 0.22)",
-        boxSizing: "border-box",
         color: "var(--dg-color-on-brand-text)",
-        display: "flex",
-        flexDirection: "column",
-        // Beside the page it fills the full height; only its days scroll.
-        flex: props.stacked ? undefined : 1,
-        flexShrink: props.stacked ? 0 : 1,
+        flex: 1,
         minHeight: 0,
-        overflowY: props.stacked ? undefined : "hidden",
+        overflow: "hidden",
         position: "relative",
-        // Nothing on the stacked card may widen the page at narrow, zoomed widths.
-        overflowX: props.stacked ? "hidden" : undefined,
-        padding: "24px 24px 18px",
-        width: props.stacked ? "100%" : HOME_SIDE_CARD_WIDTH,
+        width: HOME_SIDE_CARD_WIDTH,
       }}
     >
-      <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>{props.dateLine}</div>
-      <h1
-        ref={greetingRef}
+      <div
+        ref={scrollerRef}
+        className="dg-no-scrollbar"
+        onScroll={onScroll}
         style={{
-          // Narrow screens get the phone header's size, so the greeting never
-          // pushes the page wider than the window. One line when it fits, the
-          // name on its own line when not, never past two: a long greeting or
-          // name shrinks both together.
-          fontSize: `calc(${props.stacked ? 24 : 32}px * var(--fit-scale, 1))`,
-          fontWeight: 600,
-          letterSpacing: "-0.01em",
-          lineHeight: `calc(${props.stacked ? 30 : 38}px * var(--fit-scale, 1))`,
-          margin: "4px 0 0",
+          inset: 0,
+          overflowAnchor: "none",
+          overflowX: "hidden",
+          overflowY: "auto",
+          overscrollBehavior: "contain",
+          position: "absolute",
+          // A day reached by keyboard stops clear of the shrunk top.
+          scrollPaddingTop: 112,
+          scrollbarWidth: "none",
         }}
       >
-        {props.greeting}
-        {props.name ? (
-          <>
-            {" "}
-            <br data-fit-break="" />
-            {props.name}
-          </>
-        ) : null}
-      </h1>
-
-      {props.onViewModeChange ? (
-        <div style={{ marginTop: 16 }}>
-          <ViewSwitch viewMode={props.viewMode} onChange={props.onViewModeChange} />
-        </div>
-      ) : null}
-      <div style={{ alignItems: "center", display: "flex", gap: 6, marginTop: 16 }}>
-        <TruncationHint content={props.periodLabel}>
+        <div style={{ display: "flex", flexDirection: "column", minHeight: "100%" }}>
+          <CardTop {...props} greetingRef={greetingRef} />
           <div
-            className="dg-tabular-nums"
+            data-home-part="days"
             style={{
-              flex: 1,
-              fontSize: 14,
-              fontWeight: 600,
-              minWidth: 0,
-              overflowX: "clip",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
+              display: "flex",
+              flex: "1 0 auto",
+              flexDirection: "column",
+              // What the top gives up is added here, so the days never jump.
+              padding: `${homeCardVar("shrunk", "0px")} 24px 18px`,
             }}
           >
-            {props.periodLabel}
-          </div>
-        </TruncationHint>
-        {props.isCurrentPeriod ? null : (
-          <button
-            type="button"
-            onClick={props.onThisWeek}
-            style={{ ...controlStyle, padding: "0 10px" }}
-          >
-            Today
-          </button>
-        )}
-        <Hint content={hint(homePeriodStepLabel(props.viewMode, "previous"))}>
-          <button
-            type="button"
-            aria-label="Go to previous period"
-            onClick={props.onPrev}
-            style={{ ...controlStyle, width: 32 }}
-          >
-            <ChevronLeft size={14} strokeWidth={2.5} aria-hidden />
-          </button>
-        </Hint>
-        <Hint content={hint(homePeriodStepLabel(props.viewMode, "next"))}>
-          <button
-            type="button"
-            aria-label="Go to next period"
-            onClick={props.onNext}
-            style={{ ...controlStyle, width: 32 }}
-          >
-            <ChevronRight size={14} strokeWidth={2.5} aria-hidden />
-          </button>
-        </Hint>
-      </div>
-      {props.team ? (
-        <div
-          data-testid="home-side-card-figures"
-          style={
-            props.stacked
-              ? { display: "flex", flexWrap: "wrap", gap: "8px 24px", marginTop: 14 }
-              : {
-                  display: "grid",
-                  gap: 12,
-                  gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
-                  marginTop: 14,
-                }
-          }
-        >
-          <div>
-            <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>Your hours</div>
-            <div
-              aria-label={props.hoursLabel}
-              className="dg-tabular-nums"
-              style={{
-                fontSize: props.stacked ? 40 : 48,
-                fontWeight: 600,
-                letterSpacing: "-0.02em",
-                lineHeight: props.stacked ? "46px" : "56px",
-              }}
-            >
-              {props.hoursWhole}
-              <span style={{ color: INK_FAINT }}>{props.hoursRest}</span>
-            </div>
-            <div
-              className="dg-tabular-nums"
-              style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}
-            >
-              {props.caption}
-            </div>
-          </div>
-          <div
-            style={
-              props.stacked
-                ? undefined
-                : { borderLeft: "1px solid rgba(255, 255, 255, 0.18)", paddingLeft: 14 }
-            }
-          >
-            <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>Team coverage</div>
-            {props.team.value != null ? (
-              <div
-                aria-label={props.team.label}
-                className="dg-tabular-nums"
-                style={{
-                  fontSize: props.stacked ? 40 : 48,
-                  fontWeight: 600,
-                  letterSpacing: "-0.02em",
-                  lineHeight: props.stacked ? "46px" : "56px",
-                }}
-              >
-                {props.team.value}
-                <span style={{ color: INK_FAINT }}>%</span>
-              </div>
+            {props.legend ? (
+              <Legend legend={props.legend} />
             ) : (
-              <div
-                aria-label={props.team.label}
+              <ul
                 style={{
-                  color: INK_FAINT,
-                  fontSize: props.stacked ? 40 : 48,
-                  fontWeight: 600,
-                  lineHeight: props.stacked ? "46px" : "56px",
+                  display: "flex",
+                  flex: "1 0 auto",
+                  flexDirection: "column",
+                  listStyle: "none",
+                  margin: "0 -10px",
+                  padding: "6px 10px",
                 }}
               >
-                -
-              </div>
+                {props.rows.map((row) => (
+                  <WeekRow
+                    key={row.key}
+                    row={row}
+                    picked={props.pickedDate != null && row.dateKeys.includes(props.pickedDate)}
+                    pickDate={pickableHomeDate(row.dateKeys, props.todayKey)}
+                    onPick={props.onPickDate}
+                    indicatorTypes={props.indicatorTypes}
+                  />
+                ))}
+              </ul>
             )}
-            <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>
-              {props.team.setupHref ? (
-                <Link
-                  href={props.team.setupHref}
-                  style={{ color: "inherit", textDecoration: "underline" }}
-                >
-                  Set up
-                </Link>
-              ) : props.team.value != null ? (
-                <TeamCounts team={props.team} lead={false} />
-              ) : (
-                props.team.caption
-              )}
-            </div>
-            <WorkingTodayLink />
           </div>
         </div>
-      ) : (
-        <>
-          <div
-            aria-label={props.hoursLabel}
-            className="dg-tabular-nums"
-            style={{
-              fontSize: 60,
-              fontWeight: 600,
-              letterSpacing: "-0.02em",
-              lineHeight: "64px",
-              marginTop: 10,
-            }}
-          >
-            {props.hoursWhole}
-            <span style={{ color: INK_FAINT }}>{props.hoursRest}</span>
-          </div>
-          <div
-            className="dg-tabular-nums"
-            style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}
-          >
-            {props.caption}
-          </div>
-        </>
-      )}
-
-      <div style={{ background: "rgba(255, 255, 255, 0.18)", height: 1, margin: "14px 0 6px" }} />
-      {/* The period's rows share the rest of the card's height. */}
-      {props.legend ? (
-        <Legend legend={props.legend} />
-      ) : (
-        <ul
-          ref={listRef}
-          className="dg-no-scrollbar"
-          style={{
-            display: "flex",
-            flex: props.stacked ? undefined : "1 1 0",
-            gap: 0,
-            flexDirection: "column",
-            listStyle: "none",
-            margin: "0 -10px",
-            minHeight: 0,
-            overflowY: props.stacked ? undefined : "auto",
-            overscrollBehavior: "contain",
-            padding: "6px 10px",
-            scrollbarWidth: "none",
-          }}
-        >
-          {props.rows.map((row) => (
-            <WeekRow
-              key={row.key}
-              row={row}
-              picked={props.pickedDate != null && row.dateKeys.includes(props.pickedDate)}
-              pickDate={pickableHomeDate(row.dateKeys, props.todayKey)}
-              onPick={props.onPickDate}
-              indicatorTypes={props.indicatorTypes}
-            />
-          ))}
-        </ul>
-      )}
+      </div>
       {/* The slideovers' cue: more days wait below. */}
       <ScrollOverflowCue />
     </aside>
