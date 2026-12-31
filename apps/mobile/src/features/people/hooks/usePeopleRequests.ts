@@ -12,7 +12,7 @@ const NOTHING: { id: number; name: string }[] = [];
 const at = (value: string) => Date.parse(value);
 
 /**
- * People requests for someone who answers them: what waits, the longest
+ * Account requests for someone who answers them: what waits, the longest
  * waiting first, and what was answered, the latest first. The server leaves
  * account deletions out for anyone who can't decide them.
  */

@@ -59,7 +59,8 @@ export async function POST(req: NextRequest) {
     if (!canEraseDirectly) {
       return NextResponse.json(
         {
-          error: "Account erasure must be requested and approved by an Admin from People requests.",
+          error:
+            "Account erasure must be requested and approved by an Admin from Account requests.",
         },
         { status: 403 },
       );

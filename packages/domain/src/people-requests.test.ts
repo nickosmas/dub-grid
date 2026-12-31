@@ -42,7 +42,7 @@ const deletion: PeopleRequestLike = {
 const ZONE = "America/Los_Angeles";
 const NOW = new Date("2026-12-30T20:00:00Z");
 
-describe("what a people request asks for", () => {
+describe("what an account request asks for", () => {
   it("names the whole new name, even when only one part changes", () => {
     expect(requestedFullName(name)).toBe("Priya Raman");
     expect(describePeopleRequestAsk(name)).toBe("Change name to Priya Raman");

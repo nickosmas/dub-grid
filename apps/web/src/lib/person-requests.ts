@@ -1,5 +1,5 @@
 // The requests involving one person (the staff page's Requests tab, item
-// 55f): their pickups, swaps and call-offs, and their people requests.
+// 55f): their pickups, swaps and call-offs, and their account requests.
 
 import {
   canAnswerPeopleRequest,
@@ -26,7 +26,7 @@ export interface PersonRequestRow {
   key: string;
   /** "Swap with Owen Lee", "Sick call-off", "Change name to Ana Ruiz". */
   title: string;
-  /** The shifts it is about; null for a people request. */
+  /** The shifts it is about; null for an account request. */
   detail: string | null;
   /** When it was asked, or answered once it has been, as a moment. */
   at: string;
@@ -45,9 +45,9 @@ export interface PersonRequestRow {
   reason: string | null;
   /** The manager's note on a shift request. */
   note: { from: string | null; text: string } | null;
-  /** Where a shift request is answered; a people request is answered in place. */
+  /** Where a shift request is answered; an account request is answered in place. */
   reviewHref: string | null;
-  /** The people request itself. */
+  /** The account request itself. */
   request: ProfileChangeRequest | null;
 }
 

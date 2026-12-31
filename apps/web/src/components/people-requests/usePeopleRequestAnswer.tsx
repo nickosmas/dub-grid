@@ -48,7 +48,7 @@ export interface PeopleRequestAnswers {
   dialog: ReactNode;
 }
 
-/** Answering a people request, the same from every page: one confirmation, then the answer. */
+/** Answering an account request, the same from every page: one confirmation, then the answer. */
 export function usePeopleRequestAnswer(orgId: string): PeopleRequestAnswers {
   const queryClient = useQueryClient();
   const stepUp = useStepUpAction();

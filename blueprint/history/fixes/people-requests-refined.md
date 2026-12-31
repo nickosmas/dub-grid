@@ -1,4 +1,4 @@
-# Fix: People requests read and answer like shift requests
+# Fix: Account requests read and answer like shift requests
 
 **Type:** Fix
 **Status:** Complete (2026-12-30)
@@ -15,12 +15,12 @@ the approval failed.
 
 - `@dubgrid/domain` `people-requests.ts` words every request, answer and step for
   both apps, and says who can answer one.
-- Web: Waiting and History on People > Requests, the same rows as shift requests,
+- Web: Waiting and History on People > Account requests, the same rows as shift requests,
   the consequence of a deletion before it is approved, and a receipt for a past
   one. Requests also show in Needs you on Home. A person's page has a card for
   one waiting on the viewer, and its Requests tab lists what waits, whatever the
   period, above the past ones in it.
-- App: a Requests card at the top of People, a People requests page, and Past
+- App: an Account requests card at the top of People, an Account requests page, and Past
   requests behind the pill at the foot. A request opens as a sheet whose second
   step takes the answer. A person's page has a row for one waiting on the viewer.
 - Approving a deletion in the app confirms the viewer's identity first.

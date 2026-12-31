@@ -190,7 +190,7 @@ export function PeopleRequestActions({
 }
 
 /**
- * One people request over the page it came from. Its answer is the same
+ * One account request over the page it came from. Its answer is the same
  * sheet's next step, which says what it does and takes a note.
  */
 export function PeopleRequestSheet({

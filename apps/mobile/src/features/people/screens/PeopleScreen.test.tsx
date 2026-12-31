@@ -386,7 +386,7 @@ describe("PeopleScreen", () => {
     expect(screen.getByText("Approve Dana Reed's name change?")).toBeInTheDocument();
     expect(screen.getByText("Their name changes to Dana Cole right away.")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Requests, 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Account requests, 1" }));
     expect(routerPush).toHaveBeenCalledWith("/(tabs)/people/requests");
   });
 

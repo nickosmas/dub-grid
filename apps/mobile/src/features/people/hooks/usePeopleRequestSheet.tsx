@@ -14,7 +14,7 @@ import type { RequesterFace } from "../lib/requesterFace";
 type Opened = { request: MobileProfileChangeRequest; startsAt: PeopleRequestAnswer | null };
 type Action = { action: "cancel" } | { action: PeopleRequestAnswer; resolverNote?: string };
 
-/** The sheet a people request opens in, and everything it can answer. */
+/** The sheet an account request opens in, and everything it can answer. */
 export function usePeopleRequestSheet({
   faceOf,
   viewerUserId,

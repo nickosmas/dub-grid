@@ -3,7 +3,7 @@
 import { Button } from "@/components/Button";
 import { Banner } from "@/components/ui/Banner";
 
-/** People requests that couldn't be loaded, so their absence never reads as none. */
+/** Account requests that couldn't be loaded, so their absence never reads as none. */
 export function PeopleRequestsLoadError({
   hasRequests,
   onRetry,

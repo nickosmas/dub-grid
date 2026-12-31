@@ -789,19 +789,19 @@ one it names.
   2026-12-21, direction A of the "Past request, opened" boards). A manager's
   name shows only where the organization lets staff see the publisher.
 
-### People requests (owner, 2026-12-30)
+### Account requests (owner, 2026-12-30)
 
 - Name changes and account deletions look and answer as shift requests do, on
   the web and the phone, and `people-requests.ts` in `@dubgrid/domain` words
   them for both. What they have now is never repeated beside what they ask for:
   "Change name to Priya Raman" under their name.
 - Whoever can answer one sees it before looking for it: Needs you on the web
-  Home, a card on the person's page above every tab, a Requests card at the top
+  Home, a card on the person's page above every tab, an Account requests card at the top
   of People in the app (three rows, the longest waiting first), and a row with a
   filled amber clock under the contact buttons on the person's page there. The
   app's Home still lists no requests.
 - Past ones stay a tap away: History on the web, and in the app the Past requests
-  pill at the foot of the People requests page, or of People while nothing waits.
+  pill at the foot of the Account requests page, or of People while nothing waits.
   With no request ever made, nothing shows.
 - Approving a deletion says what it does first and confirms who is asking.
   Nobody answers their own request.

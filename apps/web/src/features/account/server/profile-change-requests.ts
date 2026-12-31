@@ -921,7 +921,10 @@ export async function resolveProfileChangeRequest(input: {
     const names = await fetchResolverNames(input.serviceClient, input.orgId, [
       input.actor.id,
     ]).catch((error: unknown) => {
-      logger.error({ error, requestId: request.id }, "Couldn't read who answered a people request");
+      logger.error(
+        { error, requestId: request.id },
+        "Couldn't read who answered an account request",
+      );
       return new Map<string, string | null>();
     });
     const resolverName = names.get(input.actor.id) ?? "An administrator";

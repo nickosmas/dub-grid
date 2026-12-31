@@ -2,7 +2,7 @@ import type { ShiftRequestStep } from "./shift-request-history";
 import { possessive } from "./shift-request-copy";
 
 /**
- * People requests: someone asking a manager to change their name or to delete
+ * Account requests: someone asking a manager to change their name or to delete
  * their account. Both apps read them here, so a request says the same thing on
  * every surface.
  */

@@ -177,10 +177,10 @@ export function ProfileChangeRequestQueue({
         data-tour="people-requests-title"
         className="m-0 text-[length:var(--dg-type-page-title-size)] font-bold tracking-tight text-[var(--dg-color-text-primary)]"
       >
-        Requests
+        Account requests
       </h1>
       <UnderlineTabs<Tab>
-        aria-label="People requests"
+        aria-label="Account requests"
         idPrefix="people-requests"
         items={TABS}
         value={tab}

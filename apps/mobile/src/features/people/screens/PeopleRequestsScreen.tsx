@@ -38,7 +38,7 @@ import { usePeopleRequests } from "../hooks/usePeopleRequests";
 import { usePeopleRequestSheet } from "../hooks/usePeopleRequestSheet";
 import { requesterFace } from "../lib/requesterFace";
 
-/** Everyone's people requests: those waiting, or on a page of their own the past ones. */
+/** Everyone's account requests: those waiting, or on a page of their own the past ones. */
 export default function PeopleRequestsScreen({ view }: { view: "waiting" | "past" }) {
   const mobileColors = useMobileColors();
   const accessToken = useAccessToken();
@@ -46,7 +46,7 @@ export default function PeopleRequestsScreen({ view }: { view: "waiting" | "past
   const canAnswer = Boolean(bootstrapQuery.data?.permissions.canManageEmployees);
   const { requestId } = useLocalSearchParams<{ requestId?: string }>();
   const isPast = view === "past";
-  const title = isPast ? "Past requests" : "People requests";
+  const title = isPast ? "Past requests" : "Account requests";
   const { waiting, past, waitingQuery, pastQuery, viewerUserId, timeZone, references } =
     usePeopleRequests({ past: true });
   const peopleQuery = useQuery({

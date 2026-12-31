@@ -85,7 +85,7 @@ function renderPeople(peopleRequests: ProfileChangeRequest[]) {
   );
 }
 
-describe("people requests in Needs you", () => {
+describe("account requests in Needs you", () => {
   it("answers a name change with an optional note", async () => {
     renderPeople([nameChange]);
     expect(screen.getByText("Change name to Priya Raman · Asked Dec 26, 2025")).toBeInTheDocument();

@@ -39,7 +39,7 @@ type ListProps = {
   onOpen: (request: MobileProfileChangeRequest) => void;
 };
 
-/** One people request: who asked and for what, with its day or how it ended. */
+/** One account request: who asked and for what, with its day or how it ended. */
 function PeopleRequestRow({
   request,
   face,
@@ -122,7 +122,7 @@ function Rows({
   ));
 }
 
-/** People requests straight on the page, edge to edge. */
+/** Account requests straight on the page, edge to edge. */
 export function PeopleRequestList(props: ListProps & { selectedId?: string | null }) {
   return (
     <View style={{ marginHorizontal: -getScreenGutter() }}>
@@ -140,11 +140,11 @@ export function PeopleRequestsCard({ onOpenAll, ...props }: ListProps & { onOpen
   return (
     <View style={styles.card} testID="people-requests-card">
       <PressableRow
-        accessibilityLabel={`Requests, ${count}`}
+        accessibilityLabel={`Account requests, ${count}`}
         style={styles.heading}
         onPress={onOpenAll}
       >
-        <Text style={styles.headingTitle}>Requests</Text>
+        <Text style={styles.headingTitle}>Account requests</Text>
         <Text style={styles.headingCount}>{count}</Text>
         <View style={styles.spacer} />
         <AppIcon color={mobileColors.textSubtle} name="forward" size={22} />

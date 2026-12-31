@@ -152,7 +152,7 @@ describe("buildPersonRequestRows", () => {
     });
   });
 
-  it("leaves out someone else's people request", () => {
+  it("leaves out someone else's account request", () => {
     expect(build([], [{ ...profile, requesterEmployeeId: "emp-9" }])).toEqual({
       waiting: [],
       past: [],

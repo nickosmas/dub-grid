@@ -234,7 +234,7 @@ export default function TeamNeedsYouCard({
   onResolve,
 }: {
   requests: ShiftRequest[];
-  /** People requests this person can answer. */
+  /** Account requests this person can answer. */
   peopleRequests?: ProfileChangeRequest[];
   timeZone?: string | null;
   draftTotal: number;
@@ -299,7 +299,7 @@ export default function TeamNeedsYouCard({
             <FootLink href="/schedule?requests=approval">See all shift requests</FootLink>
           ) : null}
           {peopleRequests.length > SHOWN ? (
-            <FootLink href="/people?section=requests">See all people requests</FootLink>
+            <FootLink href="/people?section=requests">See all account requests</FootLink>
           ) : null}
         </div>
       ) : null}

@@ -248,7 +248,7 @@ export default function StaffView({
     () => [
       { id: "directory", label: "Directory", icon: MEMBERS_ICON },
       ...(canAccessPeopleAdminSurfaces
-        ? [{ id: "requests" as StaffSection, label: "Requests", icon: REQUESTS_ICON }]
+        ? [{ id: "requests" as StaffSection, label: "Account requests", icon: REQUESTS_ICON }]
         : []),
       ...(canAccessPeopleRecurring
         ? [
