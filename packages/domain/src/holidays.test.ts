@@ -114,8 +114,8 @@ describe("holidaysOn", () => {
   it("says Cheers to the year New Year's Eve brings", () => {
     const [eve] = holidaysOn("2026-12-31");
     expect(eve?.greeting).toBe("Cheers to 2027,");
-    expect(eve?.greetings).toContain("Ringing in 2027,");
-    expect(eve?.enjoy).toBe("Enjoy ringing in 2027!");
+    expect(eve?.greetings).toContain("Happy New Year's Eve,");
+    expect(eve?.enjoy).toBe("Enjoy New Year's Eve!");
     expect(holidaysOn("2027-01-01")[0]?.greetings).toContain("Welcome to 2027,");
   });
 
