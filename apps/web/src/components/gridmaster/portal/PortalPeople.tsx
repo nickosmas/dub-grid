@@ -330,6 +330,7 @@ export default function PortalPeople({
     queryKey: queryKeys.gridmaster.allUsers(),
     queryFn: fetchGridmasterUsers,
     staleTime: 30_000,
+    refetchInterval: 5 * 60_000,
   });
   const deleted = useQuery({
     queryKey: queryKeys.gridmaster.deletedAccounts(),
@@ -341,6 +342,7 @@ export default function PortalPeople({
     queryFn: () => searchGridmasterStaff(query).then((result) => result.staff),
     enabled: findsStaff && query.length >= MIN_FIND_LENGTH,
     staleTime: 30_000,
+    refetchInterval: false,
   });
   const failure = accounts.error ?? deleted.error ?? staff.error;
   const withoutAccount = term.trim().length >= MIN_FIND_LENGTH ? (staff.data ?? []) : [];

@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { getIsoDateInTimeZone, getScheduleRangeForDate } from "@dubgrid/schedule-core";
 import { useSessionState } from "../../../shared/providers/AuthSessionProvider";
+import { useRealtimeNow } from "../../../shared/hooks/useRealtimeNow";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { getWeekHeading } from "../../schedule/lib/week-range-label";
 import { useAdminDashboard } from "./useAdminDashboard";
@@ -25,7 +26,7 @@ export function useExpandedDashboardQuery() {
   const { accessToken } = useSessionState();
   const bootstrapQuery = useBootstrap(accessToken);
   const timeZone = bootstrapQuery.data?.currentOrg?.timezone ?? null;
-  const todayDate = getIsoDateInTimeZone(new Date(), timeZone);
+  const todayDate = getIsoDateInTimeZone(useRealtimeNow(), timeZone);
   const range = useMemo(() => getScheduleRangeForDate(weekOf ?? todayDate), [todayDate, weekOf]);
   const dashboardQuery = useAdminDashboard(accessToken, range);
   // The drill-in names the week it shows, and no other.

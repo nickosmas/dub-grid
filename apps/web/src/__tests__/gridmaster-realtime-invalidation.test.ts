@@ -50,6 +50,7 @@ describe("getGridmasterRealtimeInvalidationKeys", () => {
       queryKeys.gridmaster.dashboard(),
       queryKeys.gridmaster.overview(),
       queryKeys.gridmaster.orgHealth(null),
+      queryKeys.gridmaster.allOrganizations(),
       queryKeys.gridmaster.billing(),
       queryKeys.gridmaster.compliance(),
       queryKeys.gridmaster.org(orgId),
@@ -132,6 +133,7 @@ describe("getGridmasterRealtimeInvalidationKeys", () => {
       queryKeys.gridmaster.orgUsers(orgId),
       queryKeys.gridmaster.orgHealth(orgId),
       queryKeys.gridmaster.person("user", userId),
+      queryKeys.gridmaster.personStaffAll(),
     ]);
   });
 
@@ -206,6 +208,7 @@ describe("resolveGridmasterRealtimeUserIds", () => {
     for (const table of ["user_sessions", "profiles", "employees"] as const) {
       const keys = getGridmasterRealtimeInvalidationKeys(table, orgId, userId);
       expect(keys).toContainEqual(queryKeys.gridmaster.person("user", userId));
+      expect(keys).toContainEqual(queryKeys.gridmaster.personStaffAll());
       expect(keys).not.toContainEqual(queryKeys.gridmaster.personAll());
     }
   });

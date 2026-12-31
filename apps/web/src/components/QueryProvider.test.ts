@@ -41,4 +41,16 @@ describe("makeQueryClient", () => {
   it("leaves the cache empty without seeded flags", () => {
     expect(makeQueryClient().getQueryData(queryKeys.featureFlags())).toBeUndefined();
   });
+
+  it("keeps every Gridmaster list refreshing, after sign-out clears the cache too", () => {
+    const client = makeQueryClient();
+    client.clear();
+    const options = client.defaultQueryOptions({ queryKey: queryKeys.gridmaster.team() });
+
+    expect(options.refetchInterval).toBe(60_000);
+    expect(options.refetchOnWindowFocus).toBe(true);
+    expect(
+      client.defaultQueryOptions({ queryKey: queryKeys.org.bootstrap() }).refetchInterval,
+    ).toBeUndefined();
+  });
 });

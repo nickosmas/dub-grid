@@ -2125,3 +2125,91 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Why it matters:** 15 wrong passwords in 15 minutes, or 5 reset requests, stop that person signing in or resetting, whoever sent them. It looks like a deliberate trade-off against password guessing.
 **Suggested fix:** The owner's call: keep it, or count by email and network together.
 **Resolution:** Fixed 2026-12-29, the owner leaving the choice to us: 15 wrong passwords count per email and network (an IPv6 /64 is one), with 60 per email across all networks, spent only by attempts the first limit admits. Reset requests keep 5 per email: whoever sends them, the reset emails still reach the person.
+
+### F-406 [P1] fixed - A live-update channel the server closed never came back
+
+**File:** `packages/realtime-core/src/table-changes.ts`
+**Found:** 2026-12-30 by /audit (scope: live updates on web, phone and Gridmaster; lens: quality)
+**Why it matters:** Reproduced on the local stack: when a channel's token runs out before a new one reaches it, the server closes the channel. The Supabase client rejoins after an error but never after a close, so web and phone stop hearing changes until a reload while the socket still looks healthy.
+**Suggested fix:** As resolved.
+**Resolution:** Fixed on fix/live-updates-everywhere. A closed channel is opened again with a refreshed token (2 seconds, doubling to a minute) and everything it keeps current is read again. The Schedule page's own two channels do the same (`useChannelRejoin`).
+
+### F-407 [P1] fixed - The open web Schedule missed changes made anywhere but another open Schedule
+
+**File:** `apps/web/src/app/(app)/schedule/SchedulePageClient.tsx`
+**Found:** 2026-12-30 by /audit (scope: live updates on web, phone and Gridmaster; lens: quality)
+**Why it matters:** The grid refreshed only on messages other browsers sent, so an approval, a correction, a status change that clears shifts or a cleared area did not show until the tab was hidden and shown again. Corrected marks, the publish banner and Highlight changes were behind in the same way.
+**Suggested fix:** As resolved.
+**Resolution:** Fixed on fix/live-updates-everywhere. `useScheduleLiveRefresh` follows the database's own messages, waits for a burst to settle, skips a change a newer read already holds, and refreshes the grid, published days, banner and corrected marks.
+
+### F-408 [P1] fixed - The phone ignored open shifts added or removed by a scheduler
+
+**File:** `apps/mobile/src/shared/hooks/useMobileRealtimeInvalidation.ts`
+**Found:** 2026-12-30 by /audit (scope: live updates on web, phone and Gridmaster; lens: quality)
+**Why it matters:** `day_staffing_needs` was not followed, so someone could try to claim a shift that was gone, or not see a new one.
+**Suggested fix:** As resolved.
+**Resolution:** Fixed on fix/live-updates-everywhere. The phone follows it and refreshes requests, the schedule and Home.
+
+### F-409 [P1] fixed - A refresh right after a change could be answered with the old data
+
+**File:** `apps/web/src/features/mobile/server/auth.ts; apps/web/src/app/api/organization/bootstrap/route.ts; packages/realtime-core/src/org-scoped-subscription.ts`
+**Found:** 2026-12-30 by /audit (scope: live updates on web, phone and Gridmaster; lens: quality)
+**Why it matters:** The phone's bootstrap reused a sign-in context for 5 seconds, and the web's 30-second settings copy could be filled from a 5-second one still holding the old values. No later change corrected the screen.
+**Suggested fix:** As resolved.
+**Resolution:** Fixed on fix/live-updates-everywhere. The bootstrap resolves the context again, the 30-second copy is read straight from the database, and a settings change is read once more after 6 seconds.
+
+### F-410 [P1] fixed - Gridmaster pages did not update for the working roles, nor most lists for anyone
+
+**File:** `apps/web/src/components/QueryProvider.tsx`
+**Found:** 2026-12-30 by /audit (scope: live updates on web, phone and Gridmaster; lens: quality)
+**Why it matters:** Only Owners and Administrators hear platform changes, and emails, notes, data requests, legal holds, the team, switches and problems send none.
+**Suggested fix:** As resolved.
+**Resolution:** Fixed on fix/live-updates-everywhere. Every Gridmaster list refreshes each minute while its tab is in view, and on return to the tab (every 5 minutes for the costly ones). An edit open on an organization's details survives a refresh and its save still catches a conflict.
+
+### F-411 [P2] fixed - Saving Display or Labels could undo another admin's change
+
+**File:** `apps/web/src/components/settings/DisplayMode.tsx; OrganizationLabels.tsx`
+**Found:** 2026-12-30 by /audit (scope: live updates on web, phone and Gridmaster; lens: quality)
+**Why it matters:** Both forms kept the values they opened with, so a later Save put them back.
+**Suggested fix:** As resolved.
+**Resolution:** Fixed on fix/live-updates-everywhere. A changed setting resets the form, as Schedule Rules already did.
+
+### F-412 [P2] fixed - Invitations, preferences and profile requests did not update on the pages that show them
+
+**File:** `apps/web/src/components/staff/MembersSection.tsx; components/account/ProfilePanel.tsx`
+**Found:** 2026-12-30 by /audit (scope: live updates on web, phone and Gridmaster; lens: quality)
+**Why it matters:** People read invitations once per visit, a person's page and My profile read requests under keys nothing refreshed, and shift and job preferences announced no change.
+**Suggested fix:** As resolved.
+**Resolution:** Fixed on fix/live-updates-everywhere. Invitations and requests are queries under refreshed keys. Preferences are too, but the database announces them only once the follow-up migration lands (F-416).
+
+### F-413 [P2] fixed - On the phone, a changed permission or a quick reopening kept old data on screen
+
+**File:** `apps/mobile/src/features/auth/hooks/useOwnRoleChangeNotice.ts; apps/mobile/src/shared/lib/query-persistence.ts`
+**Found:** 2026-12-30 by /audit (scope: live updates on web, phone and Gridmaster; lens: quality)
+**Why it matters:** Only a role change refreshed other pages, and data restored within 5 minutes counted as current. The management list and swap choices missed several changes too.
+**Suggested fix:** As resolved.
+**Resolution:** Fixed on fix/live-updates-everywhere. Any permission change refreshes everything, restored data is always read again, and the missing refreshes are mapped.
+
+### F-414 [P3] fixed - Smaller places that waited for a reload
+
+**File:** `apps/mobile/src/features/auth/hooks/useOrgToday.ts; OrganizationLockedScreen.tsx; apps/web/src/components/profile/NotificationPreferences.tsx`
+**Found:** 2026-12-30 by /audit (scope: live updates on web, phone and Gridmaster; lens: quality)
+**Why it matters:** The phone's pages kept yesterday past midnight, a reopened organization stayed locked on screen, notification settings ignored another device, reports kept old names, and "Your schedule changed" stayed after being read elsewhere.
+**Suggested fix:** As resolved.
+**Resolution:** Fixed on fix/live-updates-everywhere. Each now follows its change; `realtime-coverage.integration.test.ts` fails when a table announces changes an app does not follow.
+
+### F-415 [P3] open - A few open windows keep what they opened with
+
+**File:** `apps/web/src/app/(app)/schedule/SchedulePageClient.tsx (open shift popups); the alerts page after Show older`
+**Found:** 2026-12-30 by /audit (scope: live updates on web, phone and Gridmaster; lens: quality)
+**Why it matters:** An open shift popup shows the shift as it was when opened, and the alerts list stops adding new alerts once older ones are shown. The server still refuses an outdated action.
+**Suggested fix:** Read the row from the live list by its key, and merge new alerts into the first page.
+**Resolution:**
+
+### F-416 [P3] open - Preferences, and "Your schedule changed" read elsewhere, wait for a migration
+
+**File:** `supabase/migrations`
+**Found:** 2026-12-30 by /audit (scope: live updates on web, phone and Gridmaster; lens: quality)
+**Why it matters:** The apps already listen for changes to shift and job preferences and to `schedule_change_views`, but the database announces neither, so an open page shows them after its next refresh.
+**Suggested fix:** Add the broadcast triggers in the next free migration.
+**Resolution:**

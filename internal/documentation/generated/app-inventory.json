@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:00839d51f108f48489f428dae967f7b96480729b3a28a25173ce9de5f470fd4e",
+  "sourceDigest": "sha256:4257e8366d79e91e200d4e7df0c06a01eab88e364e1f31f14c5513f7280ac2f7",
   "webRoutes": [
     {
       "id": "web:/",
@@ -8195,6 +8195,9 @@
           "path": "e2e/invitation-reissue.spec.ts"
         },
         {
+          "path": "e2e/live-updates.spec.ts"
+        },
+        {
           "path": "e2e/platform-switches.spec.ts"
         },
         {
@@ -8799,9 +8802,6 @@
         },
         {
           "path": "scripts/landing-pictures/phones/server.mjs"
-        },
-        {
-          "path": "scripts/landing-pictures/phones/tmp-server.mjs"
         }
       ],
       "exampleFiles": []

@@ -53,6 +53,7 @@ export function whenQueryCacheRestored(): Promise<void> {
 
 /** Restores the stored queries, then keeps them saved; resolves once restored or abandoned. */
 export function startQueryPersistence(): Promise<void> {
+  const startedAt = Date.now();
   const [, restored] = persistQueryClient({
     queryClient,
     persister: queryPersister,
@@ -63,7 +64,18 @@ export function startQueryPersistence(): Promise<void> {
       shouldDehydrateMutation: () => false,
     },
   });
-  cacheRestored = restored.catch(() => undefined);
+  cacheRestored = restored
+    .then(() => {
+      // Nothing was live while the app was closed, so a restored answer is
+      // shown and read again, however recent it is.
+      void queryClient.invalidateQueries(
+        {
+          predicate: (query) => shouldPersistQuery(query) && query.state.dataUpdatedAt < startedAt,
+        },
+        { cancelRefetch: false },
+      );
+    })
+    .catch(() => undefined);
   return cacheRestored;
 }
 

@@ -150,7 +150,8 @@ one it names.
   and drag, paste, bulk delete, Auto-build and recurring fills never touch
   them. A past cell opens read only, showing the day as it stands, with one
   Correct this day button (2026-11-28) that opens the correction: shift and
-  absence, an optional typed reason, and Before and After. A correction changes the published day
+  absence, an optional typed reason, and Changed from under a shift it
+  changes. A correction changes the published day
   at once, sends staff no alert, logs the reason and marks the cell Corrected;
   hours and reports use it. It needs Edit shifts and Publish schedule. Admins
   correct the last 14 days, older days need a Super Admin, and a day someone
@@ -170,6 +171,15 @@ one it names.
   After headings; the arrow is only for compact spaces such as push. Staff are
   assumed to have seen nothing between publishes (2026-10-20, 2026-10-21).
   Design: "Shift change display" canvas.
+- Nothing about a change is said twice (owner, 2026-12-30). A day with nothing
+  left shows one side headed Removed, as a day that had nothing shows New, never
+  a Before with "No shift" after it. The shift panel says what a shift was only
+  in Changed from: no Before and After above Save, in Correct this day or in a
+  repeating shift. That a draft isn't published yet is the Schedule banner's to
+  say, never the panel's or a hover card's. The schedule change email draws a
+  card a day, with the day's sides and notes together and what changed in bold.
+  Design: "Do shift changes need Before and After?" canvas
+  (https://claude.ai/artifact/XAQiUCDQrY5Qp6P67d7FNj).
 - Settings > Display decides whether staff see what each changed shift was and
   who published (both on by default); the server enforces it. Anyone who edits
   or publishes always sees both. A schedule-change alert never names the
@@ -300,8 +310,10 @@ one it names.
   2026-12-08). Design: "Working that day" canvas, web boards.
 - The whole card scrolls (owner, 2026-12-30): its top shrinks all together as
   the days move up, until only the greeting on one line and the view switch
-  stay, and the days take the room. It opens scrolled only as far as it takes to
-  show the chosen shift, or today. Design: option A on the "Home card:
+  stay, and the days take the room. Each part that leaves shrinks whole and has
+  faded out before its room closes, so nothing ever looks cut off (owner,
+  2026-12-30). It opens scrolled only as far as it takes to show the chosen
+  shift, or today, and never half faded. Design: option A on the "Home card:
   collapsing on scroll" canvas
   (https://claude.ai/artifact/9dwuwLmJoT4Mm5TBxzGRua).
 - A 2 Weeks | Month switch sits in the card, as on the open iPhone Duo; it
@@ -472,7 +484,7 @@ one it names.
   on the phone and the web opens with "Your schedule changed" (how many
   days, who published, when) until you open What changed: each changed day
   as Before and After, the same card alerts use, a day that had nothing as
-  New, a removed shift with No shift after it. Opening it marks it
+  New, a day with nothing left as Removed. Opening it marks it
   seen on every device (`schedule_change_views`, migration 156); someone never
   asked starts at their first look, so nobody opens the app to old news.
 - The shift itself shows only what it is now: no "Was" lines, and its
@@ -795,6 +807,10 @@ one it names.
   for cross-platform apps rather than drawing each control per platform, and
   Android keeps DubGrid's brand colors rather than wallpaper colors
   (2026-11-09). A lint rule keeps platform checks out of screens.
+- Every button in the iPhone app is Apple's Liquid Glass (owner, 2026-12-30),
+  tinted with the color it already had, so blue still means the main action and
+  red a destructive one. Text links stay text. Android and older iPhones keep the
+  solid fill.
 - Every icon in the app is the phone's own symbol, SF Symbols on iPhone and
   Material Symbols on Android, named by meaning in one map (`AppIcon`; owner,
   2026-12-22). Outlined at rest; filled when selected, when it states a status,

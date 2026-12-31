@@ -121,4 +121,25 @@ describe("subscribeOrgScopedRealtime", () => {
     expect(onFlush).not.toHaveBeenCalled();
     expect(mock.raw.removeChannel).toHaveBeenCalledOnce();
   });
+
+  it("reads a settings change once more, past the server's cache, and only that", () => {
+    const mock = createMockClient();
+    const onFlush = vi.fn();
+    subscribeOrgScopedRealtime({
+      client: mock.client,
+      orgId: "org-1",
+      tables: ["jobs", "employees"] as const,
+      debounceMs: 150,
+      onFlush,
+    });
+
+    mock.send("org:org-1", { table: "jobs", op: "UPDATE" });
+    mock.send("org:org-1", { table: "employees", op: "UPDATE" });
+    vi.advanceTimersByTime(150);
+    expect(onFlush).toHaveBeenCalledExactlyOnceWith(["jobs", "employees"]);
+
+    vi.advanceTimersByTime(60_000);
+    expect(onFlush).toHaveBeenCalledTimes(2);
+    expect(onFlush).toHaveBeenLastCalledWith(["jobs"]);
+  });
 });

@@ -13,6 +13,8 @@ export interface InitialFeatureFlags {
   readAt: number;
 }
 
+const GRIDMASTER_REFRESH_MS = 60_000;
+
 export function makeQueryClient(initialFeatureFlags?: InitialFeatureFlags): QueryClient {
   const client = new QueryClient({
     defaultOptions: {
@@ -23,6 +25,12 @@ export function makeQueryClient(initialFeatureFlags?: InitialFeatureFlags): Quer
         refetchOnWindowFocus: false,
       },
     },
+  });
+  // The working roles hear no live changes (the platform topic is for Owners
+  // and Administrators), and many of these lists have none to hear.
+  client.setQueryDefaults(queryKeys.gridmaster.all(), {
+    refetchInterval: GRIDMASTER_REFRESH_MS,
+    refetchOnWindowFocus: true,
   });
   // The layout already read the flags, so the first useClientFeatureFlags
   // needs no request; its staleTime and focus refetching take over from there.

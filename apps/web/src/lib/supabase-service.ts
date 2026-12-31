@@ -28,6 +28,22 @@ export function getServiceClient(): SupabaseClient {
   return cached;
 }
 
+let uncached: SupabaseClient | null = null;
+
+/**
+ * Reads settings straight from the database. For a caller that caches the
+ * answer itself: through the client above it could store, for its own longer
+ * window, what that client's cache still held from before a change.
+ */
+export function getUncachedServiceClient(): SupabaseClient {
+  if (uncached) return uncached;
+  const url = getSupabaseUrl();
+  const key = getSupabaseSecretKey();
+  if (!url || !key) throw new Error("Supabase env vars not configured");
+  uncached = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+  return uncached;
+}
+
 let readCache: ReturnType<typeof createServiceReadCache> | null = null;
 
 function getServiceReadCache(): ReturnType<typeof createServiceReadCache> {

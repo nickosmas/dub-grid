@@ -3,10 +3,10 @@ import {
   homeCardAt,
   homeCardFiller,
   homeCardScrollFor,
-  homeCardSteps,
+  homeCardCollapse,
   homeCardUnit,
   isHomeCardFade,
-  type HomeCardStep,
+  type HomeCardCollapse,
   type HomeCardTop,
 } from "./homeCardCollapse";
 import { FIT_BREAK } from "./useFitLines";
@@ -14,21 +14,23 @@ import { FIT_BREAK } from "./useFitLines";
 const cssName = (key: string) =>
   `--home-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
 
-/** A height, size or opacity the scroll sets; `rest` is what it is unscrolled. */
+/** A height, scale or opacity the scroll sets; `rest` is what it is unscrolled. */
 export function homeCardVar(key: keyof HomeCardTop | "shrunk", rest: string): string {
   return `var(${cssName(key)}, ${rest})`;
 }
 
+/** How far under the finished top the days fade out, in px. */
+const DAYS_FADE = 24;
+
 const part = (scroller: HTMLElement, name: string) =>
   scroller.querySelector<HTMLElement>(`[data-home-part="${name}"]`);
 
-function measure(scroller: HTMLElement): HomeCardStep[] | null {
+function measure(scroller: HTMLElement): HomeCardCollapse | null {
   const date = part(scroller, "date");
   const greeting = part(scroller, "greeting");
   const figures = part(scroller, "figures");
   const heading = greeting?.querySelector("h1");
-  const figure = figures?.querySelector<HTMLElement>("[data-home-figure]");
-  if (!date || !greeting || !figures || !heading || !figure || !scroller.clientHeight) return null;
+  if (!date || !greeting || !figures || !heading || !scroller.clientHeight) return null;
 
   const lineBreak = heading.querySelector<HTMLElement>(`[${FIT_BREAK}]`);
   const name = heading.querySelector<HTMLElement>("[data-home-name]");
@@ -37,7 +39,7 @@ function measure(scroller: HTMLElement): HomeCardStep[] | null {
   const lines = Math.round(heading.getBoundingClientRect().height / lineHeight);
   const words = document.createRange();
   if (heading.firstChild) words.selectNode(heading.firstChild);
-  return homeCardSteps({
+  return homeCardCollapse({
     date: date.getBoundingClientRect().height,
     greeting: greeting.getBoundingClientRect().height,
     greetingFont,
@@ -49,8 +51,6 @@ function measure(scroller: HTMLElement): HomeCardStep[] | null {
     roomWidth: heading.getBoundingClientRect().width,
     hasSwitch: part(scroller, "switch") != null,
     figures: figures.getBoundingClientRect().height,
-    figureFont: parseFloat(getComputedStyle(figure).fontSize),
-    figuresLabeled: figures.dataset.labeled === "true",
   });
 }
 
@@ -62,14 +62,14 @@ function measure(scroller: HTMLElement): HomeCardStep[] | null {
  */
 export function useHomeCardCollapse() {
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const steps = useRef<HomeCardStep[] | null>(null);
+  const collapse = useRef<HomeCardCollapse | null>(null);
   const position = useRef(0);
 
   const paint = useCallback(() => {
     const scroller = scrollerRef.current;
-    if (!scroller || !steps.current) return;
+    if (!scroller || !collapse.current) return;
     const scrollTop = Math.max(0, scroller.scrollTop);
-    const { top, shrunk } = homeCardAt(steps.current, scrollTop);
+    const { top, shrunk } = homeCardAt(collapse.current, scrollTop);
     for (const key of Object.keys(top) as Array<keyof HomeCardTop>) {
       scroller.style.setProperty(cssName(key), `${top[key]}${homeCardUnit(key)}`);
       if (!isHomeCardFade(key)) continue;
@@ -83,7 +83,7 @@ export function useHomeCardCollapse() {
     if (!days) return;
     const mask =
       scrollTop > shrunk
-        ? `linear-gradient(to bottom, transparent ${scrollTop - 4}px, black ${scrollTop + Math.min(10, scrollTop - shrunk)}px)`
+        ? `linear-gradient(to bottom, transparent ${scrollTop - 4}px, black ${scrollTop + Math.min(DAYS_FADE, scrollTop - shrunk)}px)`
         : "";
     days.style.setProperty("mask-image", mask);
     days.style.setProperty("-webkit-mask-image", mask);
@@ -101,10 +101,10 @@ export function useHomeCardCollapse() {
   const settle = useCallback(() => {
     const scroller = scrollerRef.current;
     if (!scroller) return;
-    steps.current = measure(scroller);
-    if (!steps.current) return;
+    collapse.current = measure(scroller);
+    if (!collapse.current) return;
     const content = scroller.firstElementChild as HTMLElement;
-    const filler = homeCardFiller(steps.current, content.offsetHeight - scroller.clientHeight);
+    const filler = homeCardFiller(collapse.current, content.offsetHeight - scroller.clientHeight);
     scroller.style.paddingBottom = filler ? `${filler}px` : "";
     if (scroller.scrollTop !== position.current) scroller.scrollTop = position.current;
     paint();
@@ -137,11 +137,11 @@ export function useHomeCardCollapse() {
   const show = useCallback(
     (row: HTMLElement | null | undefined) => {
       const scroller = scrollerRef.current;
-      if (!scroller || !steps.current || !row) return;
+      if (!scroller || !collapse.current || !row) return;
       const box = row.getBoundingClientRect();
       const offset = scroller.scrollTop - scroller.getBoundingClientRect().top;
       scroller.scrollTop = homeCardScrollFor({
-        steps: steps.current,
+        collapse: collapse.current,
         rowTop: box.top + offset,
         rowBottom: box.bottom + offset,
         scrollTop: scroller.scrollTop,
