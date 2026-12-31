@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_SERIES_OCCURRENCES } from "@/lib/constants";
 
 const requireOrgPermissions = vi.fn();
@@ -126,13 +126,21 @@ vi.mock("@/app/api/shared/schedule", () => ({
   fetchAssignmentIdAndLabelMaps: vi.fn(async () => ({
     assignmentIdByPair: new Map(),
     assignmentLabelMap: new Map(),
+    // Shift 1 is a day, shift 3 a night into the next morning.
+    timeRangesOf: ({ segments }: { segments: { shiftId: number | null }[] }) =>
+      segments.map(({ shiftId }) =>
+        shiftId === 3 ? { start: "23:00", end: "07:30" } : { start: "07:00", end: "15:30" },
+      ),
   })),
 }));
 
 // Before every date the recurring-fill tests use, unless a test moves it.
 const fetchOrgToday = vi.fn(async (..._args: unknown[]) => "2026-08-01");
 vi.mock("@/features/employees/server/org-today", () => ({
-  fetchOrgToday: (...args: unknown[]) => fetchOrgToday(...args),
+  fetchOrgClock: async (...args: unknown[]) => ({
+    todayKey: await fetchOrgToday(...args),
+    timeZone: "America/Los_Angeles",
+  }),
 }));
 
 import { fetchAssignmentIdByPairMap } from "@/app/api/shared/schedule";
@@ -1302,6 +1310,14 @@ describe("POST /api/schedule/manage", () => {
   });
 
   describe("applyRecurringSchedules", () => {
+    // Before every day these fill, so no shift has begun unless a test moves the clock.
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-08-01T12:00:00-07:00") });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
     const orgId = "11111111-1111-4111-8111-111111111111";
     const empId = "22222222-2222-4222-8222-222222222222";
     // 2026-08-03 is a Monday (day_of_week 1 per iterateDateRange's UTC getUTCDay()).
@@ -1672,6 +1688,48 @@ describe("POST /api/schedule/manage", () => {
           p_absence_type_id: 9,
           p_from_recurring: true,
         }),
+      );
+    });
+
+    it("leaves out a shift that has begun or that an overnight one runs into", async () => {
+      vi.setSystemTime(new Date("2026-08-03T16:58:00-07:00"));
+      fetchOrgToday.mockResolvedValueOnce(dateKey);
+      const row = (id: string, dayOfWeek: number, shiftId: number, person: string) => ({
+        ...recurringShiftRow(),
+        id,
+        emp_id: person,
+        day_of_week: dayOfWeek,
+        state: { kind: "worked", segments: [{ shiftId, jobId: 50, position: 0 }] },
+      });
+      const dayWorker = "55555555-5555-4555-8555-555555555555";
+      const nightWorker = "66666666-6666-4666-8666-666666666666";
+      mockTables(
+        [],
+        [
+          row("rec-day-mon", 1, 1, dayWorker),
+          row("rec-day-tue", 2, 1, dayWorker),
+          row("rec-night-mon", 1, 3, nightWorker),
+          row("rec-day-after", 2, 1, nightWorker),
+        ],
+      );
+
+      const response = await POST(
+        makeRequest({
+          action: "applyRecurringSchedules",
+          orgId,
+          startDate: dateKey,
+          endDate: "2026-08-04",
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      const days = (list: { empId: string; date: string }[]) =>
+        list.map(({ empId: person, date }) => `${person} ${date}`);
+      expect(days(body.started)).toEqual([`${dayWorker} ${dateKey}`]);
+      expect(days(body.skipped)).toEqual([`${nightWorker} 2026-08-04`]);
+      expect(days(body.generated).sort()).toEqual(
+        [`${empId} ${dateKey}`, `${nightWorker} ${dateKey}`, `${dayWorker} 2026-08-04`].sort(),
       );
     });
 

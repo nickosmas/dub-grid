@@ -65,7 +65,7 @@ interface CoveragePanelProps {
   /** Lines naming the draft changes behind a cell; only asked for when editing. */
   describeCellChanges: (row: CoverageMatrixRow, cell: CoverageMatrixCell) => string[];
   onFillSpot: (focusAreaId: number, cell: CoverageMatrixCell) => void;
-  /** Editors only: the engine's suggestions and, per cell (`rowKey|dateKey`), why others were not. */
+  /** Editors only: the engine's suggestions and, per cell (`rowKey|dateKey`), why others were not. Null until they can be worked out. */
   suggestions?: {
     items: CoverageSuggestionView[];
     notSuggestedByCell: ReadonlyMap<string, string[]>;
@@ -315,8 +315,9 @@ export default function CoveragePanel({
     ? (matrix?.dateKeys.indexOf(selectedDateKey) ?? -1)
     : -1;
   const offersSuggestions = canEditShifts && suggestions != null;
-  const suggestionHint =
-    suggestionDateKeys.size > 0
+  const suggestionHint = !offersSuggestions
+    ? null
+    : suggestionDateKeys.size > 0
       ? `${suggestionDateKeys.size === 1 ? "1 day has" : `${suggestionDateKeys.size} days have`} suggestions. Select a date to see them.`
       : totals.short > 0
         ? "No fixes found. Select a short cell to see why."
@@ -479,7 +480,7 @@ export default function CoveragePanel({
                 />
               ) : (
                 <>
-                  {offersSuggestions && (
+                  {canEditShifts && (
                     <>
                       <CoverageAppliedList
                         applied={appliedSuggestions}

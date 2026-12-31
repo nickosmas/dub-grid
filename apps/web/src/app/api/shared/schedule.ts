@@ -1,4 +1,5 @@
 import { type AssignmentContext, fetchAssignmentContext } from "@/lib/server/schedule-context";
+import { buildCellTimeRanges } from "@/lib/schedule-cell-times";
 import {
   createAssignmentDefinitionIdByPairMap,
   createShiftJobCompatibilityMaps,
@@ -26,18 +27,23 @@ export async function fetchAssignmentLabelMap(
   );
 }
 
-/** Both maps from one read, for a path that needs the ids and the labels. */
+/** Both maps from one read, for a path that needs the ids and the labels, with each cell's hours. */
 export async function fetchAssignmentIdAndLabelMaps(
   serviceClient: ReturnType<typeof getServiceClient>,
   orgId: string,
-): Promise<{ assignmentIdByPair: Map<string, number>; assignmentLabelMap: Map<number, string> }> {
-  const { assignments } = await fetchAssignmentContext(serviceClient, orgId);
+): Promise<{
+  assignmentIdByPair: Map<string, number>;
+  assignmentLabelMap: Map<number, string>;
+  timeRangesOf: ReturnType<typeof buildCellTimeRanges>;
+}> {
+  const { assignments, shiftCategories } = await fetchAssignmentContext(serviceClient, orgId);
 
   return {
     assignmentIdByPair: createAssignmentDefinitionIdByPairMap(assignments),
     assignmentLabelMap: new Map(
       assignments.map((assignment) => [assignment.id, assignment.label || assignment.name]),
     ),
+    timeRangesOf: buildCellTimeRanges(assignments, shiftCategories),
   };
 }
 
