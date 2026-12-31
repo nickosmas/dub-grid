@@ -66,11 +66,12 @@ describe.runIf(reachable)("live preferences and seen changes (218, live DB)", ()
     ["employee_shift_preferences", "shift_ids"],
     ["employee_job_preferences", "job_ids"],
   ])("tells the organization when %s change", async (table, column) => {
-    const { rows } = await db.query(`SELECT id FROM public.jobs WHERE org_id = $1 LIMIT 1`, [
-      person.org,
-    ]);
+    const { rows } = await db.query(
+      `SELECT id FROM public.jobs WHERE org_id = $1 ORDER BY id LIMIT 1`,
+      [person.org],
+    );
     const { rows: shifts } = await db.query(
-      `SELECT id FROM public.shift_categories WHERE org_id = $1 LIMIT 1`,
+      `SELECT id FROM public.shift_categories WHERE org_id = $1 ORDER BY id LIMIT 1`,
       [person.org],
     );
     const id = (column === "job_ids" ? rows : shifts)[0]?.id ?? 1;
