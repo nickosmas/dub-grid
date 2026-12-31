@@ -2274,25 +2274,14 @@ function SwapOptionCard({
     [shiftName, segment ? getScheduleEntrySegmentTimeRange(segment) : null]
       .filter(Boolean)
       .join(" · ");
-  const focusArea = detailLabel ? null : segment?.displayFocusAreaName?.trim() || null;
-  const isDark = useIsDarkMode();
-  const jobChip =
-    segment && !detailLabel ? buildSegmentJobChip(mobileColors, isDark, segment) : null;
-  const isMentored = !detailLabel && segment?.isMentored === true;
+  // The job is text here: beside a face and an arrow, a long job leaves a pill no room.
+  const where = segment && !detailLabel ? getSwapSummaryText(entry, segmentIndex).where : null;
 
   return (
     <View>
       {first ? null : <View style={styles.swapOptionDivider} />}
       <PressableRow
-        accessibilityLabel={[
-          entry.employeeName,
-          jobChip?.label,
-          isMentored ? "Mentored" : null,
-          shiftLine,
-          focusArea,
-        ]
-          .filter(Boolean)
-          .join(", ")}
+        accessibilityLabel={[entry.employeeName, shiftLine, where].filter(Boolean).join(", ")}
         disabled={disabled}
         onPress={onPress}
         selected={active}
@@ -2305,12 +2294,9 @@ function SwapOptionCard({
           size={TEAMMATE_FACE_SIZE}
         />
         <View style={styles.swapOptionCopy}>
-          <View style={styles.swapOptionHeader}>
-            <Text style={styles.swapOptionName}>{entry.employeeName}</Text>
-            <DetailJobPill chip={jobChip} isMentored={isMentored} />
-          </View>
+          <Text style={styles.swapOptionName}>{entry.employeeName}</Text>
           {shiftLine ? <Text style={styles.swapOptionShift}>{shiftLine}</Text> : null}
-          {focusArea ? <Text style={styles.swapOptionArea}>{focusArea}</Text> : null}
+          {where ? <Text style={styles.swapOptionArea}>{where}</Text> : null}
         </View>
         {active ? (
           <AppIcon color={mobileColors.controlSecondaryFg} name="check" size={20} />
