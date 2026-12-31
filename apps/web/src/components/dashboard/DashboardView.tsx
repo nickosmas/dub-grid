@@ -71,6 +71,7 @@ import { formatCompactRangeLabel, type PeriodRange } from "@/lib/period-presets"
 import UserDashboard from "./UserDashboard";
 import TeamSections from "./team/TeamSections";
 import { coverageCounts } from "./team/teamModel";
+import { normalizeCoverageRuleConfig } from "@dubgrid/schedule-core";
 import { describeHomeTeamFigure } from "./home/homeCardModel";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/Button";
@@ -81,6 +82,7 @@ import { useDashboardScheduleNotes } from "./useDashboardScheduleNotes";
 import { compareJobsByQualificationSeniority } from "@/lib/assignable-shifts";
 import { isRegularStaffSystemJob } from "@/lib/system-jobs";
 import { awayRangesById, withoutAwayDays } from "@/app/(app)/schedule/_lib/away-coverage";
+import { withoutPlacesSpokenFor } from "@/app/(app)/schedule/_lib/open-shifts";
 export type DashboardRoleVariant = "user" | "admin" | "super-admin";
 
 const NO_SHIFTS: ShiftMap = {};
@@ -776,15 +778,7 @@ export default function DashboardView({
 
   // Open shifts compare the current schedule directly against coverage requirements.
   const openShifts = useMemo(() => {
-    const pendingCoverageGapVolunteerRequests = shiftRequests.requests.filter(
-      (request) =>
-        request.type === "pickup" &&
-        request.status === "pending_approval" &&
-        request.targetEmpId == null &&
-        request.parentRequestId == null,
-    );
-
-    return computeOpenShifts(
+    const shortShifts = computeOpenShifts(
       focusAreas,
       assignments,
       coverageRequirements,
@@ -800,33 +794,16 @@ export default function DashboardView({
         timeZone: org.timezone ?? null,
         datedNeeds,
       },
-    ).flatMap((openShift) => {
-      const openShiftDate = formatDateKey(openShift.date);
-      const matchingRequestIds = new Set<string>();
-
-      for (const request of pendingCoverageGapVolunteerRequests) {
-        if (request.requesterShiftDate !== openShiftDate) {
-          continue;
-        }
-        if (request.requesterFocusAreaId !== openShift.focusAreaId) {
-          continue;
-        }
-
-        if (
-          request.requesterAssignmentDefinitionIds.some((assignmentId) =>
-            openShift.eligibleAssignmentDefinitionIds.includes(assignmentId),
-          )
-        ) {
-          matchingRequestIds.add(request.id);
-        }
-      }
-
-      const remainingNeeded = openShift.needed - matchingRequestIds.size;
-
-      return remainingNeeded > 0 ? [{ ...openShift, needed: remainingNeeded }] : [];
+    );
+    return withoutPlacesSpokenFor(shortShifts, {
+      requests: shiftRequests.requests,
+      employees,
+      mentoredCredit:
+        normalizeCoverageRuleConfig(org.coverageRuleConfig).mentoredCoverageCreditPercent / 100,
     });
   }, [
     datedNeeds,
+    employees,
     focusAreas,
     assignments,
     coverageRequirements,
