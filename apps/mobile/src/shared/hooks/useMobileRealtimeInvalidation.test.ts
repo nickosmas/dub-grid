@@ -12,6 +12,7 @@ const subscribeOrgScopedRealtime = vi.fn(
 );
 
 vi.mock("@dubgrid/realtime-core", () => ({
+  refetchAfterInFlight: vi.fn(),
   subscribeOrgScopedRealtime: (options: { onReconnectAfterError: () => void }) =>
     subscribeOrgScopedRealtime(options),
 }));

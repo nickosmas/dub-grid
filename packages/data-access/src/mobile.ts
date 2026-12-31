@@ -1370,7 +1370,8 @@ export async function fetchMobileOpenShiftContextRows(
             .select(EMPLOYEE_COLS)
             .eq("org_id", orgId)
             .is("archived_at", null)
-            .eq("status", "active"),
+            // Someone Away with a return date is on the schedule again from it.
+            .or("status.eq.active,and(status.eq.inactive,away_until.not.is.null)"),
           hiddenUserIds,
         )
           .order("id", { ascending: true })

@@ -27,6 +27,7 @@ import type { getServiceClient } from "@/lib/supabase-service";
 import type { Employee } from "@/types";
 import { checkEmployeeEmailConflict } from "@/features/employees/server/contact-conflicts";
 import { ENDED_ACCESS_MESSAGE, hasEndedAccessHere } from "@/features/employees/server/move-back";
+import { anotherSuperAdminCanSignIn } from "@/features/employees/server/only-super-admin";
 import { endAccessInOrganization } from "@/features/employees/server/offboard-access";
 import { scheduleSignInMovedNotice } from "@/features/employees/server/sign-in-moved-notice";
 import {
@@ -152,14 +153,7 @@ export async function moveStaffRecordToNewEmail(
       return refuse("Only a Super Admin can move an Admin or Super Admin.", 403);
     }
     if (role === "super_admin") {
-      const { count, error: countError } = await orgDb(serviceClient, orgId)
-        .query("organization_memberships", (rows) =>
-          rows.select("user_id", { count: "exact", head: true }),
-        )
-        .eq("org_role", "super_admin")
-        .is("archived_at", null);
-      if (countError) throw countError;
-      if ((count ?? 0) <= 1) {
+      if (!(await anotherSuperAdminCanSignIn(serviceClient, orgId, previousUserId))) {
         return refuse(
           "They're this organization's only Super Admin. Make someone else a Super Admin first.",
           409,

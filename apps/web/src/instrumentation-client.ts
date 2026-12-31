@@ -55,6 +55,12 @@ async function attachSessionReplay(): Promise<void> {
   if (!browserReportingEnabled()) return;
   const replay = await loadReplayIntegration();
   if (!replay || !getClient()) return;
+  // Consent can be withdrawn while the recorder downloads.
+  if (!getAnalyticsConsentSnapshot()) {
+    replayAttached = false;
+    return;
+  }
+  replayIntegration = replay;
   addIntegration(replay);
 }
 
@@ -84,6 +90,8 @@ init(() => ({
 // requiring a page reload. Guard against double-attach.
 let replayAttached = false;
 
+let replayIntegration: Awaited<ReturnType<typeof loadReplayIntegration>> = null;
+
 function attachReplayOnce(): void {
   if (replayAttached) return;
   replayAttached = true;
@@ -98,8 +106,13 @@ function attachReplayOnce(): void {
 if (analyticsConsented) attachReplayOnce();
 
 subscribeToConsentChanges(() => {
-  if (!getAnalyticsConsentSnapshot()) return;
-  attachReplayOnce();
+  if (!getAnalyticsConsentSnapshot()) {
+    // Withdrawn: the recording ends now, not at the next page load.
+    void replayIntegration?.stop?.();
+    return;
+  }
+  if (replayIntegration) replayIntegration.start?.();
+  else attachReplayOnce();
 });
 
 export const onRouterTransitionStart: typeof captureRouterTransitionStart = (href, ...rest) => {

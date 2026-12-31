@@ -23,6 +23,7 @@ import {
 import { loadMobilePersonWithAccess } from "@/features/mobile/server/person-access";
 import { createNameMismatchResponseBody, hasCompleteName, namesMatch } from "@/lib/account-linking";
 import logger from "@/lib/logger";
+import { findAuthUserByEmail } from "@/lib/supabase-admin-users";
 import { refuseInvitationOverLimit } from "@/features/organization/server/invitation-limits";
 import { canGrantOrgRole, changedElsewhereMessage, getOrgRoleGrantRefusal } from "@dubgrid/domain";
 import { invitationAdminPermissions } from "@/features/organization/server/invitation-permissions";
@@ -51,26 +52,15 @@ async function findExistingOrganizationMemberByEmail(input: {
   orgId: string;
   email: string;
 }): Promise<{ userId: string; email: string } | null> {
-  const { data: memberships, error } = await orgDb(input.serviceClient, input.orgId)
+  const account = await findAuthUserByEmail(input.email, { throwOnFailure: true });
+  if (!account) return null;
+  const { data: membership, error } = await orgDb(input.serviceClient, input.orgId)
     .query("organization_memberships", (rows) => rows.select("user_id"))
-    .is("archived_at", null);
+    .eq("user_id", account.id)
+    .is("archived_at", null)
+    .maybeSingle();
   if (error) throw error;
-
-  const normalizedEmail = input.email.trim().toLowerCase();
-  const users = await Promise.all(
-    ((memberships ?? []) as Array<{ user_id: string }>).map((membership) =>
-      input.serviceClient.auth.admin.getUserById(membership.user_id),
-    ),
-  );
-
-  const match = users.find((result) => result.data.user?.email?.toLowerCase() === normalizedEmail);
-
-  return match?.data.user
-    ? {
-        userId: match.data.user.id,
-        email: match.data.user.email ?? input.email,
-      }
-    : null;
+  return membership ? { userId: account.id, email: account.email } : null;
 }
 
 async function fetchProfileName(

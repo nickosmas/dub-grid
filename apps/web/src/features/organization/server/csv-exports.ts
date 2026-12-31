@@ -36,20 +36,17 @@ export async function exportStaff(
       .range(from, to);
   });
 
-  // Fetch focus areas and certifications for name resolution
+  // Archived ones too: someone can still hold one, and a file shouldn't say its number.
   const lookups = await Promise.all([
-    orgDb(supabase, orgId)
-      .query("focus_areas", (rows) => rows.select("id, name, department_id, sort_order"))
-      .is("archived_at", null),
+    orgDb(supabase, orgId).query("focus_areas", (rows) =>
+      rows.select("id, name, department_id, sort_order"),
+    ),
     orgDb(supabase, orgId)
       .query("departments", (rows) => rows.select("id, type, sort_order"))
       .is("archived_at", null),
-    orgDb(supabase, orgId)
-      .query("certifications", (rows) => rows.select("id, name"))
-      .is("archived_at", null),
+    orgDb(supabase, orgId).query("certifications", (rows) => rows.select("id, name")),
     orgDb(supabase, orgId)
       .query("organization_roles", (rows) => rows.select("id, name"))
-      .is("archived_at", null)
       .order("sort_order"),
     supabase
       .from("organizations")

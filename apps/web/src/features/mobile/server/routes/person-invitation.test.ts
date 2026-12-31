@@ -13,8 +13,9 @@ const sendResendEmail = vi.fn();
 const loggerWarn = vi.fn();
 const loggerError = vi.fn();
 
+const findAuthUserByEmail = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/supabase-admin-users", () => ({
-  findAuthUserByEmail: vi.fn(async () => null),
+  findAuthUserByEmail,
 }));
 vi.mock("@/features/mobile/server", () => ({
   requireMobileAuth,
@@ -75,6 +76,11 @@ function makeServiceClient(input: {
   otherEmployees?: Array<{ id: string }>;
   profileName?: { first_name: string | null; last_name: string | null };
 }) {
+  findAuthUserByEmail.mockResolvedValue(
+    input.existingMemberUserId
+      ? { id: input.existingMemberUserId, email: "mina@example.com", emailConfirmed: true }
+      : null,
+  );
   const update = vi.fn(() => ({
     eq: vi.fn(() => ({
       eq: vi.fn(() => ({ error: null })),
@@ -85,9 +91,13 @@ function makeServiceClient(input: {
       return {
         select: vi.fn(() => ({
           eq: vi.fn(() => ({
-            is: vi.fn(() => ({
-              data: input.existingMemberUserId ? [{ user_id: input.existingMemberUserId }] : [],
-              error: null,
+            eq: vi.fn(() => ({
+              is: vi.fn(() => ({
+                maybeSingle: vi.fn(() => ({
+                  data: input.existingMemberUserId ? { user_id: input.existingMemberUserId } : null,
+                  error: null,
+                })),
+              })),
             })),
           })),
         })),

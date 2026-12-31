@@ -2,7 +2,11 @@
 
 import { useEffect } from "react";
 import type { QueryClient } from "@tanstack/react-query";
-import { subscribeOrgScopedRealtime, type RealtimeChangePayload } from "@dubgrid/realtime-core";
+import {
+  subscribeOrgScopedRealtime,
+  type RealtimeChangePayload,
+  refetchAfterInFlight,
+} from "@dubgrid/realtime-core";
 import { reportRealtimeError } from "@/lib/realtime-error-reporting";
 import { liveUpdatesOrgId } from "@/lib/organization-view-cookie";
 import { queryKeys } from "@/lib/query-keys";
@@ -225,6 +229,11 @@ export function invalidateOrgRealtimeQueries(
   { cancelRefetch = false }: { cancelRefetch?: boolean } = {},
 ): void {
   for (const queryKey of getOrgRealtimeFlushKeys(orgId, tables, publishedChanged)) {
+    if (!cancelRefetch) {
+      refetchAfterInFlight(queryClient, queryKey, (exactKey) => {
+        void queryClient.invalidateQueries({ queryKey: exactKey, exact: true });
+      });
+    }
     void queryClient.invalidateQueries({ queryKey }, { cancelRefetch });
   }
 }

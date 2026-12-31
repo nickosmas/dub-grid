@@ -73,7 +73,7 @@ export function StaffReadOnlyDetailPanel({
     employee.avatarColor,
   );
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { closing, close: closePanel } = useSlideoverClose(onClose);
+  const { closing, close: closePanel, panelProps } = useSlideoverClose(onClose);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -107,6 +107,7 @@ export function StaffReadOnlyDetailPanel({
     <>
       <div className={`dg-panel-overlay${closing ? " closing" : ""}`} onClick={closePanel} />
       <div
+        {...panelProps}
         className={`dg-panel dg-panel--x-wide${closing ? " closing" : ""}`}
         role="dialog"
         aria-modal="true"

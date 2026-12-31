@@ -16,6 +16,7 @@ interface Options {
   myRole?: string;
   superAdmins?: string[];
   blocked?: string[];
+  turnedOff?: string[];
   failMyRead?: boolean;
   failPeers?: boolean;
   failBlocked?: boolean;
@@ -30,6 +31,9 @@ function client(options: Options) {
         if (table === "employees") {
           if (options.failBlocked) return failed;
           return { data: (options.blocked ?? []).map((user_id) => ({ user_id })), error: null };
+        }
+        if (table === "profiles") {
+          return { data: (options.turnedOff ?? []).map((id) => ({ id })), error: null };
         }
         if (filters.org_role === "super_admin") {
           if (options.failPeers) return failed;
@@ -64,6 +68,15 @@ describe("anotherSuperAdminCanSignIn", () => {
     ).resolves.toBe(true);
     await expect(
       anotherSuperAdminCanSignIn(client({ superAdmins, blocked: ["suspended", "other"] }), ORG, ME),
+    ).resolves.toBe(false);
+  });
+});
+
+describe("a Super Admin whose account is turned off", () => {
+  it("doesn't count", async () => {
+    const superAdmins = [ME, "off"];
+    await expect(
+      anotherSuperAdminCanSignIn(client({ superAdmins, turnedOff: ["off"] }), ORG, ME),
     ).resolves.toBe(false);
   });
 });

@@ -13,6 +13,10 @@ import {
   type ScheduleChangeRow,
 } from "@/lib/db/publish-history";
 import { withEveryPublishChange } from "@/lib/server/embedded-publish-changes";
+import {
+  maskPublishChangeRowAbsences,
+  resolveAbsenceNameMask,
+} from "@/lib/server/absence-visibility";
 import { withNewAdditionFlags } from "./_lib/new-additions";
 
 const CHANGE_COLUMNS =
@@ -80,7 +84,14 @@ export async function GET(req: NextRequest) {
       query = query.lte("start_date", parsed.data.endDate);
     }
     // Independent of the history rows, so read alongside them (F-149).
-    const [{ data, error }, hiddenStaffIds] = await Promise.all([query, fetchHiddenStaffIds(auth)]);
+    const [{ data, error }, hiddenStaffIds, absenceMask] = await Promise.all([
+      query,
+      fetchHiddenStaffIds(auth),
+      resolveAbsenceNameMask(auth.serviceClient, auth.orgId, {
+        showAbsenceNames: auth.scheduleVisibility.showAbsenceNames,
+        userId: auth.actor.id,
+      }),
+    ]);
     if (error) {
       throw error;
     }
@@ -117,7 +128,9 @@ export async function GET(req: NextRequest) {
 
     const entries = rows.map((row) => {
       // A hidden person's changes leave the list and its count alike.
-      const changes = withoutHiddenStaffRows(row.schedule_publish_changes, hiddenStaffIds);
+      const changes = withoutHiddenStaffRows(row.schedule_publish_changes, hiddenStaffIds).map(
+        (change) => maskPublishChangeRowAbsences(absenceMask, change),
+      );
       return {
         id: row.id,
         publishedBy: showPublisher ? row.published_by : null,

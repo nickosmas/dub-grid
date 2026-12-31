@@ -16,6 +16,8 @@ type PostHogClient = typeof import("posthog-js").default;
 
 let client: PostHogClient | null = null;
 let loading: Promise<PostHogClient | null> | null = null;
+/** Whether consent still stands, since it can be withdrawn while the SDK downloads. */
+let wanted = false;
 
 /** Loads and initializes the SDK once. Concurrent callers share one import. */
 function loadAndInit(): Promise<PostHogClient | null> {
@@ -35,6 +37,8 @@ function loadAndInit(): Promise<PostHogClient | null> {
         capture_pageleave: true,
         persistence: "localStorage+cookie",
         autocapture: false, // manual events only
+        // enablePostHog opts in once it knows consent still stands.
+        opt_out_capturing_by_default: true,
       });
       client = posthog;
       return posthog;
@@ -54,11 +58,14 @@ function loadAndInit(): Promise<PostHogClient | null> {
  * resolves there is no client, and the identify would be dropped.
  */
 export async function enablePostHog(): Promise<void> {
+  wanted = true;
   const posthog = await loadAndInit();
-  posthog?.opt_in_capturing();
+  if (wanted) posthog?.opt_in_capturing();
+  else posthog?.opt_out_capturing();
 }
 
 export function disablePostHog() {
+  wanted = false;
   if (!client) return;
   client.opt_out_capturing();
   client.reset();

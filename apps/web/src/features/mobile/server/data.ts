@@ -1,4 +1,5 @@
 import { HIDDEN_ABSENCE_TYPE, maskCellStateAbsence, type AbsenceNameMask } from "@dubgrid/domain";
+import { countsTowardCoverageOn, isCountedInCoverage } from "./coverage-days";
 import { resolveAbsenceNameMask } from "@/lib/server/absence-visibility";
 import {
   rowToCoverageRequirement,
@@ -1389,7 +1390,7 @@ export async function fetchMobileOpenShiftContext(
   );
   const employees = contextRows.employeeRows
     .map((row) => rowToEmployee(row))
-    .filter((employee) => employee.status === "active");
+    .filter(isCountedInCoverage);
   const assignments = buildScheduleAssignmentOptions({
     orgId,
     focusAreas,
@@ -1593,22 +1594,34 @@ async function buildMobileCoverageEngineInputs(
   const assignmentById = new Map(
     context.assignments.map((assignment) => [assignment.id, assignment]),
   );
-  const pendingVolunteerRequestIdsByAssignmentKey = new Map<string, Set<string>>();
+  // Each waiting request with what it will add to the count once it's settled.
+  const waitingRequestsByAssignmentKey = new Map<string, Map<string, number>>();
+  const mentoredCredit = context.coverageRuleConfig.mentoredCoverageCreditPercent / 100;
+  const homeAreaByEmployeeId = new Map(
+    context.employees.map((employee) => [employee.id, employee.focusAreaIds[0] ?? null]),
+  );
   const ownPendingVolunteerAssignmentKeys = new Set<string>();
   for (const row of activeRequestRows) {
-    if (
-      row.type !== "pickup" ||
-      row.status !== "pending_approval" ||
-      row.target_emp_id != null ||
-      row.parent_request_id != null
-    ) {
+    // A called-off shift nobody has been approved for is an open shift of its
+    // own, so its place isn't offered again as part of the shortage.
+    const isWaitingCalloff =
+      row.parent_request_id != null && (row.status === "open" || row.status === "pending_approval");
+    const isVolunteer =
+      row.parent_request_id == null &&
+      row.status === "pending_approval" &&
+      row.target_emp_id == null;
+    if (row.type !== "pickup" || (!isWaitingCalloff && !isVolunteer)) {
       continue;
     }
 
     const state = row.requester_state as {
       focusAreaId?: number | null;
       kind?: string | null;
-      segments?: Array<{ shiftId?: number | null; jobId?: number | null }>;
+      segments?: Array<{
+        shiftId?: number | null;
+        jobId?: number | null;
+        isMentored?: boolean | null;
+      }>;
     };
 
     if (state.kind !== "worked") {
@@ -1624,7 +1637,11 @@ async function buildMobileCoverageEngineInputs(
         buildShiftJobPairKey(segment.shiftId ?? null, segment.jobId),
       );
       const assignment = assignmentId == null ? null : (assignmentById.get(assignmentId) ?? null);
-      const segmentFocusAreaId = state.focusAreaId ?? assignment?.focusAreaId ?? null;
+      const segmentFocusAreaId =
+        state.focusAreaId ??
+        assignment?.focusAreaId ??
+        (isWaitingCalloff ? homeAreaByEmployeeId.get(row.requester_emp_id) : null) ??
+        null;
       const key =
         assignment != null && segmentFocusAreaId != null
           ? buildOpenShiftVolunteerSegmentKey({
@@ -1635,20 +1652,28 @@ async function buildMobileCoverageEngineInputs(
           : null;
 
       if (key != null) {
-        const requestIds = pendingVolunteerRequestIdsByAssignmentKey.get(key) ?? new Set<string>();
-        requestIds.add(row.id);
-        pendingVolunteerRequestIdsByAssignmentKey.set(key, requestIds);
+        const requests = waitingRequestsByAssignmentKey.get(key) ?? new Map<string, number>();
+        requests.set(row.id, isWaitingCalloff && segment.isMentored ? mentoredCredit : 1);
+        waitingRequestsByAssignmentKey.set(key, requests);
 
-        if (input.employee?.id === row.requester_emp_id) {
+        if (isVolunteer && input.employee?.id === row.requester_emp_id) {
           ownPendingVolunteerAssignmentKeys.add(key);
         }
       }
     }
   }
-  const { rowByEmployeeDate, segmentsForKey } = buildCoverageSegmentsForKey(
+  const { rowByEmployeeDate, segmentsForKey: scheduledSegments } = buildCoverageSegmentsForKey(
     scheduleRows,
     assignmentIdByPair,
   );
+  // Nobody counts on a day they're away, as on the web's Schedule and Home.
+  const employeeById = new Map(context.employees.map((employee) => [employee.id, employee]));
+  const segmentsForKey: SegmentsForEmployeeDate = (employeeId, date) => {
+    const employee = employeeById.get(employeeId);
+    return employee && !countsTowardCoverageOn(employee, formatMobileIsoDate(date), input.timeZone)
+      ? []
+      : scheduledSegments(employeeId, date);
+  };
   const jobNameMap = new Map(context.jobs.map((job) => [job.id, job.name]));
 
   return {
@@ -1661,7 +1686,7 @@ async function buildMobileCoverageEngineInputs(
     jobNameMap,
     assignmentById,
     segmentsForKey,
-    pendingVolunteerRequestIdsByAssignmentKey,
+    waitingRequestsByAssignmentKey,
     ownPendingVolunteerAssignmentKeys,
     rowByEmployeeDate,
     datedNeeds,
@@ -1682,7 +1707,7 @@ function buildMobileOpenShiftsFromGaps(
     focusAreaNameMap,
     jobNameMap,
     assignmentById,
-    pendingVolunteerRequestIdsByAssignmentKey,
+    waitingRequestsByAssignmentKey,
     ownPendingVolunteerAssignmentKeys,
     rowByEmployeeDate,
   } = inputs;
@@ -1700,7 +1725,7 @@ function buildMobileOpenShiftsFromGaps(
       return [];
     }
     const gapDate = formatMobileIsoDate(gap.date);
-    const pendingVolunteerRequestIds = new Set<string>();
+    const waitingRequests = new Map<string, number>();
     const hasOwnPendingVolunteer = gap.eligibleAssignmentDefinitionIds.some((assignmentId) => {
       const assignment = assignmentById.get(assignmentId);
       const key =
@@ -1728,18 +1753,20 @@ function buildMobileOpenShiftsFromGaps(
               date: gapDate,
               focusAreaId: gap.focusAreaId,
             });
-      const requestIds = key == null ? null : pendingVolunteerRequestIdsByAssignmentKey.get(key);
-      if (!requestIds) {
+      const requests = key == null ? null : waitingRequestsByAssignmentKey.get(key);
+      if (!requests) {
         continue;
       }
 
-      for (const requestId of requestIds) {
-        pendingVolunteerRequestIds.add(requestId);
+      for (const [requestId, places] of requests) {
+        waitingRequests.set(requestId, places);
       }
     }
 
     const remainingNeeded =
-      gap.status.required - gap.status.actual - pendingVolunteerRequestIds.size;
+      gap.status.required -
+      gap.status.actual -
+      [...waitingRequests.values()].reduce((sum, places) => sum + places, 0);
 
     if (remainingNeeded <= 0) {
       return [];

@@ -88,6 +88,7 @@ beforeEach(() => {
   );
   vi.mocked(useEmployees).mockReturnValue({
     employees: [],
+    inactiveEmployees: [],
     loading: false,
   } as unknown as ReturnType<typeof useEmployees>);
 });

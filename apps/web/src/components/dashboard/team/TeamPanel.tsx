@@ -25,11 +25,12 @@ export default function TeamPanel({
   children: ReactNode;
 }) {
   const isMobile = useMediaQuery(MOBILE);
-  const { closing, close } = useSlideoverClose(onClose);
+  const { closing, close, panelProps } = useSlideoverClose(onClose);
   return createPortal(
     <>
       <div className={`dg-panel-overlay${closing ? " closing" : ""}`} onClick={close} />
       <div
+        {...panelProps}
         className={`dg-panel dg-panel--wide${closing ? " closing" : ""}`}
         role="dialog"
         aria-modal="true"

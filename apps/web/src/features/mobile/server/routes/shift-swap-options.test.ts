@@ -202,6 +202,8 @@ describe("fetchActiveEmployeeIds", () => {
       select: () => query,
       eq: () => query,
       is: () => query,
+      order: () => query,
+      range: () => query,
       or: (filter: string) => {
         const dropped = filter.match(/not\.in\.\((.*)\)$/)?.[1]?.split(",") ?? [];
         rows = rows.filter((row) => row.user_id === null || !dropped.includes(row.user_id));

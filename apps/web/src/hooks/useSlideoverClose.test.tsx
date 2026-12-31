@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SLIDEOVER_CLOSE_MS, useSlideoverClose } from "@/hooks/useSlideoverClose";
 
 function Panel({
@@ -28,6 +29,56 @@ async function finishClosing() {
     await new Promise((resolve) => setTimeout(resolve, SLIDEOVER_CLOSE_MS + 20));
   });
 }
+
+function FocusPanel({ onClose }: { onClose: () => void }) {
+  const { close, panelProps } = useSlideoverClose(onClose);
+  return (
+    <div {...panelProps} role="dialog" aria-label="Day">
+      <button type="button" onClick={close}>
+        Close
+      </button>
+      <button type="button">Save</button>
+    </div>
+  );
+}
+
+function FocusPage() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Open day
+      </button>
+      {open ? <FocusPanel onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
+
+describe("keyboard focus", () => {
+  // jsdom lays nothing out, so every element would read as hidden.
+  beforeEach(() => {
+    vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("goes into the panel, stays there, and returns to what opened it", async () => {
+    render(<FocusPage />);
+    const opener = screen.getByRole("button", { name: "Open day" });
+    await userEvent.click(opener);
+
+    expect(screen.getByRole("dialog", { name: "Day" })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole("button", { name: "Save" })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
+
+    await userEvent.keyboard("{Escape}");
+    await finishClosing();
+    expect(opener).toHaveFocus();
+  });
+});
 
 describe("useSlideoverClose", () => {
   it("closes on Escape when it doesn't edit", async () => {

@@ -130,7 +130,7 @@ export function ManagementStaffPanel({
   isSelf = false,
 }: ManagementStaffPanelProps) {
   const { resolvedTheme } = useTheme();
-  const { closing, close: closePanel } = useSlideoverClose(onClose, { escape: false });
+  const { closing, close: closePanel, panelProps } = useSlideoverClose(onClose, { escape: false });
   // The panel asks before revoking or reissuing, so its buttons show a spinner
   // only once the action is confirmed and actually running.
   const { askToConfirm, confirmDialog } = useInvitationActionConfirm();
@@ -486,6 +486,7 @@ export function ManagementStaffPanel({
         onClick={handleRequestClose}
       />
       <div
+        {...panelProps}
         className={`dg-panel dg-panel--x-wide${closing ? " closing" : ""}`}
         role="dialog"
         aria-modal="true"

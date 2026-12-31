@@ -88,28 +88,37 @@ export default function ResetPasswordScreen() {
   const canSubmitPassword = isPasswordAcceptable(password) && mismatchError === null;
 
   const linkVerifiedRef = useRef(false);
+  const [linkUnreachable, setLinkUnreachable] = useState(false);
   useEffect(() => {
-    if (!tokenHash || linkVerifiedRef.current) return;
+    if (!tokenHash || linkVerifiedRef.current || linkUnreachable) return;
     linkVerifiedRef.current = true;
     void (async () => {
       try {
-        const { data, error: verifyError } = await settleMobileAuthAction(
-          supabase.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" }),
-        );
-        if (verifyError) throw verifyError;
-        recoveryAccessTokenRef.current = data?.session?.access_token ?? null;
+        // Single-use: a retry after a later step failed doesn't spend it again.
+        if (!recoveryAccessTokenRef.current) {
+          const { data, error: verifyError } = await settleMobileAuthAction(
+            supabase.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" }),
+          );
+          if (verifyError) throw verifyError;
+          recoveryAccessTokenRef.current = data?.session?.access_token ?? null;
+        }
         if (await needsSecondFactor()) {
           await openFactorStage();
           return;
         }
         setStage("password");
         setTimeout(() => passwordInputRef.current?.focus(), 0);
-      } catch {
+      } catch (caught) {
+        if (isRetryableAuthRecoveryError(caught)) {
+          linkVerifiedRef.current = false;
+          setLinkUnreachable(true);
+          return;
+        }
         pushToast({ message: USED_LINK_MESSAGE, tone: "info" });
         router.replace("/(auth)/forgot-password");
       }
     })();
-  }, [tokenHash]);
+  }, [tokenHash, linkUnreachable]);
 
   useEffect(() => {
     if (cooldown <= 0) return undefined;
@@ -328,7 +337,17 @@ export default function ResetPasswordScreen() {
     <AuthShell>
       {stage === "link" ? (
         <AuthStage key="link">
-          <AuthHeader subtitle="Checking your reset link." title="Reset your password" />
+          <AuthHeader
+            subtitle={
+              linkUnreachable
+                ? "Couldn't check your reset link. Check your connection, then try again."
+                : "Checking your reset link."
+            }
+            title="Reset your password"
+          />
+          {linkUnreachable ? (
+            <Button label="Try again" onPress={() => setLinkUnreachable(false)} />
+          ) : null}
         </AuthStage>
       ) : stage === "code" ? (
         <AuthStage key="code">

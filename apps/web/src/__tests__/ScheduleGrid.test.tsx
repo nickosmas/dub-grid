@@ -2812,6 +2812,21 @@ describe("ScheduleGrid", () => {
       fireEvent.keyDown(findCell("emp-2", week1[3]), { key: "Enter" });
       expect(onActivateCell).toHaveBeenCalledTimes(1);
     });
+
+    it("opens a shift with Enter and only picks it up with Space", async () => {
+      observedWidth = 1600;
+      const onActivateCell = vi.fn();
+      renderGrid({ canDragShifts: true, onActivateCell });
+      const shift = document.querySelector<HTMLElement>(".dg-draggable-shift")!;
+
+      fireEvent.keyDown(shift, { key: "Enter", code: "Enter" });
+      expect(onActivateCell).toHaveBeenCalledTimes(1);
+      expect(shift.style.opacity).toBe("1");
+
+      fireEvent.keyDown(shift, { key: " ", code: "Space" });
+      await waitFor(() => expect(shift.style.opacity).toBe("0.5"));
+      expect(onActivateCell).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe("away all period (54)", () => {
