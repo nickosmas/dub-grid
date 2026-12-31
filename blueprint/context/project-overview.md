@@ -251,6 +251,9 @@ one it names.
 - Auto-build only fills: it applies recurring schedules, fills empty cells and
   puts back the draft's own removals. It never moves or replaces anyone already
   scheduled, never includes approvals, and has no rest rules yet (2026-10-22).
+- Nothing gives anyone a shift that has already started, recurring schedules
+  included, and no fix changes a day that has passed (owner, 2026-12-30). A
+  recurring absence still fills today.
 - It never schedules anyone more than five days in a row, unless the scheduler
   turns on "Allow a sixth day in a row" before generating (never a seventh,
   with a warning). It avoids going past 40 hours a week (Sunday to Saturday,

@@ -37,16 +37,17 @@ There's nothing to build when:
 
 A build works in this order, from today on:
 
-1. Fills empty days from [recurring schedules](/features/recurring-shifts), including recurring absences.
+1. Fills empty days from [recurring schedules](/features/recurring-shifts), including recurring absences, except shifts that have already started today.
 2. Puts back shifts this draft removed or moved away, where they're now short.
 3. Fills short shifts with people who are qualified and free.
 4. Gives people who work in the period more shifts, up to 5 days in each Sunday-to-Saturday week. These can go to shifts that already have enough people.
-5. Gives them your organization's day off absence on their remaining empty days, up to 2 days off a week.
+5. Gives them your organization's day off absence on their remaining empty days, up to 2 days off a week. A day with a request waiting stays blank.
 
 An absence such as vacation counts as one of the 5 days. If someone can't reach 5 days, the build leaves a day blank for each day they're short. If no day off absence is set, empty days stay empty.
 
 ### What Auto-build never does
 
+- Give anyone a shift that has already started, or change a day that has passed.
 - Move or replace anyone else already on the schedule.
 - Override an absence, or approve a pickup.
 - Give someone a new shift on a day they have a pickup, swap or call-off request waiting. Approve or decline the request first.
@@ -61,7 +62,7 @@ Recurring schedules are filled first, even on a day with a request waiting or pa
 - **Allow 6 days in a week**: lets a build give someone 6 days in a week or 6 in a row, never 7.
 - **Hours**: a build goes past 40 hours in a Sunday-to-Saturday week only when there's no other way to fill a shift or reach 5 days. Recurring shifts are filled even past 40 hours.
 
-A recurring shift that would break a day limit is left out, and the result names it.
+A recurring shift is left out when it would break a day limit, has already started, or overlaps a shift the day before or after. The result names each one and says why.
 
 ### Who Auto-build chooses
 
@@ -72,6 +73,8 @@ When several people could take a short shift, these decide, in order:
 3. **Preferences**: people whose [preferences](/features/recurring-shifts#preferences) match the shift and job, then people with none. Someone with an Only preference never gets anything else.
 4. **Weekends and nights**: whoever has worked the fewest, over the four published weeks before the period and the period itself.
 5. **Fewest hours** in the period.
+
+Someone who could fill either of two short shifts that day gets the one they prefer, unless that leaves more shifts short.
 
 If nobody free can fill a shift, the build may move someone it placed itself less than a week away, and give their shift to someone else.
 
