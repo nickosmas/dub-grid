@@ -87,4 +87,13 @@ describe("markOwnPublicationAsAdditions", () => {
     expect(result!.changes.every((c) => c.isNewAddition === undefined)).toBe(true);
     expect(result!.noteChanges).toBeUndefined();
   });
+
+  it("leaves the newest entry on the reader rule when someone else published it", () => {
+    const own = entry({ id: "p0", publishedAt: "2026-09-18T10:00:00.000Z" });
+    const newest = entry({ id: "p1", publishedBy: "u2" });
+    const result = markOwnPublicationAsAdditions([newest, own], "u1", SINCE, {
+      justPublished: false,
+    });
+    expect(result.map((item) => item.changes[0]!.isNewAddition)).toEqual([false, true]);
+  });
 });

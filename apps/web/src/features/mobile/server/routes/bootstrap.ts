@@ -12,7 +12,7 @@ import {
   fetchMobileTermsAcceptedVersion,
   fetchMobileUnreadNotificationCount,
   mapOrganizationToMobileConfig,
-  requireMobileAuth,
+  requireFreshMobileAuth,
   type MobileAuthContext,
 } from "@/features/mobile/server";
 import { resolveMfaReenrollRequired } from "@/features/account/server";
@@ -58,7 +58,7 @@ export async function buildMobileBootstrap(auth: MobileAuthContext) {
 async function handleGET(req: NextRequest, timer: Timer) {
   const json = (body: unknown, init?: ResponseInit) =>
     withMobileCors(req, NextResponse.json(body, init), CORS_METHODS);
-  const auth = await timer.time("auth", () => requireMobileAuth(req));
+  const auth = await timer.time("auth", () => requireFreshMobileAuth(req));
   if ("response" in auth) return withMobileCors(req, auth.response, CORS_METHODS);
 
   return json(await timer.time("fanout", () => buildMobileBootstrap(auth)));
