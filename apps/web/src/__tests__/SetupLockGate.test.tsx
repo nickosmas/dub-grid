@@ -57,6 +57,7 @@ const mockEmployeesData = {
   loading: false,
 };
 
+vi.mock("@/hooks/usePlatformChanges", () => ({ usePlatformChanges: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
   useRouter: () => mockRouter,

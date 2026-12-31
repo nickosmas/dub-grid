@@ -1,6 +1,7 @@
 import type { PropsWithChildren } from "react";
 import { useMobileRealtimeInvalidation } from "../../../shared/hooks/useMobileRealtimeInvalidation";
 import { useMobileAccountRealtimeInvalidation } from "../../../shared/hooks/useMobileAccountRealtimeInvalidation";
+import { useMobileOutageRealtime } from "../../../shared/hooks/useMobileOutageRealtime";
 import { queryClient } from "../../../shared/lib/query-client";
 import { useSessionState } from "../../../shared/providers/AuthSessionProvider";
 import { useBootstrap } from "../hooks/useBootstrap";
@@ -29,6 +30,8 @@ export function MobileRealtimeProvider({ children }: PropsWithChildren) {
     userId,
     queryClient,
   });
+
+  useMobileOutageRealtime({ accessToken, queryClient });
 
   useMobilePermissionsRealtime({
     accessToken,
