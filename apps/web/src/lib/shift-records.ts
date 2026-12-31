@@ -3,12 +3,25 @@
 
 import {
   addDaysToIsoDate,
+  cellStateToChangeDay,
+  describeShiftChange,
+  describeShiftChangeFields,
   formatScheduleTimeRange,
   splitSegmentTimes,
+  type ShiftChangeResolvers,
 } from "@dubgrid/schedule-core";
 import { computeShiftDurationHours } from "@/lib/dashboard-stats";
 import { buildCsv } from "@/lib/csv";
-import type { AbsenceType, AssignmentDefinition, ShiftCategory, ShiftMap } from "@/types";
+import { buildShiftChangeResolvers, cellStateFromParts } from "@/lib/shift-change-web";
+import type {
+  AbsenceType,
+  AssignmentDefinition,
+  FocusArea,
+  JobDefinition,
+  ScheduleCellStateEntry,
+  ShiftCategory,
+  ShiftMap,
+} from "@/types";
 
 export type ShiftRecordState = "draft" | "published" | "corrected";
 
@@ -21,7 +34,7 @@ export interface ShiftRecord {
   state: ShiftRecordState;
   /** What a draft does to the published day. */
   draftKind: "new" | "modified" | "deleted" | null;
-  /** The published shifts a draft replaces, spelled out. */
+  /** What a draft changed, as it was published: "7:00 AM - 3:00 PM" when only the time moved. */
   was: string | null;
   correctionReason: string | null;
   /** What a corrected day was before its first correction, such as "Was Day Shift 7:00 AM - 3:00 PM". */
@@ -39,8 +52,8 @@ export interface ShiftRecordCorrection {
 export interface ShiftRecordLookups {
   assignmentById: Map<number, AssignmentDefinition>;
   shiftById: Map<number, ShiftCategory>;
-  jobById: Map<number, { name: string }>;
-  focusAreaById: Map<number, { name: string }>;
+  jobById: Map<number, JobDefinition>;
+  focusAreaById: Map<number, FocusArea>;
   absenceById: Map<number, AbsenceType>;
 }
 
@@ -62,6 +75,60 @@ function describeAssignments(ids: number[], lookups: ShiftRecordLookups) {
     });
 }
 
+function timesOf(start: string | null | undefined, end: string | null | undefined) {
+  return start && end ? { start, end } : null;
+}
+
+/** Only what the draft moved, since the row already shows the day as it is now. */
+function describeWas(
+  entry: ScheduleCellStateEntry,
+  date: string,
+  resolvers: ShiftChangeResolvers,
+  timeZone?: string | null,
+): string | null {
+  const before = cellStateToChangeDay(
+    {
+      ...cellStateFromParts({
+        segments: entry.publishedSegments ?? [],
+        absenceTypeId: entry.publishedAbsenceTypeId ?? null,
+        restOfDayAbsenceTypeId: entry.publishedRestOfDayAbsenceTypeId ?? null,
+        restOfDayAbsenceTimes: timesOf(
+          entry.publishedRestOfDayAbsenceStartTime,
+          entry.publishedRestOfDayAbsenceEndTime,
+        ),
+        customTimes: null,
+      }),
+      customStartTime: entry.publishedCustomStartTime ?? null,
+      customEndTime: entry.publishedCustomEndTime ?? null,
+    },
+    resolvers,
+  );
+  const after = cellStateToChangeDay(
+    {
+      ...cellStateFromParts({
+        segments: entry.segments ?? [],
+        absenceTypeId: entry.absenceTypeId ?? null,
+        restOfDayAbsenceTypeId: entry.restOfDayAbsenceTypeId ?? null,
+        restOfDayAbsenceTimes: timesOf(
+          entry.restOfDayAbsenceStartTime,
+          entry.restOfDayAbsenceEndTime,
+        ),
+        customTimes: null,
+      }),
+      customStartTime: entry.customStartTime ?? null,
+      customEndTime: entry.customEndTime ?? null,
+    },
+    resolvers,
+  );
+  const change = describeShiftChange(before, after, { date, timeZone });
+  const described = describeShiftChangeFields(before, after, change);
+  if (!described) return null;
+  // The row parts its details with " · ", so what it was reads with commas.
+  return described.fields.length > 0
+    ? described.fields.map((field) => field.was).join(", ")
+    : (described.wasSummary?.replaceAll(" · ", ", ") ?? null);
+}
+
 export function buildShiftRecords(
   empId: string,
   shifts: ShiftMap,
@@ -77,6 +144,13 @@ export function buildShiftRecords(
   } = {},
 ): ShiftRecord[] {
   const records: ShiftRecord[] = [];
+  const resolvers = buildShiftChangeResolvers({
+    assignments: [...lookups.assignmentById.values()],
+    shiftCategories: [...lookups.shiftById.values()],
+    jobs: [...lookups.jobById.values()],
+    absenceTypes: [...lookups.absenceById.values()],
+    focusAreas: [...lookups.focusAreaById.values()],
+  });
   for (let date = range.endDate; date >= range.startDate; date = addDaysToIsoDate(date, -1)) {
     const entry = shifts[`${empId}_${date}`];
     if (!entry) continue;
@@ -87,22 +161,23 @@ export function buildShiftRecords(
     if (described.length === 0) continue;
 
     // Two shifts keep their own times in one field, "08:00|16:00" (F-367).
-    const customStarts = splitSegmentTimes(entry.customStartTime);
-    const customEnds = splitSegmentTimes(entry.customEndTime);
+    const customStarts = splitSegmentTimes(
+      removed ? entry.publishedCustomStartTime : entry.customStartTime,
+    );
+    const customEnds = splitSegmentTimes(
+      removed ? entry.publishedCustomEndTime : entry.customEndTime,
+    );
     const focusAreaId = described.find((item) => item.assignment.focusAreaId != null)?.assignment
       .focusAreaId;
-    const absenceId = entry.restOfDayAbsenceTypeId ?? null;
+    const absenceId =
+      (removed ? entry.publishedRestOfDayAbsenceTypeId : entry.restOfDayAbsenceTypeId) ?? null;
     const draftKind = entry.isDraft
       ? removed
         ? "deleted"
         : (entry.draftKind ?? "modified")
       : null;
     const was =
-      draftKind === "modified" && entry.publishedAssignmentDefinitionIds.length > 0
-        ? describeAssignments(entry.publishedAssignmentDefinitionIds, lookups)
-            .map((item) => item.name)
-            .join(", ") || null
-        : null;
+      draftKind === "modified" ? describeWas(entry, date, resolvers, extras.timeZone) : null;
     const correction = extras.corrections?.get(date);
 
     records.push({

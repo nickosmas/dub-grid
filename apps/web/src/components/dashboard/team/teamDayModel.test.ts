@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { ShiftRecordLookups } from "@/lib/shift-records";
-import type { AbsenceType, AssignmentDefinition, ShiftCategory, ShiftMap } from "@/types";
+import type {
+  AbsenceType,
+  AssignmentDefinition,
+  FocusArea,
+  JobDefinition,
+  ShiftCategory,
+  ShiftMap,
+} from "@/types";
 import { hoursByWeek } from "./teamModel";
 import {
   buildDayDetails,
@@ -47,8 +54,8 @@ const lookups: ShiftRecordLookups = {
     [11, { id: 11, name: "Evening Shift", startTime: "15:30", endTime: "00:00" } as ShiftCategory],
     [12, { id: 12, name: "Night Shift", startTime: "00:00", endTime: "08:00" } as ShiftCategory],
   ]),
-  jobById: new Map([[100, { name: "Supervisor" }]]),
-  focusAreaById: new Map([[5, { name: "Skilled Nursing" }]]),
+  jobById: new Map([[100, { id: 100, name: "Supervisor" } as JobDefinition]]),
+  focusAreaById: new Map([[5, { id: 5, name: "Skilled Nursing" } as FocusArea]]),
   absenceById: new Map([[7, { id: 7, name: "Vacation", label: "V" } as AbsenceType]]),
 };
 

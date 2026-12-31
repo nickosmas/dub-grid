@@ -86,6 +86,23 @@ describe("buildScheduleWeeks", () => {
     });
   });
 
+  it("says what a draft changed beside the shift as it is now", () => {
+    const [week] = buildScheduleWeeks(
+      [
+        record("2026-10-30", {
+          shifts: [{ name: "Day Shift", jobName: "Mentor", time: "9:00 AM - 3:00 PM" }],
+          focusArea: "Skilled Nursing",
+          state: "draft",
+          draftKind: "modified",
+          was: "7:00 AM - 3:00 PM",
+        }),
+      ],
+      [],
+      today,
+    );
+    expect(week.rows[0].detail).toBe("Skilled Nursing · 9:00 AM - 3:00 PM · was 7:00 AM - 3:00 PM");
+  });
+
   it("names a shift once when its job has the same name", () => {
     const [week] = buildScheduleWeeks(
       [record("2026-10-25", { shifts: [{ name: "Office", jobName: "Office", time: null }] })],
