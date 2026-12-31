@@ -192,10 +192,9 @@ describe("ShiftRequestBoard", () => {
     renderBoard({ openPickups: [request] });
     await openDetails(user);
 
-    // The panel names the shift, with each job as its own pill, never the
-    // grid abbreviation.
+    // The panel names the shift and its job in text, never the grid abbreviation.
     expect(details().getByText("Day Shift")).toBeInTheDocument();
-    expect(screen.getByLabelText("Job Registered Nurse")).toHaveTextContent("Registered Nurse");
+    expect(details().getByText(/^Registered Nurse/)).toBeInTheDocument();
     expect(screen.queryByText(/D RN/)).not.toBeInTheDocument();
   });
 

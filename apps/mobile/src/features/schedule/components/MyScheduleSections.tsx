@@ -988,6 +988,15 @@ export function UpcomingShiftsSection({
                       const shouldShowShiftName = shouldShowMePrimaryTitle(shiftName, typeChip);
                       const focusAreaName = getScheduleItemFocusArea(item);
                       const timeRange = getScheduleItemTimeRange(item, { namesDays: true });
+                      const typePill = (
+                        <MeTypePill
+                          chip={typeChip}
+                          compact
+                          isMentored={item.segment.isMentored === true}
+                        />
+                      );
+                      // An absence's pill sits under its own heading instead.
+                      const pillBesideName = shouldShowShiftName && !typeChip?.eyebrowLabel;
 
                       return (
                         <Fragment key={item.key}>
@@ -1015,15 +1024,7 @@ export function UpcomingShiftsSection({
                                       >
                                         {shiftName}
                                       </Text>
-                                      {pendingRequestDays &&
-                                      hasPendingRequestOn(
-                                        pendingRequestDays,
-                                        item.entry.employeeId,
-                                        item.date,
-                                        item.segment,
-                                      ) ? (
-                                        <PendingRequestBadge />
-                                      ) : null}
+                                      {pillBesideName ? typePill : null}
                                     </View>
                                   ) : null}
                                   {timeRange ? (
@@ -1044,11 +1045,16 @@ export function UpcomingShiftsSection({
                                   ) : null}
                                 </View>
                               ) : null}
-                              <MeTypePill
-                                chip={typeChip}
-                                compact
-                                isMentored={item.segment.isMentored === true}
-                              />
+                              {pillBesideName ? null : typePill}
+                              {pendingRequestDays &&
+                              hasPendingRequestOn(
+                                pendingRequestDays,
+                                item.entry.employeeId,
+                                item.date,
+                                item.segment,
+                              ) ? (
+                                <PendingRequestBadge />
+                              ) : null}
                               <ScheduleNoteLabels
                                 notes={getSegmentScheduleNotes(item.entry, item.segment)}
                               />

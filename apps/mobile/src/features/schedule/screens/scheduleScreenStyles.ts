@@ -589,20 +589,21 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       minWidth: 0,
       gap: mobileSpace.sm,
     },
-    // Name, time and area stacked tight as one block, the job tag and notes
-    // spaced below. Stacked rather than side by side: beside the name, the time
+    // Name, time and area stacked tight as one block, a waiting request and the
+    // notes spaced below. Stacked rather than side by side: beside the name, the time
     // never gave width back, and at a raised OS text size the name broke
     // mid-word ("Visitin / g Nursin / g").
     // No gap: the lines' own leading keeps them apart.
     upcomingShiftHeading: {
       gap: 0,
     },
+    // The job sits beside the shift's name and drops under it when both don't fit.
     upcomingShiftTitleMeta: {
-      flex: 1,
-      minWidth: 0,
-      alignItems: "center",
       flexDirection: "row",
-      gap: 8,
+      alignItems: "center",
+      flexWrap: "wrap",
+      columnGap: mobileSpace.sm,
+      rowGap: mobileSpace.xs,
     },
     upcomingShiftTitle: {
       flexShrink: 1,

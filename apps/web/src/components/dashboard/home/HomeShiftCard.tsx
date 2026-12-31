@@ -6,6 +6,7 @@ import Modal from "@/components/Modal";
 import { ShiftChangeCard } from "@/components/shift-change/ShiftChangeCard";
 import { RequestResultBanner } from "@/components/request-result/RequestResultBanner";
 import { DateTile } from "@/components/ui/date-tile";
+import { JobPill } from "@/components/ui/job-pill";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
@@ -314,7 +315,6 @@ function ShiftBody({
 }
 
 function MateRow({ mate, renderNotes }: { mate: HomeCardMate; renderNotes?: NotesRenderer }) {
-  const line = [mate.job, mate.mentored ? "Mentored" : null].filter(Boolean).join(" · ");
   return (
     <li
       style={{
@@ -331,30 +331,20 @@ function MateRow({ mate, renderNotes }: { mate: HomeCardMate; renderNotes?: Note
         size={30}
       />
       <span style={{ minWidth: 0 }}>
-        <span
-          style={{
-            color: "var(--dg-color-text-primary)",
-            display: "block",
-            fontSize: 14,
-            fontWeight: 600,
-            overflowWrap: "anywhere",
-          }}
-        >
-          {mate.name}
-        </span>
-        {line ? (
+        {/* The pill follows the name, so in columns it never reads as the next person's. */}
+        <span style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "2px 8px" }}>
           <span
-            className="dg-tabular-nums"
             style={{
-              color: "var(--dg-color-text-muted)",
-              display: "block",
-              fontSize: 13,
+              color: "var(--dg-color-text-primary)",
+              fontSize: 14,
+              fontWeight: 600,
               overflowWrap: "anywhere",
             }}
           >
-            {line}
+            {mate.name}
           </span>
-        ) : null}
+          <JobPill job={mate.job} mentored={mate.mentored} tone={mate.jobTone} />
+        </span>
         {renderNotes && mate.notes.length > 0 ? renderNotes(mate.notes, "mate") : null}
       </span>
     </li>

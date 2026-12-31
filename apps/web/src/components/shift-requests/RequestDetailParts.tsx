@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { DateTile } from "@/components/ui/date-tile";
 import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
@@ -151,7 +150,8 @@ export interface RequestShiftBlockProps {
   shiftName: string;
   /** The shift is gone: a call-off or cover was approved. */
   struck?: boolean;
-  jobs?: ReactNode;
+  /** The shift's jobs as text, read with where it is: "Supervisor (Mentored)". */
+  jobs?: string | null;
   date: string;
   todayIso: string;
   time: string | null;
@@ -173,6 +173,7 @@ export function RequestShiftBlock({
   absence,
 }: RequestShiftBlockProps) {
   const { namesMonth } = getScheduleDateTileParts(date, todayIso);
+  const where = [jobs, focusArea].filter(Boolean).join(" · ");
   const shownTime = time && namesMonth ? withScheduleWeekday(time, date) : time;
   return (
     <div
@@ -203,7 +204,6 @@ export function RequestShiftBlock({
         >
           {shiftName}
         </span>
-        {jobs}
         {shownTime ? (
           <span
             className="dg-tabular-nums"
@@ -212,11 +212,11 @@ export function RequestShiftBlock({
             {shownTime}
           </span>
         ) : null}
-        {focusArea ? (
+        {where ? (
           <span
             style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-secondary)" }}
           >
-            {focusArea}
+            {where}
           </span>
         ) : null}
         {absence ? (

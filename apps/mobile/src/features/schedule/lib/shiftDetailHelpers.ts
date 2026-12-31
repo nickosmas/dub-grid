@@ -159,18 +159,39 @@ export function doShiftmateSegmentsMatch(
   );
 }
 
-export function entriesHaveMatchingShiftAndFocusArea(
-  sourceEntry: MobileScheduleEntry,
-  candidateEntry: MobileScheduleEntry,
-): boolean {
-  const sourceSegments = getSortedEntrySegments(sourceEntry);
-  const candidateSegments = getSortedEntrySegments(candidateEntry);
-
-  return sourceSegments.some((sourceSegment) =>
-    candidateSegments.some((candidateSegment) =>
-      doShiftmateSegmentsMatch(sourceEntry, sourceSegment, candidateEntry, candidateSegment),
+/**
+ * Everyone else on one of the entry's shifts, each with the shift of their own
+ * that matches it, so a teammate who works a second shift that day is still one
+ * of them and is named by the job they do here.
+ */
+export function findShiftmates(
+  shiftEntry: MobileScheduleEntry,
+  sourceSegment: MobileScheduleEntrySegment,
+  teamEntries: ReadonlyArray<MobileScheduleEntry>,
+): ShiftmateSegmentMatch[] {
+  const teammates = sortScheduleEntries(
+    teamEntries.filter(
+      (entry) =>
+        entry.date === shiftEntry.date &&
+        entry.employeeId !== shiftEntry.employeeId &&
+        getScheduleEntryAbsenceTypeId(entry) == null,
     ),
   );
+  const rank = ({ entry, segment }: ShiftmateSegmentMatch) => ({
+    jobSortOrder: segment.jobSortOrder,
+    jobName: segment.jobName,
+    seniority: entry.employeeSeniority,
+    name: entry.employeeName,
+  });
+
+  return teammates
+    .flatMap((entry) => {
+      const segment = getSortedEntrySegments(entry).find((candidate) =>
+        doShiftmateSegmentsMatch(shiftEntry, sourceSegment, entry, candidate),
+      );
+      return segment ? [{ entry, segment }] : [];
+    })
+    .sort((left, right) => compareShiftmates(rank(left), rank(right)));
 }
 
 export function isGeneralDetailEntry(entry: MobileScheduleEntry): boolean {
@@ -202,47 +223,8 @@ export function buildShiftmateSegmentGroups(
     return [];
   }
 
-  const teammateEntries = sortScheduleEntries(
-    teamEntries.filter(
-      (entry) =>
-        entry.date === shiftEntry.date &&
-        entry.employeeId !== shiftEntry.employeeId &&
-        getScheduleEntryAbsenceTypeId(entry) == null,
-    ),
-  );
-
   return splitSegments.map((sourceSegment, segmentIndex) => {
-    const entries: ShiftmateSegmentMatch[] = [];
-
-    for (const teammateEntry of teammateEntries) {
-      const matchingSegment = getSortedEntrySegments(teammateEntry).find((candidateSegment) =>
-        doShiftmateSegmentsMatch(shiftEntry, sourceSegment, teammateEntry, candidateSegment),
-      );
-
-      if (matchingSegment) {
-        entries.push({
-          entry: teammateEntry,
-          segment: matchingSegment,
-        });
-      }
-    }
-
-    entries.sort((left, right) =>
-      compareShiftmates(
-        {
-          jobSortOrder: left.segment.jobSortOrder,
-          jobName: left.segment.jobName,
-          seniority: left.entry.employeeSeniority,
-          name: left.entry.employeeName,
-        },
-        {
-          jobSortOrder: right.segment.jobSortOrder,
-          jobName: right.segment.jobName,
-          seniority: right.entry.employeeSeniority,
-          name: right.entry.employeeName,
-        },
-      ),
-    );
+    const entries = findShiftmates(shiftEntry, sourceSegment, teamEntries);
 
     return {
       key: `${segmentIndex}-${getSegmentTitle(sourceSegment)}-${getSegmentTimeKey(sourceSegment)}`,
@@ -312,7 +294,7 @@ export function getActionSegmentLabel(
 export function getSwapSummaryText(
   entry: MobileScheduleEntry,
   segmentIndex?: number,
-): { title: string; meta: string } {
+): { title: string; where: string | null; time: string } {
   const segment =
     segmentIndex != null
       ? (getActionSegmentOptions(entry)[segmentIndex]?.segment ?? null)
@@ -326,9 +308,14 @@ export function getSwapSummaryText(
   const timeRange =
     (segment ? getScheduleEntrySegmentTimeRange(segment, entry.date) : null) ??
     getScheduleEntryTimeRange(entry, { namesDays: true });
+  // A general shift is already named by its job.
+  const jobName = isGeneralDetailSegment(segment) ? null : segment?.jobName?.trim();
+  const mentored = segment?.isMentored ? (jobName ? "(Mentored)" : "Mentored") : null;
+  const job = [jobName, mentored].filter(Boolean).join(" ");
   return {
     title,
-    meta: [focusAreaName, timeRange ?? "Time unavailable"].filter(Boolean).join(" · "),
+    where: [job, focusAreaName].filter(Boolean).join(" · ") || null,
+    time: timeRange ?? "Time unavailable",
   };
 }
 

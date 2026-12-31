@@ -1028,8 +1028,14 @@ one it names.
   a soft shadow, dark gray in dark. Design: "One rule for both" on the "Shift
   page, restructured" canvas.
 - The shift page on the phone (owner, 2026-12-22): its title is "Shift" and the
-  card's corner holds the date box. The job is a colored pill to the right of the shift's name,
-  dropping under it only when it doesn't fit, on Home's shift card too. Area,
+  card's corner holds the date box. A job is a colored pill wherever people read
+  down a list looking for it, and on the one shift open on the phone: beside the
+  shift's name in Your week and on Home's shift card, beside the person's name in
+  Working with you, the teammates to swap with and the web Home's Working with. It drops
+  under the name only when it doesn't fit. Where one or two shifts are read in
+  full (a swap's You give and You get, a request, the web hover card) the job is
+  plain text before the area (owner, 2026-12-31). A teammate who works another shift
+  too is one row, with their job on the shift you share. Area,
   time and schedule notes sit under small labels, the shift's length beside
   Time. Drop shift and Swap are both neutral. "Working with you" is a plain list
   on the page, never in a card, and its rows open nothing. Being offline is
