@@ -247,12 +247,6 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       paddingHorizontal: mobileSpace.md,
       paddingVertical: mobileSpace.xs,
     },
-    detailJobPillRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      flexWrap: "wrap",
-      gap: 8,
-    },
     detailJobChipTextStack: {
       gap: mobileSpace.xs,
     },
@@ -445,8 +439,17 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       ...mobileText.label,
       color: mobileColors.textSubtle,
     },
+    // The job sits beside the shift's name and drops under it when both don't fit.
+    swapSummaryTitleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      flexWrap: "wrap",
+      columnGap: mobileSpace.sm,
+      rowGap: mobileSpace.xs,
+    },
     swapSummaryTitle: {
       ...mobileText.rowTitle,
+      flexShrink: 1,
       color: mobileColors.textPrimary,
     },
     swapSummaryDate: {

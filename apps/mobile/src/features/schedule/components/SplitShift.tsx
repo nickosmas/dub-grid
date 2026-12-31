@@ -239,11 +239,8 @@ export function SplitShiftSegmentList({
                       >
                         {title}
                       </Text>
-                      {chip && isDetail ? (
-                        <View style={styles.segmentChipBeside}>{chip}</View>
-                      ) : null}
+                      {chip ? <View style={styles.segmentChipBeside}>{chip}</View> : null}
                     </View>
-                    {chip && !isDetail ? <View style={styles.segmentChipRow}>{chip}</View> : null}
                   </View>
                   {facts}
                   {!facts && (focusAreaName || timeRange || timingLabel || countdown) ? (
@@ -520,8 +517,5 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     segmentTimingInverse: {
       color: mobileColors.textInverse,
-    },
-    segmentChipRow: {
-      alignItems: "flex-start",
     },
   });

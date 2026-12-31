@@ -196,6 +196,10 @@ describe("ShiftRequestBoard", () => {
     // grid abbreviation.
     expect(details().getByText("Day Shift")).toBeInTheDocument();
     expect(screen.getByLabelText("Job Registered Nurse")).toHaveTextContent("Registered Nurse");
+    // The job sits on the shift name's own row, never on a line under it.
+    expect(details().getByText("Day Shift").parentElement).toContainElement(
+      screen.getByLabelText("Job Registered Nurse"),
+    );
     expect(screen.queryByText(/D RN/)).not.toBeInTheDocument();
   });
 

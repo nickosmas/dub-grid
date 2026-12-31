@@ -2870,6 +2870,11 @@ describe("ShiftDetailScreen", () => {
     expect(screen.getByText("You get")).toBeInTheDocument();
     expect(screen.getByText("From Chris Hall")).toBeInTheDocument();
     expect(screen.getByText("ICU · 7:00 AM - 3:00 PM")).toBeInTheDocument();
+    // The job sits on the shift name's own row, never on a line under it.
+    const given = within(screen.getByText("You give").parentElement!);
+    expect(given.getByLabelText(/^Job /).parentElement).toBe(
+      given.getByText("Day Shift").parentElement,
+    );
     expect(screen.getByText("Emergency · 3:00 PM - 11:00 PM")).toBeInTheDocument();
     expect(screen.queryByLabelText("Eligible swap dates")).not.toBeInTheDocument();
     expect(screen.queryByText("Back to eligible teammates")).not.toBeInTheDocument();

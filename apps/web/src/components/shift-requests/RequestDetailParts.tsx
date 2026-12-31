@@ -193,17 +193,20 @@ export function RequestShiftBlock({
         <span style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-muted)" }}>
           {label}
         </span>
-        <span
-          style={{
-            fontSize: "var(--dg-fs-caption)",
-            fontWeight: 600,
-            color: "var(--dg-color-text-primary)",
-            textDecoration: struck ? "line-through" : undefined,
-          }}
-        >
-          {shiftName}
-        </span>
-        {jobs}
+        {/* The job sits beside the shift's name and drops under it when both don't fit. */}
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 8px" }}>
+          <span
+            style={{
+              fontSize: "var(--dg-fs-caption)",
+              fontWeight: 600,
+              color: "var(--dg-color-text-primary)",
+              textDecoration: struck ? "line-through" : undefined,
+            }}
+          >
+            {shiftName}
+          </span>
+          {jobs}
+        </div>
         {shownTime ? (
           <span
             className="dg-tabular-nums"

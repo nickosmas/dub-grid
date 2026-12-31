@@ -2195,18 +2195,19 @@ function SwapSummaryCard({
     segmentIndex != null
       ? (getActionSegmentOptions(entry)[segmentIndex]?.segment ?? null)
       : (getScheduleEntrySegments(entry)[0] ?? null);
-  const jobChip = getEntryJobChip(mobileColors, isDark, entry);
+  // The picked shift's own job, not the first job of a day with two shifts.
+  const jobChip = primarySegment
+    ? buildSegmentJobChip(mobileColors, isDark, primarySegment)
+    : getEntryJobChip(mobileColors, isDark, entry);
   const summary = getSwapSummaryText(entry, segmentIndex);
 
   return (
     <View style={styles.swapSummaryCard}>
       <Text style={styles.swapSummaryLabel}>{label}</Text>
-      <Text style={styles.swapSummaryTitle}>{summary.title}</Text>
-      {jobChip || primarySegment?.isMentored ? (
-        <View style={styles.detailJobPillRow}>
-          <DetailJobPill chip={jobChip} isMentored={primarySegment?.isMentored === true} />
-        </View>
-      ) : null}
+      <View style={styles.swapSummaryTitleRow}>
+        <Text style={styles.swapSummaryTitle}>{summary.title}</Text>
+        <DetailJobPill chip={jobChip} isMentored={primarySegment?.isMentored === true} />
+      </View>
       <Text style={styles.swapSummaryDate}>{formatShiftDate(entry.date)}</Text>
       {summaryNote ? <Text style={styles.swapSummaryNote}>{summaryNote}</Text> : null}
       <Text style={styles.swapSummaryMeta}>{summary.meta}</Text>
