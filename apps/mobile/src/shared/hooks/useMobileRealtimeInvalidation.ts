@@ -8,11 +8,12 @@ import {
 import { getUserIdFromAccessToken } from "../lib/access-token";
 import { getSupabaseClient } from "../lib/supabase";
 
-const ORG_FILTER_TABLES: MobileRealtimeTable[] = [
+export const ORG_FILTER_TABLES: MobileRealtimeTable[] = [
   "organizations",
   "focus_areas",
   "shift_categories",
   "jobs",
+  "job_shift_overrides",
   "absence_types",
   "coverage_requirements",
   "departments",
@@ -28,6 +29,7 @@ const ORG_FILTER_TABLES: MobileRealtimeTable[] = [
   "schedule_cell_snapshots",
   "schedule_cell_segments",
   "schedule_notes",
+  "day_staffing_needs",
   "profile_change_requests",
   "recurring_shifts",
   "publish_history",

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CURRENT_TERMS_VERSION } from "@dubgrid/domain";
 
-const requireMobileAuth = vi.fn();
+const requireFreshMobileAuth = vi.fn();
 const fetchMobileAbsenceTypes = vi.fn();
 const fetchMobileCertifications = vi.fn();
 const fetchMobileDepartments = vi.fn();
@@ -30,7 +30,7 @@ vi.mock("@/features/mobile/server", () => ({
   fetchMobileIndicatorTypes,
   fetchMobileFocusAreas,
   fetchMobileRoles,
-  requireMobileAuth,
+  requireFreshMobileAuth,
   fetchLinkedEmployeeForUser,
   fetchMobileUnreadNotificationCount,
   fetchMobileTermsAcceptedVersion,
@@ -43,7 +43,7 @@ describe("GET /api/mobile/v1/bootstrap", () => {
   });
 
   it("returns the mobile bootstrap payload for the authenticated session", async () => {
-    requireMobileAuth.mockResolvedValue({
+    requireFreshMobileAuth.mockResolvedValue({
       user: {
         id: "8af6f242-c060-4920-a7db-91b4cb66fd26",
         email: "manager@dubgrid.com",

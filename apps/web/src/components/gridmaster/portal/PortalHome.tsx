@@ -67,6 +67,7 @@ function useProblems(role?: PlatformStaffRole) {
     queryFn: fetchProblems,
     // Stripe is asked each time, and records rarely change by the minute.
     staleTime: 5 * 60_000,
+    refetchInterval: 5 * 60_000,
   });
   return {
     problems: data?.problems.filter(({ kind }) => !role || PROBLEM_ROLES[kind] === role),

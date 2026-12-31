@@ -14,13 +14,14 @@ import type { PublishHistoryEntry } from "@/types";
  * published, every cell they put live since they last looked is a change worth
  * highlighting: publishing an Auto-built week and then a fix to two of its
  * days otherwise unmarked the rest of the week. The newest entry is the row
- * the publish just created, so it is always theirs; another scheduler's
- * publications keep the reader rule.
+ * the publish just created, so it is always theirs, unless `justPublished` is
+ * false; another scheduler's publications keep the reader rule.
  */
 export function markOwnPublicationAsAdditions(
   entries: PublishHistoryEntry[],
   publisherId?: string | null,
   since?: string | null,
+  { justPublished = true }: { justPublished?: boolean } = {},
 ): PublishHistoryEntry[] {
   if (entries.length === 0) return entries;
   let newest = entries[0]!;
@@ -33,7 +34,8 @@ export function markOwnPublicationAsAdditions(
   const isRecent = (entry: PublishHistoryEntry) =>
     entry === newest || !hasSince || Date.parse(entry.publishedAt) > sinceTime;
   const isOwn = (entry: PublishHistoryEntry) =>
-    entry === newest || (hasSince && !!publisherId && entry.publishedBy === publisherId);
+    (justPublished && entry === newest) ||
+    (hasSince && !!publisherId && entry.publishedBy === publisherId);
   return entries.filter(isRecent).map((entry) =>
     !isOwn(entry)
       ? entry

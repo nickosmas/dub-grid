@@ -27,9 +27,10 @@ vi.mock("@/lib/with-timeout", () => ({
   withTimeoutOrThrow: (...args: unknown[]) => withTimeoutOrThrow(...args),
 }));
 
-vi.mock("@/lib/supabase-service", () => ({
-  getServiceClient: () => ({ from: (table: string) => serviceFrom(table) }),
-}));
+vi.mock("@/lib/supabase-service", () => {
+  const client = () => ({ from: (table: string) => serviceFrom(table) });
+  return { getServiceClient: client, getUncachedServiceClient: client };
+});
 
 vi.mock("@/lib/logger", () => ({
   default: { error: (...args: unknown[]) => loggerError(...args) },

@@ -7,6 +7,7 @@ export type MobileRealtimeTable =
   | "focus_areas"
   | "shift_categories"
   | "jobs"
+  | "job_shift_overrides"
   | "absence_types"
   | "coverage_requirements"
   | "departments"
@@ -22,6 +23,7 @@ export type MobileRealtimeTable =
   | "schedule_cell_snapshots"
   | "schedule_cell_segments"
   | "schedule_notes"
+  | "day_staffing_needs"
   | "profile_change_requests"
   | "notifications"
   | "recurring_shifts"
@@ -38,6 +40,7 @@ export function getMobileRealtimeInvalidationKeys(
   const bootstrap = ["mobile", "bootstrap"] as const;
   const profile = mobileQueryKeys.profile(accessToken);
   const people = mobileQueryKeys.people(accessToken);
+  const managementUsers = mobileQueryKeys.managementUsers(accessToken);
   const person = mobileQueryKeys.personPrefix(accessToken);
   const schedule = ["mobile", "schedule"] as const;
   const requests = ["mobile", "requests"] as const;
@@ -57,22 +60,34 @@ export function getMobileRealtimeInvalidationKeys(
     case "focus_areas":
     case "shift_categories":
     case "jobs":
+    case "job_shift_overrides":
     case "absence_types":
     case "coverage_requirements":
     case "departments":
     case "certifications":
     case "organization_roles":
     case "indicator_types":
-      return [bootstrap, profile, schedule, requests, person, dashboard];
+      return [bootstrap, profile, schedule, requests, person, dashboard, shiftSwapOptions];
     case "organization_memberships":
+      return [bootstrap, profile, people, person, managementUsers];
     case "subscriptions":
       return [bootstrap, profile, people, person];
     case "invitations":
-      return [bootstrap, profile, people, person, dashboard];
+      return [bootstrap, profile, people, person, managementUsers, dashboard];
     case "employees":
-      return [bootstrap, profile, people, person, schedule, requests, dashboard, shiftSwapOptions];
+      return [
+        bootstrap,
+        profile,
+        people,
+        person,
+        managementUsers,
+        schedule,
+        requests,
+        dashboard,
+        shiftSwapOptions,
+      ];
     case "shift_requests":
-      return [requests, schedule, dashboard];
+      return [requests, schedule, dashboard, shiftSwapOptions];
     case "schedule_cells":
     case "schedule_cell_snapshots":
     case "schedule_cell_segments":
@@ -81,14 +96,17 @@ export function getMobileRealtimeInvalidationKeys(
     // schedule; indicators do not change the admin dashboard's figures.
     case "schedule_notes":
       return [schedule];
+    // An added or removed open shift (item 64b).
+    case "day_staffing_needs":
+      return [requests, schedule, dashboard];
     case "profile_change_requests":
-      return [profileChangeRequests, profileChangeRequestsOwn];
+      return [profileChangeRequests, profileChangeRequestsOwn, profile];
     case "notifications":
       return [notifications, bootstrap, notificationFacets];
     case "recurring_shifts":
       return [schedule, requests, dashboard, shiftSwapOptions];
     case "publish_history":
-      return [schedule, dashboard];
+      return [schedule, requests, dashboard];
     case "audit_log":
     case "impersonation_sessions":
       return [bootstrap, profile];
