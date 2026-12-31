@@ -322,7 +322,7 @@ one it names.
   one drawn per visit ("Happy first day of fall," or "Sweater weather is
   here,", "Trick or treat,", "Grateful for you,", "Hoppy Easter,"), and
   its calm line is one "Enjoy ...!" ("Enjoy a spooky Halloween!",
-  "Enjoy ringing in 2027!") (owner, 2026-12-11). Holidays of one
+  "Enjoy New Year's Eve!") (owner, 2026-12-11). Holidays of one
   faith or culture (Hanukkah, Diwali, Lunar New Year), Juneteenth, and somber
   or narrow days (Memorial, Veterans and MLK Day, 9/11, Mother's and Father's
   Day) are left out. One calendar in `@dubgrid/domain` serves both apps,
@@ -1567,7 +1567,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `217`.
+  checksum-locked through `218`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.
