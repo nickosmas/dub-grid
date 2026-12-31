@@ -31,14 +31,16 @@ import { getEditorDismissLabel } from "@/components/ui/editor-action-labels";
 import { useOwnContactCheck } from "@/components/account/useOwnContactCheck";
 import { UnsavedChangesBar, UnsavedChangesScope } from "@/components/ui/UnsavedChangesBar";
 import { useUnsavedChangesPrompt } from "@/components/ui/use-unsaved-changes-prompt";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIsInSandbox } from "@/hooks";
+import { queryKeys } from "@/lib/query-keys";
 import type { PlatformAccess } from "@dubgrid/authz";
 import { teamAccessLabel } from "@/features/gridmaster/team";
+import { useOwnProfileChangeRequests } from "@/hooks/useOwnProfileChangeRequests";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
 import {
   cancelOwnProfileChangeRequest,
   createOwnProfileChangeRequest,
-  fetchOwnProfileChangeRequests,
   requireCredentialAssurance,
   updateBrowserUserEmail,
   updateSelfProfileDetails,
@@ -222,7 +224,6 @@ export function ProfilePanel({
   const seededIdentityRef = useRef<string | null>(null);
   const accountDraftTouchedRef = useRef(false);
 
-  const [changeRequests, setChangeRequests] = useState<ProfileChangeRequest[]>([]);
   const [requestFirstName, setRequestFirstName] = useState("");
   const [requestLastName, setRequestLastName] = useState("");
   const [requestNote, setRequestNote] = useState("");
@@ -339,24 +340,21 @@ export function ProfilePanel({
   // self-gated, so an admin really can open it from their own profile - fetch
   // the real membership record so that path has accurate initialPermissions
   // and a working expectedUpdatedAt instead of silently no-op'ing on save.
-  const [selfMembership, setSelfMembership] = useState<OrganizationUser | null>(null);
-  useEffect(() => {
-    if (!canManageManagementAccess || !orgId || !user) {
-      setSelfMembership(null);
-      return;
-    }
-    let cancelled = false;
-    fetchOrganizationUsers(orgId)
-      .then((users) => {
-        if (!cancelled) setSelfMembership(users.find((u) => u.id === user.id) ?? null);
-      })
-      .catch(() => {
-        if (!cancelled) setSelfMembership(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [canManageManagementAccess, orgId, user]);
+  const queryClient = useQueryClient();
+  const membersQuery = useQuery({
+    queryKey: queryKeys.org.users(orgId ?? ""),
+    queryFn: () => fetchOrganizationUsers(orgId!),
+    enabled: canManageManagementAccess && Boolean(orgId) && Boolean(user),
+  });
+  const selfMembership = canManageManagementAccess
+    ? (membersQuery.data?.find((member) => member.id === user?.id) ?? null)
+    : null;
+  const setSelfMembership = (updated: OrganizationUser) => {
+    if (!orgId) return;
+    queryClient.setQueryData<OrganizationUser[]>(queryKeys.org.users(orgId), (members) =>
+      members?.map((member) => (member.id === updated.id ? updated : member)),
+    );
+  };
 
   const selfDirectoryPerson: DirectoryPerson | null =
     employee && user
@@ -478,26 +476,12 @@ export function ProfilePanel({
     return savedEmployee;
   }
 
-  useEffect(() => {
-    // Change requests are org-scoped and the route refuses a non-member, so
-    // there is nothing to ask for without a membership.
-    const needsRequests = isOrgMember && !canEditProfileDirectly;
-    if (!orgId || !needsRequests) {
-      setChangeRequests([]);
-      return;
-    }
-    let cancelled = false;
-    fetchOwnProfileChangeRequests(orgId)
-      .then((result) => {
-        if (!cancelled) setChangeRequests(result.requests);
-      })
-      .catch(() => {
-        if (!cancelled) setChangeRequests([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [canEditProfileDirectly, isOrgMember, orgId]);
+  // Change requests are org-scoped and the route refuses a non-member, so
+  // there is nothing to ask for without a membership.
+  const { requests: changeRequests, putRequest } = useOwnProfileChangeRequests(
+    orgId,
+    isOrgMember && !canEditProfileDirectly,
+  );
 
   const pendingRequests = changeRequests.filter((r) => r.status === "pending");
   const pendingNameRequest = pendingRequests.find((r) => r.type === "profile_update");
@@ -635,7 +619,7 @@ export function ProfilePanel({
         requestedChanges: requested,
         requestNote: normalizeStaffNotes(requestNote),
       });
-      setChangeRequests((cur) => [result.request, ...cur]);
+      putRequest(result.request);
       setRequestFirstName("");
       setRequestLastName("");
       setRequestNote("");
@@ -653,7 +637,7 @@ export function ProfilePanel({
     setCancellingId(request.id);
     try {
       const result = await cancelOwnProfileChangeRequest(request.id);
-      setChangeRequests((cur) => cur.map((r) => (r.id === result.request.id ? result.request : r)));
+      putRequest(result.request);
       toast.success("Name change request canceled.");
     } catch (err) {
       toast.error(extractErrorMessage(err, "Couldn't cancel that request. Try again."));

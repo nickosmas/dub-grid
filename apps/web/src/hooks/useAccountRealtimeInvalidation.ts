@@ -8,7 +8,13 @@ import { broadcastInvalidation } from "@/lib/cache-broadcast";
 import { queryKeys } from "@/lib/query-keys";
 import { getBrowserSupabaseClient } from "@/features/account/client";
 
-type AccountRealtimeTable = "profiles" | "user_sessions" | "notification_preferences";
+type AccountRealtimeTable =
+  | "profiles"
+  | "user_sessions"
+  | "notification_preferences"
+  | "employees"
+  | "organization_memberships"
+  | "schedule_change_views";
 
 export function getAccountRealtimeInvalidationKeys(
   userId: string,
@@ -20,6 +26,13 @@ export function getAccountRealtimeInvalidationKeys(
   switch (table) {
     case "profiles":
       return [accountAll, queryKeys.org.bootstrap()];
+    // My profile shows the person's staff record and access.
+    case "employees":
+    case "organization_memberships":
+      return [accountAll];
+    // Its key starts with an organization this topic doesn't name.
+    case "schedule_change_views":
+      return [];
     case "user_sessions":
       return [queryKeys.account.sessions(userId)];
     case "notification_preferences":
@@ -32,6 +45,12 @@ export function invalidateAccountRealtimeQueries(
   userId: string,
   table: AccountRealtimeTable,
 ): void {
+  if (table === "schedule_change_views") {
+    void queryClient.invalidateQueries({
+      predicate: ({ queryKey }) => queryKey[0] === "shifts" && queryKey[2] === "schedule-changes",
+    });
+    return;
+  }
   for (const queryKey of getAccountRealtimeInvalidationKeys(userId, table)) {
     void queryClient.invalidateQueries({ queryKey });
     broadcastInvalidation(queryKey);
@@ -61,6 +80,9 @@ export function useAccountRealtimeInvalidation({
         { table: "profiles", topic, onEvent: handleChange },
         { table: "user_sessions", topic, onEvent: handleChange },
         { table: "notification_preferences", topic, onEvent: handleChange },
+        { table: "employees", topic, onEvent: handleChange },
+        { table: "organization_memberships", topic, onEvent: handleChange },
+        { table: "schedule_change_views", topic, onEvent: handleChange },
       ],
       {
         onReconnectAfterError: () => {

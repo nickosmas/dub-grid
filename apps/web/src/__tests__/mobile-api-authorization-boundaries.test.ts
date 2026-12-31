@@ -16,7 +16,7 @@ const implementationRoot = path.join(
 );
 
 const delegatedMobileAuthorization =
-  /\b(?:requireMobileAuth|requireMobileSensitiveActionAuth|requireMobileStepUpSession|requireManagementAccessActor|requireManagementRosterActor)\s*\(/;
+  /\b(?:requireMobileAuth|requireFreshMobileAuth|requireMobileSensitiveActionAuth|requireMobileStepUpSession|requireManagementAccessActor|requireManagementRosterActor)\s*\(/;
 
 const INDEPENDENT_ROUTE_IMPLEMENTATIONS: Record<string, string> = {
   "auth-domain-reminder":

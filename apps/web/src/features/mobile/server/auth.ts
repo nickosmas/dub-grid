@@ -46,7 +46,12 @@ export type MobileAuthContext = ResolvedMobileAuthContext<Organization>;
  */
 const AUTH_MEMO_MS = 5_000;
 const AUTH_MEMO_MAX = 500;
-const authMemo = new Map<string, { expiresAt: number; context: Promise<MobileAuthContext> }>();
+/** Young enough to have been read after the change that asked for a fresh one. */
+const AUTH_MEMO_FRESH_MS = 100;
+const authMemo = new Map<
+  string,
+  { startedAt: number; expiresAt: number; context: Promise<MobileAuthContext> }
+>();
 
 /** Test seam: forgets every remembered context. */
 export function resetMobileAuthMemoForTests(): void {
@@ -56,11 +61,18 @@ export function resetMobileAuthMemoForTests(): void {
 function rememberedContext(
   accessToken: string,
   allowAal1ForStepUp: boolean,
+  fresh = false,
 ): Promise<MobileAuthContext> {
   const now = Date.now();
   const key = `${allowAal1ForStepUp ? 1 : 0}:${createHash("sha256").update(accessToken).digest("base64url")}`;
   const remembered = authMemo.get(key);
-  if (remembered && remembered.expiresAt > now) return remembered.context;
+  if (
+    remembered &&
+    remembered.expiresAt > now &&
+    (!fresh || now - remembered.startedAt < AUTH_MEMO_FRESH_MS)
+  ) {
+    return remembered.context;
+  }
   if (authMemo.size >= AUTH_MEMO_MAX) {
     for (const [staleKey, entry] of authMemo) {
       if (entry.expiresAt <= now) authMemo.delete(staleKey);
@@ -68,7 +80,7 @@ function rememberedContext(
     if (authMemo.size >= AUTH_MEMO_MAX) authMemo.clear();
   }
   const context = resolveTokenContext(accessToken, allowAal1ForStepUp);
-  authMemo.set(key, { expiresAt: now + AUTH_MEMO_MS, context });
+  authMemo.set(key, { startedAt: now, expiresAt: now + AUTH_MEMO_MS, context });
   // A refusal or an outage is answered once and asked again next time.
   context.catch(() => {
     if (authMemo.get(key)?.context === context) authMemo.delete(key);
@@ -127,10 +139,11 @@ export function mobileAppUnavailableResponse(): NextResponse {
 async function resolveMobileRequestAuth(
   req: NextRequest,
   allowAal1ForStepUp: boolean,
+  fresh = false,
 ): Promise<MobileAuthContext | { response: NextResponse }> {
   const accessToken = extractMobileBearerToken(req.headers.get("authorization"));
   // Started together: the flag no longer holds up verification.
-  const context = accessToken ? rememberedContext(accessToken, allowAal1ForStepUp) : null;
+  const context = accessToken ? rememberedContext(accessToken, allowAal1ForStepUp, fresh) : null;
   context?.catch(() => {});
 
   if (!(await isFeatureEnabled("mobile_api"))) {
@@ -194,6 +207,16 @@ export function requireMobileAuth(
   req: NextRequest,
 ): Promise<MobileAuthContext | { response: NextResponse }> {
   return resolveMobileRequestAuth(req, false);
+}
+
+/**
+ * For the bootstrap, which the app reads again the moment a role, permission
+ * or setting changes: a remembered context would answer with the old ones.
+ */
+export function requireFreshMobileAuth(
+  req: NextRequest,
+): Promise<MobileAuthContext | { response: NextResponse }> {
+  return resolveMobileRequestAuth(req, false, true);
 }
 
 /** Only identity/step-up handlers may admit AAL1 while a verified factor exists. */

@@ -36,7 +36,7 @@ import { changedElsewhereMessage, DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/d
 // Overview tab for the gridmaster OrganizationDetail view.
 
 export function OverviewTab({
-  organization,
+  organization: latest,
   onOrgUpdated,
   children,
 }: {
@@ -46,9 +46,13 @@ export function OverviewTab({
   children?: ReactNode;
 }) {
   const { can } = usePortal();
+  const [editing, setEditing] = useState(false);
+  const [baseline, setBaseline] = useState(latest);
+  // What Edit opened on, so a refresh mid-edit neither wipes what was typed nor
+  // lets the save pass off someone else's newer change as already seen.
+  const organization = editing && baseline.id === latest.id ? baseline : latest;
   const health = usePortalOrganizationHealth(organization.id);
   const initialAddress = getOrganizationAddressFields(organization);
-  const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState(organization.name);
   const [editPhone, setEditPhone] = useState(organization.phone);
   const [editTimezone, setEditTimezone] = useState(organization.timezone ?? "");
@@ -136,11 +140,12 @@ export function OverviewTab({
     setReviewOpen(false);
   }
 
-  // Reset edit state when switching to a different organization
+  // Follow the saved details, except under an edit of the same organization.
   useEffect(() => {
+    if (editing && baseline.id === latest.id) return;
     setEditing(false);
     resetEditState();
-  }, [organization.id, organization.updatedAt]);
+  }, [latest.id, latest.updatedAt, editing]);
 
   // Saving goes through a review first, so leaving only offers Discard.
   useNavigationGuard("gridmaster-org-details", { isDirty: () => editing && hasChanges && !saving });
@@ -390,6 +395,7 @@ export function OverviewTab({
                   className="dg-btn dg-btn-secondary dg-btn-sm"
                   onClick={() => {
                     resetEditState();
+                    setBaseline(latest);
                     setEditing(true);
                   }}
                 >
