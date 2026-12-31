@@ -680,6 +680,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       (canLoadMeTeamSchedule &&
         meTeamScheduleQuery.isPlaceholderData &&
         meTeamScheduleQuery.fetchStatus !== "paused"));
+  // Either way the entries held are another week's, so no figure is this one's.
+  const isWeekUnknown = isRangeSwitching || isRangeUnreachable;
   // The weeks either side of Home's are fetched once it lands, so the stepper
   // finds the whole week in cache.
   usePrefetchAdjacentHomeWeeks({
@@ -1507,7 +1509,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
 
   const meStickyHeader = !isTeamScope ? (
     <WeekNavigatorHeader
-      hoursLabel={isRangeSwitching ? null : formatScheduledHours(meWeeklyHours)}
+      hoursLabel={isWeekUnknown ? null : formatScheduledHours(meWeeklyHours)}
       loading={isRangeSwitching}
       range={range}
       timeZone={timeZone}
@@ -1998,7 +2000,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           greeting={homeGreeting.greeting}
           holiday={homeDayCalm ? null : homeHoliday}
           look={homeGreeting.look}
-          hours={isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0)}
+          hours={isWeekUnknown ? null : (meWeeklyHours?.scheduledHours ?? 0)}
           loading={isRangeSwitching}
           range={range}
           shiftCount={countScheduledShifts(activeEntries)}
@@ -2019,7 +2021,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       <View style={styles.duoWeekFigure}>
         <DuoHomeWeek
           holiday={homeHoliday}
-          hours={isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0)}
+          hours={isWeekUnknown ? null : (meWeeklyHours?.scheduledHours ?? 0)}
           loading={isRangeSwitching}
           range={range}
           shiftCount={countScheduledShifts(activeEntries)}
@@ -2040,7 +2042,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       if (date) commitSelectedDate(date);
     },
     week: {
-      hours: isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0),
+      hours: isWeekUnknown ? null : (meWeeklyHours?.scheduledHours ?? 0),
       loading: isRangeSwitching,
       range,
       shiftCount: countScheduledShifts(activeEntries),
