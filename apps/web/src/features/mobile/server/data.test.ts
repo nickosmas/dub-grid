@@ -585,6 +585,10 @@ function createServiceClientForOpenShifts(options?: {
   jobArchived?: boolean;
   /** Rows `day_staffing_needs_in_range` answers with (item 64b). */
   staffingNeeds?: unknown[];
+  /** Gives the shift no area of its own, as work with no shift has none. */
+  shiftNamesNoArea?: boolean;
+  /** The areas the one person works in. */
+  personAreaIds?: number[];
 }) {
   const assignments = [
     {
@@ -593,7 +597,7 @@ function createServiceClientForOpenShifts(options?: {
       name: "Day Shift",
       shiftId: 101,
       jobId: 91,
-      focusAreaId: 12,
+      focusAreaId: options?.shiftNamesNoArea ? null : 12,
       defaultStartTime: "07:00:00",
       defaultEndTime: "15:00:00",
     },
@@ -691,7 +695,7 @@ function createServiceClientForOpenShifts(options?: {
         certification_id: null,
         role_ids: [],
         seniority: 1,
-        focus_area_ids: [12],
+        focus_area_ids: options?.personAreaIds ?? [12],
         phone: null,
         email: "nic@example.com",
         contact_notes: null,
@@ -2427,6 +2431,50 @@ describe("fetchMobileOpenShifts", () => {
 
       expect(await needed(1)).toEqual([]);
       expect(await needed(2)).toEqual([1]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("doesn't offer a called-off job with no area again in the person's other areas", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-04-15T18:00:00.000Z"));
+
+    try {
+      const offered = async (personAreaIds: number[]) => {
+        const calledOff = createPendingOpenShiftVolunteerRow({
+          parent_request_id: "calloff-1",
+          status: "open",
+        });
+        const shifts = await fetchMobileOpenShifts(
+          createServiceClientForOpenShifts({
+            shiftNamesNoArea: true,
+            personAreaIds,
+            shiftRequests: [
+              {
+                ...calledOff,
+                requester_state: { ...calledOff.requester_state, focusAreaId: null },
+              },
+            ],
+          }) as never,
+          {
+            orgId: "org-1",
+            employee: {
+              id: "another-employee",
+              certificationId: null,
+              focusAreaIds: [12],
+              roleIds: [777],
+            } as never,
+            startDate: "2026-04-16",
+            endDate: "2026-04-16",
+            timeZone: "America/Los_Angeles",
+          },
+        );
+        return shifts.filter((shift) => shift.id.startsWith("coverage_gap_")).length;
+      };
+
+      expect(await offered([99])).toBe(1);
+      expect(await offered([99, 12])).toBe(0);
     } finally {
       vi.useRealTimers();
     }

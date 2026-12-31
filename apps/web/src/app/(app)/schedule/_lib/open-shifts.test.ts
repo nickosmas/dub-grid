@@ -388,6 +388,30 @@ describe("buildGridCalloffOpenShiftsFromRequests", () => {
     ).toBe(0.5);
   });
 
+  it("counts a called-off job with no shift in every area the person works in", () => {
+    const [calledOff] = buildGridCalloffOpenShiftsFromRequests({
+      requests: [
+        buildShiftRequest({
+          status: "open",
+          parentRequestId: "calloff-1",
+          requesterFocusAreaId: null,
+        }),
+      ],
+      employees: [buildEmployee({ focusAreaIds: [11, 12] })],
+      startDate: "2026-01-01",
+      endDate: "2026-12-31",
+    });
+    const countedIn = (focusAreaId: number) =>
+      countCalledOffShiftsForCoverageGap({
+        gap: buildCoverageGap({ focusAreaId }),
+        calloffOpenShifts: [calledOff!],
+        mentoredCredit: 1,
+      });
+
+    expect(calledOff!.focusAreaId).toBe(11);
+    expect([11, 12, 13].map(countedIn)).toEqual([1, 1, 0]);
+  });
+
   it("leaves only the places no volunteer or called-off shift already has", () => {
     const place = { ...buildCoverageGap(), needed: 2 };
     const calledOff = buildShiftRequest({ status: "open", parentRequestId: "calloff-1" });
