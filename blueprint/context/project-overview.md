@@ -295,6 +295,12 @@ one it names.
   shows the first faces and a count and opens the Schedule (Day view for a
   day); Home lists nobody, and the row is absent when nobody works (owner,
   2026-12-08). Design: "Working that day" canvas, web boards.
+- The whole card scrolls (owner, 2026-12-30): its top shrinks all together as
+  the days move up, until only the greeting on one line and the view switch
+  stay, and the days take the room. It opens scrolled only as far as it takes to
+  show the chosen shift, or today. Design: option A on the "Home card:
+  collapsing on scroll" canvas
+  (https://claude.ai/artifact/9dwuwLmJoT4Mm5TBxzGRua).
 - A 2 Weeks | Month switch sits in the card, as on the open iPhone Duo; it
   replaces 61a's "always 2 weeks". Month keeps the card (the month's hours;
   staff see each shift type's count and the next shift, managers Your hours
