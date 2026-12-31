@@ -108,3 +108,10 @@ export function recurringOverlapSkippedLine(days: number): string {
     ? "1 day skipped: it would overlap a shift the day before or after."
     : `${days} days skipped: they would overlap a shift the day before or after.`;
 }
+
+/** "1 day skipped: its shift has already started." */
+export function recurringStartedSkippedLine(days: number): string {
+  return days === 1
+    ? "1 day skipped: its shift has already started."
+    : `${days} days skipped: their shifts have already started.`;
+}

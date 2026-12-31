@@ -1240,6 +1240,26 @@ describe("fairness in a build", () => {
     expect(preview.choices[0]).toMatchObject({ reason: "tie", count: 0, others: 4 });
   });
 
+  it("does not call someone the only choice when others were passed over for overtime", () => {
+    const world = buildSuggestionWorld({
+      requirements: MA_ONLY,
+      draft: { [`ana|${MON}`]: { work: [DAY_MA] } },
+      qualified: { dan: [], eve: [] },
+    });
+    const preview = previewCoverageBuild(world, {
+      dateKey: MON,
+      fairness: rule({}),
+      overtime: {
+        thresholdHours: 40,
+        weekHours: (id, _dateKey, days) => (id === "cat" ? 40 : 0) + 8 * planned(id, days),
+      },
+    });
+
+    expect(preview.choices).toEqual([
+      expect.objectContaining({ employeeId: "ben", reason: "passedOver", others: 1 }),
+    ]);
+  });
+
   it("says when only one person could fill it", () => {
     const world = buildSuggestionWorld({
       requirements: MA_ONLY,
@@ -1493,6 +1513,46 @@ describe("a build moving its own shifts to a gap", () => {
     expect(preview.choices.find((choice) => choice.employeeId === "ana")?.reason).toBe("moved");
   });
 
+  describe("when only one person is free for two gaps on a day", () => {
+    const wants = (employee: string, assignmentId: number): CoverageFairnessRule => ({
+      standing: (employeeId, _dateKey, id) => ({
+        preference: employeeId !== employee ? "none" : id === assignmentId ? "match" : "other",
+        weekends: null,
+        nights: null,
+        hours: 0,
+      }),
+    });
+    const build = (options: { eveningStaff?: number; people?: string[]; wants: number }) =>
+      previewCoverageBuild(
+        buildSuggestionWorld({
+          requirements: [
+            requirements[0],
+            { ...requirements[1], minStaff: options.eveningStaff ?? 1 },
+          ],
+          people: options.people ?? ["ana"],
+          qualified,
+          draft: {},
+        }),
+        { dateKey: MON, fairness: wants("ana", options.wants) },
+      );
+
+    it("gives them the one they prefer, whichever comes first", () => {
+      expect(placed(build({ wants: EVE_SC }))).toEqual([`ana ${MON} ${ROW_SC}`]);
+      expect(placed(build({ wants: DAY_MA }))).toEqual([`ana ${MON} ${ROW_MA}`]);
+      expect(build({ wants: EVE_SC }).choices.map((choice) => choice.reason)).toEqual([
+        "preference",
+      ]);
+    });
+
+    it("never leaves more shifts short for it", () => {
+      expect(placed(build({ wants: EVE_SC, eveningStaff: 2 }))).toEqual([`ana ${MON} ${ROW_MA}`]);
+      expect(placed(build({ wants: DAY_MA, people: ["ana", "ben"] })).sort()).toEqual([
+        `ana ${MON} ${ROW_SC}`,
+        `ben ${MON} ${ROW_MA}`,
+      ]);
+    });
+  });
+
   it("moves a shift to another day when that frees the person for a gap", () => {
     // Monday needs a Med Aide, Tuesday an Evening; each person works one day.
     // Cat covers the next Monday from the draft.
@@ -1563,5 +1623,86 @@ describe("a build moving its own shifts to a gap", () => {
 
     expect(placed(preview)).toEqual([`ana ${MON} ${ROW_MA}`]);
     expect(preview.shortCells).toEqual([{ rowKey: ROW_SC, dateKey: MON, staffShort: 1 }]);
+  });
+});
+
+describe("work that has already started", () => {
+  // Monday's shifts have begun; its row still counts because another in it has not.
+  const startedMonday = (options: SuggestionWorldOptions): CoverageSuggestionInput => ({
+    ...buildSuggestionWorld(options),
+    hasStarted: (dateKey) => dateKey <= MON,
+  });
+
+  it("never moves someone back off a day that has passed", () => {
+    const tueShort = {
+      requirements: MA_ONLY,
+      ...nobodyElse,
+      published: {
+        [`ana|${TUE}`]: { work: [DAY_MA] },
+        [`ben|${TUE}`]: { work: [DAY_MA] },
+        [`ben|${MON}`]: { work: [DAY_MA] },
+        [`cat|${MON}`]: { work: [DAY_MA] },
+      },
+      draft: {
+        [`ben|${TUE}`]: { work: [DAY_MA] },
+        [`ana|${MON}`]: { work: [DAY_MA] },
+        [`ben|${MON}`]: { work: [DAY_MA] },
+        [`cat|${MON}`]: { work: [DAY_MA] },
+      },
+    };
+    const back = (input: CoverageSuggestionInput) =>
+      about(suggestCoverageFixes(input).suggestions, ROW_MA, TUE).filter(
+        (suggestion) => suggestion.employeeId === "ana",
+      );
+    expect(back(buildSuggestionWorld(tueShort))[0].overrides.map((day) => day.dateKey)).toEqual([
+      TUE,
+      MON,
+    ]);
+    expect(back(startedMonday(tueShort)).map((fix) => [fix.kind, fix.overrides.length])).toEqual([
+      ["restore", 1],
+    ]);
+  });
+
+  it("never restores a shift that has begun", () => {
+    const { suggestions } = suggestCoverageFixes(
+      startedMonday({
+        requirements: MA_ONLY,
+        published: { [`ana|${MON}`]: { work: [DAY_MA] } },
+        draft: {},
+      }),
+    );
+    expect(suggestions.filter((suggestion) => suggestion.kind === "restore")).toEqual([]);
+  });
+});
+
+describe("a requirement several jobs can fill", () => {
+  // One count for the whole Day Shift, met by either job.
+  const either = [DAY_MA, DAY_CN].map((assignmentId) => ({
+    focusAreaId: 1,
+    jobId: null,
+    preferredShiftId: null,
+    assignmentId,
+    dayOfWeek: null,
+    minStaff: 1,
+  })) as unknown as SuggestionWorldOptions["requirements"];
+  const world = () => buildSuggestionWorld({ requirements: either, draft: {}, people: ["ana"] });
+
+  it("offers someone the job they are free for when they can't take the first", () => {
+    const { suggestions } = suggestCoverageFixes({
+      ...world(),
+      availability: (_id, _dateKey, assignmentId) =>
+        assignmentId === DAY_CN ? { kind: "free" } : { kind: "started" },
+    });
+    const monday = suggestions.filter((suggestion) => suggestion.subject.dateKey === MON);
+    expect(monday.map((suggestion) => suggestion.subject.assignmentId)).toEqual([DAY_CN]);
+  });
+
+  it("gives the first reason when they can take neither", () => {
+    const { ruledOut } = suggestCoverageFixes({
+      ...world(),
+      availability: (_id, _dateKey, assignmentId) =>
+        assignmentId === DAY_CN ? { kind: "onlyJobs" } : { kind: "started" },
+    });
+    expect(ruledOut[0].reason).toEqual({ kind: "started" });
   });
 });
