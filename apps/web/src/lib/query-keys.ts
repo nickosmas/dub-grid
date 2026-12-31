@@ -201,5 +201,6 @@ export const queryKeys = {
   // Client-visible subset of platform kill switches (stripe/csv_import/csv_export) —
   // not org-scoped, see apps/web/src/hooks/useClientFeatureFlags.ts.
   featureFlags: () => ["featureFlags"] as const,
+  platformMessagesAll: () => ["platformMessages"] as const,
   platformMessages: (orgId: string | null) => ["platformMessages", orgId] as const,
 } as const;
