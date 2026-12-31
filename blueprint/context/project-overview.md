@@ -1184,15 +1184,17 @@ one it names.
 ### Web banners (owner, 2026-12-29)
 
 - A banner on a page, panel or form is a plain card: the surface color, a fine
-  edge with a soft shadow, slightly rounded corners, neutral text and a 30px
-  color icon, which alone carries the tone. Banners stack, never side by side.
+  edge and no shadow, the same 8px corners as the cards around it, neutral text
+  and a 30px color icon, which alone carries the tone. A shadow is for what
+  floats over the page, such as a panel, popup, menu or toast (owner,
+  2026-12-30, replacing the soft shadow). Banners stack, never side by side.
 - What DubGrid itself says (something switched off, a message to customers) is a
   tinted strip across the page under the header, one to a row, so it never reads
   as one of the page's own banners.
 - What changes who you are or where you are (impersonation, View as a User,
   Practice Mode, being away) is a solid bar at the very top that stays there.
 - Where a staff status, an invitation or a suspended or archived organization
-  stands is one card, `StatusCard`: always white, its icon in color, a dashed
+  stands is one card, `StatusCard`, with a banner's corners: always white, its icon in color, a dashed
   gray edge for what is only planned.
 - Banners, toasts and status cards draw `NaturalIcon`, a set of our own in
   natural colors. Everything else on the web uses Lucide.
