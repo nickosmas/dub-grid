@@ -231,11 +231,7 @@ function AwayRunChangesCard({
         >
           <div style={{ fontSize: "var(--dg-fs-label)", fontWeight: 700 }}>{title}</div>
           {changes.draft.length > 0 ? (
-            <AwayRunChangeList
-              heading="Not published yet. When you publish:"
-              footnote="Staff still see the published schedule until then."
-              days={changes.draft}
-            />
+            <AwayRunChangeList heading="Draft changes:" days={changes.draft} />
           ) : null}
           {changes.published.length > 0 ? (
             <AwayRunChangeList heading="Published:" days={changes.published} />
@@ -248,11 +244,9 @@ function AwayRunChangesCard({
 
 function AwayRunChangeList({
   heading,
-  footnote,
   days,
 }: {
   heading: string;
-  footnote?: string;
   days: readonly AwayRunDayChange[];
 }) {
   return (
@@ -270,7 +264,6 @@ function AwayRunChangeList({
           )}
         </div>
       ))}
-      {footnote ? <div style={{ color: "var(--dg-color-text-muted)" }}>{footnote}</div> : null}
     </div>
   );
 }

@@ -1,13 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import {
-  CalendarCheck,
-  CircleCheck,
-  CircleDashed,
-  PencilLine,
-  type LucideIcon,
-} from "lucide-react";
+import { CalendarCheck, CircleCheck, PencilLine, type LucideIcon } from "lucide-react";
 import type { ShiftChange } from "@dubgrid/schedule-core";
 import { RequestDot } from "@/components/schedule-grid/badges";
 import { ShiftChangeWas } from "@/components/shift-change/ShiftChangeCard";
@@ -17,16 +11,10 @@ export interface PanelViewDetail {
   value: ReactNode;
 }
 
-export type PanelViewStatus =
-  | { kind: "unpublished"; personName: string; isSelf?: boolean }
-  | { kind: "changed"; change: ShiftChange }
-  | null;
-
 interface ShiftPanelViewProps {
   /** The cell's shifts or absence, drawn as in the day editor. */
   header: ReactNode;
   details: PanelViewDetail[];
-  status: PanelViewStatus;
   series: ReactNode;
   lastChange: string | null;
 }
@@ -91,28 +79,6 @@ const statusCard: React.CSSProperties = {
   flexDirection: "column",
   gap: 10,
 };
-
-function StatusCard({ status }: { status: NonNullable<PanelViewStatus> }) {
-  return (
-    <div style={statusCard}>
-      <StatusHeading
-        title={
-          status.kind === "unpublished" ? "Not published yet" : "Changed since it was published"
-        }
-        detail={
-          status.kind === "unpublished"
-            ? status.isSelf
-              ? "Staff see it once you publish."
-              : `${status.personName} sees this once you publish.`
-            : undefined
-        }
-        icon={CircleDashed}
-        color="var(--dg-color-warning-text)"
-      />
-      {status.kind === "changed" ? <ShiftChangeWas change={status.change} /> : null}
-    </div>
-  );
-}
 
 /**
  * A corrected past day, above the shift as it stands: when and by whom, the
@@ -303,13 +269,7 @@ export function RequestCard({ card, actions }: { card: PanelRequestCard; actions
 }
 
 /** What a repeating item holds and how it repeats, before anything is edited. */
-export function ShiftPanelView({
-  header,
-  details,
-  status,
-  series,
-  lastChange,
-}: ShiftPanelViewProps) {
+export function ShiftPanelView({ header, details, series, lastChange }: ShiftPanelViewProps) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       {header}
@@ -336,7 +296,6 @@ export function ShiftPanelView({
           ))}
         </dl>
       ) : null}
-      {status ? <StatusCard status={status} /> : null}
       {series}
       {lastChange ? (
         <div

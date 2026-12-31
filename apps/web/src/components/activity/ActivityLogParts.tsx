@@ -373,7 +373,7 @@ function DayChange({ day, startFolded }: { day: ActivityDayChange; startFolded: 
     <ShiftChangeCard
       change={day.change}
       layout="responsive"
-      showNewHeading={false}
+      showOneSideHeading={false}
       className="dg-activity-day-card"
     />
   );

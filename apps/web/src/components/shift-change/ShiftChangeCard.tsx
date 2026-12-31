@@ -3,6 +3,7 @@ import {
   formatScheduleTimeValue,
   formatShiftChangeHours,
   isNewShiftChange,
+  isRemovedShiftChange,
   type ShiftChange,
   type ShiftChangeItem,
   type ShiftChangeItemLabel,
@@ -11,7 +12,7 @@ import {
 } from "@dubgrid/schedule-core";
 import { cn } from "@/lib/utils";
 
-type SideTone = "before" | "after";
+type SideTone = "before" | "after" | "removed";
 
 const LABEL_TEXT: Record<ShiftChangeItemLabel, string> = {
   shift1: "Shift 1",
@@ -22,6 +23,12 @@ const LABEL_TEXT: Record<ShiftChangeItemLabel, string> = {
 /** Consecutive marked parts read as one highlighted run, as on the canvas. */
 /** Before, After and Changed from share one small-caps heading. */
 const SIDE_HEADING = "text-[length:var(--dg-fs-micro)] font-bold uppercase tracking-[0.08em]";
+
+const SIDE_COLOR: Record<SideTone, string> = {
+  before: "text-text-muted",
+  after: "text-brand",
+  removed: "text-danger-text",
+};
 
 function MarkedText({ parts, tone }: { parts: ShiftChangeTextPart[]; tone: SideTone }) {
   const runs: Array<{ text: string; changed: boolean }> = [];
@@ -39,9 +46,9 @@ function MarkedText({ parts, tone }: { parts: ShiftChangeTextPart[]; tone: SideT
             key={index}
             className={cn(
               "rounded-[4px] px-1 font-semibold",
-              tone === "before"
-                ? "bg-bg-secondary text-text-primary"
-                : "bg-[var(--dg-color-change-after-bg)] text-[var(--dg-color-change-after-text)]",
+              tone === "after"
+                ? "bg-[var(--dg-color-change-after-bg)] text-[var(--dg-color-change-after-text)]"
+                : "bg-bg-secondary text-text-primary",
             )}
           >
             {run.text}
@@ -96,7 +103,8 @@ function ChangeItem({
 }) {
   const hasStatus = showStatus && (item.status === "added" || item.status === "removed");
   const hasKicker = item.label != null || hasStatus;
-  const removed = item.status === "removed";
+  // Under a Removed heading the shift is what the reader came for, so it stays dark.
+  const muted = item.status === "removed" && tone !== "removed";
   return (
     <div className="flex flex-col gap-0.5">
       {hasKicker ? (
@@ -108,7 +116,7 @@ function ChangeItem({
       <div
         className={cn(
           "text-[14px] font-semibold leading-snug",
-          removed ? "text-text-muted" : "text-text-primary",
+          muted ? "text-text-muted" : "text-text-primary",
         )}
       >
         <MarkedText parts={item.title} tone={tone} />
@@ -117,7 +125,7 @@ function ChangeItem({
         <div
           className={cn(
             "text-[13px] leading-snug dg-tabular-nums",
-            removed ? "text-text-muted" : "text-text-secondary",
+            muted ? "text-text-muted" : "text-text-secondary",
           )}
         >
           <MarkedText parts={item.detail} tone={tone} />
@@ -203,7 +211,7 @@ function SideBlock({
           className={cn(
             "flex items-baseline justify-between gap-2",
             SIDE_HEADING,
-            tone === "before" ? "text-text-muted" : "text-brand",
+            SIDE_COLOR[tone],
           )}
         >
           <span>{heading}</span>
@@ -215,42 +223,40 @@ function SideBlock({
         </div>
       ) : null}
       {scale && side.items.some((item) => item.bar) ? <DayBar side={side} scale={scale} /> : null}
-      {side.items.length === 0 ? (
-        <div className="text-[13px] italic text-text-muted">No shift</div>
-      ) : (
-        side.items.map((item, index) => (
-          <Fragment key={index}>
-            <BreakLine item={item} />
-            <ChangeItem item={item} tone={tone} showStatus={showStatus} />
-          </Fragment>
-        ))
-      )}
+      {side.items.map((item, index) => (
+        <Fragment key={index}>
+          <BreakLine item={item} />
+          <ChangeItem item={item} tone={tone} showStatus={showStatus} />
+        </Fragment>
+      ))}
     </div>
   );
 }
 
 /**
  * Before and After, side by side when wide, stacked when narrow. A day that
- * had nothing shows only what is new.
+ * had nothing shows only what is new, and one with nothing left only what was
+ * removed.
  */
 export function ShiftChangeCard({
   change,
   layout = "wide",
   showDayBar = false,
-  showNewHeading = true,
+  showOneSideHeading = true,
   className,
 }: {
   change: ShiftChange;
   layout?: "wide" | "stacked" | "responsive";
   showDayBar?: boolean;
-  /** False where a tag beside the day already says New. */
-  showNewHeading?: boolean;
+  /** False where a tag beside the day already says New or Removed. */
+  showOneSideHeading?: boolean;
   className?: string;
 }) {
   if (change.kind === "none") return null;
   const multi = change.kind === "multi";
   const scale = showDayBar ? change.barScale : null;
-  if (isNewShiftChange(change)) {
+  const removed = isRemovedShiftChange(change);
+  if (removed || isNewShiftChange(change)) {
     return (
       <div
         className={cn(
@@ -259,9 +265,9 @@ export function ShiftChangeCard({
         )}
       >
         <SideBlock
-          heading={showNewHeading ? "New" : null}
-          side={change.after}
-          tone="after"
+          heading={showOneSideHeading ? (removed ? "Removed" : "New") : null}
+          side={removed ? change.before : change.after}
+          tone={removed ? "removed" : "after"}
           showTotal={multi}
           scale={scale}
           showStatus={false}
