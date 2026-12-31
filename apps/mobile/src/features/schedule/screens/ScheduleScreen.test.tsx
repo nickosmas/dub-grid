@@ -2208,6 +2208,7 @@ describe("ScheduleScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next week" }));
 
     expect(screen.queryByLabelText("Loading week")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/hours scheduled/)).not.toBeInTheDocument();
     expect(screen.getByText("Couldn't load schedule")).toBeInTheDocument();
     online.mockRestore();
   });
