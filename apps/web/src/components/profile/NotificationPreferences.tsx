@@ -149,6 +149,8 @@ export function NotificationPreferences({
   const [savedPrefs, setSavedPrefs] = useState<AllPrefs>(normalizePrefs(DEFAULT_PREFS));
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const normalizedPrefs = normalizePrefs(prefs);
   const hasChanges = JSON.stringify(normalizedPrefs) !== JSON.stringify(savedPrefs);
 
@@ -176,16 +178,16 @@ export function NotificationPreferences({
         }
       } catch {
         if (!cancelled) {
+          setFailed(true);
           setLoaded(true);
         }
-        toast.error("Couldn't load your notification settings. Refresh and try again.");
       }
     }
     void load();
     return () => {
       cancelled = true;
     };
-  }, [authLoading, user]);
+  }, [authLoading, user, attempt]);
 
   async function save(): Promise<boolean> {
     setSaving(true);
@@ -223,6 +225,27 @@ export function NotificationPreferences({
       <NotificationPreferencesSkeleton
         rowCount={visibleCategories?.length ?? Object.keys(CATEGORY_LABELS).length}
       />
+    );
+  }
+
+  // Saving sends every setting at once, so settings that never loaded can't be
+  // edited: one save would put the rest back to the defaults.
+  if (failed) {
+    return (
+      <div role="alert" className="flex flex-col items-start gap-3">
+        <p>Couldn&apos;t load your notification settings. Check your connection, then try again.</p>
+        <button
+          type="button"
+          className="dg-btn dg-btn-secondary"
+          onClick={() => {
+            setFailed(false);
+            setLoaded(false);
+            setAttempt((count) => count + 1);
+          }}
+        >
+          Try again
+        </button>
+      </div>
     );
   }
 

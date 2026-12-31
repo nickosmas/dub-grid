@@ -668,10 +668,18 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   // every empty state fired for a beat on each page; the skeleton holds the
   // page instead until every read of the week settles, shiftmates included,
   // and the header shows no figure from the week before.
+  // Offline, a week that was never saved can't arrive: it reads as offline.
+  const isRangeUnreachable =
+    scheduleQuery.isPlaceholderData && scheduleQuery.fetchStatus === "paused";
   const isRangeSwitching =
-    scheduleQuery.isPlaceholderData ||
-    (canLoadRequests && requestsQuery.isPlaceholderData) ||
-    (canLoadMeTeamSchedule && meTeamScheduleQuery.isPlaceholderData);
+    !isRangeUnreachable &&
+    (scheduleQuery.isPlaceholderData ||
+      (canLoadRequests &&
+        requestsQuery.isPlaceholderData &&
+        requestsQuery.fetchStatus !== "paused") ||
+      (canLoadMeTeamSchedule &&
+        meTeamScheduleQuery.isPlaceholderData &&
+        meTeamScheduleQuery.fetchStatus !== "paused"));
   // The weeks either side of Home's are fetched once it lands, so the stepper
   // finds the whole week in cache.
   usePrefetchAdjacentHomeWeeks({
@@ -1044,7 +1052,11 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const calmDeciding = canBeCalm && calmDecision.deciding;
   const contentState = useMobileContentState({
     hasData:
-      Boolean(activeData) && Boolean(bootstrapQuery.data) && requestsResolved && !calmDeciding,
+      Boolean(activeData) &&
+      !isRangeUnreachable &&
+      Boolean(bootstrapQuery.data) &&
+      requestsResolved &&
+      !calmDeciding,
     isLoading:
       scheduleQuery.isLoading ||
       bootstrapQuery.isLoading ||

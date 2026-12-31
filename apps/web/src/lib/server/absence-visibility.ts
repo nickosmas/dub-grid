@@ -7,7 +7,11 @@ import {
   maskCellStateAbsence,
   type AbsenceNameMask,
 } from "@dubgrid/domain";
-import { normalizeCoverageRuleConfig, resolveDayOffAbsenceType } from "@dubgrid/schedule-core";
+import {
+  normalizeCoverageRuleConfig,
+  resolveDayOffAbsenceType,
+  type ShiftChangeRecordRow,
+} from "@dubgrid/schedule-core";
 import { rowToAbsenceType } from "@/lib/db/mappers";
 import { ABSENCE_TYPE_COLS } from "@/lib/db/shared";
 import type { AbsenceType } from "@/types";
@@ -100,6 +104,7 @@ export function maskPublishChangeRowAbsences<
     to_state?: unknown;
     from_absence_type_id?: number | null;
     to_absence_type_id?: number | null;
+    shift_changes?: ShiftChangeRecordRow[] | null;
   },
 >(mask: AbsenceNameMask | null, row: T): T {
   if (!mask) return row;
@@ -109,5 +114,15 @@ export function maskPublishChangeRowAbsences<
     to_state: maskStateValue(mask, row.emp_id, row.to_state),
     from_absence_type_id: mask.absenceTypeId(row.emp_id, row.from_absence_type_id),
     to_absence_type_id: mask.absenceTypeId(row.emp_id, row.to_absence_type_id),
+    // The same day per shift, which names the absence again.
+    ...(row.shift_changes
+      ? {
+          shift_changes: row.shift_changes.map((change) => ({
+            ...change,
+            from_item: maskStateValue(mask, row.emp_id, change.from_item),
+            to_item: maskStateValue(mask, row.emp_id, change.to_item),
+          })),
+        }
+      : {}),
   };
 }

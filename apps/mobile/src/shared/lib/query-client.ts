@@ -46,6 +46,9 @@ export const queryClient = new QueryClient({
     },
     mutations: {
       retry: false,
+      // By default a change made offline waits unsent, showing as done, and is
+      // lost if the app closes first. Sent at once, it fails and says so.
+      networkMode: "always",
     },
   },
 });

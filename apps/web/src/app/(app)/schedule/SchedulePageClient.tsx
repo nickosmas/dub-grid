@@ -75,6 +75,7 @@ import { publishBannerHeadline } from "./_lib/publish-banner-headline";
 import {
   buildGridCalloffOpenShiftsFromRequests,
   canClaimPickup,
+  countCalledOffShiftsForCoverageGap,
   countPendingVolunteerRequestsForCoverageGap,
   hasPendingVolunteerRequestForCoverageGap,
   openShiftSourceText,
@@ -4543,6 +4544,13 @@ function SchedulerContent({
 
   // ── Merge calloff open shifts + coverage-gap open shifts ──
   const openShifts = useMemo<GridOpenShift[]>(() => {
+    const waitingCalloffs = resolvedCalloffOpenShifts.filter(
+      (openShift) =>
+        !(
+          canEditShifts &&
+          isCalloffOpenShiftStaffedByDraft({ openShift, employees: scheduleEmployees, shifts })
+        ),
+    );
     const gapShifts = visibleCoverageGaps.reduce<GridOpenShift[]>((items, gap) => {
       const actionableAssignmentIds = getActionableCoverageGapAssignmentIds(gap);
 
@@ -4564,6 +4572,14 @@ function SchedulerContent({
           actionableAssignmentIds,
           gap,
           requests: shiftRequests.requests,
+        }) -
+        countCalledOffShiftsForCoverageGap({
+          actionableAssignmentIds,
+          gap,
+          calloffOpenShifts: waitingCalloffs,
+          mentoredCredit:
+            normalizeCoverageRuleConfig(org?.coverageRuleConfig).mentoredCoverageCreditPercent /
+            100,
         });
 
       if (remainingNeeded <= 0) {
@@ -4602,77 +4618,68 @@ function SchedulerContent({
       });
       return items;
     }, []);
-    return [...resolvedCalloffOpenShifts, ...gapShifts].reduce<GridOpenShift[]>(
-      (visible, openShift) => {
-        if (isOpenShiftStarted(openShift)) return visible;
-        if (
-          canEditShifts &&
-          isCalloffOpenShiftStaffedByDraft({ openShift, employees: scheduleEmployees, shifts })
-        ) {
-          return visible;
-        }
+    return [...waitingCalloffs, ...gapShifts].reduce<GridOpenShift[]>((visible, openShift) => {
+      if (isOpenShiftStarted(openShift)) return visible;
 
-        const candidateAssignmentIds = openShift.eligibleAssignmentDefinitionIds?.length
-          ? openShift.eligibleAssignmentDefinitionIds
-          : openShift.assignmentIds;
-        const viewerEligible = isEmployeeEligibleForOpenShift(
-          candidateAssignmentIds,
-          currentEmployee,
-          {
-            assignmentById,
-            shiftCategories,
-            jobs,
-            orgRoles,
-          },
-        );
+      const candidateAssignmentIds = openShift.eligibleAssignmentDefinitionIds?.length
+        ? openShift.eligibleAssignmentDefinitionIds
+        : openShift.assignmentIds;
+      const viewerEligible = isEmployeeEligibleForOpenShift(
+        candidateAssignmentIds,
+        currentEmployee,
+        {
+          assignmentById,
+          shiftCategories,
+          jobs,
+          orgRoles,
+        },
+      );
 
-        // Schedulers/staff managers always see every open shift as a filling
-        // tool, regardless of the org-level visibility setting or their own
-        // personal eligibility for a given shift — click routing (see
-        // handleOpenShiftClick) handles the "can't claim this one for
-        // myself" case instead of hiding it from them.
-        if (canSeeAllOpenShifts) {
-          visible.push({
-            ...openShift,
-            viewerEligible,
-            // A claimed one waits for a manager; nobody else fills it meanwhile.
-            viewerAction: openShift.claimedBy
-              ? "details"
-              : canEditShifts
-                ? "assign"
-                : viewerEligible
-                  ? "volunteer"
-                  : "details",
-          });
-          return visible;
-        }
-
-        // Plain staff only ever see shifts they're personally eligible for,
-        // and never one already claimed.
-        if (!viewerEligible || openShift.claimedBy) return visible;
-
-        const mode =
-          openShift.source === "calloff"
-            ? (org?.openShiftVisibility?.calloff ?? "matched")
-            : (org?.openShiftVisibility?.coverageGap ?? "matched");
-        if (mode === "hidden") return visible;
-        if (
-          mode !== "always" &&
-          hasOpenShiftConflict(
-            openShift.assignmentIds ?? [],
-            new Date(`${openShift.date}T00:00:00`),
-            openShift.customStartTime ?? null,
-            openShift.customEndTime ?? null,
-          )
-        ) {
-          return visible;
-        }
-
-        visible.push({ ...openShift, viewerEligible: true, viewerAction: "volunteer" });
+      // Schedulers/staff managers always see every open shift as a filling
+      // tool, regardless of the org-level visibility setting or their own
+      // personal eligibility for a given shift — click routing (see
+      // handleOpenShiftClick) handles the "can't claim this one for
+      // myself" case instead of hiding it from them.
+      if (canSeeAllOpenShifts) {
+        visible.push({
+          ...openShift,
+          viewerEligible,
+          // A claimed one waits for a manager; nobody else fills it meanwhile.
+          viewerAction: openShift.claimedBy
+            ? "details"
+            : canEditShifts
+              ? "assign"
+              : viewerEligible
+                ? "volunteer"
+                : "details",
+        });
         return visible;
-      },
-      [],
-    );
+      }
+
+      // Plain staff only ever see shifts they're personally eligible for,
+      // and never one already claimed.
+      if (!viewerEligible || openShift.claimedBy) return visible;
+
+      const mode =
+        openShift.source === "calloff"
+          ? (org?.openShiftVisibility?.calloff ?? "matched")
+          : (org?.openShiftVisibility?.coverageGap ?? "matched");
+      if (mode === "hidden") return visible;
+      if (
+        mode !== "always" &&
+        hasOpenShiftConflict(
+          openShift.assignmentIds ?? [],
+          new Date(`${openShift.date}T00:00:00`),
+          openShift.customStartTime ?? null,
+          openShift.customEndTime ?? null,
+        )
+      ) {
+        return visible;
+      }
+
+      visible.push({ ...openShift, viewerEligible: true, viewerAction: "volunteer" });
+      return visible;
+    }, []);
   }, [
     assignmentById,
     canEditShifts,
@@ -5653,11 +5660,11 @@ function SchedulerContent({
 
   const printedIndicatorTypes = useMemo(() => {
     const ids = indicatorIdsInNotes(notes, isScheduleEditor, {
-      empIds: new Set(filteredEmployees.map((emp) => emp.id)),
+      empIds: new Set(filteredGridEmployees.map((emp) => emp.id)),
       dateKeys: new Set(dates.map(formatDateKey)),
     });
     return indicatorTypes.filter((type) => ids.has(type.id));
-  }, [dates, filteredEmployees, indicatorTypes, isScheduleEditor, notes]);
+  }, [dates, filteredGridEmployees, indicatorTypes, isScheduleEditor, notes]);
 
   const panelActiveIndicatorIds = useCallback(
     (focusAreaId: number, shift: ScheduleNoteShift | null = null): number[] => {
@@ -7797,6 +7804,8 @@ function SchedulerContent({
       const dateRange = `${formatDate(startDate)} - ${formatDate(endDate)}`;
       setAutoFillPreview({ count, skipped, dateRange, cellKeys });
       setShowAutoFillConfirm(true);
+    } catch (error) {
+      toast.error(formatClientErrorMessage(error, "Couldn't load recurring schedules. Try again."));
     } finally {
       setIsApplyingRecurring(false);
     }
@@ -11033,9 +11042,9 @@ function SchedulerContent({
                   canEditShifts &&
                   !dayViewActive &&
                   dates.length > 0 &&
-                  filteredEmployees.length > 0
+                  filteredGridEmployees.length > 0
                     ? () =>
-                        exportScheduleCSV(filteredEmployees, dates, scheduleCsvTextForKey, {
+                        exportScheduleCSV(filteredGridEmployees, dates, scheduleCsvTextForKey, {
                           focusAreaColumn: capitalizeFirst(
                             pluralLabelNoun(
                               org?.focusAreaLabel || DEFAULT_ORGANIZATION_LABELS.focusArea,
@@ -11079,7 +11088,7 @@ function SchedulerContent({
                 }
                 isBulkDeleteMode={isBulkDeleteMode}
                 hasData={employees.length > 0}
-                hasVisibleGridRows={dates.length > 0 && filteredEmployees.length > 0}
+                hasVisibleGridRows={dates.length > 0 && filteredGridEmployees.length > 0}
                 hasVisibleScheduleEntries={hasVisibleScheduleEntries}
                 hasRemovableVisibleEntries={visibleBulkDeleteTargets.length > 0}
                 periodPassed={periodPassed}
@@ -11687,7 +11696,7 @@ function SchedulerContent({
             {spanWeeks === "month" && !hideScheduleGrid && (
               <MonthView
                 monthStart={monthStart}
-                filteredEmployees={filteredEmployees}
+                filteredEmployees={filteredGridEmployees}
                 shiftForKey={shiftForKey}
                 assignmentIdsForKey={assignmentIdsForKey}
                 absenceForKey={monthAbsenceForKey}
@@ -12106,8 +12115,8 @@ function SchedulerContent({
               orgName={org?.name}
               weekStart={spanWeeks === "month" ? monthStart : weekStart}
               config={activePrintConfig}
-              employees={employees}
-              allEmployees={employees}
+              employees={scheduleEmployees}
+              allEmployees={scheduleEmployees}
               focusAreas={orderedFocusAreas}
               assignments={assignments}
               shiftCategories={shiftCategories}

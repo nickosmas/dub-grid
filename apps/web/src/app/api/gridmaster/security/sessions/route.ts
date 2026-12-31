@@ -13,6 +13,7 @@ import {
   onlyCustomerSessions,
 } from "@/features/gridmaster/server/organization-sessions";
 import { resolveActors } from "@/features/gridmaster/server/person-record";
+import { readByIds } from "@/features/gridmaster/server/read-by-ids";
 import type { GridmasterUserSession, GridmasterUserSessionOrg } from "@/types";
 
 type Row = Record<string, unknown>;
@@ -80,36 +81,11 @@ export async function GET(req: NextRequest) {
       .order("last_active_at", { ascending: false })
       .range(offset, offset + limit - 1);
 
-    const [
-      usersResult,
-      staffEmails,
-      sessionsResult,
-      membershipsResult,
-      orgsResult,
-      profilesResult,
-    ] = await Promise.all([
-      requestClient.rpc("get_all_users_with_profiles"),
-      resolveActors(serviceClient, staffIds),
-      sessionsQuery,
-      serviceClient
-        .from("organization_memberships")
-        .select(MEMBERSHIP_SELECT)
-        .is("archived_at", null),
-      serviceClient.from("organizations").select(ORG_SELECT),
-      serviceClient.from("profiles").select(PROFILE_SELECT),
-    ]);
-
-    for (const result of [
-      usersResult,
-      sessionsResult,
-      membershipsResult,
-      orgsResult,
-      profilesResult,
-    ]) {
-      if (result.error) {
-        throw result.error;
-      }
+    const sessionsResult = await sessionsQuery;
+    if (sessionsResult.error) {
+      throw sessionsResult.error;
     }
+    const sessionRows = (sessionsResult.data ?? []) as Row[];
 
     // The team's sessions are few, so they're read in full: all of them for an
     // Owner, and for an Administrator those of the people below them.
@@ -132,17 +108,51 @@ export async function GET(req: NextRequest) {
       gridmasterSessionRows = (data ?? []) as Row[];
     }
 
+    // Only the people on this page are read, so it doesn't grow with DubGrid.
+    const shown = [...sessionRows, ...gridmasterSessionRows];
+    const idsIn = (column: string) => [
+      ...new Set(shown.map((row) => stringOrNull(row[column])).filter((id) => id !== null)),
+    ];
+    const userIds = idsIn("user_id");
+    const [emails, memberships, organizations, profiles] = await Promise.all([
+      resolveActors(serviceClient, userIds),
+      readByIds<Row>(userIds, (ids, from, to) =>
+        serviceClient
+          .from("organization_memberships")
+          .select(MEMBERSHIP_SELECT)
+          .is("archived_at", null)
+          .in("user_id", ids)
+          .order("id")
+          .range(from, to),
+      ),
+      readByIds<Row>(idsIn("org_id"), (ids, from, to) =>
+        serviceClient
+          .from("organizations")
+          .select(ORG_SELECT)
+          .in("id", ids)
+          .order("id")
+          .range(from, to),
+      ),
+      readByIds<Row>(userIds, (ids, from, to) =>
+        serviceClient
+          .from("profiles")
+          .select(PROFILE_SELECT)
+          .in("id", ids)
+          .order("id")
+          .range(from, to),
+      ),
+    ]);
+
     const mapArgs = {
-      users: (usersResult.data ?? []) as Row[],
       gridmasterAccounts,
-      staffEmails,
-      memberships: (membershipsResult.data ?? []) as Row[],
-      organizations: (orgsResult.data ?? []) as Row[],
-      profiles: (profilesResult.data ?? []) as Row[],
+      emails,
+      memberships,
+      organizations,
+      profiles,
       now: new Date(),
     };
 
-    const sessions = mapSessions({ sessions: (sessionsResult.data ?? []) as Row[], ...mapArgs });
+    const sessions = mapSessions({ sessions: sessionRows, ...mapArgs });
     const gridmasterSessions = mapSessions({ sessions: gridmasterSessionRows, ...mapArgs });
 
     return NextResponse.json({
@@ -160,9 +170,8 @@ export async function GET(req: NextRequest) {
 
 function mapSessions(input: {
   sessions: Row[];
-  users: Row[];
   gridmasterAccounts: Row[];
-  staffEmails: Record<string, string>;
+  emails: Record<string, string>;
   memberships: Row[];
   organizations: Row[];
   profiles: Row[];
@@ -177,14 +186,8 @@ function mapSessions(input: {
   }
 
   const usersById = new Map<string, UserLookup>();
-  for (const row of input.users) {
-    const id = stringOrNull(row.id);
-    if (!id) continue;
-    usersById.set(id, {
-      name: namesByUserId.get(id) ?? null,
-      email: stringOrNull(row.email),
-      platformRole: platformRoleOrNull(row.platform_role),
-    });
+  for (const [id, email] of Object.entries(input.emails)) {
+    usersById.set(id, { name: namesByUserId.get(id) ?? null, email, platformRole: "none" });
   }
 
   for (const row of input.gridmasterAccounts) {
@@ -195,10 +198,6 @@ function mapSessions(input: {
       email: stringOrNull(row.email),
       platformRole: "gridmaster",
     });
-  }
-
-  for (const [id, email] of Object.entries(input.staffEmails)) {
-    usersById.set(id, { name: namesByUserId.get(id) ?? null, email, platformRole: null });
   }
 
   const orgsById = new Map<string, OrgLookup>();
@@ -298,8 +297,4 @@ function userSessionPlatformOrNull(value: unknown): GridmasterUserSession["platf
 
 function organizationRoleOrNull(value: unknown): OrganizationRole | null {
   return typeof value === "string" && value.trim() ? (value as OrganizationRole) : null;
-}
-
-function platformRoleOrNull(value: unknown): PlatformRole | null {
-  return typeof value === "string" && value.trim() ? (value as PlatformRole) : null;
 }

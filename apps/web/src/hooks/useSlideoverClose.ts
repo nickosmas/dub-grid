@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type RefObject,
+} from "react";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { useUnsavedChangesPrompt } from "@/components/ui/use-unsaved-changes-prompt";
 import type { UnsavedChangesSave } from "@/components/UnsavedChangesDialog";
@@ -36,6 +44,55 @@ export function useSlideoverEscape(onEscape: () => void) {
   }, [onEscapeRef]);
 }
 
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Moves focus into the panel when it opens, keeps Tab inside it, and gives
+ * focus back to what opened it. The panel itself takes focus rather than its
+ * first control, so opening one never pops a menu or a phone's keyboard. A
+ * menu or dialog opened from the panel is drawn outside it and keeps its own.
+ */
+function useSlideoverFocus() {
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const opener = document.activeElement;
+    const panel = panelRef.current;
+    if (panel && !panel.contains(opener)) panel.focus({ preventScroll: true });
+    return () => {
+      const active = document.activeElement;
+      const left = !active || active === document.body || panel?.contains(active);
+      if (left && opener instanceof HTMLElement && opener.isConnected) {
+        opener.focus({ preventScroll: true });
+      }
+    };
+  }, []);
+
+  const onKeyDown = useCallback((event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const panel = panelRef.current;
+    if (event.key !== "Tab" || event.defaultPrevented || !panel) return;
+    // React also reports keys from a menu this panel drew elsewhere.
+    if (!panel.contains(event.target as Node)) return;
+    const controls = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+      (element) => element.getClientRects().length > 0,
+    );
+    const first = controls[0];
+    const last = controls.at(-1);
+    const active = document.activeElement;
+    if (!first || !last) return;
+    if (event.shiftKey && (active === first || active === panel)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }, []);
+
+  return { ref: panelRef, tabIndex: -1, onKeyDown };
+}
+
 /**
  * Shared open/close animation state for every slide-over panel (the shift
  * editor, staff detail panels, coverage/publish-history/requests panels,
@@ -48,6 +105,8 @@ export function useSlideoverEscape(onEscape: () => void) {
  * darkened backdrop content can't be scrolled underneath it, and closes on
  * Escape. Pass `escape: false` to handle Escape yourself (for example behind
  * an unsaved-changes guard) via `useSlideoverEscape`.
+ *
+ * Spread `panelProps` on the panel element so it takes keyboard focus.
  *
  * Pass `unsaved` for a panel that edits: then `close()` (Escape, the backdrop,
  * the X) asks before throwing the edits away, and the caller renders
@@ -97,5 +156,7 @@ export function useSlideoverClose(
 
   useSlideoverEscape(escape ? close : () => {});
 
-  return { closing, close, forceClose, unsavedChangesDialog };
+  const panelProps = useSlideoverFocus();
+
+  return { closing, close, forceClose, unsavedChangesDialog, panelProps };
 }

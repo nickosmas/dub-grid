@@ -338,6 +338,14 @@ export interface CoverageSuggestionInput extends CoverageMeasureInput {
   qualifiedFor: (employeeId: string, assignmentId: number) => boolean;
   /** Whether the person can take the assignment on that date, against the draft. */
   availability: (employeeId: string, dateKey: string, assignmentId: number) => CoverageAvailability;
+  /**
+   * `availability` once each changed day holds exactly what it is given. A
+   * restore or move back asks it, since the day it returns may still hold
+   * other work and the days beside it may have filled since.
+   */
+  availabilityAfter?: (
+    changed: ReadonlyArray<CoverageDayOverride>,
+  ) => CoverageSuggestionInput["availability"];
   /** A pending request where the person is requester or target on that date. */
   hasRequest: (employeeId: string, dateKey: string) => boolean;
   pendingPickups: ReadonlyArray<CoveragePickupRequest>;
@@ -511,6 +519,32 @@ function breaksWorkLimit(
   });
 }
 
+const EMPTY_DAY: CoverageSuggestionDay = {
+  assignmentIds: [],
+  mentoredAssignmentIds: [],
+  absenceTypeId: null,
+  restOfDayAbsenceTypeId: null,
+};
+
+/** Whether the person can still work every shift these overrides give back. */
+function canReturnTo(
+  input: CoverageSuggestionInput,
+  overrides: ReadonlyArray<CoverageDayOverride>,
+): boolean {
+  return overrides.every((override) => {
+    const { employeeId, dateKey, day } = override;
+    if (day.assignmentIds.length === 0) return true;
+    const availability = input.availabilityAfter?.(
+      overrides.map((other) => (other === override ? { ...other, day: EMPTY_DAY } : other)),
+    );
+    return day.assignmentIds.every(
+      (assignmentId) =>
+        input.qualifiedFor(employeeId, assignmentId) &&
+        (!availability || availability(employeeId, dateKey, assignmentId).kind === "free"),
+    );
+  });
+}
+
 /** The draft's own losses in short cells: moves to undo and removals to restore. */
 function draftUndoSuggestions(
   input: CoverageSuggestionInput,
@@ -555,7 +589,7 @@ function draftUndoSuggestions(
         side: "draft" as const,
         day: input.publishedDay(employeeId, dateKey),
       }));
-      if (breaksWorkLimit(input, overrides)) continue;
+      if (breaksWorkLimit(input, overrides) || !canReturnTo(input, overrides)) continue;
       const measurement = measureCoverageChange(input, overrides);
       if (!keeps(measurement)) continue;
       found.push({
@@ -1256,7 +1290,19 @@ function* planSteps(
     const next = withDraftOverrides(input, overrides, memory);
     return withLeftOut(
       options.availabilityWith
-        ? { ...next, availability: options.availabilityWith(overrides) }
+        ? {
+            ...next,
+            availability: options.availabilityWith(overrides),
+            availabilityAfter: input.availabilityAfter
+              ? (changed) => {
+                  const again = new Set(changed.map((day) => `${day.employeeId}|${day.dateKey}`));
+                  return input.availabilityAfter!([
+                    ...overrides.filter((day) => !again.has(`${day.employeeId}|${day.dateKey}`)),
+                    ...changed,
+                  ]);
+                }
+              : undefined,
+          }
         : next,
     );
   };

@@ -108,6 +108,15 @@ describe("row masks", () => {
         to_state: { kind: "worked", absenceTypeId: null },
         from_absence_type_id: 4,
         to_absence_type_id: null,
+        shift_changes: [
+          {
+            item: "absence",
+            shift_key: null,
+            kind: "removed",
+            from_item: { absenceTypeId: 4, scope: "allDay", start: null, end: null },
+            to_item: null,
+          },
+        ],
       }),
     ).toEqual({
       emp_id: "colleague",
@@ -115,6 +124,20 @@ describe("row masks", () => {
       to_state: { kind: "worked", absenceTypeId: null },
       from_absence_type_id: HIDDEN_ABSENCE_TYPE_ID,
       to_absence_type_id: null,
+      shift_changes: [
+        {
+          item: "absence",
+          shift_key: null,
+          kind: "removed",
+          from_item: {
+            absenceTypeId: HIDDEN_ABSENCE_TYPE_ID,
+            scope: "allDay",
+            start: null,
+            end: null,
+          },
+          to_item: null,
+        },
+      ],
     });
   });
 });

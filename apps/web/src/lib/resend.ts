@@ -76,13 +76,20 @@ export async function sendResendEmail({
         ...(replyTo ? { reply_to: replyTo } : {}),
       }),
     });
-  const response = idempotencyKey
-    ? await withDeliveryRetries(
-        send,
-        ({ value, error }) =>
-          error !== undefined || (!!value && (value.status === 429 || value.status >= 500)),
-      )
-    : await send();
+  let response: Response;
+  try {
+    response = idempotencyKey
+      ? await withDeliveryRetries(
+          send,
+          ({ value, error }) =>
+            error !== undefined || (!!value && (value.status === 429 || value.status >= 500)),
+        )
+      : await send();
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    await note("failed", null, `Couldn't reach Resend: ${reason}`);
+    throw error;
+  }
 
   if (!response.ok) {
     const body = await response.text();

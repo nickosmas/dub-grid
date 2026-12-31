@@ -449,6 +449,20 @@ export function availabilityWithPlanned(
   };
 }
 
+/** Availability once each changed day holds only what it is given, whatever the draft has there. */
+export function availabilityAfterChanges(
+  input: Parameters<typeof availabilityWithPlanned>[0],
+  changed: ReadonlyArray<CoverageDayOverride>,
+): ReturnType<typeof availabilityWithPlanned> {
+  // Reads fall through to the page's own map, which is too large to copy per check.
+  const shifts: ShiftMap = Object.create(input.shifts);
+  for (const { employeeId, dateKey, side } of changed) {
+    if (side !== "draft") continue;
+    Object.defineProperty(shifts, `${employeeId}_${dateKey}`, { value: undefined });
+  }
+  return availabilityWithPlanned({ ...input, shifts }, changed);
+}
+
 type DraftHoursInput = Pick<
   CoverageSuggestionAdapterInput,
   "shifts" | "assignments" | "shiftCategories"
@@ -925,6 +939,7 @@ export function buildCoverageSuggestionInput(input: CoverageSuggestionAdapterInp
     },
     availability: (employeeId, dateKey, assignmentId) =>
       availabilityFromShifts(input, employeeId, dateKey, assignmentId),
+    availabilityAfter: (changed) => availabilityAfterChanges(input, changed),
     hasRequest: (employeeId, dateKey) => hasOpenRequest(input.requests, employeeId, dateKey),
     pendingPickups: pendingPickupsFromRequests(input.requests),
     workLimit: workLimitWith(input),

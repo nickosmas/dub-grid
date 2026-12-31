@@ -12,6 +12,7 @@ import SetupGuard from "@/components/SetupGuard";
 import { useOrganizationData, useEmployees, usePermissions } from "@/hooks";
 import OrganizationBootstrapRecovery from "@/components/onboarding/OrganizationBootstrapRecovery";
 import { DashboardLoadingScreen } from "@/components/dashboard/DashboardLoading";
+import { awayReturnDate } from "@/components/schedule-grid/awayRuns";
 import { queryKeys } from "@/lib/query-keys";
 
 // Loaded apart from the page so its download can start during sign-in (see
@@ -65,7 +66,19 @@ function DashboardContent() {
   const retryOrganizationBootstrap = useCallback(async () => {
     await queryClient.resetQueries({ queryKey: queryKeys.org.bootstrap() });
   }, [queryClient]);
-  const { employees, loading: empLoading } = useEmployees(perms.orgId ?? org?.id ?? null);
+  const {
+    employees: activeEmployees,
+    inactiveEmployees,
+    loading: empLoading,
+  } = useEmployees(perms.orgId ?? org?.id ?? null);
+  // Someone Away with a return date is on the schedule again from it.
+  const employees = useMemo(
+    () => [
+      ...activeEmployees,
+      ...inactiveEmployees.filter((employee) => awayReturnDate(employee) !== null),
+    ],
+    [activeEmployees, inactiveEmployees],
+  );
 
   const isLoading = refLoading || empLoading || perms.isLoading;
   // Settings that leave staff with no section reload once, then show the

@@ -54,6 +54,8 @@ function tableOf(rows: unknown[]) {
     select: () => query,
     eq: () => query,
     is: () => query,
+    order: () => query,
+    range: () => query,
     in: () => query,
     gt: () => query,
     or: () => query,

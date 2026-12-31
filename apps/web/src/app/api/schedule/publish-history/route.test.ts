@@ -48,6 +48,15 @@ function createServiceClient() {
           })),
         };
       }
+      if (["employees", "organizations", "absence_types"].includes(table)) {
+        const rows = table === "employees" ? [{ id: "emp-2" }] : [];
+        const query = {
+          eq: () => query,
+          maybeSingle: async () => ({ data: null, error: null }),
+          then: (resolve: (value: unknown) => unknown) => resolve({ data: rows, error: null }),
+        };
+        return { select: vi.fn(() => query) };
+      }
       if (table === "deleted_accounts") {
         return { select: vi.fn(() => ({ in: deletedAccountsIn })) };
       }
@@ -165,6 +174,51 @@ describe("GET /api/schedule/publish-history", () => {
     expect(body.entries[0].changes.map((entry: { empId: string }) => entry.empId)).toEqual([
       "emp-1",
     ]);
+  });
+
+  it("keeps absence names from staff where the organization hides them", async () => {
+    publishHistoryRange.mockResolvedValueOnce({
+      data: [
+        {
+          id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          published_by: "22222222-2222-4222-8222-222222222222",
+          start_date: "2026-05-04",
+          end_date: "2026-05-10",
+          change_count: 1,
+          schedule_publish_changes: [
+            {
+              emp_id: "emp-1",
+              date: "2026-05-04",
+              kind: "new",
+              from_state: null,
+              to_state: null,
+              from_absence_type_id: null,
+              to_absence_type_id: 4242,
+              updated_by: null,
+              from_custom_start: null,
+              from_custom_end: null,
+              to_custom_start: null,
+              to_custom_end: null,
+            },
+          ],
+          published_at: "2026-05-06T17:00:00.000Z",
+        },
+      ],
+      error: null,
+    });
+    requireOrgPermissions.mockResolvedValue({
+      serviceClient: createServiceClient(),
+      orgId: ORG_ID,
+      actor: { id: "user-1" },
+      permissions: { canViewSchedule: true },
+      userClient: {},
+      scheduleVisibility: { showChangeDetails: true, showPublisher: true, showAbsenceNames: false },
+    });
+
+    const text = await (await GET(makeRequest({ orgId: ORG_ID }))).text();
+
+    expect(JSON.parse(text).entries).toHaveLength(1);
+    expect(text).not.toContain("4242");
   });
 
   it("loads authorized publish history through org-scoped service queries", async () => {

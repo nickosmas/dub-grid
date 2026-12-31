@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:3b6143ced77c884dd28035d47f1e8f1129f8a097e896a14484f20ec9677be72d",
+  "sourceDigest": "sha256:c188f16e232d6019cfb2c527c9849ed9d610a4287e53e6f7173c2f81099bcee2",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6654,6 +6654,26 @@
       "source": {
         "path": "supabase/migrations/213_publish_what_was_reviewed.sql"
       }
+    },
+    {
+      "id": "migration:214_open_places_and_finished_deletions.sql",
+      "version": "214",
+      "name": "open_places_and_finished_deletions",
+      "file": "214_open_places_and_finished_deletions.sql",
+      "sha256": "76771e939e8c9e29903a31861ecff0c8919b9e9ef59b4221a2bd3e0c4bc566c4",
+      "source": {
+        "path": "supabase/migrations/214_open_places_and_finished_deletions.sql"
+      }
+    },
+    {
+      "id": "migration:215_requests_and_imports_hold_up.sql",
+      "version": "215",
+      "name": "requests_and_imports_hold_up",
+      "file": "215_requests_and_imports_hold_up.sql",
+      "sha256": "0e83277d6d8a1038d4d46b5ec7cc7485dc7d22f0c53ddc0417fe75afb7ebd99d",
+      "source": {
+        "path": "supabase/migrations/215_requests_and_imports_hold_up.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6667,6 +6687,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/003_rls_policies.sql"
+      }
+    },
+    {
+      "id": "rls:public.accounts_of_purged_organizations",
+      "schema": "public",
+      "table": "accounts_of_purged_organizations",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/214_open_places_and_finished_deletions.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/214_open_places_and_finished_deletions.sql"
       }
     },
     {

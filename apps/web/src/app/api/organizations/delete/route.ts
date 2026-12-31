@@ -142,7 +142,12 @@ export async function POST(req: NextRequest) {
       .maybeSingle();
     if (subError) throw subError;
     if (sub?.stripe_subscription_id) {
-      await cancelSubscription(sub.stripe_subscription_id);
+      try {
+        await cancelSubscription(sub.stripe_subscription_id);
+      } catch (cancelError) {
+        // Stripe answers this for one that already ended, which is what we want.
+        if ((cancelError as { code?: string }).code !== "resource_missing") throw cancelError;
+      }
       await orgDb(serviceClient, effectiveOrgId).query("subscriptions", (rows) =>
         rows.update({ status: "canceled" }),
       );

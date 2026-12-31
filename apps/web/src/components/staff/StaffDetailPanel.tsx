@@ -159,7 +159,7 @@ export function StaffDetailPanel({
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [saveLabel, setSaveLabel] = useState<string>();
   const [isEditorSaveBlocked, setIsEditorSaveBlocked] = useState(false);
-  const { closing, close: closePanel } = useSlideoverClose(onClose, { escape: false });
+  const { closing, close: closePanel, panelProps } = useSlideoverClose(onClose, { escape: false });
   const pendingInvitation = canManageEmployees
     ? pendingInviteByEmployeeId.get(employee.id)
     : undefined;
@@ -287,6 +287,7 @@ export function StaffDetailPanel({
         onClick={handleRequestClose}
       />
       <div
+        {...panelProps}
         className={`dg-panel dg-panel--wide${closing ? " closing" : ""}`}
         role="dialog"
         aria-modal="true"

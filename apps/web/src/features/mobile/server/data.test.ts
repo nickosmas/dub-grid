@@ -2391,6 +2391,47 @@ describe("fetchMobileOpenShifts", () => {
     }
   });
 
+  it.each([
+    { status: "open", target_emp_id: null },
+    { status: "pending_approval", target_emp_id: "teammate" },
+  ])("doesn't offer a called-off shift's place a second time while it's $status", async (row) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-04-15T18:00:00.000Z"));
+
+    try {
+      const needed = async (minStaff: number) =>
+        (
+          await fetchMobileOpenShifts(
+            createServiceClientForOpenShifts({
+              minStaff,
+              shiftRequests: [
+                createPendingOpenShiftVolunteerRow({ parent_request_id: "calloff-1", ...row }),
+              ],
+            }) as never,
+            {
+              orgId: "org-1",
+              employee: {
+                id: "another-employee",
+                certificationId: null,
+                focusAreaIds: [12],
+                roleIds: [777],
+              } as never,
+              startDate: "2026-04-16",
+              endDate: "2026-04-16",
+              timeZone: "America/Los_Angeles",
+            },
+          )
+        )
+          .filter((shift) => shift.id.startsWith("coverage_gap_"))
+          .map((shift) => shift.needed);
+
+      expect(await needed(1)).toEqual([]);
+      expect(await needed(2)).toEqual([1]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("marks an open shift unavailable to someone absent for the rest of that day", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-04-15T18:00:00.000Z"));

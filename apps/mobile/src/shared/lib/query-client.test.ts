@@ -1,8 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { ApiResponseError } from "@dubgrid/api-client";
-import { shouldRetryMobileQuery } from "./query-client";
+import { onlineManager } from "@tanstack/react-query";
+import { queryClient, shouldRetryMobileQuery } from "./query-client";
 
 const refused = (status: number) => new ApiResponseError("Request failed", status, null);
+
+describe("a change made offline", () => {
+  it("fails at once instead of waiting unsent", async () => {
+    onlineManager.setOnline(false);
+    try {
+      const mutation = queryClient.getMutationCache().build(queryClient, {
+        mutationFn: async () => {
+          throw new TypeError("Network request failed");
+        },
+      });
+      await expect(mutation.execute(undefined)).rejects.toThrow("Network request failed");
+      expect(mutation.state.isPaused).toBe(false);
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
+});
 
 describe("shouldRetryMobileQuery", () => {
   it.each([401, 403, 404])("does not retry HTTP %i", (status) => {

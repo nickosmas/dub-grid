@@ -140,6 +140,24 @@ describe("createServiceReadCache", () => {
     expect(await (await cache.fetch(FOCUS)).json()).toEqual([{ id: "fresh" }]);
   });
 
+  it("does not keep what was read while a write was still saving", async () => {
+    let finishWrite!: () => void;
+    const base = vi.fn((_url: unknown, init?: RequestInit) =>
+      init?.method === "PATCH"
+        ? new Promise<Response>((resolve) => {
+            finishWrite = () => resolve(jsonResponse([]));
+          })
+        : Promise.resolve(jsonResponse([{ id: 1 }])),
+    );
+    const cache = createServiceReadCache(base as unknown as typeof fetch);
+    const writing = cache.fetch(FOCUS, { method: "PATCH" });
+    await cache.fetch(FOCUS);
+    finishWrite();
+    await writing;
+    await cache.fetch(FOCUS);
+    expect(base).toHaveBeenCalledTimes(3);
+  });
+
   it("lets one caller give up without cancelling the shared read", async () => {
     let release: (response: Response) => void = () => {};
     const base = vi.fn(() => new Promise<Response>((resolve) => (release = resolve)));

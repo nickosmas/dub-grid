@@ -617,7 +617,10 @@ export async function POST(req: NextRequest) {
           if (!isManager) {
             query = query.in("status", ["active", "inactive"]);
           }
-          return withoutHiddenStaff(query, hiddenUserIds).order("seniority").range(from, to);
+          return withoutHiddenStaff(query, hiddenUserIds)
+            .order("seniority")
+            .order("id")
+            .range(from, to);
         };
 
         const rows = await fetchAllRows<DbEmployee>(buildPage);

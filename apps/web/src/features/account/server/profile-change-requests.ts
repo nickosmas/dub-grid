@@ -670,11 +670,15 @@ async function applyProfileUpdateRequest(input: {
   if (changes.roleIds !== undefined) update.role_ids = changes.roleIds;
   if (changes.departmentIds !== undefined) update.department_ids = changes.departmentIds;
 
-  const { error: employeeError } = await orgDb(input.serviceClient, request.orgId)
+  const { data: saved, error: employeeError } = await orgDb(input.serviceClient, request.orgId)
     .query("employees", (rows) => rows.update(update))
     .eq("id", request.requesterEmployeeId)
-    .eq("version", currentEmployee.version);
+    .eq("version", currentEmployee.version)
+    .select("id");
   if (employeeError) throw employeeError;
+  if ((saved ?? []).length === 0) {
+    throw new Error("Their profile changed after they asked. Check it again before approving.");
+  }
 
   if (
     currentEmployee.userId &&
@@ -795,38 +799,8 @@ export async function resolveProfileChangeRequest(input: {
     throw new Error("Unauthorized: only a super admin can decide an account deletion.");
   }
 
-  if (input.action === "approve") {
-    if (request.type === "profile_update") {
-      await applyProfileUpdateRequest({
-        serviceClient: input.serviceClient,
-        request,
-        actorId: input.actor.id,
-        actorEmail: input.actor.email ?? null,
-      });
-    } else {
-      if (!request.requesterUserId) {
-        throw new Error("This account deletion request no longer has a user.");
-      }
-      if (await belongsElsewhere(input.serviceClient, request.requesterUserId, input.orgId)) {
-        await offboardHereOnly({
-          serviceClient: input.serviceClient,
-          orgId: input.orgId,
-          actor: input.actor,
-          userId: request.requesterUserId,
-        });
-      } else {
-        await deleteUserAccountWithCleanup({
-          serviceClient: input.serviceClient,
-          userId: request.requesterUserId,
-          actorId: input.actor.id,
-          actorEmail: input.actor.email ?? null,
-          reason: "admin_approved_request",
-          requestId: request.id,
-        });
-      }
-    }
-  }
-
+  // Claimed before anything is applied, so two people answering at once can't
+  // both act, and a decline can't land on a change already made.
   const now = new Date().toISOString();
   const { data, error } = await orgDb(input.serviceClient, input.orgId)
     .query("profile_change_requests", (rows) =>
@@ -847,6 +821,58 @@ export async function resolveProfileChangeRequest(input: {
   if (error) throw error;
   if (!data) {
     throw new Error("Request changed before it could be resolved.");
+  }
+
+  if (input.action === "approve") {
+    try {
+      if (request.type === "profile_update") {
+        await applyProfileUpdateRequest({
+          serviceClient: input.serviceClient,
+          request,
+          actorId: input.actor.id,
+          actorEmail: input.actor.email ?? null,
+        });
+      } else {
+        if (!request.requesterUserId) {
+          throw new Error("This account deletion request no longer has a user.");
+        }
+        if (await belongsElsewhere(input.serviceClient, request.requesterUserId, input.orgId)) {
+          await offboardHereOnly({
+            serviceClient: input.serviceClient,
+            orgId: input.orgId,
+            actor: input.actor,
+            userId: request.requesterUserId,
+          });
+        } else {
+          await deleteUserAccountWithCleanup({
+            serviceClient: input.serviceClient,
+            userId: request.requesterUserId,
+            actorId: input.actor.id,
+            actorEmail: input.actor.email ?? null,
+            reason: "admin_approved_request",
+            requestId: request.id,
+          });
+        }
+      }
+    } catch (applyError) {
+      // Nothing was approved: it goes back to waiting for an answer.
+      const { error: reopenError } = await orgDb(input.serviceClient, input.orgId)
+        .query("profile_change_requests", (rows) =>
+          rows.update({
+            status: "pending",
+            resolver_user_id: null,
+            resolver_note: "",
+            resolved_at: null,
+            version: request.version + 2,
+          }),
+        )
+        .eq("id", request.id)
+        .eq("version", request.version + 1);
+      if (reopenError) {
+        logger.error({ error: reopenError, requestId: request.id }, "Couldn't reopen a request");
+      }
+      throw applyError;
+    }
   }
 
   if (request.requesterUserId && request.type !== "account_deletion") {

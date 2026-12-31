@@ -525,7 +525,7 @@ export default function ShiftRequestBoard({
   const [resolveNotes, setResolveNotes] = useState<Record<string, string>>({});
   // A note is part of a decision, not something to save, so leaving asks only
   // whether to throw it away.
-  const { closing, close, unsavedChangesDialog } = useSlideoverClose(onClose, {
+  const { closing, close, unsavedChangesDialog, panelProps } = useSlideoverClose(onClose, {
     unsaved: {
       hasUnsavedChanges: Object.values(resolveNotes).some((note) => note.trim().length > 0),
     },
@@ -1333,6 +1333,7 @@ export default function ShiftRequestBoard({
       {/* Panel */}
       {/* One row per request fits the standard review width on both tabs. */}
       <div
+        {...panelProps}
         className={`dg-panel dg-panel--cols-2${closing ? " closing" : ""}`}
         role="dialog"
         aria-modal="true"

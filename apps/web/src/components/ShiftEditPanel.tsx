@@ -1239,9 +1239,12 @@ export default function ShiftEditPanel({
       : undefined;
   // Escape, the backdrop (which is also what clicking another cell hits) and
   // the X all ask before the panel's edits are thrown away.
-  const { closing, close, forceClose, unsavedChangesDialog } = useSlideoverClose(onClose, {
-    unsaved: { hasUnsavedChanges: panelDirty, onSave: saveBeforeLeaving, closeAfterSave: false },
-  });
+  const { closing, close, forceClose, unsavedChangesDialog, panelProps } = useSlideoverClose(
+    onClose,
+    {
+      unsaved: { hasUnsavedChanges: panelDirty, onSave: saveBeforeLeaving, closeAfterSave: false },
+    },
+  );
   useNavigationGuard("shift-edit-panel", { isDirty: () => panelDirty, save: saveBeforeLeaving });
 
   function buildPanelInput(args: {
@@ -5128,6 +5131,7 @@ export default function ShiftEditPanel({
       <>
         <div className={`dg-panel-overlay${closing ? " closing" : ""}`} onClick={close} />
         <div
+          {...panelProps}
           className={`dg-panel${closing ? " closing" : ""}`}
           role="dialog"
           aria-modal="true"
@@ -5203,6 +5207,7 @@ export default function ShiftEditPanel({
 
       {/* Slide-over panel */}
       <div
+        {...panelProps}
         className={`dg-panel${closing ? " closing" : ""}`}
         role="dialog"
         aria-modal="true"

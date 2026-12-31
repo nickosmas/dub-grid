@@ -137,6 +137,40 @@ export function countPendingVolunteerRequestsForCoverageGap({
   return matchingRequestIds.size;
 }
 
+/**
+ * The places in a gap that a called-off shift already offers as an open shift
+ * of its own, so one place is never listed, or filled, twice. A mentored one
+ * counts as little as it does when worked.
+ */
+export function countCalledOffShiftsForCoverageGap({
+  gap,
+  calloffOpenShifts,
+  mentoredCredit,
+  actionableAssignmentIds = gap.eligibleAssignmentDefinitionIds,
+}: {
+  gap: CoverageGap;
+  calloffOpenShifts: readonly Pick<
+    GridOpenShift,
+    "date" | "focusAreaId" | "assignmentIds" | "segments"
+  >[];
+  mentoredCredit: number;
+  actionableAssignmentIds?: number[];
+}): number {
+  const gapDate = formatDateKey(gap.date);
+  return calloffOpenShifts
+    .filter(
+      (openShift) =>
+        openShift.date === gapDate &&
+        openShift.focusAreaId === gap.focusAreaId &&
+        openShift.assignmentIds.some((id) => actionableAssignmentIds.includes(id)),
+    )
+    .reduce(
+      (sum, { segments }) =>
+        sum + (segments?.every((s) => s.isMentored) && segments.length > 0 ? mentoredCredit : 1),
+      0,
+    );
+}
+
 interface HasPendingVolunteerRequestForCoverageGapInput extends CountPendingVolunteerRequestsForCoverageGapInput {
   employeeId: string | null;
 }

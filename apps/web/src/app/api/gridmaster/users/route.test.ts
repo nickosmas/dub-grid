@@ -21,11 +21,11 @@ const requireSensitiveActionAuth = vi.fn();
 const loadPersonTarget = vi.fn();
 
 vi.mock("@/lib/api-auth", () => ({
-  createRequestSupabaseClient: () => ({
-    rpc: requestRpc,
-  }),
   platformRpcClient: () => ({
-    rpc: requestRpc,
+    rpc: (name: string) => {
+      const pages = { order: () => pages, range: () => requestRpc(name) };
+      return pages;
+    },
   }),
   requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
     access: ["owner"],
@@ -62,6 +62,12 @@ vi.mock("@/lib/logger", () => ({
   },
 }));
 
+vi.mock("@/features/gridmaster/server/account-origins", async (original) => {
+  const actual = await original<typeof import("@/features/gridmaster/server/account-origins")>();
+  return { loadAccountOrigins: vi.fn(actual.loadAccountOrigins) };
+});
+
+import { loadAccountOrigins } from "@/features/gridmaster/server/account-origins";
 import { GET, PATCH } from "./route";
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
@@ -161,41 +167,66 @@ describe("GET /api/gridmaster/users", () => {
       ],
       error: null,
     });
+    const answers: Record<string, typeof profilesIn> = {
+      profiles: profilesIn,
+      user_sessions: userSessionsIn,
+      mobile_device_tokens: mobileTokensIn,
+      organization_memberships: membershipsIn,
+      audit_log: forceLogoutOrder,
+    };
     serviceFrom.mockImplementation((table: string) => {
-      if (table === "profiles") {
-        return { select: () => ({ in: profilesIn }) };
-      }
-      if (table === "user_sessions") {
-        return { select: () => ({ in: userSessionsIn }) };
-      }
-      if (table === "mobile_device_tokens") {
-        return { select: () => ({ in: mobileTokensIn }) };
-      }
-      if (table === "organization_memberships") {
-        const chain = {
+      const answer = answers[table];
+      if (answer) {
+        // `range` ends every read, and memberships add `returns` after it.
+        let ids: string[] = [];
+        const read = () => answer(table, ids);
+        const chain: Record<string, unknown> = {
           select: () => chain,
-          in: () => chain,
+          in: (_column: string, values: string[]) => ((ids = values), chain),
           is: (...args: unknown[]) => (membershipFilters(...args), chain),
-          eq: (...args: unknown[]) => (membershipFilters(...args), chain),
+          eq: (...args: unknown[]) => (
+            table === "organization_memberships" && membershipFilters(...args),
+            chain
+          ),
           order: () => chain,
           range: () => chain,
-          returns: membershipsIn,
+          returns: () => chain,
+          then: (resolve: (value: unknown) => unknown, reject: (error: unknown) => unknown) =>
+            Promise.resolve(read()).then(resolve, reject),
         };
         return chain;
       }
-      if (table === "audit_log") {
-        return {
-          select: () => ({
-            eq: () => ({
-              in: () => ({
-                order: forceLogoutOrder,
-              }),
-            }),
-          }),
-        };
-      }
       throw new Error(`Unexpected table: ${table}`);
     });
+  });
+
+  it("reads what it knows about hundreds of accounts in groups", async () => {
+    const ids = Array.from(
+      { length: 400 },
+      (_, index) => `11111111-1111-4111-8111-${String(index).padStart(12, "0")}`,
+    );
+    requestRpc.mockResolvedValue({
+      data: ids.map((id) => ({ id, platform_role: "none", created_at: "2026-05-01T15:00:00Z" })),
+      error: null,
+    });
+    const none = { data: [], error: null };
+    for (const read of [userSessionsIn, mobileTokensIn, membershipsIn, forceLogoutOrder]) {
+      read.mockResolvedValue(none);
+    }
+    profilesIn.mockImplementation(async (_table: string, group: string[]) => ({
+      data: group.map((id) => ({ id, first_name: `N${ids.indexOf(id)}` })),
+      error: null,
+    }));
+    vi.mocked(loadAccountOrigins).mockResolvedValueOnce(new Map());
+
+    const response = await GET(new NextRequest("http://localhost/api/gridmaster/users"));
+    const { users } = await response.json();
+
+    expect(users).toHaveLength(400);
+    expect(users.at(-1).firstName).toBe("N399");
+    for (const [, group] of profilesIn.mock.calls) {
+      expect((group as string[]).length).toBeLessThanOrEqual(150);
+    }
   });
 
   it("rejects non-gridmaster sessions before loading users", async () => {

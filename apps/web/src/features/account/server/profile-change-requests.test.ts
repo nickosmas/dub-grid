@@ -129,18 +129,20 @@ function makeSelectMaybeSingleBuilder(row: Record<string, unknown> | null) {
   };
 }
 
-function makeThenableUpdateBuilder() {
+function makeThenableUpdateBuilder(changed: Array<{ id: string }> = [{ id: "row" }]) {
+  const result = { data: changed, error: null };
   const chain = {
     eq: vi.fn(() => chain),
-    then: (resolve: (value: { error: null }) => unknown, reject: (reason?: unknown) => unknown) =>
-      Promise.resolve({ error: null }).then(resolve, reject),
+    select: vi.fn(() => chain),
+    then: (resolve: (value: typeof result) => unknown, reject: (reason?: unknown) => unknown) =>
+      Promise.resolve(result).then(resolve, reject),
   };
   return {
     update: vi.fn(() => chain),
   };
 }
 
-function makeRequestResolveBuilder(row: Record<string, unknown>) {
+function makeRequestResolveBuilder(row: Record<string, unknown> | null) {
   return {
     update: vi.fn(() => ({
       eq: vi.fn(() => ({
@@ -611,9 +613,15 @@ describe("resolveProfileChangeRequest", () => {
     validateStaffOrgReferences.mockResolvedValue({ roleIds: "Charge Nurse requires RN" });
     const requestRow = makeRequestRow({ requested_changes: { certificationId: null } });
     const employees = makeSelectMaybeSingleBuilder(makeEmployeeRow({ role_ids: [9] }));
+    const reopen = makeThenableUpdateBuilder();
+    const requests = vi
+      .fn()
+      .mockReturnValueOnce(makeSelectMaybeSingleBuilder(requestRow))
+      .mockReturnValueOnce(makeRequestResolveBuilder(makeRequestRow({ status: "approved" })))
+      .mockReturnValueOnce(reopen);
     const serviceClient = {
       from: vi.fn((table: string) => {
-        if (table === "profile_change_requests") return makeSelectMaybeSingleBuilder(requestRow);
+        if (table === "profile_change_requests") return requests();
         if (table === "employees") return employees;
         throw new Error(`Unexpected table: ${table}`);
       }),
@@ -633,6 +641,53 @@ describe("resolveProfileChangeRequest", () => {
       ORG_ID,
       expect.objectContaining({ certificationId: null, roleIds: [9] }),
     );
+    // Nothing was changed, so it waits for an answer again.
+    expect(reopen.update).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "pending", resolver_user_id: null, resolved_at: null }),
+    );
+  });
+
+  const approveWith = (requests: () => unknown, employees: () => unknown) =>
+    resolveProfileChangeRequest({
+      serviceClient: {
+        from: vi.fn((table: string) => {
+          if (table === "profile_change_requests") return requests();
+          if (table === "employees") return employees();
+          throw new Error(`Unexpected table: ${table}`);
+        }),
+      } as unknown as SupabaseClient,
+      actor: { id: ACTOR_ID, email: "manager@example.com" } as User,
+      orgId: ORG_ID,
+      requestId: REQUEST_ID,
+      action: "approve",
+    });
+
+  it("changes nothing when someone else answered first", async () => {
+    const requests = vi
+      .fn()
+      .mockReturnValueOnce(makeSelectMaybeSingleBuilder(makeRequestRow()))
+      .mockReturnValueOnce(makeRequestResolveBuilder(null));
+    const employees = vi.fn();
+    await expect(approveWith(requests, employees)).rejects.toThrow(
+      "Request changed before it could be resolved.",
+    );
+    expect(employees).not.toHaveBeenCalled();
+  });
+
+  it("reopens the request when the person's record changed underneath it", async () => {
+    validateStaffOrgReferences.mockResolvedValue({});
+    const reopen = makeThenableUpdateBuilder();
+    const requests = vi
+      .fn()
+      .mockReturnValueOnce(makeSelectMaybeSingleBuilder(makeRequestRow()))
+      .mockReturnValueOnce(makeRequestResolveBuilder(makeRequestRow({ status: "approved" })))
+      .mockReturnValueOnce(reopen);
+    const employees = vi
+      .fn()
+      .mockReturnValueOnce(makeSelectMaybeSingleBuilder(makeEmployeeRow()))
+      .mockReturnValueOnce(makeThenableUpdateBuilder([]));
+    await expect(approveWith(requests, employees)).rejects.toThrow("changed after they asked");
+    expect(reopen.update).toHaveBeenCalledWith(expect.objectContaining({ status: "pending" }));
   });
 
   it.each(["approve", "reject"] as const)(

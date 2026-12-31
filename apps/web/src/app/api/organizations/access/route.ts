@@ -24,6 +24,7 @@ import type { DbOrganizationMembership } from "@/lib/db/types";
 import type { AdminPermissions, OrganizationUser, PlatformRole } from "@/types";
 import { dispatchNotificationEvent } from "@/features/notifications/server/events";
 import { endUserSessionsInOrganization } from "@/lib/auth/revocation";
+import { anotherSuperAdminCanSignIn } from "@/features/employees/server/only-super-admin";
 import { offboardRemovedMember, requestInfo } from "@/features/employees/server/status-change";
 import {
   changedElsewhereMessage,
@@ -497,15 +498,7 @@ export async function DELETE(req: NextRequest) {
     const serviceClient = getServiceClient();
 
     if (currentUser.orgRole === "super_admin") {
-      const { count, error } = await orgDb(serviceClient, orgId)
-        .query("organization_memberships", (rows) =>
-          rows.select("*", { count: "exact", head: true }),
-        )
-        .eq("org_role", "super_admin")
-        .is("archived_at", null);
-
-      if (error) throw error;
-      if ((count ?? 0) <= 1) {
+      if (!(await anotherSuperAdminCanSignIn(serviceClient, orgId, userId))) {
         return NextResponse.json(
           { error: "They're the only Super Admin. Make someone else a Super Admin first." },
           { status: 400 },
