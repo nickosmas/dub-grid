@@ -39,7 +39,19 @@ describe("buildNoteChangeAlert", () => {
       dates: ["2026-10-22"],
       publishHistoryId: "h-1",
     });
-    expect(alert?.email.details).toEqual([{ label: "Thu, Oct 22 Note added", value: "Float" }]);
+    expect(alert?.email.days).toEqual([
+      {
+        date: "2026-10-22",
+        rows: [
+          {
+            label: "Note",
+            tone: "muted",
+            total: null,
+            items: [{ kicker: null, lines: [[{ text: "Float added" }]] }],
+          },
+        ],
+      },
+    ]);
     expect(alert?.email.action?.href).toContain("2026-10-22");
   });
 
@@ -52,7 +64,7 @@ describe("buildNoteChangeAlert", () => {
   it("lists three changes and how many more, with every one in the email", () => {
     const alert = build(["A", "BB", "CCC", "DDDD", "EEEEE"].map((name) => note("new", name)));
     expect(alert?.message).toBe("A added; BB added; CCC added; and 2 more.");
-    expect(alert?.email.details).toHaveLength(5);
+    expect(alert?.email.days[0]?.rows[0]?.items).toHaveLength(5);
   });
 
   it("doesn't name a removed note where staff don't see what a shift was", () => {

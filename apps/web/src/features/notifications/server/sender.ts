@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import { resolveAlertDestination } from "@dubgrid/domain";
 import { emailBaseUrl, emailOrgUrl } from "@/lib/email";
 import { NotificationEmail, type NotificationEmailDetail } from "@/emails/NotificationEmail";
+import type { EmailDay } from "@/emails/components/EmailCard";
 import {
   isAccountWidePushType,
   isPushEligibleNotificationType,
@@ -162,6 +163,8 @@ export interface SendNotificationOptions {
     /** Stands in for the message, when the details carry part of it. */
     intro?: string;
     details?: NotificationEmailDetail[];
+    /** Schedule changes, one card a day. */
+    days?: EmailDay[];
     closing?: string;
     /** A path inside the organization; defaults to where the alert itself goes. */
     action?: { label: string; href: string };
@@ -554,6 +557,7 @@ async function sendAlertEmail(
         title,
         message: input.email?.intro ?? message,
         details: input.email?.details,
+        days: input.email?.days,
         closing: input.email?.closing,
         logoUrl: emailBaseUrl(),
         context: context?.line,

@@ -80,6 +80,8 @@ export interface ShiftDetailRequests {
 // Every shift cell renders a hover card, and constructing a formatter per call
 // (what `toLocaleDateString` with options does) was a large share of the grid's
 // render; the label is only built once the card is open.
+/** On the shift's own words, never on its tag, which has to stay readable. */
+const DEPARTED_STYLE = { opacity: 0.6, textDecoration: "line-through" } as const;
 const SHIFT_DETAIL_DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
   weekday: "long",
   month: "short",
@@ -96,7 +98,7 @@ function isPublishedLine(label: string): boolean {
   return label.startsWith("Published ");
 }
 
-/** One change in the hover card: the full card for several items, else what it was. */
+/** Who works a day and what, with what changed under the shift it changed. */
 export function ShiftDetailHoverCard({
   enabled,
   employeeName,
@@ -108,12 +110,10 @@ export function ShiftDetailHoverCard({
   request = null,
   status,
   changeDetails,
-  changes = [],
   publicationLabel,
   correctionLabel = null,
   correctionChange = null,
   correctionNotes = [],
-  changesOnShifts = false,
   children,
 }: {
   enabled: boolean;
@@ -131,8 +131,6 @@ export function ShiftDetailHoverCard({
   status: string | null;
   /** Per-cell change explanations, already scoped to the affected segment(s). */
   changeDetails: string[];
-  /** The cell's changes as Before and After; replaces `changeDetails` when present. */
-  changes?: Array<{ view: ShiftChange; draft: boolean }>;
   publicationLabel: string | null;
   /** A corrected past day (53c): when, by whom and why. */
   correctionLabel?: string | null;
@@ -140,8 +138,6 @@ export function ShiftDetailHoverCard({
   correctionChange?: ShiftChange | null;
   /** What the correction changed that the change model leaves out, such as mentoring. */
   correctionNotes?: string[];
-  /** Each entry carries its own change, so the day's Was is not repeated. */
-  changesOnShifts?: boolean;
   children: React.ReactElement<
     React.HTMLAttributes<HTMLDivElement> & React.RefAttributes<HTMLDivElement>
   >;
@@ -154,14 +150,12 @@ export function ShiftDetailHoverCard({
     const lines = plainShiftHintLines(entries);
     return lines.length > 0 ? <Hint content={lines.map(hint)}>{children}</Hint> : children;
   }
-  const shownChanges = changes.filter((change) => change.view.kind !== "none");
   const shownCorrection =
     correctionLabel && correctionChange && correctionChange.kind !== "none"
       ? correctionChange
       : null;
   const shownCorrectionNotes = correctionLabel ? correctionNotes : [];
-  const hasRichChanges =
-    shownChanges.length > 0 || !!shownCorrection || shownCorrectionNotes.length > 0;
+  const showsCorrectionChange = !!shownCorrection || shownCorrectionNotes.length > 0;
   const markedOnShift = entries.some((entry) => entry.requestWaitingOn);
 
   const trigger = React.cloneElement(children, {
@@ -266,8 +260,6 @@ export function ShiftDetailHoverCard({
                       display: "flex",
                       flexDirection: "column",
                       gap: 2,
-                      opacity: entry.departed ? 0.6 : undefined,
-                      textDecoration: entry.departed ? "line-through" : undefined,
                     }}
                   >
                     <div
@@ -282,52 +274,61 @@ export function ShiftDetailHoverCard({
                       {entry.requestWaitingOn ? (
                         <RequestDot waitingOn={entry.requestWaitingOn} />
                       ) : null}
-                      <span>{entry.label}</span>
+                      <span style={entry.departed ? DEPARTED_STYLE : undefined}>{entry.label}</span>
                       {entryChip(entry)}
                     </div>
-                    {entry.jobName ? (
-                      <div
-                        style={{
-                          fontSize: "var(--dg-fs-caption)",
-                          color: "var(--dg-color-text-secondary)",
-                        }}
-                      >
-                        {entry.jobName}
-                      </div>
-                    ) : null}
-                    {entry.focusAreaName ? (
-                      <div
-                        style={{
-                          fontSize: "var(--dg-fs-caption)",
-                          color: "var(--dg-color-text-muted)",
-                          overflowWrap: "anywhere",
-                        }}
-                      >
-                        {entry.focusAreaName}
-                      </div>
-                    ) : null}
-                    {entry.timeLabel ? (
-                      <div
-                        className="dg-tabular-nums"
-                        style={{
-                          fontSize: "var(--dg-fs-caption)",
-                          color: "var(--dg-color-text-muted)",
-                        }}
-                      >
-                        {entry.timeLabel}
-                        {entry.isCustomTime ? " · Custom time" : ""}
-                      </div>
-                    ) : null}
-                    {entry.isMentored ? (
-                      <div
-                        style={{
-                          fontSize: "var(--dg-fs-caption)",
-                          color: "var(--dg-color-text-muted)",
-                        }}
-                      >
-                        Mentored shift
-                      </div>
-                    ) : null}
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 2,
+                        ...(entry.departed ? DEPARTED_STYLE : null),
+                      }}
+                    >
+                      {entry.jobName ? (
+                        <div
+                          style={{
+                            fontSize: "var(--dg-fs-caption)",
+                            color: "var(--dg-color-text-secondary)",
+                          }}
+                        >
+                          {entry.jobName}
+                        </div>
+                      ) : null}
+                      {entry.focusAreaName ? (
+                        <div
+                          style={{
+                            fontSize: "var(--dg-fs-caption)",
+                            color: "var(--dg-color-text-muted)",
+                            overflowWrap: "anywhere",
+                          }}
+                        >
+                          {entry.focusAreaName}
+                        </div>
+                      ) : null}
+                      {entry.timeLabel ? (
+                        <div
+                          className="dg-tabular-nums"
+                          style={{
+                            fontSize: "var(--dg-fs-caption)",
+                            color: "var(--dg-color-text-muted)",
+                          }}
+                        >
+                          {entry.timeLabel}
+                          {entry.isCustomTime ? " · Custom time" : ""}
+                        </div>
+                      ) : null}
+                      {entry.isMentored ? (
+                        <div
+                          style={{
+                            fontSize: "var(--dg-fs-caption)",
+                            color: "var(--dg-color-text-muted)",
+                          }}
+                        >
+                          Mentored shift
+                        </div>
+                      ) : null}
+                    </div>
                   </div>
                   {entry.change?.tag?.word === "Changed" && entry.change.changedFrom ? (
                     <ShiftChangedFromBox
@@ -427,131 +428,58 @@ export function ShiftDetailHoverCard({
                   ))}
                 </div>
               ) : null}
-              {hasRichChanges ? (
+              {(indicators.length > 0 ||
+                status ||
+                changeDetails.length > 0 ||
+                publicationLabel ||
+                correctionLabel) && (
                 <div
                   style={{
                     paddingTop: 10,
                     borderTop: "1px solid var(--dg-color-border-light)",
                     display: "flex",
                     flexDirection: "column",
-                    gap: 8,
+                    gap: showsCorrectionChange ? 6 : 3,
+                    fontSize: "var(--dg-fs-caption)",
+                    color: "var(--dg-color-text-muted)",
                   }}
                 >
-                  {indicators.length > 0 ? (
-                    <div
-                      style={{
-                        fontSize: "var(--dg-fs-caption)",
-                        color: "var(--dg-color-text-muted)",
-                      }}
-                    >
-                      {scheduleNotesLine(indicators)}
-                    </div>
-                  ) : null}
-                  {shownChanges.map(({ view, draft }, index) => (
-                    <div key={index} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                      {draft ? (
-                        <div
-                          style={{
-                            fontSize: "var(--dg-fs-caption)",
-                            color: "var(--dg-color-text-muted)",
-                          }}
-                        >
-                          {isNewShiftChange(view)
-                            ? "Not published yet, so staff can't see it."
-                            : "Not published yet. Staff still see the published shift."}
-                        </div>
-                      ) : null}
-                      {changesOnShifts ? null : <ShiftChangeWas change={view} />}
+                  {/* An indicator describes the shift, not the change, so it stays
+                      beside a change's details rather than giving way to them. */}
+                  {indicators.length > 0 ? <div>{scheduleNotesLine(indicators)}</div> : null}
+                  {changeDetails.length === 0 && status ? <div>Status: {status}</div> : null}
+                  {changeDetails.map((detail) => (
+                    <div key={detail} style={{ whiteSpace: "pre-line" }}>
+                      {detail}
                     </div>
                   ))}
-                  {publicationLabel ? (
+                  {changeDetails.length === 0 && publicationLabel ? (
                     isPublishedLine(publicationLabel) ? (
-                      <PublishedLine>{publicationLabel}</PublishedLine>
+                      <PublishedLine style={{ marginTop: 1 }}>{publicationLabel}</PublishedLine>
                     ) : (
-                      <div
-                        style={{
-                          fontSize: "var(--dg-fs-caption)",
-                          color: "var(--dg-color-text-muted)",
-                          whiteSpace: "pre-line",
-                        }}
-                      >
-                        {publicationLabel}
-                      </div>
+                      <div style={{ whiteSpace: "pre-line" }}>{publicationLabel}</div>
                     )
                   ) : null}
-                  {shownCorrection || shownCorrectionNotes.length > 0 ? (
+                  {showsCorrectionChange ? (
                     <div
                       data-correction-change
                       style={{ display: "flex", flexDirection: "column", gap: 6 }}
                     >
                       {shownCorrection ? <ShiftChangeWas change={shownCorrection} /> : null}
                       {shownCorrectionNotes.map((note) => (
-                        <div
-                          key={note}
-                          style={{
-                            fontSize: "var(--dg-fs-caption)",
-                            color: "var(--dg-color-text-secondary)",
-                          }}
-                        >
+                        <div key={note} style={{ color: "var(--dg-color-text-secondary)" }}>
                           {note}
                         </div>
                       ))}
                     </div>
                   ) : null}
                   {correctionLabel ? (
-                    <div
-                      data-correction-detail
-                      style={{
-                        fontSize: "var(--dg-fs-caption)",
-                        color: "var(--dg-color-text-muted)",
-                        whiteSpace: "pre-line",
-                      }}
-                    >
+                    <div data-correction-detail style={{ whiteSpace: "pre-line" }}>
                       {correctionLabel}
                     </div>
                   ) : null}
                 </div>
-              ) : null}
-              {!hasRichChanges &&
-                (indicators.length > 0 ||
-                  status ||
-                  changeDetails.length > 0 ||
-                  publicationLabel ||
-                  correctionLabel) && (
-                  <div
-                    style={{
-                      paddingTop: 10,
-                      borderTop: "1px solid var(--dg-color-border-light)",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 3,
-                      fontSize: "var(--dg-fs-caption)",
-                      color: "var(--dg-color-text-muted)",
-                    }}
-                  >
-                    {/* An indicator describes the shift, not the change, so it stays
-                      beside a change's details rather than giving way to them. */}
-                    {indicators.length > 0 ? <div>{scheduleNotesLine(indicators)}</div> : null}
-                    {changeDetails.length === 0 && status ? <div>Status: {status}</div> : null}
-                    {changeDetails.map((detail) => (
-                      <div key={detail} style={{ whiteSpace: "pre-line" }}>
-                        {detail}
-                      </div>
-                    ))}
-                    {changeDetails.length === 0 && publicationLabel ? (
-                      isPublishedLine(publicationLabel) ? (
-                        <PublishedLine style={{ marginTop: 1 }}>{publicationLabel}</PublishedLine>
-                      ) : (
-                        <div>{publicationLabel}</div>
-                      )
-                    ) : null}
-                    {correctionLabel ? (
-                      <div data-correction-detail style={{ whiteSpace: "pre-line" }}>
-                        {correctionLabel}
-                      </div>
-                    ) : null}
-                  </div>
-                )}
+              )}
             </div>
           </div>
         </PopoverContent>

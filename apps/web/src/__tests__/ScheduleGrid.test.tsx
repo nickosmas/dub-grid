@@ -3100,9 +3100,9 @@ describe("ScheduleGrid", () => {
         return found as HTMLElement;
       });
       expect(card).toHaveTextContent("Jamie Fox · Away");
-      expect(card).toHaveTextContent("Not published yet. When you publish:");
+      expect(card).toHaveTextContent("Draft changes:");
       expect(card).toHaveTextContent("Wed, Jan 10");
-      expect(card).toHaveTextContent("Staff still see the published schedule until then.");
+      expect(card).not.toHaveTextContent("Staff still see");
     });
 
     it("carries a published change on an Away day while Highlight changes is on", () => {
@@ -5577,7 +5577,7 @@ describe("ScheduleGrid", () => {
     expect(document.querySelector("[data-shift-detail-chip]")).toBeNull();
   });
 
-  it("says a new draft cell isn't published, without restating the shift it adds", async () => {
+  it("tags a new draft shift, and leaves its publish state to the page's banner", async () => {
     renderGrid({
       showShiftDetailHoverCards: true,
       segmentsForKey: () => [{ shiftId: 1, jobId: 101, position: 0, isMentored: false }],
@@ -5590,10 +5590,10 @@ describe("ScheduleGrid", () => {
     fireEvent.mouseEnter(pill);
 
     await waitFor(() => {
-      expect(screen.getByText("Not published yet, so staff can't see it.")).toBeInTheDocument();
+      expect(document.querySelector('[data-shift-detail-chip="New"]')).toBeInTheDocument();
     });
     expect(screen.queryByText(/^Added: /)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Staff still see the published shift/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Not published yet|Draft new/)).not.toBeInTheDocument();
     expect(screen.queryByText("Before")).not.toBeInTheDocument();
   });
 
@@ -5617,6 +5617,10 @@ describe("ScheduleGrid", () => {
     await waitFor(() => {
       expect(screen.getByText("Schedule note: Flag")).toBeInTheDocument();
     });
+    // The removed shift is named once: crossed out, with its tag.
+    expect(document.querySelectorAll("[data-shift-detail-departed]")).toHaveLength(1);
+    expect(document.querySelector('[data-shift-detail-chip="Removed"]')).toBeInTheDocument();
+    expect(screen.queryByText(/^Was|^Removed .|Not published yet/)).not.toBeInTheDocument();
   });
 
   it("shows full qualifications when hovering a staff role or certification", async () => {
