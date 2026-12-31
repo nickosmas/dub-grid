@@ -86,7 +86,9 @@ describe.runIf(reachable)("what is kept of a deleted organization (219, live DB)
        VALUES ($1, 'in_test_219', 'paid', 12300, 'usd', now())`,
       [orgId],
     );
-    const { rows: viewer } = await db.query<{ id: string }>(`SELECT id FROM auth.users LIMIT 1`);
+    const { rows: viewer } = await db.query<{ id: string }>(
+      `SELECT id FROM auth.users ORDER BY id LIMIT 1`,
+    );
     await db.query(
       `INSERT INTO public.organization_view_sessions (viewer_id, auth_session_id, org_id, org_role, reason)
        VALUES ($1, gen_random_uuid(), $2, 'admin', 'Checking a private matter')`,
@@ -145,7 +147,7 @@ describe.runIf(reachable)("what is kept of a deleted organization (219, live DB)
     );
     const { rows: member } = await db.query<{ user_id: string }>(
       `SELECT user_id FROM public.organization_memberships
-        WHERE org_id = $1 AND org_role = 'super_admin' LIMIT 1`,
+        WHERE org_id = $1 AND org_role = 'super_admin' ORDER BY user_id LIMIT 1`,
       [orgId],
     );
     await db.query(`UPDATE public.profiles SET is_internal = true WHERE id = $1`, [
