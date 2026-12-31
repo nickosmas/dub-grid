@@ -32,7 +32,7 @@ export function homeTourSteps({ canApprove, approvalRequired }: HomeTourFacts): 
       side: "bottom",
       title: "Needs you",
       body: canApprove
-        ? "When staff ask to pick up, swap or call off a shift, their request appears here until it’s answered. You can answer it without leaving the Dashboard. Approving a request updates the published schedule right away."
+        ? "When staff ask to pick up, swap or call off a shift, their request appears here until it’s answered. You can answer it without leaving the Dashboard. Approving a shift request updates the published schedule right away."
         : approvalRequired
           ? "When a teammate asks you to swap or take a shift, their request appears here. If you accept, it still needs approval, and your shifts stay the same until then."
           : "When a teammate asks you to swap or take a shift, their request appears here. If you accept, the change goes on the schedule right away, unless a manager needs to approve it.",

@@ -65,7 +65,13 @@ describe("resolveNativeRoute", () => {
       params: { id: PERSON },
     });
     expect(resolveNativeRoute("/people")).toEqual({ pathname: "/(tabs)/people" });
-    expect(resolveNativeRoute("/people?section=requests")).toEqual({ pathname: "/(tabs)/people" });
+    expect(resolveNativeRoute("/people?section=requests")).toEqual({
+      pathname: "/(tabs)/people/requests",
+    });
+    expect(resolveNativeRoute(`/people?section=requests&requestId=${PERSON}`)).toEqual({
+      pathname: "/(tabs)/people/requests",
+      params: { requestId: PERSON },
+    });
     expect(resolveNativeRoute("/people/42")).toEqual({ pathname: "/(tabs)/people" });
   });
 
@@ -101,8 +107,12 @@ describe("openNotificationAction", () => {
   });
 
   it("pushes a bare route as a string and a parameterized one as an object", () => {
-    openNotificationAction("/people?section=requests");
+    openNotificationAction("/people");
     expect(push).toHaveBeenCalledWith("/(tabs)/people");
+
+    // Over the People list, so Back has somewhere to go.
+    openNotificationAction("/people?section=requests");
+    expect(push).toHaveBeenCalledWith("/(tabs)/people/requests", { withAnchor: true });
 
     openNotificationAction("/schedule?date=2026-07-07");
     expect(push).toHaveBeenCalledWith({

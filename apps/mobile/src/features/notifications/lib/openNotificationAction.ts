@@ -9,6 +9,9 @@ export const WEB_ONLY_ALERT_MESSAGE = "Open this on the web to see more.";
 export type NativeRoute = { pathname: string; params?: Record<string, string> };
 
 const REQUEST_PAGE = "/(tabs)/requests/[id]";
+const PEOPLE_REQUESTS_PAGE = "/(tabs)/people/requests";
+/** Pages opened over their tab's own, so Back has somewhere to go. */
+const ANCHORED_PAGES = new Set([REQUEST_PAGE, PEOPLE_REQUESTS_PAGE]);
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -63,6 +66,12 @@ export function resolveNativeRoute(href: string): NativeRoute | null {
     case "requests":
       return requestsRoute(query.get("tab"), query.get("id"));
     case "people":
+      if (!second && query.get("section") === "requests") {
+        const requestId = query.get("requestId");
+        return requestId && UUID.test(requestId)
+          ? { pathname: PEOPLE_REQUESTS_PAGE, params: { requestId } }
+          : { pathname: PEOPLE_REQUESTS_PAGE };
+      }
       return second && UUID.test(second)
         ? { pathname: "/(tabs)/people/[id]", params: { id: second } }
         : { pathname: "/(tabs)/people" };
@@ -132,9 +141,7 @@ export function resolveAlertNativeRoute(
 export function openNativeRoute(route: NativeRoute, mode: "push" | "replace" = "push") {
   const target = (route.params ? route : route.pathname) as Parameters<typeof router.push>[0];
   const open = mode === "replace" ? router.replace : router.push;
-  // Opened first in the Requests tab, a request's page would be all the tab
-  // holds: the list goes under it, so Back has somewhere to go.
-  if (route.pathname === REQUEST_PAGE) open(target, { withAnchor: true });
+  if (ANCHORED_PAGES.has(route.pathname)) open(target, { withAnchor: true });
   else open(target);
 }
 

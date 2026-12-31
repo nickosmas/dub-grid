@@ -79,7 +79,7 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "Account deletion must be requested and approved by an Admin from People requests.",
+            "Account deletion must be requested and approved by an Admin from Account requests.",
         },
         { status: 403 },
       );

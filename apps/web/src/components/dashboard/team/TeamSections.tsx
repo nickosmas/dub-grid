@@ -4,7 +4,14 @@ import { useAuth } from "@/components/AuthProvider";
 import { useCallback, useMemo } from "react";
 import { CalendarCheck } from "lucide-react";
 import { addDaysToIsoDate, getIsoDateInTimeZone } from "@dubgrid/schedule-core";
-import { DEFAULT_ORGANIZATION_LABELS, singularLabelNoun } from "@dubgrid/domain";
+import {
+  DEFAULT_ORGANIZATION_LABELS,
+  peopleRequestsWaitingOn,
+  singularLabelNoun,
+} from "@dubgrid/domain";
+import { useQuery } from "@tanstack/react-query";
+import { fetchPeopleProfileChangeRequests } from "@/features/account/client";
+import { queryKeys } from "@/lib/query-keys";
 import type { ShiftRecordLookups } from "@/lib/shift-records";
 import { formatDateKey, getEmployeeDisplayName } from "@/lib/utils";
 import type { ShiftRequest } from "@/types";
@@ -42,6 +49,12 @@ export default function TeamSections({
   const { user } = useAuth();
   const isSuperAdmin = role === "super-admin";
   const canAnswer = isSuperAdmin || permissions.canApproveShiftRequests;
+  const canAnswerPeople = isSuperAdmin || permissions.canManageEmployees;
+  const peopleRequestsQuery = useQuery({
+    queryKey: queryKeys.org.peopleChangeRequests(org.id, "pending"),
+    queryFn: async () => (await fetchPeopleProfileChangeRequests(org.id, "pending")).requests,
+    enabled: part === "needs-you" && canAnswerPeople,
+  });
   const showCoverage = isSuperAdmin || permissions.canViewSchedule;
   const timeZone = org.timezone ?? null;
   const todayKey = getIsoDateInTimeZone(new Date(), timeZone);
@@ -128,6 +141,16 @@ export default function TeamSections({
     return (
       <TeamNeedsYouCard
         requests={canAnswer ? props.shiftRequests.pendingApproval : []}
+        peopleRequests={
+          canAnswerPeople
+            ? peopleRequestsWaitingOn(peopleRequestsQuery.data ?? [], {
+                userId: user?.id ?? null,
+                canManageEmployees: permissions.canManageEmployees,
+                isSuperAdmin,
+              })
+            : []
+        }
+        timeZone={timeZone}
         draftTotal={props.draftNewCount + props.draftModifiedCount + props.draftDeletedCount}
         orgId={org.id}
         currentEmpId={props.currentEmpId}
