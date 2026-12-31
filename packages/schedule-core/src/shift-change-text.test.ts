@@ -3,7 +3,6 @@ import { describeShiftChange, type ShiftChangeShiftInput } from "./shift-change"
 import {
   formatShiftChangeCompact,
   formatShiftChangeCompactSides,
-  formatShiftChangePlain,
   formatShiftChangeSummary,
 } from "./shift-change-text";
 import { describeShiftChangeFields } from "./shift-change-fields";
@@ -41,60 +40,16 @@ const thursday = describeShiftChange(
   { date: "2026-10-22" },
 );
 
-describe("formatShiftChangePlain", () => {
-  it("writes a single change as Before and After lines (Mon)", () => {
-    expect(formatShiftChangePlain(monday)).toEqual([
-      "Before: Day Shift · Registered Nurse · Skilled Nursing · 7:00 AM - 3:00 PM (8 hrs)",
-      "After: Day Shift · Registered Nurse · Memory Care · 7:00 AM - 3:00 PM (8 hrs)",
-    ]);
-  });
-
-  it("writes a whole day with totals, labels and tags (Thu)", () => {
-    expect(formatShiftChangePlain(thursday)).toEqual([
-      "Before (16 hrs):",
-      "Shift 1: Day Shift · Registered Nurse · Skilled Nursing · 7:00 AM - 3:00 PM (8 hrs)",
-      "Shift 2: Evening Shift · Registered Nurse · Skilled Nursing · 3:00 PM - 11:00 PM (8 hrs) (removed)",
-      "After (5 hrs):",
-      "Shift 1: Day Shift · Registered Nurse · Skilled Nursing · 7:00 AM - 12:00 PM (5 hrs)",
-      "Absence: Sick (part of day) (added)",
-    ]);
-  });
-
-  it("writes a shift on a day that had nothing as New, without Before and After", () => {
-    const change = describeShiftChange({ items: [] }, { items: [shift()] }, { date: "2026-10-23" });
-    expect(formatShiftChangePlain(change)).toEqual([
-      "New: Day Shift · Registered Nurse · Skilled Nursing · 7:00 AM - 3:00 PM (8 hrs)",
-    ]);
-    expect(formatShiftChangeCompact(change)).toBe(
-      "New: Day Shift · Registered Nurse · Skilled Nursing · 7:00 AM - 3:00 PM (8 hrs)",
-    );
-  });
-
-  it("writes the break in a split double", () => {
-    const change = describeShiftChange(
-      { items: [shift()] },
-      { items: [shift({ end: "11:00" }), evening] },
-      { date: "2026-10-26" },
-    );
-    expect(formatShiftChangePlain(change).slice(2)).toEqual([
-      "After (12 hrs):",
-      "Shift 1: Day Shift · Registered Nurse · Skilled Nursing · 7:00 AM - 11:00 AM (4 hrs)",
-      "Break: 4 hrs, 11:00 AM - 3:00 PM",
-      "Shift 2: Evening Shift · Registered Nurse · Skilled Nursing · 3:00 PM - 11:00 PM (8 hrs) (added)",
-    ]);
-  });
-
-  it("writes nothing when nothing changed", () => {
-    const same = describeShiftChange(
-      { items: [shift()] },
-      { items: [shift()] },
-      { date: "2026-10-19" },
-    );
-    expect(formatShiftChangePlain(same)).toEqual([]);
-  });
-});
-
 describe("formatShiftChangeCompact", () => {
+  it("writes a day that had nothing as New, and one with nothing left as Removed", () => {
+    const text = "Day Shift · Registered Nurse · Skilled Nursing · 7:00 AM - 3:00 PM (8 hrs)";
+    const date = { date: "2026-10-23" };
+    const added = describeShiftChange({ items: [] }, { items: [shift()] }, date);
+    const removed = describeShiftChange({ items: [shift()] }, { items: [] }, date);
+    expect(formatShiftChangeCompact(added)).toBe(`New: ${text}`);
+    expect(formatShiftChangeCompact(removed)).toBe(`Removed: ${text}`);
+  });
+
   it("writes the push line with an arrow (Mon)", () => {
     expect(formatShiftChangeCompact(monday)).toBe(
       "Day Shift · Registered Nurse · Skilled Nursing · 7:00 AM - 3:00 PM (8 hrs) → Day Shift · Registered Nurse · Memory Care · 7:00 AM - 3:00 PM (8 hrs)",

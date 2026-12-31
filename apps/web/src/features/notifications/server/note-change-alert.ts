@@ -1,6 +1,7 @@
 import type { NotePublishChangeState, ScheduleCellState } from "@dubgrid/contracts";
 import { resolveAlertDestination } from "@dubgrid/domain";
-import type { NotificationEmailDetail } from "@/emails/NotificationEmail";
+import type { EmailDay, EmailDayItem } from "@/emails/components/EmailCard";
+import { mergeEmailDays } from "./schedule-email-days";
 import { dayLabel, listDays, type ShiftChangeAlert } from "./shift-change-alert";
 
 /** A schedule note a publish added to, or removed from, one of a person's shifts. */
@@ -92,13 +93,20 @@ function sortNotes(notes: ChangedNote[]): ChangedNote[] {
   );
 }
 
-export function noteEmailDetails(
-  notes: ChangedNote[],
-  showDetails: boolean,
-): NotificationEmailDetail[] {
-  return sortNotes(notes).map((note) => ({
-    label: `${dayLabel(note.date)} Note ${note.kind === "new" ? "added" : "removed"}`,
-    value: noteName(note, showDetails) ?? "On your shift",
+/** Each day's notes as one row of its card. */
+export function noteEmailDays(notes: ChangedNote[], showDetails: boolean): EmailDay[] {
+  const byDate = new Map<string, EmailDayItem[]>();
+  for (const note of sortNotes(notes)) {
+    const verb = note.kind === "new" ? "added" : "removed";
+    const text = `${noteName(note, showDetails) ?? "A note"} ${verb}`;
+    byDate.set(note.date, [
+      ...(byDate.get(note.date) ?? []),
+      { kicker: null, lines: [[{ text }]] },
+    ]);
+  }
+  return [...byDate].map(([date, items]) => ({
+    date,
+    rows: [{ label: items.length === 1 ? "Note" : "Notes", tone: "muted", total: null, items }],
   }));
 }
 
@@ -126,7 +134,7 @@ export function buildNoteChangeAlert(input: {
     metadata,
     email: {
       intro: "The latest published schedule changed the notes on your shifts.",
-      details: noteEmailDetails(notes, showDetails),
+      days: noteEmailDays(notes, showDetails),
       closing: "Open the schedule in DubGrid to see your whole week.",
       action: resolveAlertDestination({ type: "schedule_note_published", metadata }) ?? undefined,
     },
@@ -148,7 +156,7 @@ export function withNoteChanges(
     metadata: { ...alert.metadata, note },
     email: {
       ...alert.email,
-      details: [...alert.email.details, ...noteEmailDetails(notes, showDetails)],
+      days: mergeEmailDays([...alert.email.days, ...noteEmailDays(notes, showDetails)]),
     },
   };
 }

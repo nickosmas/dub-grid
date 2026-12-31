@@ -105,6 +105,14 @@ export function isNewShiftChange(change: ShiftChange): boolean {
   return change.kind !== "none" && change.before.items.length === 0;
 }
 
+/**
+ * A day that has nothing left. It reads as what was removed, never as Before
+ * and After, since there is nothing it became.
+ */
+export function isRemovedShiftChange(change: ShiftChange): boolean {
+  return change.kind !== "none" && change.after.items.length === 0;
+}
+
 /** Which fields of one item differ from its partner on the other side. */
 export interface ShiftChangeMarks {
   all?: boolean;
