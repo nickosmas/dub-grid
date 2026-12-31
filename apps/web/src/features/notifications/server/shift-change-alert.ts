@@ -1,12 +1,12 @@
 import { scheduleCellStateSchema, type ScheduleCellState } from "@dubgrid/contracts";
 import { resolveAlertDestination } from "@dubgrid/domain";
 import {
-  formatShiftChangePlain,
   formatShiftChangeSummary,
   type ShiftChange,
   type ShiftChangeFields,
 } from "@dubgrid/schedule-core";
-import type { NotificationEmailDetail } from "@/emails/NotificationEmail";
+import type { EmailDay } from "@/emails/components/EmailCard";
+import { changedEmailDay, mergeEmailDays, publishedEmailDay } from "./schedule-email-days";
 
 /** One of a person's days that a publish changed. */
 export interface ChangedDay {
@@ -41,7 +41,8 @@ export interface ShiftChangeAlert {
   };
   email: {
     intro: string;
-    details: NotificationEmailDetail[];
+    /** Every day, each with what changed on it. */
+    days: EmailDay[];
     closing: string;
     action: { label: string; href: string } | undefined;
   };
@@ -77,30 +78,6 @@ export function listDays(labels: string[]): string {
   return `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
 }
 
-/**
- * One labeled email line per side of a day: "Wed, Oct 22 Before" (or "New"
- * for a day that had nothing) with the
- * shift, or with every item of a multi-item day joined, its total kept in the
- * label.
- */
-function emailDetails(day: ChangedDay): NotificationEmailDetail[] {
-  const details: NotificationEmailDetail[] = [];
-  for (const line of formatShiftChangePlain(day.change)) {
-    const heading = /^(Before|After|New)(?: \(([^)]*)\))?:\s*(.*)$/.exec(line);
-    if (heading) {
-      const [, side, total, rest] = heading;
-      details.push({
-        label: `${dayLabel(day.date)} ${side}${total ? ` (${total})` : ""}`,
-        value: rest ?? "",
-      });
-      continue;
-    }
-    const current = details[details.length - 1];
-    if (current) current.value = current.value ? `${current.value}; ${line}` : line;
-  }
-  return details;
-}
-
 /** A person's days in date order, those staff had seen before apart from those they hadn't. */
 function splitDays(input: ChangedDayInput[]) {
   const days = input
@@ -115,14 +92,6 @@ function dayRange(days: ChangedDay[]): string {
   return start === end ? start : `${start} to ${end}`;
 }
 
-/** A first-published day has no Before, so its label is the day alone. */
-function publishedDetails(day: ChangedDay): NotificationEmailDetail[] {
-  return emailDetails(day).map((detail) => ({
-    ...detail,
-    label: detail.label.replace(`${dayLabel(day.date)} New`, dayLabel(day.date)),
-  }));
-}
-
 /** The alert for a publish that only showed a person days they had never been shown. */
 export function buildSchedulePublishedAlert(input: {
   days: ChangedDayInput[];
@@ -130,6 +99,7 @@ export function buildSchedulePublishedAlert(input: {
 }): ShiftChangeAlert | null {
   const { changed, first } = splitDays(input.days);
   if (changed.length > 0 || first.length === 0) return null;
+  const publishedDays = first.map((day) => publishedEmailDay(day.date, day.change));
   const metadata: ShiftChangeAlert["metadata"] = {
     date: first[0]!.date,
     startDate: first[0]!.date,
@@ -142,7 +112,7 @@ export function buildSchedulePublishedAlert(input: {
     metadata,
     email: {
       intro: `Your schedule for ${dayRange(first)} is published.`,
-      details: first.flatMap(publishedDetails),
+      days: publishedDays,
       closing: "Open the schedule in DubGrid to see your whole week.",
       action: resolveAlertDestination({ type: "schedule_published", metadata }) ?? undefined,
     },
@@ -161,6 +131,7 @@ export function buildShiftChangeAlert(input: {
 }): ShiftChangeAlert | null {
   const { changed: days, first } = splitDays(input.days);
   if (days.length === 0) return null;
+  const publishedDays = first.map((day) => publishedEmailDay(day.date, day.change));
 
   const labels = days.map((day) => dayLabel(day.date));
   const title =
@@ -197,13 +168,16 @@ export function buildShiftChangeAlert(input: {
     email: input.showDetails
       ? {
           intro: `The latest published schedule changed these days for you.${alsoPublished}`,
-          details: [...days.flatMap(emailDetails), ...first.flatMap(publishedDetails)],
+          days: mergeEmailDays([
+            ...days.map((day) => changedEmailDay(day.date, day.change)),
+            ...publishedDays,
+          ]),
           closing: "Open the schedule in DubGrid to see your whole week.",
           action,
         }
       : {
           intro: `${summary}${alsoPublished}`,
-          details: first.flatMap(publishedDetails),
+          days: publishedDays,
           closing: "",
           action,
         },

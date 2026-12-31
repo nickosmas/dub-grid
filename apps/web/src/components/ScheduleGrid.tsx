@@ -257,6 +257,7 @@ import {
   withPublishStates,
   type ShiftChangeTags,
   type ShiftTag,
+  type ShiftTagGhost,
 } from "@/lib/shift-change-tags";
 import { formatDayRun, type PublishStateRun } from "@/lib/publish-day-states";
 import { PublishStateBracket } from "@/components/schedule-grid/PublishStateBracket";
@@ -674,6 +675,23 @@ const ROWS_PER_STEP = 8;
  * missing. Returns a cancel.
  */
 const CHANGES_SCROLL_WAIT_MS = 4000;
+
+/** A removed shift in the hover card: crossed out, with its tag, never described twice. */
+function removedHoverEntries(
+  ghosts: readonly ShiftTagGhost[],
+  wasMentored: (ghost: ShiftTagGhost) => boolean = () => false,
+): ShiftDetailEntry[] {
+  return ghosts.map((ghost) => ({
+    label: ghost.item.title.map((part) => part.text).join(""),
+    jobName: null,
+    focusAreaName: null,
+    timeLabel: ghost.item.detail.map((part) => part.text).join("") || null,
+    isCustomTime: false,
+    isMentored: wasMentored(ghost),
+    departed: true,
+    change: { tag: ghost.tag, changedFrom: null },
+  }));
+}
 
 /**
  * Scrolls a grid row or cell into view clear of the page header, the toolbar,
@@ -1593,9 +1611,8 @@ const SectionBlock = memo(function SectionBlock({
           })))
         ? publishDiff
         : null;
-    const showsDraftBadge = cellShowsDraftDiffBadge({ draftKind });
     let tags: ShiftChangeTags | null = null;
-    if (isPubDiff || showsDraftBadge) {
+    if (isPubDiff || draftKind) {
       const restOfDayAbsenceTypeId =
         absenceTypeId == null ? (restOfDayAbsenceTypeIdForKey?.(empId, date) ?? null) : null;
       const spans = restOfDayAbsenceLayoutForKey?.(empId, date) ?? null;
@@ -1619,7 +1636,7 @@ const SectionBlock = memo(function SectionBlock({
                 restOfDayAbsenceTimes: spans?.range ?? null,
                 customTimes: getCustomShiftTimes?.(empId, date) ?? null,
               }),
-        ...(showsDraftBadge
+        ...(draftKind
           ? {
               published:
                 publishedSegments.length > 0 ||
@@ -2829,10 +2846,6 @@ const SectionBlock = memo(function SectionBlock({
                         const draftChangeText = draftChangeView
                           ? formatShiftChangeWasText(draftChangeView)
                           : null;
-                        const hoverChanges = [
-                          ...(draftChangeView ? [{ view: draftChangeView, draft: true }] : []),
-                          ...(publishChangeView ? [{ view: publishChangeView, draft: false }] : []),
-                        ];
                         const cellAbsenceType =
                           currentAbsenceTypeId != null
                             ? (absenceTypeMap?.get(currentAbsenceTypeId) ?? null)
@@ -3652,27 +3665,13 @@ const SectionBlock = memo(function SectionBlock({
                                               change: cellChangeTags.pills[entryIndex] ?? null,
                                             }),
                                           ),
-                                          ...cellChangeTags.removed
-                                            .filter(
+                                          ...removedHoverEntries(
+                                            cellChangeTags.removed.filter(
                                               (ghost) =>
                                                 !ghost.shiftKey ||
                                                 !departedKeys.has(ghost.shiftKey),
-                                            )
-                                            .map((ghost) => ({
-                                              label: ghost.item.title
-                                                .map((part) => part.text)
-                                                .join(""),
-                                              jobName: null,
-                                              focusAreaName: null,
-                                              timeLabel:
-                                                ghost.item.detail
-                                                  .map((part) => part.text)
-                                                  .join("") || null,
-                                              isCustomTime: false,
-                                              isMentored: false,
-                                              departed: true,
-                                              change: { tag: ghost.tag, changedFrom: null },
-                                            })),
+                                            ),
+                                          ),
                                         ]
                                       : hoverDetailEntries;
                                     // A day's first publication put every shift and absence out new:
@@ -3884,12 +3883,10 @@ const SectionBlock = memo(function SectionBlock({
                                             isViewer={isCurrentUser}
                                             date={date}
                                             entries={taggedHoverEntries}
-                                            changesOnShifts={!!cellChangeTags}
                                             indicators={hoverIndicatorNames}
                                             request={activeRequest}
-                                            status={hoverStatus}
+                                            status={cellChangeTags ? null : hoverStatus}
                                             changeDetails={singleHoverChangeDetails}
-                                            changes={hoverChanges}
                                             publicationLabel={publicationLabel}
                                             correctionLabel={correctionLabel}
                                             correctionChange={correctionChange}
@@ -4339,12 +4336,10 @@ const SectionBlock = memo(function SectionBlock({
                                           isViewer={isCurrentUser}
                                           date={date}
                                           entries={taggedHoverEntries}
-                                          changesOnShifts={!!cellChangeTags}
                                           indicators={hoverIndicatorNames}
                                           request={activeRequest}
-                                          status={hoverStatus}
+                                          status={cellChangeTags ? null : hoverStatus}
                                           changeDetails={multiHoverChangeDetails}
-                                          changes={hoverChanges}
                                           publicationLabel={publicationLabel}
                                           correctionLabel={correctionLabel}
                                           correctionChange={correctionChange}
@@ -5292,16 +5287,33 @@ const SectionBlock = memo(function SectionBlock({
                                       />
                                     </div>
                                   );
-                                  const deletedHoverEntries: ShiftDetailEntry[] = [
-                                    {
-                                      label: deletedLabel,
-                                      jobName: null,
-                                      focusAreaName: deletedCrossFocusArea?.name ?? null,
-                                      timeLabel: null,
-                                      isCustomTime: false,
-                                      isMentored: deletedWasMentored,
-                                    },
-                                  ];
+                                  // The day's shifts read crossed out and tagged, as on a day
+                                  // that keeps another; the plain label is for hidden details.
+                                  const deletedGhosts =
+                                    changeTagsForCell(emp.id, date, currentAbsenceTypeId)
+                                      ?.removed ?? [];
+                                  const deletedHoverEntries: ShiftDetailEntry[] =
+                                    deletedGhosts.length > 0
+                                      ? removedHoverEntries(deletedGhosts, (ghost) =>
+                                          deletedSegments.some(
+                                            (segment) =>
+                                              (segment.isMentored ?? false) &&
+                                              buildShiftJobPairKey(
+                                                segment.shiftId,
+                                                segment.jobId,
+                                              ) === ghost.pairKey,
+                                          ),
+                                        )
+                                      : [
+                                          {
+                                            label: deletedLabel,
+                                            jobName: null,
+                                            focusAreaName: deletedCrossFocusArea?.name ?? null,
+                                            timeLabel: null,
+                                            isCustomTime: false,
+                                            isMentored: deletedWasMentored,
+                                          },
+                                        ];
                                   const deletedShiftContent = (
                                     <ShiftDetailHoverCard
                                       enabled={showShiftDetailHoverCards}
@@ -5312,9 +5324,12 @@ const SectionBlock = memo(function SectionBlock({
                                       entries={deletedHoverEntries}
                                       indicators={hoverIndicatorNames}
                                       request={null}
-                                      status="Removed"
-                                      changeDetails={[deletedTooltip ?? `Removed ${deletedLabel}.`]}
-                                      changes={hoverChanges}
+                                      status={null}
+                                      changeDetails={
+                                        deletedGhosts.length > 0
+                                          ? []
+                                          : [deletedTooltip ?? `Removed ${deletedLabel}.`]
+                                      }
                                       publicationLabel={publicationLabel}
                                       correctionLabel={correctionLabel}
                                       correctionChange={correctionChange}

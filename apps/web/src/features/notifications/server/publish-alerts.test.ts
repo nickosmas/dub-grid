@@ -6,7 +6,7 @@ interface SentAlert {
   title: string;
   message: string;
   metadata?: Record<string, unknown>;
-  email?: { details?: unknown[] };
+  email?: { days?: { date: string }[] };
 }
 const sendNotificationsToMany =
   vi.fn<(orgId: string, type: string, items: SentAlert[]) => Promise<void>>();
@@ -167,7 +167,7 @@ describe("notifyPublishedShiftChanges", () => {
       "2026-10-20",
       "2026-10-22",
     ]);
-    expect(email?.details).toHaveLength(4);
+    expect(email?.days?.map((day) => day.date)).toEqual(["2026-10-20", "2026-10-22"]);
     expect(JSON.stringify(sent())).not.toContain(PUBLISHER);
   });
 
@@ -208,11 +208,8 @@ describe("notifyPublishedShiftChanges", () => {
     const staff = sent().find((alert) => alert.userId === "user-staff")!;
     expect(staff.metadata).toMatchObject({ startDate: "2026-10-26" });
     expect(staff.metadata).not.toHaveProperty("changes");
-    expect(staff.email?.details).toMatchObject([
-      { label: expect.stringMatching(/^Mon, Oct 26/) },
-      { label: expect.stringMatching(/^Wed, Oct 28/) },
-    ]);
-    expect(JSON.stringify(staff.email?.details)).not.toMatch(/New|Before/);
+    expect(staff.email?.days?.map((day) => day.date)).toEqual(["2026-10-26", "2026-10-28"]);
+    expect(JSON.stringify(staff.email?.days)).not.toMatch(/New|Before/);
   });
 
   it("names only the days to staff when the organization hides what changed, but not to an editor", async () => {
@@ -329,9 +326,9 @@ describe("notifyPublishedShiftChanges", () => {
       note: "Float added on Thu, Oct 22",
     });
     expect(sent()[0]!.message).toMatch(/ Note: Float added on Thu, Oct 22\.$/);
-    expect(sent()[0]!.email?.details).toContainEqual({
-      label: "Thu, Oct 22 Note added",
-      value: "Float",
+    expect(sent()[0]!.email?.days?.at(-1)).toMatchObject({
+      date: "2026-10-22",
+      rows: [{ label: "Note", items: [{ lines: [[{ text: "Float added" }]] }] }],
     });
   });
 

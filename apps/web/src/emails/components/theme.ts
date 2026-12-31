@@ -14,6 +14,7 @@ export const emailTheme = {
   textPrimary: colorTokens.textPrimary, // #0F172A
   textBody: colorTokens.textMuted, // #475569
   textMuted: colorTokens.textSubtle, // #64748B
+  danger: colorTokens.dangerText, // #B91C1C
   textInverse: colorTokens.textInverse, // #FFFFFF
   border: colorTokens.borderSubtle, // #E2E8F0
   // A domain highlighted in its address; the darker blue keeps it AA on the tint.
@@ -34,6 +35,7 @@ const emailDarkTheme = {
   markBg: "#1E3A8A",
   markText: "#DBEAFE",
   link: "#60A5FA",
+  danger: "#F87171",
 } as const;
 
 export const fontStack =
@@ -58,6 +60,7 @@ export const emailClass = {
   rule: "dg-rule",
   mark: "dg-mark",
   link: "dg-link",
+  danger: "dg-danger",
   logoLight: "dg-logo-light",
   logoDark: "dg-logo-dark",
 } as const;
@@ -100,11 +103,12 @@ function highlightDarkRules(prefix: string, backgrounds: boolean, text: boolean)
     backgrounds ? `${prefix}.${emailClass.mark}{background-color:${dark.markBg}!important}` : "",
     text ? `${prefix}.${emailClass.mark}{color:${dark.markText}!important}` : "",
     text ? `${prefix}.${emailClass.link}{color:${dark.link}!important}` : "",
+    text ? `${prefix}.${emailClass.danger}{color:${dark.danger}!important}` : "",
   ].join("");
 }
 
 /**
- * Dark mode for a highlighted domain and a text link, added only by the emails
+ * Dark mode for a highlighted domain, a text link and a removed shift, added only by the emails
  * that draw them, so the compiled Supabase auth templates stay as they are.
  */
 export const emailHighlightDarkCss = [

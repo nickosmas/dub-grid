@@ -5,6 +5,7 @@ import {
   type ShiftChangeDayInput,
   type ShiftChangeShiftInput,
 } from "@dubgrid/schedule-core";
+import type { EmailDay } from "@/emails/components/EmailCard";
 import { buildShiftChangeAlert } from "./shift-change-alert";
 
 function shift(overrides: Partial<ShiftChangeShiftInput> = {}): ShiftChangeShiftInput {
@@ -52,6 +53,26 @@ const double = {
   ),
 };
 
+/** The email's cards as text, with what changed between asterisks. */
+function written(days: EmailDay[] = []): string[] {
+  return days.flatMap((day) => [
+    day.date,
+    ...day.rows.map((row) => {
+      const items = row.items.map((item) => {
+        const lines = item.lines.map((parts) =>
+          parts
+            .map((part) => (part.changed ? `*${part.text}*` : part.text))
+            .join("")
+            .replaceAll("**", ""),
+        );
+        return [item.kicker, lines.join(" / ")].filter(Boolean).join(": ");
+      });
+      const label = row.label ? `${row.label}${row.total ? ` (${row.total})` : ""}: ` : "";
+      return `${label}${items.join("; ")}`;
+    }),
+  ]);
+}
+
 describe("buildShiftChangeAlert", () => {
   it("tells one day by what moved, without its date, Before and After by email, never the publisher", () => {
     const alert = buildShiftChangeAlert({
@@ -71,14 +92,13 @@ describe("buildShiftChangeAlert", () => {
       },
       email: {
         intro: "The latest published schedule changed these days for you.",
-        details: [
+        days: [
           {
-            label: "Thu, Oct 22 Before",
-            value: "Day Shift · Registered Nurse · Skilled Nursing · 7:00 AM - 3:00 PM (8 hrs)",
-          },
-          {
-            label: "Thu, Oct 22 After",
-            value: "Day Shift · Registered Nurse · Memory Care · 7:00 AM - 3:00 PM (8 hrs)",
+            date: "2026-10-22",
+            rows: [
+              expect.objectContaining({ label: "Before", tone: "muted", total: null }),
+              expect.objectContaining({ label: "After", tone: "after", total: null }),
+            ],
           },
         ],
         closing: "Open the schedule in DubGrid to see your whole week.",
@@ -131,11 +151,9 @@ describe("buildShiftChangeAlert", () => {
     expect(alert?.message).toBe(
       "New: Day Shift · Registered Nurse · Skilled Nursing · 7:00 AM - 3:00 PM (8 hrs)",
     );
-    expect(alert?.email.details).toEqual([
-      {
-        label: "Fri, Oct 23 New",
-        value: "Day Shift · Registered Nurse · Skilled Nursing · 7:00 AM - 3:00 PM (8 hrs)",
-      },
+    expect(written(alert?.email.days)).toEqual([
+      "2026-10-23",
+      "New: Day Shift, Registered Nurse, Skilled Nursing / 7:00 AM - 3:00 PM (8 hrs)",
     ]);
   });
 
@@ -149,7 +167,13 @@ describe("buildShiftChangeAlert", () => {
     expect(alert?.title).toBe("Your schedule changed on 2 days");
     expect(alert?.message).toBe("On Tue, Oct 20 and Thu, Oct 22.");
     expect(alert?.metadata.date).toBe("2026-10-20");
-    expect(alert?.email.details[1]).toEqual({ label: "Tue, Oct 20 After", value: "No shift" });
+    expect(written(alert?.email.days)).toEqual([
+      "2026-10-20",
+      "Removed: Day Shift, Registered Nurse, Skilled Nursing / 7:00 AM - 3:00 PM (8 hrs)",
+      "2026-10-22",
+      "Before: Day Shift, Registered Nurse, *Skilled Nursing* / 7:00 AM - 3:00 PM (8 hrs)",
+      "After: Day Shift, Registered Nurse, *Memory Care* / 7:00 AM - 3:00 PM (8 hrs)",
+    ]);
   });
 
   it("names three days at most, then counts the rest, while the email keeps every day", () => {
@@ -170,7 +194,7 @@ describe("buildShiftChangeAlert", () => {
     });
 
     expect(withDetails?.message).toBe("On Mon, Oct 19, Tue, Oct 20, Wed, Oct 21 and 2 more days.");
-    expect(withDetails?.email.details).toHaveLength(10);
+    expect(withDetails?.email.days).toHaveLength(5);
     expect(withoutDetails?.message).toBe(
       "On Mon, Oct 19, Tue, Oct 20, Wed, Oct 21 and 2 more days. Open the schedule to see what changed.",
     );
@@ -183,17 +207,10 @@ describe("buildShiftChangeAlert", () => {
       publishHistoryId: "h-1",
     });
 
-    expect(alert?.email.details).toEqual([
-      {
-        label: "Sat, Oct 24 Before (16 hrs)",
-        value:
-          "Shift 1: Day Shift · Registered Nurse · Skilled Nursing · 7:00 AM - 3:00 PM (8 hrs); Shift 2: Evening Shift · Registered Nurse · Skilled Nursing · 3:00 PM - 11:00 PM (8 hrs) (removed)",
-      },
-      {
-        label: "Sat, Oct 24 After (5 hrs)",
-        value:
-          "Shift 1: Day Shift · Registered Nurse · Skilled Nursing · 7:00 AM - 12:00 PM (5 hrs); Absence: Sick (part of day) (added)",
-      },
+    expect(written(alert?.email.days)).toEqual([
+      "2026-10-24",
+      "Before (16 hrs): Shift 1: Day Shift, Registered Nurse, Skilled Nursing / 7:00 AM - *3:00 PM (8 hrs)*; Shift 2 (removed): Evening Shift, Registered Nurse, Skilled Nursing / 3:00 PM - 11:00 PM (8 hrs)",
+      "After (5 hrs): Shift 1: Day Shift, Registered Nurse, Skilled Nursing / 7:00 AM - *12:00 PM (5 hrs)*; Absence (new): Sick (part of day)",
     ]);
   });
 
@@ -209,7 +226,7 @@ describe("buildShiftChangeAlert", () => {
     expect(alert?.message).toBe(summary);
     expect(alert?.email).toEqual({
       intro: summary,
-      details: [],
+      days: [],
       closing: "",
       action: { label: "Open schedule", href: "/schedule?date=2026-10-20" },
     });

@@ -130,7 +130,7 @@ export function describeAuditEvent(action: string, details: Record<string, unkno
 // ---------------------------------------------------------------------------
 
 export function formatDetails(entry: ActivityEntryLike & { action: string }): DetailItem[] {
-  // A schedule edit that recorded its earlier state reads as Before -> After
+  // A schedule edit that recorded its earlier state reads as Before -> After, or Removed
   // (item 46h); the details dialog draws the full card instead.
   const details = detailsOf(entry);
   const spec = getAuditActionSpec(entry.action);

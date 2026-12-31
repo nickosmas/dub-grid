@@ -110,10 +110,10 @@ import { hint } from "@/components/ui/hint.types";
 import { panelChipHint } from "@/components/shift-panel/panelChipHint";
 import { swapDayHint, swapWeekArrowHint } from "@/components/shift-panel/swapChooserHints";
 import { Switch } from "@/components/ui/switch";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Trash2, User } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Clock, Trash2, User } from "lucide-react";
 import { RequestResultBanner } from "@/components/request-result/RequestResultBanner";
 import { Banner } from "@/components/ui/Banner";
-import { ShiftChangeCard, ShiftChangedFromBox } from "@/components/shift-change/ShiftChangeCard";
+import { ShiftChangedFromBox } from "@/components/shift-change/ShiftChangeCard";
 import {
   resolveShiftChangeTags,
   shiftTagDetail,
@@ -128,7 +128,6 @@ import {
   ShiftPanelView,
   type PanelRequestCard,
   type PanelViewDetail,
-  type PanelViewStatus,
 } from "@/components/shift-panel/ShiftPanelView";
 import { SeriesSummaryCard } from "@/components/shift-panel/SeriesSummaryCard";
 import { SeriesScopeChoices } from "@/components/shift-panel/SeriesScopeChoices";
@@ -1181,37 +1180,6 @@ export default function ShiftEditPanel({
     const absence = absenceTypes.find((candidate) => candidate.id === id);
     return absence ? absence.name || absence.label : "an absence";
   };
-  // Compared with the cell as the panel opened, paired by what each shift is.
-  const unsavedChange =
-    hasShiftEdit || hasTimeEdit || hasRestOfDayEdit
-      ? describeCellStateChange(
-          buildPanelInput({
-            segments: initialSegments,
-            absenceTypeId: initialAbsenceTypeId,
-            customStartTime: initialCustomStartTime,
-            customEndTime: initialCustomEndTime,
-            restOfDayAbsenceTypeId: initialRestOfDayAbsenceTypeId,
-          }),
-          buildPanelInput({
-            segments: currentSegments,
-            absenceTypeId: currentAbsenceTypeId ?? null,
-            customStartTime: customStartTime ?? null,
-            customEndTime: customEndTime ?? null,
-            restOfDayAbsenceTypeId: currentRestOfDayAbsenceTypeId,
-          }),
-          formatDateKey(modal.date),
-          shiftChangeResolvers,
-          publicationTimeZone,
-        )
-      : null;
-  // Before and After only when a shift that was there is changed; an addition
-  // or removal already reads plainly in the panel above.
-  const showsUnsavedChange =
-    !!unsavedChange &&
-    unsavedChange.kind !== "none" &&
-    unsavedChange.after.items.some((item) => item.status === "changed");
-  // Before and After take room the shifts need, so they wait to be asked for.
-  const [changeOpen, setChangeOpen] = useState(false);
   const noteSummary = hasNoteEdit ? describeNoteChange() : null;
   const confirmBlocked = isStale || (enforceConflicts && overlapWarnings.length > 0);
 
@@ -4942,33 +4910,6 @@ export default function ShiftEditPanel({
     return details;
   }
 
-  function buildViewStatus(): PanelViewStatus {
-    if (draftKind === "new") {
-      return { kind: "unpublished", personName: modal.empName, isSelf };
-    }
-    if (draftKind !== "modified") return null;
-    const change = describeCellStateChange(
-      buildPanelInput({
-        segments: publishedSegments ?? [],
-        absenceTypeId: publishedAbsenceTypeId ?? null,
-        customStartTime: publishedCustomStartTime ?? null,
-        customEndTime: publishedCustomEndTime ?? null,
-        restOfDayAbsenceTypeId: publishedRestOfDayAbsenceTypeId ?? null,
-      }),
-      buildPanelInput({
-        segments: currentSegments,
-        absenceTypeId: currentAbsenceTypeId ?? null,
-        customStartTime: customStartTime ?? null,
-        customEndTime: customEndTime ?? null,
-        restOfDayAbsenceTypeId: currentRestOfDayAbsenceTypeId,
-      }),
-      dateKey,
-      shiftChangeResolvers,
-      publicationTimeZone,
-    );
-    return change.kind === "none" ? null : { kind: "changed", change };
-  }
-
   function describeSeriesItem(pattern: ShiftSeriesPattern | null): string | null {
     if (!pattern) return null;
     const items = cellStateToChangeDay(pattern.state, shiftChangeResolvers).items;
@@ -5460,7 +5401,6 @@ export default function ShiftEditPanel({
                 </>
               }
               details={hasActiveShift ? buildViewDetails() : []}
-              status={buildViewStatus()}
               series={
                 seriesId && !pastDay ? (
                   <SeriesSummaryCard
@@ -6038,7 +5978,7 @@ export default function ShiftEditPanel({
               gap: 6,
             }}
           >
-            {(showsUnsavedChange || noteSummary) && (
+            {noteSummary && (
               <div
                 style={{
                   fontSize: "var(--dg-fs-badge)",
@@ -6046,37 +5986,7 @@ export default function ShiftEditPanel({
                   lineHeight: 1.4,
                 }}
               >
-                {showsUnsavedChange &&
-                  (correction ? (
-                    <ShiftChangeCard change={unsavedChange} layout="stacked" className="mb-1.5" />
-                  ) : (
-                    <section
-                      data-unsaved-change
-                      className="mb-1.5 overflow-hidden rounded-[10px] border border-border-light bg-surface"
-                    >
-                      <button
-                        type="button"
-                        aria-expanded={changeOpen}
-                        onClick={() => setChangeOpen((open) => !open)}
-                        className="flex w-full cursor-pointer items-center justify-between gap-2 bg-transparent px-3.5 py-2 text-left text-[length:var(--dg-fs-caption)] font-semibold text-[var(--dg-color-text-primary)]"
-                      >
-                        Changes
-                        <ChevronDown
-                          aria-hidden="true"
-                          size={16}
-                          className={`shrink-0 text-[var(--dg-color-text-secondary)] transition-transform ${changeOpen ? "rotate-180" : ""}`}
-                        />
-                      </button>
-                      {changeOpen && (
-                        <ShiftChangeCard
-                          change={unsavedChange}
-                          layout="stacked"
-                          className="rounded-none border-0 border-t"
-                        />
-                      )}
-                    </section>
-                  ))}
-                {noteSummary && <div>{noteSummary}</div>}
+                {noteSummary}
               </div>
             )}
             {correction && hasEdits && (
