@@ -1242,8 +1242,9 @@ describe("job preferences", () => {
     );
     expect(standing("ana", "2026-10-26", DAY_SUPERVISOR, []).preference).toBe("match");
     expect(standing("ana", "2026-10-26", DAY, []).preference).toBe("other");
-    // Ben prefers Supervisor and Evening: a Day Supervisor shift matches one, not both.
-    expect(standing("ben", "2026-10-26", DAY_SUPERVISOR, []).preference).toBe("other");
+    // Ben prefers Supervisor and Evening: a Day Supervisor shift matches one, a Day shift neither.
+    expect(standing("ben", "2026-10-26", DAY_SUPERVISOR, []).preference).toBe("part");
+    expect(standing("ben", "2026-10-26", DAY, []).preference).toBe("other");
     expect(standing("cat", "2026-10-26", DAY, []).preference).toBe("none");
   });
 });

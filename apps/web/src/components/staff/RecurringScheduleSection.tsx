@@ -789,11 +789,14 @@ export function RecurringScheduleSection({
     async (employeeId: string, preferences: PreferencesSave) => {
       if (preferences.shift === undefined && preferences.job === undefined) return;
       try {
-        await Promise.all([
+        // Both finish before the lists are read again, even when one fails.
+        const saves = await Promise.allSettled([
           preferences.shift !== undefined &&
             saveShiftPreference(orgId, employeeId, preferences.shift),
           preferences.job !== undefined && saveJobPreference(orgId, employeeId, preferences.job),
         ]);
+        const failed = saves.find((save) => save.status === "rejected");
+        if (failed) throw failed.reason;
         toast.success("Preferences saved");
       } catch (error) {
         toast.error(formatClientErrorMessage(error, "Couldn't save that preference. Try again."));

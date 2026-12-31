@@ -795,7 +795,8 @@ export function fairnessStandingWithPlanned(
     const before = past.get(employeeId) ?? { weekends: 0, nights: 0 };
     const worked = workedWith(input.shifts, planned, employeeId);
     const on = (offset: number) => worked(addDaysToIsoDate(dateKey, offset));
-    // Preferred only when the shift matches every preference the person set.
+    // Preferred only when the shift matches every preference the person set;
+    // one of the two still comes before neither.
     const assignment = assignmentById.get(assignmentId);
     const shiftPreference = input.preferences?.get(employeeId);
     const jobPreference = input.jobPreferences?.get(employeeId);
@@ -811,7 +812,9 @@ export function fairnessStandingWithPlanned(
           ? "none"
           : (!shiftPreference || matches[0]) && (!jobPreference || matches[1])
             ? "match"
-            : "other",
+            : matches[0] || matches[1]
+              ? "part"
+              : "other",
       // A single day off left between work days on either side.
       splitsDaysOff: !on(0) && ((!on(-1) && on(-2)) || (!on(1) && on(2))),
       weekends: isWeekendDateKey(dateKey)

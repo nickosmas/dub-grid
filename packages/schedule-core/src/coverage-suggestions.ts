@@ -1218,8 +1218,11 @@ export interface CoverageOverThreshold {
 export interface CoverageFairnessStanding {
   /** Whether this shift would leave the person a single day off between work days. */
   splitsDaysOff?: boolean;
-  /** Their preference against this shift: one they prefer, none, or other shifts. */
-  preference?: "match" | "none" | "other";
+  /**
+   * Their preference against this shift: one they prefer, no preference, only
+   * its shift or its job when they set both, or neither.
+   */
+  preference?: "match" | "none" | "part" | "other";
   /** Weekend shifts recently and this period, or null when the shift is not on a weekend. */
   weekends: number | null;
   /** Night shifts recently and this period, or null when the shift is not a night. */
@@ -1334,7 +1337,7 @@ export interface CoverageSkippedRecurring {
 
 const FAIRNESS_REASONS = ["daysOff", "preference", "weekends", "nights", "hours"] as const;
 
-const PREFERENCE_RANK = { match: 0, none: 1, other: 2 } as const;
+const PREFERENCE_RANK = { match: 0, none: 1, part: 2, other: 3 } as const;
 
 // Days off stay in pairs first: a split is taken only when everyone else splits too.
 function standingKey(standing: CoverageFairnessStanding): number[] {
@@ -1916,8 +1919,79 @@ function* planSteps(
     }
     return false;
   };
+  /**
+   * Gives someone the short shift they prefer in place of the one planned that
+   * day, when no more staff end up missing for it. False when nobody can swap.
+   */
+  const preferStep = (): boolean => {
+    const { fairness } = options;
+    if (!fairness) return false;
+    const gaps = shortCells(current.matrix).filter(
+      (gap) =>
+        (options.dateKey == null || gap.cell.dateKey === options.dateKey) &&
+        (options.rowKeys == null || options.rowKeys.has(gap.rowKey)),
+    );
+    for (const placed of plan) {
+      const personId = placed.employeeId;
+      if (placed.kind !== "assign" || !personId) continue;
+      const { dateKey } = placed.subject;
+      const rest = plannedFor(personId).filter((day) => !placed.overrides.includes(day));
+      const rank = (assignmentId: number) =>
+        PREFERENCE_RANK[
+          fairness.standing(personId, dateKey, assignmentId, rest).preference ?? "none"
+        ];
+      const now = rank(placed.subject.assignmentId);
+      if (now === PREFERENCE_RANK.match) continue;
+      const better = gaps
+        .filter(
+          (gap) =>
+            gap.cell.dateKey === dateKey &&
+            peopleById.get(personId)?.focusAreaIds.includes(gap.focusAreaId),
+        )
+        .flatMap((gap) =>
+          cellAssignments(gap.cell).map((assignmentId) => ({
+            gap,
+            assignmentId,
+            rank: rank(assignmentId),
+          })),
+        )
+        .filter((option) => option.rank < now)
+        .sort((left, right) => left.rank - right.rank);
+      for (const { gap, assignmentId } of better) {
+        if (!current.qualifiedFor(personId, assignmentId)) continue;
+        if (!isFree(rest, personId, dateKey, assignmentId)) continue;
+        const moved = withShift(rest, personId, dateKey, assignmentId);
+        if (
+          overThresholdWith([...rest, moved], personId, dateKey) &&
+          !overThresholdWith(plannedFor(personId), personId, dateKey)
+        ) {
+          continue;
+        }
+        const change = measureCoverageChange(current, [moved]);
+        const missing = change.effects.reduce(
+          (sum, effect) => sum + shortageOf(effect.draftAfter) - shortageOf(effect.draftBefore),
+          0,
+        );
+        if (
+          missing > EPSILON ||
+          change.opens > change.closes ||
+          change.effects.some((effect) => effect.past || pastMaximum(effect))
+        ) {
+          continue;
+        }
+        const target = { rowKey: gap.rowKey, focusAreaId: gap.focusAreaId, assignmentId, dateKey };
+        replace(placed, [assignFix(personId, target, [moved], change)], "preference");
+        return true;
+      }
+    }
+    return false;
+  };
   // Swaps a planned shift for the fixes that take its place, with their reasons.
-  const replace = (placed: CoverageSuggestion, next: CoverageSuggestion[]) => {
+  const replace = (
+    placed: CoverageSuggestion,
+    next: CoverageSuggestion[],
+    reason: CoverageFairChoice["reason"] = "moved",
+  ) => {
     plan.splice(plan.indexOf(placed), 1);
     for (const override of placed.overrides) overrides.splice(overrides.indexOf(override), 1);
     plannedByPerson = null;
@@ -1933,7 +2007,7 @@ function* planSteps(
       suggestionId: moved.id,
       employeeId: moved.employeeId!,
       dateKey: moved.subject.dateKey,
-      reason: "moved",
+      reason,
       count: 0,
       others: 0,
     });
@@ -2002,7 +2076,13 @@ function* planSteps(
       plan.length === before &&
       countOpen(current.matrix, options.rowKeys).staffShort >= open - EPSILON
     ) {
-      break;
+      // Nothing more can be staffed: only now does what people prefer move a shift.
+      let swapped = 0;
+      while (swapped < mostFixes && preferStep()) {
+        swapped += 1;
+        yield fillProgress();
+      }
+      if (swapped === 0) break;
     }
   }
   if (options.topUp) {

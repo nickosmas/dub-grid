@@ -1513,6 +1513,46 @@ describe("a build moving its own shifts to a gap", () => {
     expect(preview.choices.find((choice) => choice.employeeId === "ana")?.reason).toBe("moved");
   });
 
+  describe("when only one person is free for two gaps on a day", () => {
+    const wants = (employee: string, assignmentId: number): CoverageFairnessRule => ({
+      standing: (employeeId, _dateKey, id) => ({
+        preference: employeeId !== employee ? "none" : id === assignmentId ? "match" : "other",
+        weekends: null,
+        nights: null,
+        hours: 0,
+      }),
+    });
+    const build = (options: { eveningStaff?: number; people?: string[]; wants: number }) =>
+      previewCoverageBuild(
+        buildSuggestionWorld({
+          requirements: [
+            requirements[0],
+            { ...requirements[1], minStaff: options.eveningStaff ?? 1 },
+          ],
+          people: options.people ?? ["ana"],
+          qualified,
+          draft: {},
+        }),
+        { dateKey: MON, fairness: wants("ana", options.wants) },
+      );
+
+    it("gives them the one they prefer, whichever comes first", () => {
+      expect(placed(build({ wants: EVE_SC }))).toEqual([`ana ${MON} ${ROW_SC}`]);
+      expect(placed(build({ wants: DAY_MA }))).toEqual([`ana ${MON} ${ROW_MA}`]);
+      expect(build({ wants: EVE_SC }).choices.map((choice) => choice.reason)).toEqual([
+        "preference",
+      ]);
+    });
+
+    it("never leaves more shifts short for it", () => {
+      expect(placed(build({ wants: EVE_SC, eveningStaff: 2 }))).toEqual([`ana ${MON} ${ROW_MA}`]);
+      expect(placed(build({ wants: DAY_MA, people: ["ana", "ben"] })).sort()).toEqual([
+        `ana ${MON} ${ROW_SC}`,
+        `ben ${MON} ${ROW_MA}`,
+      ]);
+    });
+  });
+
   it("moves a shift to another day when that frees the person for a gap", () => {
     // Monday needs a Med Aide, Tuesday an Evening; each person works one day.
     // Cat covers the next Monday from the draft.

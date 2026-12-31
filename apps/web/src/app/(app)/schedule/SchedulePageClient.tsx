@@ -168,8 +168,6 @@ import {
   previewCoverageBuildAsync,
   type CoverageBuildPreview,
   type CoverageBuildProgress,
-  type CoverageJobPreference,
-  type CoverageShiftPreference,
   type CoverageSkippedRecurring,
   type CoverageTopUpRule,
   suggestCoverageFixes,
@@ -187,6 +185,13 @@ import {
   type CoverageSuggestion,
 } from "@dubgrid/schedule-core";
 import {
+  jobPreferencesByPerson,
+  preferencesKeyOf,
+  shiftPreferencesByPerson,
+  type StaffPreferences,
+} from "./_lib/staff-preferences";
+import {
+  availabilityAfterChanges,
   availabilityWithPlanned,
   rememberedAvailability,
   weekDaysWithPlanned,
@@ -672,13 +677,15 @@ function sameReads(left: unknown[], right: unknown[]): boolean {
   );
 }
 
-/** Changes whenever a recurring schedule is added, edited or removed. */
-function recurringKeyOf(rows: ReadonlyArray<RecurringShift>): string {
-  return rows
-    .map((row) => `${row.id}@${row.updatedAt}`)
-    .sort()
-    .join();
+/** Changes whenever a recurring schedule or anyone's preference does. */
+function buildSourcesKey(
+  recurring: ReadonlyArray<RecurringShift>,
+  staffPreferences: StaffPreferences,
+): string {
+  const rows = recurring.map((row) => `${row.id}@${row.updatedAt}`).sort();
+  return `${rows.join()}#${preferencesKeyOf(staffPreferences)}`;
 }
+
 /** Published weeks before a build's period that count toward weekend and night rotation. */
 const FAIRNESS_HISTORY_DAYS = 28;
 
@@ -8908,7 +8915,8 @@ function SchedulerContent({
   // Editors only, while the panel is open: every suggestion is measured on a
   // copy of the schedule by the engine, so this reruns as the draft changes.
   // Shift and job preferences shape Auto-build's choices and show in the shift
-  // editor. A failed read leaves both working without them.
+  // editor, which works without them. Suggestions wait for them, and a build
+  // reads them again, so neither ever goes against an Only preference.
   const preferencesEnabled = Boolean(org?.id && canEditShifts);
   const shiftPreferencesQuery = useQuery({
     queryKey: queryKeys.recurringShifts.preferences(org?.id ?? "none"),
@@ -8920,25 +8928,34 @@ function SchedulerContent({
     queryFn: () => fetchJobPreferences(org!.id),
     enabled: preferencesEnabled,
   });
-  const shiftPreferences = useMemo<ReadonlyMap<string, CoverageShiftPreference>>(
-    () =>
-      new Map(
-        (shiftPreferencesQuery.data ?? []).map(({ employeeId, mode, shiftIds }) => [
-          employeeId,
-          { mode, shiftIds },
-        ]),
-      ),
+  const shiftPreferences = useMemo(
+    () => shiftPreferencesByPerson(shiftPreferencesQuery.data ?? []),
     [shiftPreferencesQuery.data],
   );
-  const jobPreferences = useMemo<ReadonlyMap<string, CoverageJobPreference>>(
-    () =>
-      new Map(
-        (jobPreferencesQuery.data ?? []).map(({ employeeId, mode, jobIds }) => [
-          employeeId,
-          { mode, jobIds },
-        ]),
-      ),
+  const jobPreferences = useMemo(
+    () => jobPreferencesByPerson(jobPreferencesQuery.data ?? []),
     [jobPreferencesQuery.data],
+  );
+  const preferencesLoaded =
+    shiftPreferencesQuery.data !== undefined && jobPreferencesQuery.data !== undefined;
+  /** Everyone's preferences as saved now, whoever saved them. */
+  const readPreferences = useCallback(
+    async (orgId: string): Promise<StaffPreferences> => {
+      const [shift, job] = await Promise.all([
+        queryClient.fetchQuery({
+          queryKey: queryKeys.recurringShifts.preferences(orgId),
+          queryFn: () => fetchShiftPreferences(orgId),
+          staleTime: 0,
+        }),
+        queryClient.fetchQuery({
+          queryKey: queryKeys.recurringShifts.jobPreferences(orgId),
+          queryFn: () => fetchJobPreferences(orgId),
+          staleTime: 0,
+        }),
+      ]);
+      return { shift: shiftPreferencesByPerson(shift), job: jobPreferencesByPerson(job) };
+    },
+    [queryClient],
   );
   const coverageSuggestionInput = useMemo(() => {
     if (!coverageMatrix || !canEditShifts) return null;
@@ -9240,12 +9257,21 @@ function SchedulerContent({
       };
       /** A build: people the scheduler left out. */
       excludedEmployeeIds?: ReadonlySet<string>;
+      /** A build: preferences read just now, in place of the page's. */
+      staffPreferences?: StaffPreferences;
     }) => {
       if (!coverageSuggestions) return null;
-      const { history, allowSixthDay, topUp, ...planned } = options;
+      const { history, allowSixthDay, topUp, staffPreferences, ...planned } = options;
+      const pageInput = {
+        ...coverageSuggestions.adapterInput,
+        ...(staffPreferences && {
+          preferences: staffPreferences.shift,
+          jobPreferences: staffPreferences.job,
+        }),
+      };
       // Planning never adds a second shift on a day already worked; only a scheduler does.
       const adapterInput = {
-        ...coverageSuggestions.adapterInput,
+        ...pageInput,
         ...planningLimits(allowSixthDay),
         hasStarted: startedNow(Date.now()),
       };
@@ -9254,6 +9280,8 @@ function SchedulerContent({
         ...coverageSuggestions.engine,
         hasStarted: adapterInput.hasStarted,
         availability: ownAvailability,
+        availabilityAfter: (changed: ReadonlyArray<CoverageDayOverride>) =>
+          availabilityAfterChanges(pageInput, changed),
         workLimit: workLimitWith(adapterInput),
       };
       return {
@@ -9393,7 +9421,7 @@ function SchedulerContent({
     ) => {
       if (!org || !coverageMatrix) return null;
       const periodStart = parseLocalDateKey(coverageMatrix.dateKeys[0]);
-      const [recurring, history] = await Promise.all([
+      const [recurring, staffPreferences, history] = await Promise.all([
         fetchRecurringShifts(
           org.id,
           undefined,
@@ -9401,6 +9429,8 @@ function SchedulerContent({
           false,
           absenceTypeMapRef.current,
         ),
+        // No build without these: an Only preference would be broken unseen.
+        readPreferences(org.id),
         // Without the history a build still shares the period's work fairly.
         fetchShifts(
           org.id,
@@ -9470,6 +9500,7 @@ function SchedulerContent({
         skippedRecurring: limited.skipped,
         allowSixthDay,
         excludedEmployeeIds: excluded,
+        staffPreferences,
         // Then everyone short of five days a week gets more, even where staffed. A
         // recurring schedule only gives the days it repeats; the build fills the rest.
         topUp: {
@@ -9499,8 +9530,8 @@ function SchedulerContent({
         plannedDays,
       );
       // Then everyone who works in the period gets the day off absence on each empty day.
-      const recurringKey = recurringKeyOf(recurring);
-      if (!dayOff) return { preview, fixedWrites, recurringKey };
+      const sourcesKey = buildSourcesKey(recurring, staffPreferences);
+      if (!dayOff) return { preview, fixedWrites, sourcesKey };
       const todayKey = todayKeyRef.current;
       const startedRecurring = new Set(
         limited.skipped
@@ -9533,7 +9564,7 @@ function SchedulerContent({
           blankDays: blanks,
         },
         fixedWrites: [...fixedWrites, ...daysOff],
-        recurringKey,
+        sourcesKey,
       };
     },
     [
@@ -9549,6 +9580,7 @@ function SchedulerContent({
       employeesInBuildScope,
       excludedFromBuild,
       planOptions,
+      readPreferences,
       recurringFillTimes,
       resolveInputSnapshot,
       schedulableOn,
@@ -9740,17 +9772,22 @@ function SchedulerContent({
       planned.built.preview === shown &&
       sameReads(planned.reads, planReads(rowKeys))
     ) {
-      // The page does not follow recurring schedules live, so read them again to compare.
-      const recurring = await fetchRecurringShifts(
-        org.id,
-        undefined,
-        assignmentLabelMapRef.current,
-        false,
-        absenceTypeMapRef.current,
-      ).catch(() => null);
-      if (recurring && recurringKeyOf(recurring) === planned.built.recurringKey) {
-        built = planned.built;
-      }
+      // The page does not follow recurring schedules or preferences live, so
+      // read them again to compare.
+      const sourcesKey = await Promise.all([
+        fetchRecurringShifts(
+          org.id,
+          undefined,
+          assignmentLabelMapRef.current,
+          false,
+          absenceTypeMapRef.current,
+        ),
+        readPreferences(org.id),
+      ]).then(
+        ([recurring, staffPreferences]) => buildSourcesKey(recurring, staffPreferences),
+        () => null,
+      );
+      if (sourcesKey === planned.built.sourcesKey) built = planned.built;
     }
     if (!built) {
       // Something changed since the preview, such as another scheduler's edit: plan again.
@@ -12104,7 +12141,7 @@ function SchedulerContent({
               todayKey={todayKey}
               getCellFill={getCoverageCellFill}
               describeCellChanges={describeCoverageCell}
-              suggestions={coverageSuggestions}
+              suggestions={preferencesLoaded ? coverageSuggestions : null}
               appliedSuggestions={appliedSuggestions.filter(
                 (entry) => entry.periodKey === coveragePeriodKey,
               )}

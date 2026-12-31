@@ -5,8 +5,11 @@ import {
   computeCoverageCategorySnapshots,
   hasShiftStartedAtTimeRanges,
   measureCoverageChange,
+  onlyPreferenceBreaks,
   previewCoverageBuild,
   type CoverageDayOverride,
+  type CoverageJobPreference,
+  type CoverageShiftPreference,
 } from "@dubgrid/schedule-core";
 import type {
   AssignmentDefinition,
@@ -56,24 +59,40 @@ const shiftCategories: ShiftCategory[] = [
   { id: 2, orgId: "org", name: "Evening", startTime: "16:30", endTime: "00:30", sortOrder: 1 },
   { id: 3, orgId: "org", name: "Night", startTime: "23:00", endTime: "07:30", sortOrder: 2 },
 ];
-const jobs = [{ id: 10, name: "Nurse" }] as unknown as JobDefinition[];
-const assignments = shiftCategories.map(
-  (shift) =>
-    ({
-      id: 100 + shift.id,
-      orgId: "org",
-      label: shift.name,
-      name: shift.name,
-      shiftId: shift.id,
-      categoryId: shift.id,
-      jobId: 10,
-      focusAreaId: 7,
-      sortOrder: shift.id,
-      color: "#fff",
-      border: "#ddd",
-      text: "#111",
-    }) as AssignmentDefinition,
-);
+const jobs = [
+  { id: 10, name: "Nurse" },
+  { id: 11, name: "Supervisor" },
+] as unknown as JobDefinition[];
+const NURSING = 7;
+const MEMORY_CARE = 8;
+// Nurses on every shift, a Supervisor by day, and a second area by day and evening.
+const WORK = [
+  { id: 101, shiftId: 1, jobId: 10, focusAreaId: NURSING },
+  { id: 102, shiftId: 2, jobId: 10, focusAreaId: NURSING },
+  { id: 103, shiftId: 3, jobId: 10, focusAreaId: NURSING },
+  { id: 104, shiftId: 1, jobId: 11, focusAreaId: NURSING },
+  { id: 105, shiftId: 1, jobId: 10, focusAreaId: MEMORY_CARE },
+  { id: 106, shiftId: 2, jobId: 10, focusAreaId: MEMORY_CARE },
+];
+const shiftOf = (assignmentId: number) =>
+  shiftCategories[WORK.find(({ id }) => id === assignmentId)!.shiftId - 1];
+const assignments = WORK.map(({ id, shiftId, jobId, focusAreaId }) => {
+  const shift = shiftCategories[shiftId - 1];
+  return {
+    id,
+    orgId: "org",
+    label: shift.name,
+    name: shift.name,
+    shiftId: shift.id,
+    categoryId: shift.id,
+    jobId,
+    focusAreaId,
+    sortOrder: id,
+    color: "#fff",
+    border: "#ddd",
+    text: "#111",
+  } as AssignmentDefinition;
+});
 
 function seeded(seed: number) {
   let state = seed;
@@ -85,7 +104,14 @@ function seeded(seed: number) {
 
 const workInput = (assignmentId: number): ScheduleCellInput => ({
   kind: "worked",
-  segments: [{ shiftId: assignmentId - 100, jobId: 10, position: 0, isMentored: false }],
+  segments: [
+    {
+      shiftId: shiftOf(assignmentId).id,
+      jobId: WORK.find(({ id }) => id === assignmentId)!.jobId,
+      position: 0,
+      isMentored: false,
+    },
+  ],
   absenceTypeId: null,
   customStartTime: null,
   customEndTime: null,
@@ -135,29 +161,43 @@ function cell(draft: number | null, published: number | null, absence?: number) 
 function build(seed: number) {
   const random = seeded(seed);
   const pick = <T>(items: T[]) => items[Math.floor(random() * items.length)];
-  const ids = assignments.map((assignment) => assignment.id);
   const employees = Array.from(
-    { length: 8 },
+    { length: 10 },
     (_, index) =>
       ({
         id: `p${index}`,
         firstName: `P${index}`,
         lastName: "",
         status: "active",
-        focusAreaIds: [7],
+        focusAreaIds: index < 6 ? [NURSING] : index < 8 ? [MEMORY_CARE] : [NURSING, MEMORY_CARE],
         certificationIds: [],
         roleIds: [],
       }) as unknown as Employee,
   );
+  const areasOf = new Map(employees.map(({ id, focusAreaIds }) => [id, focusAreaIds]));
+  const idsFor = (employeeId: string) =>
+    WORK.filter((work) => areasOf.get(employeeId)!.includes(work.focusAreaId)).map(({ id }) => id);
+  const choose = (items: number[]) => {
+    const chosen = items.filter(() => random() < 0.4);
+    return chosen.length > 0 ? chosen : [pick(items)];
+  };
+  const mode = () => (random() < 0.4 ? ("only" as const) : ("prefers" as const));
+  const preferences = new Map<string, CoverageShiftPreference>();
+  const jobPreferences = new Map<string, CoverageJobPreference>();
+  for (const { id } of employees) {
+    if (random() < 0.5) preferences.set(id, { mode: mode(), shiftIds: choose([1, 2, 3]) });
+    if (random() < 0.3) jobPreferences.set(id, { mode: mode(), jobIds: choose([10, 11]) });
+  }
   const shifts: ShiftMap = {};
   const requests: ShiftRequest[] = [];
   for (const { id } of employees) {
+    const own = idsFor(id);
     for (const dateKey of LOADED) {
       const roll = random();
-      if (roll < 0.12) shifts[`${id}_${dateKey}`] = cell(pick(ids), null);
-      else if (roll < 0.2) shifts[`${id}_${dateKey}`] = cell(null, pick(ids));
+      if (roll < 0.12) shifts[`${id}_${dateKey}`] = cell(pick(own), null);
+      else if (roll < 0.2) shifts[`${id}_${dateKey}`] = cell(null, pick(own));
       else if (roll < 0.26) {
-        const same = pick(ids);
+        const same = pick(own);
         shifts[`${id}_${dateKey}`] = cell(same, same);
       } else if (roll < 0.31) shifts[`${id}_${dateKey}`] = cell(null, null, VACATION);
       else if (roll < 0.34) {
@@ -172,21 +212,29 @@ function build(seed: number) {
     }
   }
   const dates = PERIOD.map(parseLocalDateKey);
-  const focusAreas = [{ id: 7, name: "Nursing" }];
+  const focusAreas = [
+    { id: NURSING, name: "Nursing" },
+    { id: MEMORY_CARE, name: "Memory Care" },
+  ];
   const coverage = {
     focusAreas,
     shiftCategories,
     assignments,
-    requirements: ids.map((id, index) => ({
-      focusAreaId: 7,
-      jobId: 10,
-      preferredShiftId: index + 1,
+    requirements: WORK.map((work) => ({
+      focusAreaId: work.focusAreaId,
+      jobId: work.jobId,
+      preferredShiftId: work.shiftId,
       assignmentId: null,
       dayOfWeek: null,
       minStaff: 1 + Math.floor(random() * 2),
       maxStaff: random() < 0.5 ? 3 : null,
     })),
-    employeesByFocusArea: new Map([[7, employees]]),
+    employeesByFocusArea: new Map(
+      focusAreas.map((area) => [
+        area.id,
+        employees.filter((employee) => employee.focusAreaIds.includes(area.id)),
+      ]),
+    ),
     assignmentIdsByFocusArea: buildAssignmentDefinitionIdsByFocusArea(focusAreas, assignments),
   } as unknown as Parameters<typeof buildCoverageSuggestionInput>[0]["coverage"];
   const hasStarted = startedShiftsAt({
@@ -194,7 +242,7 @@ function build(seed: number) {
     timeZone: TIME_ZONE,
     rangesByShift: assignments.map((assignment) => [
       assignment.id,
-      [{ start: shiftCategories[assignment.id - 101].startTime! }],
+      [{ start: shiftOf(assignment.id).startTime! }],
     ]),
   });
   const snapshots = (day: typeof draftDayFromShifts) =>
@@ -233,12 +281,16 @@ function build(seed: number) {
     maxDaysInARow: 5,
     maxDaysInAWeek: 5,
     noDoubleShifts: true,
+    preferences,
+    jobPreferences,
   };
   const { engine } = buildCoverageSuggestionInput(adapter);
 
   const recurring = employees.flatMap(({ id }) => {
     const weekdays = new Map(
-      [0, 1, 2, 3, 4, 5, 6].flatMap((day) => (random() < 0.3 ? [[day, pick(ids)] as const] : [])),
+      [0, 1, 2, 3, 4, 5, 6].flatMap((day) =>
+        random() < 0.3 ? [[day, pick(idsFor(id))] as const] : [],
+      ),
     );
     return PERIOD.filter((dateKey) => dateKey >= TODAY && !shifts[`${id}_${dateKey}`]).flatMap(
       (dateKey) => {
@@ -405,16 +457,78 @@ function brokenRules(seed: number): string[] {
       say("mismeasured", override.employeeId, override.dateKey);
     }
   }
+  const assignmentOfRow = new Map(
+    world.preview.matrix!.rows.map((row) => [
+      row.rowKey,
+      row.cells.find((cell) => cell)!.preferredOpenAssignmentDefinitionId,
+    ]),
+  );
+  // An Only preference holds for every shift the build chose, and nobody gets work they
+  // like less while the work they prefer that day stays short of them.
+  const likes = fairnessStandingWithPlanned(world.adapter, PERIOD);
+  const LIKING = ["match", "none", "part", "other"];
+  type Fix = (typeof world.preview.fixes)[number];
+  // Coverage and 40 hours come before a preference.
+  const leavesMoreShort = (fix: Fix, short: { staffShort: number }) => {
+    const left = world.preview
+      .matrix!.rows.find((row) => row.rowKey === fix.subject.rowKey)!
+      .cells.find((cell) => cell?.dateKey === fix.subject.dateKey)!.draft;
+    return short.staffShort > 1 && left.actual === left.required;
+  };
+  const weekHours = weekHoursWithPlanned(world.adapter);
+  const goesOverForty = (fix: Fix, other: number) => {
+    const swapped = planned.map((day) =>
+      fix.overrides.includes(day) ? { ...day, day: { ...day.day, assignmentIds: [other] } } : day,
+    );
+    const hours = (days: CoverageDayOverride[]) =>
+      weekHours(fix.employeeId!, fix.subject.dateKey, days);
+    return hours(swapped) > 40 && hours(planned) <= 40;
+  };
+  for (const fix of world.preview.fixes) {
+    const id = fix.employeeId!;
+    const { dateKey, assignmentId } = fix.subject;
+    const work = WORK.find((item) => item.id === assignmentId)!;
+    const breaks = onlyPreferenceBreaks(
+      work.shiftId,
+      work.jobId,
+      world.adapter.preferences.get(id),
+      world.adapter.jobPreferences.get(id),
+    );
+    if (breaks.shift || breaks.job) say("broke an Only preference", id, dateKey);
+    if (fix.kind !== "assign") continue;
+    const without = availabilityWithPlanned(
+      world.adapter,
+      planned.filter((day) => !fix.overrides.includes(day)),
+    );
+    const liking = (item: number) =>
+      LIKING.indexOf(likes(id, dateKey, item, []).preference ?? "none");
+    for (const short of world.preview.shortCells) {
+      const other = assignmentOfRow.get(short.rowKey)!;
+      const area = WORK.find((item) => item.id === other)!.focusAreaId;
+      if (
+        short.dateKey === dateKey &&
+        world.employees.find((person) => person.id === id)!.focusAreaIds.includes(area) &&
+        liking(other) < liking(assignmentId) &&
+        without(id, dateKey, other).kind === "free" &&
+        !leavesMoreShort(fix, short) &&
+        !goesOverForty(fix, other)
+      ) {
+        say(`got ${assignmentId} though ${other}, which they prefer, stayed short`, id, dateKey);
+      }
+    }
+  }
   // Whoever could still take a shift left short, by the page's own rules.
   const free = availabilityWithPlanned(world.adapter, planned);
   for (const { rowKey, dateKey } of world.preview.shortCells) {
-    const assignmentId = 100 + Number(rowKey.split(":")[2]);
+    const assignmentId = assignmentOfRow.get(rowKey)!;
     const reasons = new Map(
       world.preview.skipped
         .filter((entry) => entry.rowKey === rowKey && entry.dateKey === dateKey)
         .map((entry) => [entry.employeeId, entry.reason.kind]),
     );
-    for (const { id } of world.employees) {
+    for (const { id, focusAreaIds } of world.employees) {
+      const area = WORK.find((work) => work.id === assignmentId)!.focusAreaId;
+      if (!focusAreaIds.includes(area)) continue;
       const now = free(id, dateKey, assignmentId);
       const waiting = hasOpenRequest(requests, id, dateKey);
       const holdsIt = dayOf(id, dateKey).assignmentIds.includes(assignmentId);
