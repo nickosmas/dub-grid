@@ -15,6 +15,8 @@ import type {
 } from "@dubgrid/db-types";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { MAX_SERIES_OCCURRENCES } from "@/lib/constants";
+import type { CellWork } from "@/lib/schedule-cell-times";
+import { checkCrossDateOverlaps, type TimeRange } from "@/lib/schedule-logic";
 import {
   seriesDayDiffers,
   type SeriesSnapshotLike,
@@ -22,7 +24,9 @@ import {
 } from "@/lib/series-summary";
 import { scheduleCellStateSchema, type ScheduleCellState } from "@dubgrid/contracts";
 import {
+  addDaysToIsoDate,
   canSeeDraftScheduleNotes,
+  hasShiftStartedAtTimeRanges,
   isPastDateKey,
   scheduleNotesForViewer,
 } from "@dubgrid/schedule-core";
@@ -53,7 +57,7 @@ import {
 } from "@/lib/schedule-cells";
 import { formatDateKey, iterateDateRange } from "@/lib/utils";
 import { RECURRING_SHIFT_COLS, fetchAllRows, type PagedQueryResult } from "@/lib/db/shared";
-import { fetchOrgToday } from "@/features/employees/server/org-today";
+import { fetchOrgClock } from "@/features/employees/server/org-today";
 import { DEFAULT_SHIFT_JOB_SYSTEM_KEY } from "@/lib/system-jobs";
 import { ARCHIVED_JOB_MESSAGE, ARCHIVED_JOB_REFUSAL } from "@/lib/archived-jobs";
 import type { AuditAction, AuditResourceType } from "@/lib/audit";
@@ -1190,6 +1194,26 @@ async function clearScheduleNotesForCells(
       }
     }),
   );
+}
+
+/** The hours a day's draft holds, or its published hours with no draft. */
+function draftTimeRanges(
+  cell: DbScheduleCell,
+  timeRangesOf: (work: CellWork) => TimeRange[],
+): TimeRange[] {
+  const snapshots = cell.snapshots ?? [];
+  const snapshot =
+    snapshots.find((candidate) => candidate.snapshot_kind === "draft") ??
+    snapshots.find((candidate) => candidate.snapshot_kind === "published");
+  if (snapshot?.state_kind !== "worked") return [];
+  return timeRangesOf({
+    kind: "worked",
+    segments: [...(snapshot.segments ?? [])]
+      .sort((left, right) => left.position - right.position)
+      .map((segment) => ({ shiftId: segment.shift_id, jobId: segment.job_id })),
+    customStartTime: snapshot.custom_start_time,
+    customEndTime: snapshot.custom_end_time,
+  });
 }
 
 function cellBlocksRecurringFill(cell: DbScheduleCell): boolean {
@@ -2700,37 +2724,41 @@ export async function POST(req: NextRequest) {
                 "id, emp_id, date, org_id, version, series_id, from_recurring, created_by, updated_by, created_at, updated_at, snapshots:schedule_cell_snapshots(id, cell_id, org_id, snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, absence_start_time, absence_end_time, created_at, updated_at, segments:schedule_cell_segments(id, snapshot_id, org_id, position, shift_id, job_id, is_mentored, shift_key, created_at, updated_at))",
               ),
             )
-            .gte("date", data.startDate)
-            .lte("date", data.endDate)
+            // A day either side, for an overnight shift that would overlap.
+            .gte("date", addDaysToIsoDate(data.startDate, -1))
+            .lte("date", addDaysToIsoDate(data.endDate, 1))
             .order("date", { ascending: true })
             .order("id", { ascending: true })
             .range(from, to);
 
-        const [recurringRows, cells, todayKey, jobsTakingNoNewWork] = await Promise.all([
-          // Unpaged, people past the row cap would be skipped without a word (F-308).
-          // emp_id is a many-to-one foreign key, so the embed is one row, not the
-          // array the generated types infer.
-          fetchAllRows<RecurringTemplateRow>(
-            (from, to) =>
-              orgDb(auth.serviceClient, data.orgId)
-                .query("recurring_shifts", (rows) =>
-                  rows.select(
-                    `${RECURRING_SHIFT_COLS}, employee:employees(status, archived_at, away_until, planned_status, planned_from, planned_until, first_day)`,
-                  ),
-                )
-                .is("archived_at", null)
-                .lte("effective_from", data.endDate)
-                .or(`effective_until.is.null,effective_until.gte.${data.startDate}`)
-                .order("id", { ascending: true })
-                .range(from, to) as unknown as PromiseLike<PagedQueryResult<RecurringTemplateRow>>,
-          ),
-          // A single unpaged query here would silently truncate at PostgREST's
-          // max_rows cap, causing already-scheduled cells to be treated as
-          // empty and overwritten by the recurring fill below.
-          fetchAllRows<DbScheduleCell>(buildExistingCellsPage),
-          fetchOrgToday(auth.serviceClient, data.orgId),
-          fetchJobsTakingNoNewWork(auth.serviceClient, data.orgId),
-        ]);
+        const [recurringRows, cells, { todayKey, timeZone }, jobsTakingNoNewWork] =
+          await Promise.all([
+            // Unpaged, people past the row cap would be skipped without a word (F-308).
+            // emp_id is a many-to-one foreign key, so the embed is one row, not the
+            // array the generated types infer.
+            fetchAllRows<RecurringTemplateRow>(
+              (from, to) =>
+                orgDb(auth.serviceClient, data.orgId)
+                  .query("recurring_shifts", (rows) =>
+                    rows.select(
+                      `${RECURRING_SHIFT_COLS}, employee:employees(status, archived_at, away_until, planned_status, planned_from, planned_until, first_day)`,
+                    ),
+                  )
+                  .is("archived_at", null)
+                  .lte("effective_from", data.endDate)
+                  .or(`effective_until.is.null,effective_until.gte.${data.startDate}`)
+                  .order("id", { ascending: true })
+                  .range(from, to) as unknown as PromiseLike<
+                  PagedQueryResult<RecurringTemplateRow>
+                >,
+            ),
+            // A single unpaged query here would silently truncate at PostgREST's
+            // max_rows cap, causing already-scheduled cells to be treated as
+            // empty and overwritten by the recurring fill below.
+            fetchAllRows<DbScheduleCell>(buildExistingCellsPage),
+            fetchOrgClock(auth.serviceClient, data.orgId),
+            fetchJobsTakingNoNewWork(auth.serviceClient, data.orgId),
+          ]);
         // The database refuses to schedule someone who has left, or someone
         // Away before their return date, so one such template would otherwise
         // fail the whole apply part way.
@@ -2800,10 +2828,8 @@ export async function POST(req: NextRequest) {
             row.name,
           ]),
         );
-        const { assignmentIdByPair, assignmentLabelMap } = await fetchAssignmentIdAndLabelMaps(
-          auth.serviceClient,
-          data.orgId,
-        );
+        const { assignmentIdByPair, assignmentLabelMap, timeRangesOf } =
+          await fetchAssignmentIdAndLabelMaps(auth.serviceClient, data.orgId);
 
         const generated: Array<{
           empId: string;
@@ -2814,6 +2840,15 @@ export async function POST(req: NextRequest) {
         const skipped: Array<{ empId: string; date: string }> = [];
         // Days someone scheduled while this ran: theirs stays.
         const occupied: Array<{ empId: string; date: string }> = [];
+
+        const started: Array<{ empId: string; date: string }> = [];
+        const now = new Date();
+        const filledRanges = new Map<string, TimeRange[]>();
+        const rangesOn = (empId: string, dateKey: string): TimeRange[] => {
+          const key = `${empId}_${dateKey}`;
+          const cell = cellsByKey.get(key);
+          return filledRanges.get(key) ?? (cell ? draftTimeRanges(cell, timeRangesOf) : []);
+        };
 
         const writeJobs: Array<() => Promise<void>> = [];
 
@@ -2860,6 +2895,24 @@ export async function POST(req: NextRequest) {
               fromRecurring: true,
             });
 
+            if (normalizedInput.kind === "worked") {
+              const day = { empId: template.emp_id, date: dateKey };
+              const timeRanges = timeRangesOf(normalizedInput);
+              if (hasShiftStartedAtTimeRanges({ shiftDate: dateKey, timeRanges, now, timeZone })) {
+                started.push(day);
+                continue;
+              }
+              const beside = {
+                prev: rangesOn(template.emp_id, addDaysToIsoDate(dateKey, -1)),
+                next: rangesOn(template.emp_id, addDaysToIsoDate(dateKey, 1)),
+              };
+              if (checkCrossDateOverlaps(timeRanges, beside).length > 0) {
+                skipped.push(day);
+                continue;
+              }
+              filledRanges.set(cellKey, timeRanges);
+            }
+
             writeJobs.push(async () => {
               try {
                 await writeShiftSnapshot(auth.userClient, {
@@ -2870,8 +2923,8 @@ export async function POST(req: NextRequest) {
                   expectedVersion: existingCell?.version ?? -1,
                 });
               } catch (error) {
-                // A double shift can overlap the day before or after: that day
-                // is skipped, not the rest of the fill.
+                // A double shift's own times can overlap: that day is skipped,
+                // not the rest of the fill.
                 if (isOverlapConflictError(error)) {
                   skipped.push({ empId: template.emp_id, date: dateKey });
                   return;
@@ -2935,7 +2988,7 @@ export async function POST(req: NextRequest) {
           });
         }
 
-        return NextResponse.json({ generated, skipped, occupied });
+        return NextResponse.json({ generated, skipped, occupied, started });
       }
 
       case "upsertScheduleNote": {

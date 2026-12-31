@@ -224,6 +224,8 @@ function reasonClause(
       return `${who.name} would work ${reason.days} days in a row with this shift`;
     case "workWeek":
       return `${who.name} would work ${reason.days} days that week with this shift`;
+    case "started":
+      return "the shift has already started";
     case "doubleShift":
       return `${verb("already works", "already work")} that day`;
     case "onlyShifts":

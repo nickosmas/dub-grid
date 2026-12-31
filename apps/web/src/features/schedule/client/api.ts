@@ -1193,10 +1193,12 @@ export function applyRecurringSchedules(
   endDate: Date,
 ): Promise<{
   generated: Array<{ empId: string; date: string; label: string; absenceTypeId?: number }>;
-  /** Days the database refused because a shift would overlap the day before or after. */
+  /** Days left out because a shift would overlap the day before or after. */
   skipped: Array<{ empId: string; date: string }>;
   /** Days someone scheduled while this ran, left as they are. */
   occupied: Array<{ empId: string; date: string }>;
+  /** Days left out because the shift had already started. */
+  started: Array<{ empId: string; date: string }>;
 }> {
   return requestScheduleManage<{
     generated: Array<{
@@ -1207,6 +1209,7 @@ export function applyRecurringSchedules(
     }>;
     skipped?: Array<{ empId: string; date: string }>;
     occupied?: Array<{ empId: string; date: string }>;
+    started?: Array<{ empId: string; date: string }>;
   }>({
     action: "applyRecurringSchedules",
     orgId,
@@ -1218,6 +1221,7 @@ export function applyRecurringSchedules(
     generated: data.generated,
     skipped: data.skipped ?? [],
     occupied: data.occupied ?? [],
+    started: data.started ?? [],
   }));
 }
 
