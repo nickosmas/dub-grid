@@ -24,6 +24,36 @@ describe("ShiftChangeCard", () => {
     expect(screen.queryByText("Added")).not.toBeInTheDocument();
   });
 
+  it("shows a day with nothing left as Removed, on one side", () => {
+    const change = describeShiftChange({ items: [day] }, { items: [] }, { date: "2026-10-24" });
+    const { rerender } = render(<ShiftChangeCard change={change} layout="stacked" />);
+    expect(screen.getAllByText("Removed")).toHaveLength(1);
+    expect(screen.getByText("Day Shift · Supervisor")).toBeInTheDocument();
+    for (const absent of ["Before", "After", "No shift"]) {
+      expect(screen.queryByText(absent)).not.toBeInTheDocument();
+    }
+    rerender(<ShiftChangeCard change={change} showOneSideHeading={false} />);
+    expect(screen.queryByText("Removed")).not.toBeInTheDocument();
+  });
+
+  it("keeps Before and After when only one of two shifts was removed", () => {
+    const evening = {
+      ...day,
+      key: "2:10",
+      shiftName: "Evening Shift",
+      start: "16:00",
+      end: "23:00",
+    };
+    const change = describeShiftChange(
+      { items: [day, evening] },
+      { items: [day] },
+      { date: "2026-10-24" },
+    );
+    render(<ShiftChangeCard change={change} layout="stacked" />);
+    expect(screen.getByText("Before")).toBeInTheDocument();
+    expect(screen.getByText("After")).toBeInTheDocument();
+  });
+
   it("keeps Before and After for a changed shift", () => {
     const change = describeShiftChange(
       { items: [day] },

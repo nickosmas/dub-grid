@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   describeShiftChange,
   isNewShiftChange,
+  isRemovedShiftChange,
   describeShiftChangeItem,
   shiftChangeItemMinutes,
   type ShiftChangeShiftInput,
@@ -448,6 +449,19 @@ describe("describeShiftChange, breaks and the day bar", () => {
     );
     expect(change.barScale).toEqual({ start: "07:00", end: "00:00", minutes: 17 * 60 });
     expect(change.after.items[1].bar).toEqual({ from: 480, to: 17 * 60 });
+  });
+});
+
+describe("isRemovedShiftChange", () => {
+  it("is true only for a day that has nothing left", () => {
+    const date = { date: DATES.thu };
+    const removed = (before: ReturnType<typeof shift>[], after: ReturnType<typeof shift>[]) =>
+      isRemovedShiftChange(describeShiftChange({ items: before }, { items: after }, date));
+    expect(removed([shift()], [])).toBe(true);
+    expect(removed([shift(), evening()], [])).toBe(true);
+    expect(removed([shift(), evening()], [shift()])).toBe(false);
+    expect(removed([], [shift()])).toBe(false);
+    expect(removed([], [])).toBe(false);
   });
 });
 

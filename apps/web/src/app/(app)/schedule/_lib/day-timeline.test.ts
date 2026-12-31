@@ -532,7 +532,7 @@ describe("buildDayTimeline details a supervisor shouldn't miss", () => {
           asked: "Today, 8:12 AM",
         },
       ],
-      details: ["Changed in the draft. Staff still see Evening."],
+      details: ["Changed from Evening"],
     });
   });
 

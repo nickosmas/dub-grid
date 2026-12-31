@@ -47,12 +47,15 @@ describe("ShiftChangeCard (46d)", () => {
     expect(screen.getAllByText("7:00 AM").length).toBeGreaterThan(0);
   });
 
-  it("says No shift when a shift was removed", () => {
+  it("shows a day with nothing left as Removed, on one side", () => {
     const change = describeShiftChange({ items: [shift()] }, { items: [] }, { date: "2026-10-22" });
     render(<ShiftChangeCard change={change} />);
 
-    expect(screen.getByText("No shift")).toBeInTheDocument();
     expect(screen.getByText("Removed")).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Removed: Day Shift · Registered Nurse/)).toBeInTheDocument();
+    for (const absent of ["Before", "After", "No shift"]) {
+      expect(screen.queryByText(absent)).not.toBeInTheDocument();
+    }
   });
 
   it("shows a day that had nothing as New, without Before and After", () => {
