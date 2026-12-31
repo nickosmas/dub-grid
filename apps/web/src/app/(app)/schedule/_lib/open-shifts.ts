@@ -154,7 +154,7 @@ export function countCalledOffShiftsForCoverageGap({
   gap: GapPlace;
   calloffOpenShifts: readonly Pick<
     GridOpenShift,
-    "date" | "focusAreaId" | "assignmentIds" | "segments"
+    "date" | "focusAreaId" | "countedInAreaIds" | "assignmentIds" | "segments"
   >[];
   mentoredCredit: number;
   actionableAssignmentIds?: number[];
@@ -164,7 +164,7 @@ export function countCalledOffShiftsForCoverageGap({
     .filter(
       (openShift) =>
         openShift.date === gapDate &&
-        openShift.focusAreaId === gap.focusAreaId &&
+        (openShift.countedInAreaIds ?? [openShift.focusAreaId]).includes(gap.focusAreaId) &&
         openShift.assignmentIds.some((id) => actionableAssignmentIds.includes(id)),
     )
     .reduce(
@@ -221,8 +221,8 @@ export function buildGridCalloffOpenShiftsFromRequests({
   endDate,
   viewerEmpId = null,
 }: BuildGridCalloffOpenShiftsFromRequestsInput): GridOpenShift[] {
-  const employeeHomeFocusAreaById = new Map(
-    employees.map((employee) => [employee.id, employee.focusAreaIds[0] ?? null]),
+  const areaIdsByEmployee = new Map(
+    employees.map((employee) => [employee.id, employee.focusAreaIds]),
   );
 
   return requests.reduce<GridOpenShift[]>((openShifts, request) => {
@@ -238,8 +238,13 @@ export function buildGridCalloffOpenShiftsFromRequests({
       return openShifts;
     }
 
-    const focusAreaId =
-      request.requesterFocusAreaId ?? employeeHomeFocusAreaById.get(request.requesterEmpId) ?? null;
+    // Work with no shift names no area: it's listed in the person's first one
+    // and counts in each of them.
+    const countedInAreaIds =
+      request.requesterFocusAreaId == null
+        ? areaIdsByEmployee.get(request.requesterEmpId)
+        : undefined;
+    const focusAreaId = request.requesterFocusAreaId ?? countedInAreaIds?.[0] ?? null;
 
     if (focusAreaId == null) {
       return openShifts;
@@ -250,6 +255,7 @@ export function buildGridCalloffOpenShiftsFromRequests({
       source: "calloff",
       date: request.requesterShiftDate,
       focusAreaId,
+      countedInAreaIds,
       shiftIds: request.requesterShiftIds,
       jobIds: request.requesterJobIds,
       segments: request.requesterSegments,
