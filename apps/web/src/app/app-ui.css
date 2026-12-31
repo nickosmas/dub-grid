@@ -30,6 +30,16 @@
   outline: 2px solid var(--dg-color-on-brand-text);
   outline-offset: 1px;
 }
+/* The name beside the greeting once the Home card's top has shrunk; the name on
+   its own line fades out as this one fades in. */
+.dg-home-name-beside {
+  margin-left: 0.25em;
+  position: absolute;
+  white-space: nowrap;
+}
+.dg-home-name-beside::after {
+  content: attr(data-name);
+}
 /* iOS-style continuous corners. The element sets its round radius in
    --dg-corner-radius. Where the browser can shape corners, the curve starts
    1.528 radii along each edge, as UIKit's continuous corner does, and

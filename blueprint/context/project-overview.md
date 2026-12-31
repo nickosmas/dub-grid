@@ -298,6 +298,12 @@ one it names.
   shows the first faces and a count and opens the Schedule (Day view for a
   day); Home lists nobody, and the row is absent when nobody works (owner,
   2026-12-08). Design: "Working that day" canvas, web boards.
+- The whole card scrolls (owner, 2026-12-30): its top shrinks all together as
+  the days move up, until only the greeting on one line and the view switch
+  stay, and the days take the room. It opens scrolled only as far as it takes to
+  show the chosen shift, or today. Design: option A on the "Home card:
+  collapsing on scroll" canvas
+  (https://claude.ai/artifact/9dwuwLmJoT4Mm5TBxzGRua).
 - A 2 Weeks | Month switch sits in the card, as on the open iPhone Duo; it
   replaces 61a's "always 2 weeks". Month keeps the card (the month's hours;
   staff see each shift type's count and the next shift, managers Your hours
@@ -1570,7 +1576,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `217`.
+  checksum-locked through `218`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.
