@@ -1567,7 +1567,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `217`.
+  checksum-locked through `218`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.
