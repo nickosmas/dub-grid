@@ -1597,8 +1597,8 @@ async function buildMobileCoverageEngineInputs(
   // Each waiting request with what it will add to the count once it's settled.
   const waitingRequestsByAssignmentKey = new Map<string, Map<string, number>>();
   const mentoredCredit = context.coverageRuleConfig.mentoredCoverageCreditPercent / 100;
-  const homeAreaByEmployeeId = new Map(
-    context.employees.map((employee) => [employee.id, employee.focusAreaIds[0] ?? null]),
+  const areaIdsByEmployee = new Map(
+    context.employees.map((employee) => [employee.id, employee.focusAreaIds]),
   );
   const ownPendingVolunteerAssignmentKeys = new Set<string>();
   for (const row of activeRequestRows) {
@@ -1637,21 +1637,27 @@ async function buildMobileCoverageEngineInputs(
         buildShiftJobPairKey(segment.shiftId ?? null, segment.jobId),
       );
       const assignment = assignmentId == null ? null : (assignmentById.get(assignmentId) ?? null);
-      const segmentFocusAreaId =
-        state.focusAreaId ??
-        assignment?.focusAreaId ??
-        (isWaitingCalloff ? homeAreaByEmployeeId.get(row.requester_emp_id) : null) ??
-        null;
-      const key =
-        assignment != null && segmentFocusAreaId != null
-          ? buildOpenShiftVolunteerSegmentKey({
-              assignment,
-              date: row.requester_shift_date,
-              focusAreaId: segmentFocusAreaId,
-            })
-          : null;
+      if (assignment == null) {
+        continue;
+      }
+      const namedAreaId = state.focusAreaId ?? assignment.focusAreaId ?? null;
+      // Work with no shift names no area and counts in each of the person's.
+      const areaIds =
+        namedAreaId != null
+          ? [namedAreaId]
+          : isWaitingCalloff
+            ? (areaIdsByEmployee.get(row.requester_emp_id) ?? [])
+            : [];
 
-      if (key != null) {
+      for (const focusAreaId of areaIds) {
+        const key = buildOpenShiftVolunteerSegmentKey({
+          assignment,
+          date: row.requester_shift_date,
+          focusAreaId,
+        });
+        if (key == null) {
+          continue;
+        }
         const requests = waitingRequestsByAssignmentKey.get(key) ?? new Map<string, number>();
         requests.set(row.id, isWaitingCalloff && segment.isMentored ? mentoredCredit : 1);
         waitingRequestsByAssignmentKey.set(key, requests);
