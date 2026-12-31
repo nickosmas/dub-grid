@@ -782,6 +782,26 @@ describe("ShiftEditPanel", () => {
       expect(document.querySelector("[data-published-line]")).toBeNull();
     });
 
+    it("shows a newly published shift as created and published, never updated", () => {
+      renderPanel({
+        currentShift: "D",
+        currentAssignmentIds: [1],
+        publishedLine: "Published Jan 15, 2024, 4:01 AM PST by you.",
+        auditInfo: {
+          createdByName: "you",
+          updatedByName: null,
+          createdAt: "2024-01-15T12:00:00.000Z",
+          updatedAt: null,
+        },
+      });
+
+      expect(screen.getByText("Created by")).toBeInTheDocument();
+      expect(document.querySelector("[data-published-line]")).toHaveTextContent(
+        "Published Jan 15, 2024, 4:01 AM PST by you.",
+      );
+      expect(screen.queryByText("Updated by")).toBeNull();
+    });
+
     it("keeps real names in the audit footer instead of showing Me", () => {
       renderPanel({
         currentShift: "D",

@@ -474,7 +474,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:0021c877c3c0db5be179bb0401b15d6962508d9313f0d48364df71cda48acbff"
+      "evidenceFingerprint": "sha256:e6682f9a771ef64d65adc4d9cdfebca935a64007580ca9ef35e22e82be9c3507"
     },
     {
       "id": "draft-publish",
@@ -587,7 +587,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:eebeea63504cff8c2b538c2db47bff391e1ce05ecb0768e57b483114230d7d83"
+      "evidenceFingerprint": "sha256:1e9e0617e57b18a562cca36259e9d908787c6c07569da8e217a66d446e676af3"
     },
     {
       "id": "realtime",
