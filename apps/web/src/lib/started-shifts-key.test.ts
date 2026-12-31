@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { startedShiftsKey } from "./started-shifts-key";
+import { startedShiftsAt, startedShiftsKey } from "./started-shifts-key";
 
 const rangesByShift = [
   [1, [{ start: "07:00" }]],
@@ -32,5 +32,15 @@ describe("startedShiftsKey", () => {
     const nextMorning = startedShiftsKey(at("2026-12-01T00:30:00-08:00"));
     expect(lateNight).toBe("2026-11-30|1,2,3");
     expect(nextMorning).toBe("2026-12-01|");
+  });
+});
+
+describe("startedShiftsAt", () => {
+  it("answers for past days, each of today's shifts, and days ahead", () => {
+    const hasStarted = startedShiftsAt(at("2026-11-30T14:59:00-08:00"));
+    expect(hasStarted("2026-11-29", 3)).toBe(true);
+    expect(hasStarted("2026-11-30", 1)).toBe(true);
+    expect(hasStarted("2026-11-30", 2)).toBe(false);
+    expect(hasStarted("2026-12-01", 1)).toBe(false);
   });
 });

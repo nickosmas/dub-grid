@@ -408,6 +408,9 @@ describe("describeCoverageRuledOutReason", () => {
     expect(describeCoverageRuledOut({ ...entry, reason: { kind: "onlyJobs" } }, LOOKUPS)).toBe(
       "Ana Crawford works only certain jobs, and this isn't one.",
     );
+    expect(describeCoverageRuledOut({ ...entry, reason: { kind: "started" } }, LOOKUPS)).toBe(
+      "The shift has already started.",
+    );
     expect(describeCoverageRuledOut({ ...entry, reason: { kind: "excluded" } }, LOOKUPS)).toBe(
       "Ana Crawford was excluded from this build.",
     );

@@ -55,8 +55,16 @@ const REWIND = `
   DROP FUNCTION IF EXISTS public.published_staffing_need(UUID, BIGINT, BIGINT, BIGINT, DATE);
 `;
 
-// Publish and discard are replaced, and publish writes every schedule table.
+// Publish and discard are replaced, and publish writes every schedule table. Dropping
+// and creating day_staffing_needs also locks every table its foreign keys name.
 const LOCKED_TABLES = [
+  "auth.users",
+  "public.profiles",
+  "public.organizations",
+  "public.focus_areas",
+  "public.shift_categories",
+  "public.jobs",
+  "public.day_staffing_needs",
   "public.schedule_cells",
   "public.schedule_cell_snapshots",
   "public.schedule_cell_segments",

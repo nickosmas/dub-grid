@@ -40,13 +40,19 @@ function modesFor(kind: Kind): { value: Mode; title: string; detail: string }[] 
   ];
 }
 
-/** "Only Evening Shift", "Prefers Supervisor, Nurse", or null without a preference. */
+/**
+ * "Only Evening Shift", "Prefers Supervisor, Nurse", or null without a
+ * preference. An Only list with nothing left in use still says so, since
+ * Auto-build then gives the person nothing.
+ */
 export function describePreference(
   preference: { mode: Mode; ids: number[] } | undefined,
   name: (id: number) => string | undefined,
+  kind: Kind,
 ): string | null {
   if (!preference || preference.mode === "any") return null;
   const names = preference.ids.map(name).filter(Boolean).join(", ");
+  if (!names) return preference.mode === "only" ? `Only archived ${kind}` : null;
   return `${preference.mode === "only" ? "Only" : "Prefers"} ${names}`;
 }
 
@@ -58,8 +64,8 @@ export function describePreferences(
   jobName: (jobId: number) => string | undefined,
 ): string | null {
   const parts = [
-    describePreference(shift && { mode: shift.mode, ids: shift.shiftIds }, shiftName),
-    describePreference(job && { mode: job.mode, ids: job.jobIds }, jobName),
+    describePreference(shift && { mode: shift.mode, ids: shift.shiftIds }, shiftName, "shifts"),
+    describePreference(job && { mode: job.mode, ids: job.jobIds }, jobName, "jobs"),
   ].filter((part): part is string => part != null);
   return parts.length > 0 ? parts.join(" · ") : null;
 }
@@ -148,7 +154,7 @@ export function PreferencesModal({
   const summary = (kind: Kind) =>
     needsItem(kind)
       ? `Choose at least one ${WORDS[kind].one}`
-      : (describePreference({ mode: choices[kind].mode, ids: chosen(kind) }, names[kind]) ??
+      : (describePreference({ mode: choices[kind].mode, ids: chosen(kind) }, names[kind], kind) ??
         `Any ${WORDS[kind].one}`);
   const setChoice = (kind: Kind, change: (choice: Choice) => Choice) => {
     setChoices((current) => ({ ...current, [kind]: change(current[kind]) }));
@@ -222,7 +228,8 @@ export function PreferencesModal({
             <Button
               type="button"
               className="dg-btn dg-btn-primary"
-              onClick={() => save()}
+              // The page has already said why a save failed; the choices stay to try again.
+              onClick={() => save().catch(() => {})}
               disabled={blocked("shifts") || blocked("jobs") || saving}
             >
               <ButtonLoading loading={saving}>Save</ButtonLoading>

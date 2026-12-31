@@ -5,6 +5,7 @@ import {
   planRecurringFills,
   recurringOverlapSkippedLine,
   recurringSkippedLine,
+  recurringStartedSkippedLine,
   type RecurringFillInput,
 } from "./recurring-fills";
 
@@ -225,6 +226,15 @@ describe("recurringOverlapSkippedLine", () => {
     );
     expect(recurringOverlapSkippedLine(2)).toBe(
       "2 days skipped: they would overlap a shift the day before or after.",
+    );
+  });
+});
+
+describe("recurringStartedSkippedLine", () => {
+  it("says why the days were skipped", () => {
+    expect(recurringStartedSkippedLine(1)).toBe("1 day skipped: its shift has already started.");
+    expect(recurringStartedSkippedLine(2)).toBe(
+      "2 days skipped: their shifts have already started.",
     );
   });
 });

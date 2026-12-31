@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { JobDefinition, ShiftCategory } from "@/types";
 import { describePreferences, PreferencesModal } from "./PreferencesModal";
@@ -56,6 +56,14 @@ describe("describePreferences", () => {
         (id) => jobNames[id],
       ),
     ).toBe("Only Evening Shift");
+  });
+
+  it("says so when everything an Only preference names is archived", () => {
+    const gone = () => undefined;
+    const words = (mode: "only" | "prefers") =>
+      describePreferences({ mode, shiftIds: [9] }, { mode, jobIds: [9] }, gone, gone);
+    expect(words("only")).toBe("Only archived shifts · Only archived jobs");
+    expect(words("prefers")).toBeNull();
   });
 
   it("is empty without a preference", () => {
@@ -139,5 +147,17 @@ describe("PreferencesModal", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: /Nurse/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalledWith({ job: { mode: "only", jobIds: [44] } });
+  });
+
+  it("stays open with the choices when a save fails", async () => {
+    const onSave = open({ jobPreference: { mode: "only", jobIds: [43] } });
+    onSave.mockRejectedValueOnce(new Error("offline"));
+    fireEvent.click(screen.getByRole("button", { name: /^Jobs/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Prefers some jobs/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
+    expect(onSave).toHaveBeenCalledWith({ job: { mode: "prefers", jobIds: [43] } });
+    expect(screen.getByRole("radio", { name: /Prefers some jobs/ })).toBeChecked();
   });
 });

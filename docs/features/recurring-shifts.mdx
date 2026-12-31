@@ -43,6 +43,7 @@ Everything it adds is a draft. Review it, then [publish](/features/draft-publish
 It never overwrites a shift already on the schedule. It also skips a day when:
 
 - The day is before today. You can [correct a past day](/features/schedule-grid#correct-a-past-day) instead.
+- Its shift has already started today. Recurring absences are still filled.
 - The day was removed in the draft.
 - The recurring schedule hadn't started by then, or has ended.
 - Its shift, job or absence type is archived.
@@ -72,6 +73,7 @@ Preferences tell Auto-build which shifts and jobs suit each person. On **People 
 
 - **They take effect right away** and don't change the person's recurring schedule, which is still filled as it is.
 - **Both apply together**. Someone with Only Supervisor and Prefers Day Shift gets only Supervisor work, Day shifts first.
+- **Prefers for both**: work that matches the shift and the job comes first, then work that matches one.
 - **You choose from** shifts in the person's schedule areas and jobs they're qualified for.
 - **Only applies to every schedule area**. If you choose no shift in one of their areas, they get no shifts there.
 - **Scheduling by hand**: people who edit shifts see preferences when choosing a shift, with a warning when it goes outside an Only preference. They can still save it.
