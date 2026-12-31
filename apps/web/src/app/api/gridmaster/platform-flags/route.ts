@@ -7,6 +7,7 @@ import {
   requirePlatformPermission,
   requireSensitiveActionAuth,
 } from "@/lib/api-auth";
+import { announcePlatformChange } from "@/lib/announce-platform-change";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
@@ -219,6 +220,8 @@ export async function POST(req: NextRequest) {
     }
 
     await dropFlagCaches();
+    // After the response, when the purge above has been sent.
+    after(() => announcePlatformChange(serviceClient, "platform_feature_flags"));
     const told = moved.filter((org) => org.tell);
     if (told.length > 0) {
       after(() =>

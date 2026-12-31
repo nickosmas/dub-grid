@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:6982284d678f3f030340e07b182501e6d53765a24d9223c33a7ec6fc8f688ca2",
+  "sourceDigest": "sha256:1654cd89e283d055ab8f60d750dda96b526f1c906d6efcab26cf24b5c02a77c7",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6683,6 +6683,16 @@
       "sha256": "381f8bf7cca76f5a42c9a3615a0beaaef96123268377483f71b21a09b0245236",
       "source": {
         "path": "supabase/migrations/216_open_shift_counts_follow_drafts.sql"
+      }
+    },
+    {
+      "id": "migration:217_everyone_hears_platform_changes.sql",
+      "version": "217",
+      "name": "everyone_hears_platform_changes",
+      "file": "217_everyone_hears_platform_changes.sql",
+      "sha256": "86aeebaeb6b827abdab95a1c82f3c0c5b9cc0ead17c2e6bf9cc52dcd1110925f",
+      "source": {
+        "path": "supabase/migrations/217_everyone_hears_platform_changes.sql"
       }
     }
   ],

@@ -67,6 +67,11 @@ vi.mock("next/server", async (importOriginal) => ({
   after: (task: () => unknown) => task(),
 }));
 
+const announcePlatformChange = vi.fn();
+vi.mock("@/lib/announce-platform-change", () => ({
+  announcePlatformChange: (_db: unknown, table: string) => announcePlatformChange(table),
+}));
+
 vi.mock("@/lib/logger", () => ({ default: { error: vi.fn() } }));
 vi.mock("@/lib/sentry", () => ({ captureException: vi.fn() }));
 
@@ -306,6 +311,11 @@ describe("/api/gridmaster/platform-flags", () => {
       // Both layers: Redis above, and Next's Data Cache, which is what the
       // prerendered pages read the flags through.
       expect(revalidateTag).toHaveBeenCalledWith("platform-feature-flags", { expire: 0 });
+      // Told any earlier, an open page would read the old answer back.
+      expect(announcePlatformChange).toHaveBeenCalledExactlyOnceWith("platform_feature_flags");
+      expect(announcePlatformChange.mock.invocationCallOrder[0]).toBeGreaterThan(
+        revalidateTag.mock.invocationCallOrder[0]!,
+      );
       expect(writeGridmasterAuditLog).toHaveBeenCalledWith(
         expect.objectContaining({
           actor: GRIDMASTER,
