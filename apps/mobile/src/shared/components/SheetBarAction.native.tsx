@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ActivityIndicator, Platform, StyleSheet, View } from "react-native";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { barActionIsCheckmark } from "../lib/bar-action";
-import { useMobileColors } from "../providers/ThemeModeProvider";
+import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
 import { mobileSpace, mobileTextWeighted } from "../theme/tokens";
 import { AppText } from "./AppText";
 import { ICON_CONTROL_SIZE } from "./icon-control-style";
@@ -39,6 +39,7 @@ function barLabel(label: string | undefined, title: string | undefined): string 
 export function BarAction({ action, kind, title }: BarActionProps) {
   const label = barLabel(action.label, title);
   const mobileColors = useMobileColors();
+  const scheme = useIsDarkMode() ? "dark" : "light";
   const [running, setRunning] = useState(false);
   const busy = Boolean(action.loading) || running;
   const disabled = Boolean(action.disabled) || busy;
@@ -130,7 +131,14 @@ export function BarAction({ action, kind, title }: BarActionProps) {
       onPress={press}
     >
       {HAS_LIQUID_GLASS ? (
-        <GlassView glassEffectStyle="regular" isInteractive style={shape} tintColor={tint}>
+        <GlassView
+          key={scheme}
+          colorScheme={scheme}
+          glassEffectStyle="regular"
+          isInteractive
+          style={shape}
+          tintColor={tint}
+        >
           {content}
         </GlassView>
       ) : (

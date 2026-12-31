@@ -285,6 +285,7 @@ export function ReturnDateField({
             <Button
               compact
               disabled={disabled}
+              inline
               label={emptyLabel}
               onPress={() => onChange(null)}
               tone="plain"

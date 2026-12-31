@@ -4,7 +4,7 @@ import { useEffect, useMemo } from "react";
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { hapticNotify } from "../lib/haptics";
-import { useMobileColors } from "../providers/ThemeModeProvider";
+import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
 import { MAX_FONT_SCALE, mobileSpace, mobileText, type MobileColors } from "../theme/tokens";
 import { Text } from "./Text";
 import { ToneSymbol } from "./ToneSymbol";
@@ -33,6 +33,7 @@ export function ToastSurface({
   onDismiss,
 }: ToastSurfaceProps) {
   const mobileColors = useMobileColors();
+  const scheme = useIsDarkMode() ? "dark" : "light";
   const insets = useSafeAreaInsets();
   const styles = useMemo(
     () => createStyles(mobileColors, insets.left, insets.right),
@@ -90,7 +91,13 @@ export function ToastSurface({
     <View pointerEvents="box-none" style={[styles.host, { paddingTop: insets.top + 6 }]}>
       <View accessibilityLiveRegion="polite" testID={testID} {...swipe}>
         {HAS_LIQUID_GLASS ? (
-          <GlassView glassEffectStyle="regular" isInteractive style={shape}>
+          <GlassView
+            key={scheme}
+            colorScheme={scheme}
+            glassEffectStyle="regular"
+            isInteractive
+            style={shape}
+          >
             {content}
           </GlassView>
         ) : (

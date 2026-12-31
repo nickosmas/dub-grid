@@ -181,7 +181,7 @@ export function EmptyStateCard({
                 )}
               </WashInk>
             ) : (
-              <Button compact label={actionLabel} onPress={onAction} tone="secondary" />
+              <Button compact inline label={actionLabel} onPress={onAction} tone="secondary" />
             )}
           </View>
         ) : null}

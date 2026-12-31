@@ -58,6 +58,14 @@ describe("Button on Liquid Glass", () => {
     expect(screen.queryByTestId("glass")).toBeNull();
   });
 
+  it("stays a flat fill inline with content", () => {
+    const onPress = vi.fn();
+    render(<Button inline label="Try again" onPress={onPress} tone="secondary" />);
+    expect(screen.queryByTestId("glass")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
   it("fades the tint and stops answering touch while it can't be pressed", () => {
     render(<Button disabled label="Save" onPress={vi.fn()} />);
     expect(drawn()).toMatchObject({
