@@ -9,6 +9,10 @@ const useMobilePermissionsRealtime = vi.fn();
 const useOwnRoleChangeNotice = vi.fn();
 const mockQueryClient = { invalidateQueries: vi.fn() };
 
+vi.mock("../../../shared/hooks/useMobileOutageRealtime", () => ({
+  useMobileOutageRealtime: vi.fn(),
+}));
+
 vi.mock("../../../shared/providers/AuthSessionProvider", () => ({
   useSessionState,
 }));

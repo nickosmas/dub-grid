@@ -83,8 +83,14 @@ describe("toChangePayload", () => {
     });
   });
 
+  it("reads what DubGrid announces to everyone signed in", () => {
+    expect(
+      toChangePayload({ table: "platform_messages", op: "UPDATE", scope: "everyone" }),
+    ).toEqual({ eventType: "UPDATE", scope: "everyone" });
+  });
+
   it("drops an operation or scope it doesn't know", () => {
-    expect(toChangePayload({ op: "TRUNCATE", scope: "everyone" })).toEqual({});
+    expect(toChangePayload({ op: "TRUNCATE", scope: "nobody" })).toEqual({});
   });
 });
 

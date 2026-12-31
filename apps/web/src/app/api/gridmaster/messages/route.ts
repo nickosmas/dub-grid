@@ -1,9 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { writeGridmasterAuditLogAfterCommit } from "@/app/api/gridmaster/_lib/audit";
 import { MESSAGE_LIMIT, type MessageInput } from "@/features/gridmaster/messages";
 import { listMessages, sendMessage } from "@/features/gridmaster/server/messages";
+import { announcePlatformChange } from "@/lib/announce-platform-change";
 import { requirePlatformPermission, requireSensitiveActionAuth } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import logger from "@/lib/logger";
@@ -55,6 +56,7 @@ export async function POST(req: NextRequest) {
   try {
     const db = getServiceClient();
     const { id, organizations } = await sendMessage(db, input.data, auth.user.id);
+    after(() => announcePlatformChange(db, "platform_messages"));
     await writeGridmasterAuditLogAfterCommit({
       serviceClient: db,
       actor: auth.user,

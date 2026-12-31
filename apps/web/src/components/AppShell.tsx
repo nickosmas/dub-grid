@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { usePlatformChanges } from "@/hooks/usePlatformChanges";
 import { useClipPageTrailingWhitespace } from "@/hooks/useClipTrailingWhitespace";
 import Header from "@/components/Header";
 import ImpersonationBanner from "@/components/ImpersonationBanner";
@@ -183,6 +184,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const shellRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   useClipPageTrailingWhitespace();
+  usePlatformChanges(user?.id ?? null, useQueryClient());
 
   // The first page paints whole at once; every page opened after it fades in.
   const [firstPathname] = useState(pathname);
