@@ -54,6 +54,8 @@ export function ChromeIconButton({
   const ground = useContext(ChromeButtonGroundContext);
   const skyTint = useGlassTint();
   const glassTint = onTint ? (skyTint ?? undefined) : undefined;
+  // Named, never "auto": that follows the phone, which can differ from the app.
+  const scheme = onTint || isDark ? "dark" : "light";
   const grounded = ground
     ? [
         styles.circle,
@@ -95,8 +97,8 @@ export function ChromeIconButton({
             // On the blue, the light glass washes out under a white glyph;
             // the dark glass keeps it legible, as the Week | Month menu does.
             // A new scheme is a new glass: the view doesn't redraw for a changed one.
-            key={`${onTint ? "dark" : "auto"} ${glassTint ?? ""}`}
-            colorScheme={onTint ? "dark" : "auto"}
+            key={`${scheme} ${glassTint ?? ""}`}
+            colorScheme={scheme}
             glassEffectStyle="regular"
             isInteractive
             style={styles.circle}

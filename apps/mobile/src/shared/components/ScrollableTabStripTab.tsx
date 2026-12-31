@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
-import { useMobileColors } from "../providers/ThemeModeProvider";
+import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
 import {
   mobileControl,
   mobilePillOverflow,
@@ -36,6 +36,7 @@ export function ScrollableTabStripTab({
   onPress,
 }: ScrollableTabStripTabProps) {
   const mobileColors = useMobileColors();
+  const scheme = useIsDarkMode() ? "dark" : "light";
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
 
   const content = (
@@ -69,6 +70,8 @@ export function ScrollableTabStripTab({
     >
       {HAS_LIQUID_GLASS ? (
         <GlassView
+          key={scheme}
+          colorScheme={scheme}
           glassEffectStyle="regular"
           isInteractive
           style={styles.capsule}

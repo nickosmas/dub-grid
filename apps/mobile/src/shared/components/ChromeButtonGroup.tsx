@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
-import { useMobileColors } from "../providers/ThemeModeProvider";
+import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
 import { mobileRadii, mobileSpace } from "../theme/tokens";
 import { ICON_CONTROL_SIZE } from "./icon-control-style";
 import { Pressable } from "./Pressable";
@@ -23,6 +23,7 @@ const HAS_LIQUID_GLASS = isLiquidGlassAvailable();
  */
 export function ChromeButtonGroup({ buttons }: { buttons: ChromeGroupButton[] }) {
   const mobileColors = useMobileColors();
+  const scheme = useIsDarkMode() ? "dark" : "light";
   const segments = buttons.map((button, index) => (
     <Fragment key={button.key}>
       {index > 0 ? (
@@ -44,7 +45,13 @@ export function ChromeButtonGroup({ buttons }: { buttons: ChromeGroupButton[] })
   ));
 
   return HAS_LIQUID_GLASS ? (
-    <GlassView glassEffectStyle="regular" isInteractive style={styles.capsule}>
+    <GlassView
+      key={scheme}
+      colorScheme={scheme}
+      glassEffectStyle="regular"
+      isInteractive
+      style={styles.capsule}
+    >
       {segments}
     </GlassView>
   ) : (
