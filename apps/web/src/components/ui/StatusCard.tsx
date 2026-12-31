@@ -42,7 +42,7 @@ export function StatusCard({
         flexWrap: footer || wrapAction ? "wrap" : undefined,
         gap: 12,
         padding: "12px 14px",
-        borderRadius: "var(--dg-radius-lg)",
+        borderRadius: "var(--dg-radius-md)",
         minWidth: 0,
         border: dashed
           ? "1px dashed var(--dg-color-border-strong)"

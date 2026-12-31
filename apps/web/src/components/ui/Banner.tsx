@@ -32,7 +32,7 @@ const BAR_TONE_CLASSES: Record<BannerTone, string> = {
 
 /** The card a box banner sits on, for a notice that lays out its own content. */
 export const BANNER_SURFACE =
-  "rounded-[var(--dg-btn-radius)] border border-[var(--dg-color-border)] bg-[var(--dg-color-surface)] shadow-[var(--dg-shadow-banner)] text-[var(--dg-color-text-primary)]";
+  "rounded-[var(--dg-radius-md)] border border-[var(--dg-color-border)] bg-[var(--dg-color-surface)] text-[var(--dg-color-text-primary)]";
 
 export interface BannerProps {
   tone: BannerTone;
