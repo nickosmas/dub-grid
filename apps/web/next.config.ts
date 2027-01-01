@@ -64,6 +64,9 @@ const nextConfig: NextConfig = {
   env: publicEnv,
   experimental: {
     agentUpgrade: "security",
+    // Unknown addresses get a 404 of their own (app/global-not-found.tsx), so the
+    // one page that must render per request doesn't make every page do so.
+    globalNotFound: true,
     // Barrel files: importing one icon from lucide-react pulls the whole index
     // through the bundler unless it is rewritten to a deep import first. 52
     // files import from lucide-react, and the landing page is one of them.

@@ -5760,7 +5760,7 @@ describe("ScheduleGrid", () => {
     expect(northGrid.querySelector('[data-tally-count="1-2"]')?.textContent).toBe("-");
   });
 
-  it("keeps open shifts separate from footer totals", () => {
+  it("counts an open shift as needed, not as filled, in the footer totals", () => {
     observedWidth = 1600;
 
     const accessors = makeShiftAccessors(assignments, {
@@ -5787,7 +5787,7 @@ describe("ScheduleGrid", () => {
 
     const northGrid = screen.getByLabelText("North schedule grid");
     expect(screen.getByText("Open Shifts")).toBeInTheDocument();
-    expect(northGrid.querySelector('[data-tally-count="1-0"]')?.textContent).toBe("1");
+    expect(northGrid.querySelector('[data-tally-count="1-0"]')?.textContent).toBe("1/2");
   });
 
   it("describes scheduler open shifts as assignments instead of volunteer actions", () => {
@@ -5931,7 +5931,7 @@ describe("ScheduleGrid", () => {
     expect(shortCell.dataset.tallyStatus).toBe("short");
     expect(shortCell.style.background).toBe("rgba(220, 38, 38, 0.12)");
     expect(zeroShortCell.dataset.tallyStatus).toBe("short");
-    expect(zeroShortCell.textContent).toBe("0");
+    expect(zeroShortCell.textContent).toBe("0/1");
   });
 
   it("excludes foreign focus-area shifts from totals while counting section and global shifts", () => {

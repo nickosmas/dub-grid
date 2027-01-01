@@ -325,13 +325,13 @@ const TAB_BAR = isDark
   ? {
       background: "rgba(28,28,30,0.94)",
       edge: "rgba(255,255,255,0.18)",
-      chosen: "rgba(255,255,255,0.14)",
+      chosen: "rgba(255,255,255,0.06)",
       ink: "#FFFFFF",
     }
   : {
       background: "rgba(251,251,252,0.94)",
       edge: "rgba(0,0,0,0.14)",
-      chosen: "rgba(0,0,0,0.08)",
+      chosen: "rgba(0,0,0,0.04)",
       ink: "#101012",
     };
 const TAB_ICON_SIZE = { home: 24, team: 23, requests: 25, people: 32, profile: 24 };
@@ -365,6 +365,7 @@ function TabBar({ selected }) {
       {APP_TABS.map((tab, index) => {
         const isSelected = tab.name === selected;
         const color = isSelected ? colors.brand : TAB_BAR.ink;
+        const labelColor = isSelected ? colors.brandText : TAB_BAR.ink;
         return (
           <div
             key={tab.name}
@@ -388,7 +389,14 @@ function TabBar({ selected }) {
                 tintColor={color}
               />
             </div>
-            <Text style={{ fontFamily: "Inter_600SemiBold", fontSize: 11, lineHeight: 13, color }}>
+            <Text
+              style={{
+                fontFamily: "Inter_600SemiBold",
+                fontSize: 11,
+                lineHeight: 13,
+                color: labelColor,
+              }}
+            >
               {tab.label}
             </Text>
           </div>
@@ -398,10 +406,11 @@ function TabBar({ selected }) {
   );
 }
 
-// iOS draws the search field too; measured from the app on an iPhone.
+// iOS draws the search field too; measured from the app on an iPhone. In light its
+// gray words, and the chosen tab's fill, are set to read at 4.5:1 on a web page.
 const SEARCH = isDark
   ? { fill: "rgba(118,118,128,0.24)", icon: "#FFFFFF", text: "rgba(235,235,245,0.6)" }
-  : { fill: "#EDEDED", icon: "#101012", text: "#858589" };
+  : { fill: "#EDEDED", icon: "#101012", text: "#66666A" };
 const TITLE_TOP = 133;
 const SEARCH_TOP = TITLE_TOP + 54;
 const SEARCHED_TOP = SEARCH_TOP + 54;

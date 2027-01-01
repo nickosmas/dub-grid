@@ -173,6 +173,34 @@ test("landing page renders the public DubGrid surface", async ({ page }) => {
   await expectWorkingDemos(page);
 });
 
+test.describe("landing page for a visitor whose year has already turned", () => {
+  test.use({ timezoneId: "Pacific/Kiritimati" });
+
+  test("matches the server's page, and keeps its pictures when returned to", async ({ page }) => {
+    test.setTimeout(120_000);
+    const mismatches: string[] = [];
+    const note = (text: string) => {
+      if (/hydrat|#418|#423|#425/i.test(text)) mismatches.push(text);
+    };
+    page.on("console", (message) => message.type() === "error" && note(message.text()));
+    page.on("pageerror", (error) => note(error.message));
+    await page.clock.setFixedTime(new Date("2031-01-01T00:30:00Z"));
+    await page.goto(apexURL);
+    await expectWholePage(page);
+    expect(mismatches).toEqual([]);
+
+    await page.getByRole("link", { name: "Get a demo" }).first().click();
+    await expect(page).toHaveURL(/request-demo/);
+    await page.goBack();
+    await expect(page.getByText("Kenneth Crawford").first()).toBeAttached();
+    expect(
+      await page
+        .locator(".landing-picture")
+        .evaluateAll((pictures) => pictures.filter((picture) => !picture.innerHTML).length),
+    ).toBe(0);
+  });
+});
+
 test.describe("landing page at mobile width", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
@@ -235,6 +263,20 @@ test("landing page demos play as they scroll in and stop for the visitor", async
     return dot.contains(hit);
   });
   expect(isOnTop).toBe(true);
+  // What it draws stays in its box, or a browser leaves a trail of it behind.
+  const spill = await page.locator(".landing-tap").evaluate((pointer) => {
+    const box = pointer.getBoundingClientRect();
+    return [...pointer.querySelectorAll("path")]
+      .map((part) => part.getBoundingClientRect())
+      .filter(
+        (part) =>
+          part.left - 2 < box.left ||
+          part.top - 2 < box.top ||
+          part.right + 2 > box.right ||
+          part.bottom + 2 > box.bottom,
+      ).length;
+  });
+  expect(spill).toBe(0);
   // Five presses, each aimed and then left up to read, take about fifteen seconds.
   await expect(page.getByRole("button", { name: "Replay demo" })).toBeVisible({ timeout: 30_000 });
 

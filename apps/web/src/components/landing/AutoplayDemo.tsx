@@ -24,6 +24,8 @@ const TOUCH_HOLD_MS = 900;
 const HAND =
   "M6 14V4a2 2 0 0 1 4 0v5.2a2 2 0 0 1 4 .8 2 2 0 0 1 4 1 2 2 0 0 1 4 1v2.5a7.5 7.5 0 0 1-7.5 7.5h-2c-2.6 0-4.3-.9-5.8-2.4l-3.5-3.6A2 2 0 0 1 6 14z";
 
+const ARROW = "M2 2v18.2l4.6-4.1 3 7 3.6-1.6-3-6.8h6.3z";
+
 const CONTROL_LABELS: Record<Playback, string> = {
   waiting: "Play demo",
   ready: "Play demo",
@@ -135,8 +137,8 @@ export function AutoplayDemo({
       const target = next.button.getBoundingClientRect();
       const labelWidth = Number(next.button.dataset.beside ?? BESIDE_LABEL_PX);
       const beside = pointer === "mouse" ? Math.min(labelWidth, target.width * 0.4) : 0;
-      const x = target.left + target.width / 2 + beside - stage.left;
-      const y = target.top + target.height / 2 - stage.top;
+      const x = Math.round(target.left + target.width / 2 + beside - stage.left);
+      const y = Math.round(target.top + target.height / 2 - stage.top);
       mouseAt = { x, y };
       const pressDown = (forMs: number) => {
         next.button.setAttribute("data-pressed", "");
@@ -215,17 +217,19 @@ export function AutoplayDemo({
           data-down={tap.isDown || undefined}
           data-pointer={pointer}
           // The spot is wherever the captured button landed at this width.
-          style={{ left: tap.x, top: tap.y }}
+          style={{ translate: `${tap.x}px ${tap.y}px` }}
         >
           {pointer === "mouse" &&
             (tap.isHand ? (
               <svg viewBox="0 0 24 24" width={28} height={28} data-shape="hand">
+                <path d={HAND} data-part="shadow" transform="translate(0 1)" />
                 <path d={HAND} />
                 <path d="M10 9.5V11.5M14 10.5V12M18 11.5V12.8" />
               </svg>
             ) : (
               <svg viewBox="0 0 20 26" width={20} height={26} data-shape="arrow">
-                <path d="M2 2v18.2l4.6-4.1 3 7 3.6-1.6-3-6.8h6.3z" />
+                <path d={ARROW} data-part="shadow" transform="translate(0 1)" />
+                <path d={ARROW} />
               </svg>
             ))}
         </span>

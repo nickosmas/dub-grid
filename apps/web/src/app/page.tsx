@@ -9,10 +9,9 @@ import { BuilderDemo } from "@/components/landing/BuilderDemo";
 import { CompareSlider } from "@/components/landing/CompareSlider";
 import { LandingDemo } from "@/components/landing/LandingDemo";
 import { LandingFooter } from "@/components/landing/LandingFooter";
-import { LandingPicture } from "@/components/landing/LandingPicture";
+import { PagePicture } from "@/components/landing/PagePicture";
 import { LandingSessionGate } from "@/components/landing/LandingSessionGate";
 import { SpreadsheetBefore } from "@/components/landing/SpreadsheetBefore";
-import pictures from "@/components/landing/captures/pictures.json";
 import "./landing.css";
 import "@/components/landing/captures/captures.css";
 
@@ -61,12 +60,31 @@ function Screen({ name }: { name: ScreenName }) {
   return (
     <>
       <div className="landing-wide">
-        <LandingPicture name={name} html={pictures[name]} />
+        <PagePicture name={name} size={name} />
       </div>
       <div className="landing-narrow">
-        <LandingPicture name={`${name}-m`} html={pictures[`${name}-m`]} />
+        <PagePicture name={`${name}-m`} size={`${name}-m`} />
       </div>
     </>
+  );
+}
+
+/** A picture of the app, told by its label. Nothing in it can be read or used on its own. */
+function Illustration({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={className} role="img" aria-label={label}>
+      <div inert className="landing-illustration">
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -94,7 +112,15 @@ const MANAGER_NOTES = {
 function PhoneNotes({ notes }: { notes: Record<string, string[]> }) {
   return Object.entries(notes).map(([note, [title, body]]) => (
     <div key={note} aria-hidden="true" className="landing-note" data-if={`note=${note}`} hidden>
-      <Image src="/app-icon.png" alt="" width={38} height={38} loading="eager" unoptimized />
+      <Image
+        src="/app-icon.png"
+        alt=""
+        width={38}
+        height={38}
+        loading="eager"
+        fetchPriority="low"
+        unoptimized
+      />
       <span>
         <span className="landing-note-title">
           <strong>{title}</strong>
@@ -191,13 +217,12 @@ export default function RootPage() {
                 Every area, hour by hour. If a shift is short, you see it before the shift starts,
                 not after.
               </SectionIntro>
-              <div
+              <Illustration
                 className="landing-window"
-                role="img"
-                aria-label="Tuesday in DubGrid: who works each area, hour by hour, with one evening shift still open"
+                label="Tuesday in DubGrid: who works each area, hour by hour, with one evening shift still open"
               >
                 <Screen name="day" />
-              </div>
+              </Illustration>
             </div>
           </section>
 
@@ -211,11 +236,11 @@ export default function RootPage() {
               className="landing-panel landing-phones"
             >
               <Phone>
-                <LandingPicture name="phone" html={pictures.staff} />
+                <PagePicture name="staff" size="phone" />
                 <PhoneNotes notes={STAFF_NOTES} />
               </Phone>
               <Phone>
-                <LandingPicture name="phone" html={pictures.mgr} />
+                <PagePicture name="mgr" size="phone" />
                 <PhoneNotes notes={MANAGER_NOTES} />
               </Phone>
             </LandingDemo>
@@ -225,13 +250,12 @@ export default function RootPage() {
             <SectionIntro title="Catch overtime while you can still fix it.">
               See who’s heading past 40 hours while the week is still ahead of you, not on payday.
             </SectionIntro>
-            <div
+            <Illustration
               className="landing-window"
-              role="img"
-              aria-label="Hours these 2 weeks in DubGrid: Kenneth Crawford has 48 hours in one week"
+              label="Hours these 2 weeks in DubGrid: Kenneth Crawford has 48 hours in one week"
             >
               <Screen name="hours" />
-            </div>
+            </Illustration>
           </section>
 
           <section id="for-staff" className="landing-band landing-band-brand">
@@ -240,27 +264,21 @@ export default function RootPage() {
                 Staff open the app and see their shift, who they’re with, and exactly what changed.
               </SectionIntro>
               <div className="landing-phones">
-                <div
-                  role="img"
-                  aria-label="Home in the DubGrid app: a day shift in progress, with 5 hours 19 minutes left"
-                >
+                <Illustration label="Home in the DubGrid app: a day shift in progress, with 5 hours 19 minutes left">
                   <Phone>
-                    <LandingPicture name="phone" html={pictures.home} />
+                    <PagePicture name="home" size="phone" />
                   </Phone>
-                </div>
-                <div
-                  role="img"
-                  aria-label="What changed in the DubGrid app: each changed day, before and after"
-                >
+                </Illustration>
+                <Illustration label="What changed in the DubGrid app: each changed day, before and after">
                   <Phone>
                     <div className="landing-sheet-stage">
-                      <LandingPicture name="phone" html={pictures.home} />
+                      <PagePicture name="home" size="phone" />
                       <div className="landing-bottom-sheet">
-                        <LandingPicture name="phone" html={pictures.chg} />
+                        <PagePicture name="chg" size="phone" />
                       </div>
                     </div>
                   </Phone>
-                </div>
+                </Illustration>
               </div>
             </div>
           </section>
@@ -276,13 +294,12 @@ export default function RootPage() {
             <SectionIntro title="No more “who moved my shift?”">
               Every change keeps a name, a date and a time.
             </SectionIntro>
-            <div
+            <Illustration
               className="landing-window"
-              role="img"
-              aria-label="The activity log in DubGrid: who changed what, and when"
+              label="The activity log in DubGrid: who changed what, and when"
             >
               <Screen name="log" />
-            </div>
+            </Illustration>
           </section>
 
           <section id="security" className="landing-section landing-inner">
@@ -314,7 +331,7 @@ export default function RootPage() {
         </main>
 
         <div className="landing-ending">
-          <section className="landing-inner landing-cta">
+          <section aria-label="Get started" className="landing-inner landing-cta">
             <h2 className="dg-font-brand-heading landing-closing">
               Ready when
               <br />
@@ -328,7 +345,7 @@ export default function RootPage() {
             </Link>
           </section>
 
-          <LandingFooter />
+          <LandingFooter year={new Date().getFullYear()} />
         </div>
       </div>
     </LandingSessionGate>

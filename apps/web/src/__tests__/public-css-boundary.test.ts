@@ -15,7 +15,6 @@ const PUBLIC_ENTRIES = [
   "app/page.tsx",
   "app/error.tsx",
   "app/not-found.tsx",
-  "app/loading.tsx",
   "app/global-error.tsx",
   "app/request-demo/page.tsx",
   "app/privacy/page.tsx",
