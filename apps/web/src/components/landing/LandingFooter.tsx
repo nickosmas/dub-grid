@@ -10,7 +10,8 @@ import { DubGridLogo } from "@/components/Logo";
 import { buildSubdomainHost, parseHost } from "@/lib/subdomain";
 import { withThemeParam } from "@/lib/theme-preference";
 
-export function LandingFooter() {
+/** `year` comes from the server: near New Year the visitor's clock can disagree with it. */
+export function LandingFooter({ year }: { year: number }) {
   const [gridmasterLoginHref, setGridmasterLoginHref] = useState("/login");
   const { theme } = useTheme();
 
@@ -29,7 +30,7 @@ export function LandingFooter() {
     <footer className="landing-inner landing-footer">
       <a href={gridmasterLoginHref} className="landing-footer-brand">
         <DubGridLogo size={20} color="var(--dg-color-text-label)" />
-        <span>&copy; {new Date().getFullYear()} DubGrid</span>
+        <span>&copy; {year} DubGrid</span>
       </a>
       <div className="landing-footer-links">
         <Link href="/privacy" className="landing-footer-link">

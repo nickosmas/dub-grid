@@ -20,7 +20,7 @@ export function CompareSlider({ before, after }: { before: ReactNode; after: Rea
         {before}
       </div>
       <div role="img" aria-label="The same two weeks in DubGrid" className="landing-compare-after">
-        {after}
+        <div inert>{after}</div>
       </div>
       <input
         ref={rangeRef}

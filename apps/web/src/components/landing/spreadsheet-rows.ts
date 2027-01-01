@@ -26,7 +26,7 @@ export type CellMark = {
   /** Painted over instead, so what was there no longer shows. */
   isWhitedOut?: boolean;
   note?: Note;
-  circle?: "cell" | "two-rows" | "top-line";
+  circle?: "cell" | "two-rows";
   /** A swap trades this cell's shift with the one below it. */
   arrow?: "swap" | "next-row" | "two-rows-down";
   isTypedAtStart?: boolean;
@@ -51,7 +51,7 @@ export const ROWS: SheetRowData[] = [
     name: "Thomas Crawford Mentor",
     cert: "JLCSN",
     tone: "lavender",
-    days: "Ds|Ofc|Ofc 8-3/E 3-11|X|X|Ds|Ofc|7-3/VN|Ofc|X|X|Ds|Ds|Ofc",
+    days: "Ds|Ofc|Ofc 8-3/E 3-11|E|X|Ds|Ofc|7-3/VN|Ofc|X|X|Ds|Ds|Ofc",
     marks: {
       0: { note: { text: "late 9:30", pen: "pencil", x: 47, size: 16 } },
       2: { note: { text: "+ on call?", pen: "red" } },
@@ -77,7 +77,7 @@ export const ROWS: SheetRowData[] = [
     name: "Diane P. Supv",
     cert: "JLCSN",
     tone: "lavender",
-    days: "E|E|Ds|(E)|X|X|Es~changed|D|D|X|X|(D)|D|7-3/3-11",
+    days: "E|E|Ds|(E)|X|X|Es~changed|D|D|X|X|D|D|7-3/3-11",
     marks: {
       2: {
         was: "E",
@@ -110,7 +110,7 @@ export const ROWS: SheetRowData[] = [
     name: "Susan F. Supv/Nurse",
     cert: "JLCSN",
     tone: "lavender",
-    days: "D|X|X|VN~visit|VN~visit|D|Ds|Ds|X|X|VN~visit|VN~visit|D|D",
+    days: "D|X|X|D|VN~visit|D|Ds|Ds|X|X|VN~visit|VN~visit|D|D",
     marks: {
       0: { was: "N", isWhitedOut: true },
       1: { note: { text: "DON'T CALL on days off", pen: "red", x: 76, size: 18 } },
@@ -133,7 +133,7 @@ export const ROWS: SheetRowData[] = [
     name: "Nate C.",
     cert: "Staff",
     tone: "plain",
-    days: "D|D|E|C/O~changed|X|D/E 3-11~changed|D|D|E|E|C/O~changed|X|E|D",
+    days: "D|D|E|C/O~changed|D|D~changed|D|D|E|E|C/O~changed|X|E|D",
     marks: {
       2: { was: "D" },
       3: {
@@ -142,7 +142,7 @@ export const ROWS: SheetRowData[] = [
         note: { text: "6am", pen: "red", x: 50, size: 15 },
       },
       5: {
-        circle: "top-line",
+        circle: "cell",
         note: { text: "double, ok?", pen: "blue", size: 18 },
       },
       10: { was: "D" },
@@ -152,7 +152,7 @@ export const ROWS: SheetRowData[] = [
     name: "Janet M.",
     cert: "Staff",
     tone: "plain",
-    days: "(E)|D|D|D|X|C/O|E~changed|X|(D)|D|D|E|(E) 3-11~pink|X",
+    days: "(E)|D|D|D|D|C/O|E~changed|X|(D)|D|D|E|(E) 3-11~pink|X",
     marks: {
       0: { circle: "cell", note: { text: "which unit?", pen: "red", size: 16 } },
       3: { was: "X" },
@@ -169,7 +169,7 @@ export const COUNTS: { typed: string; fixed?: string }[] = [
   { typed: "3 / 2" },
   { typed: "3 / 2", fixed: "2/2?" },
   { typed: "3 / 3" },
-  { typed: "2 / 1", fixed: "1/1!" },
+  { typed: "2 / 1", fixed: "2/2!" },
   { typed: "1 / 2" },
   { typed: "3 / 4" },
   { typed: "#REF!" },
