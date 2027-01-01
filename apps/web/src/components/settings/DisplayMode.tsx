@@ -417,7 +417,7 @@ export default function DisplayMode({
       });
       onSave(result.organization);
       if (result.status === "saved") {
-        toast.success("Display mode updated");
+        toast.success("Schedule display saved");
         return true;
       } else {
         setSelected(result.organization.shiftDisplayMode);
@@ -478,7 +478,7 @@ export default function DisplayMode({
         style={{
           borderRadius: "var(--dg-radius-lg)",
           border: "1px solid var(--dg-color-border)",
-          background: "var(--dg-color-bg)",
+          background: "var(--dg-color-surface)",
           overflow: "hidden",
         }}
       >

@@ -457,7 +457,6 @@ export const EmployeeManagementAccessEditor = forwardRef<
                   key={department.id}
                   selected={managementDepartmentIds.includes(department.id)}
                   onClick={() => toggleDepartment(department.id)}
-                  padding="5px 12px"
                 >
                   {department.name}
                 </SelectableTag>

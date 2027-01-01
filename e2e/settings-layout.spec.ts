@@ -33,82 +33,80 @@ test("settings layouts stay contained as the desktop viewport narrows", async ({
     expect(displayLayout.cardsContained).toBe(true);
 
     await page.goto(`${QA_CALM_HAVEN_ORIGIN}/settings?section=staff-roles`);
-    await expect(page.getByText("Can limit jobs")).toBeVisible();
+    await expect(page.getByText("Can limit jobs", { exact: true })).toBeVisible();
     const rolesLayout = await page.evaluate(() => {
-      const table = document.querySelector<HTMLElement>("[data-compact-role-table]");
-      const card = table?.closest<HTMLElement>(".dg-page-enter");
+      const list = document.querySelector<HTMLElement>(".dg-edit-list");
       const heading = document.querySelector<HTMLElement>("h1");
-      const header = table?.querySelector<HTMLElement>(":scope > div");
-      const columnWidths = header
-        ? Array.from(header.children, (column) => column.getBoundingClientRect().width)
-        : [];
+      const columnStarts = (row: Element) =>
+        Array.from(row.querySelectorAll<HTMLElement>(":scope > span[class*='dg-edit-list-']"))
+          .filter((column) => !/-(handle|action)-space/.test(column.className))
+          .map((column) => column.getBoundingClientRect().left);
+      const headings = list?.querySelector(".dg-edit-list-headings");
+      const headingStarts = headings ? columnStarts(headings) : [];
+      const rows = Array.from(list?.querySelectorAll(".dg-edit-list-row") ?? [], columnStarts);
+      const names = Array.from(
+        list?.querySelectorAll<HTMLElement>(".dg-edit-list-row .dg-edit-list-name") ?? [],
+      );
+      const listRect = list?.getBoundingClientRect();
+      const headingRect = heading?.getBoundingClientRect();
       return {
         pageOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-        width: table?.getBoundingClientRect().width ?? 0,
-        maxWidth: table ? Number.parseFloat(getComputedStyle(table).maxWidth) : 0,
+        width: listRect?.width ?? 0,
         rolePills: document.querySelectorAll(".dg-role-name-view-pill").length,
-        plainNames: document.querySelectorAll("[data-role-name-text]").length,
+        plainNames: names.length,
+        namesFullyVisible: names.every((name) => name.scrollWidth <= name.clientWidth + 1),
         leftEdgesAligned:
-          !!card &&
-          !!heading &&
-          Math.abs(card.getBoundingClientRect().left - heading.getBoundingClientRect().left) <= 1,
+          !!listRect && !!headingRect && Math.abs(listRect.left - headingRect.left) <= 1,
         rightEdgesAligned:
-          !!card &&
-          !!heading &&
-          Math.abs(card.getBoundingClientRect().right - heading.getBoundingClientRect().right) <= 1,
-        columnWidthSpread:
-          columnWidths.length > 0 ? Math.max(...columnWidths) - Math.min(...columnWidths) : null,
+          !!listRect && !!headingRect && Math.abs(listRect.right - headingRect.right) <= 1,
+        columnCount: headingStarts.length,
+        // The Edit button's width is its label's, so columns may sit a hair apart.
+        columnsAligned: rows.every(
+          (starts) =>
+            starts.length === headingStarts.length &&
+            starts.every((start, index) => Math.abs(start - headingStarts[index]) <= 3),
+        ),
       };
     });
     expect(rolesLayout.pageOverflow).toBe(false);
     expect(rolesLayout.width).toBeGreaterThan(0);
-    expect(rolesLayout.width).toBeLessThanOrEqual(1280);
-    expect(rolesLayout.maxWidth).toBeGreaterThan(0);
-    expect(rolesLayout.maxWidth).toBeLessThanOrEqual(1280);
+    expect(rolesLayout.width).toBeLessThanOrEqual(1120);
     expect(rolesLayout.rolePills).toBe(0);
     expect(rolesLayout.plainNames).toBeGreaterThan(0);
+    expect(rolesLayout.namesFullyVisible).toBe(true);
     expect(rolesLayout.leftEdgesAligned).toBe(true);
     expect(rolesLayout.rightEdgesAligned).toBe(true);
-    expect(rolesLayout.columnWidthSpread).not.toBeNull();
-    expect(rolesLayout.columnWidthSpread!).toBeLessThanOrEqual(1);
+    expect(rolesLayout.columnCount).toBeGreaterThanOrEqual(3);
+    expect(rolesLayout.columnsAligned, `role columns at ${width}px`).toBe(true);
 
-    const editButton = page.getByRole("button", { name: "Edit" });
-    if (await editButton.isVisible()) {
-      await editButton.click();
-      const editLayout = await page.evaluate(() => {
-        const table = document.querySelector<HTMLElement>("[data-compact-role-table]");
-        const nameFields = Array.from(
-          table?.querySelectorAll<HTMLTextAreaElement>("textarea") ?? [],
-        );
-        const longNameFields = nameFields.filter((field) => field.value.length > 30);
-        return {
-          mode: table?.dataset.settingsTableMode,
-          width: table?.getBoundingClientRect().width ?? 0,
-          pageOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-          longNameCount: longNameFields.length,
-          longNameMeasurements: longNameFields.map((field) => ({
-            value: field.value,
-            clientWidth: field.clientWidth,
-            scrollWidth: field.scrollWidth,
-            clientHeight: field.clientHeight,
-            scrollHeight: field.scrollHeight,
-          })),
-          longNamesFullyVisible: longNameFields.every(
-            (field) =>
-              field.scrollWidth <= field.clientWidth + 1 &&
-              field.scrollHeight <= field.clientHeight + 1,
-          ),
-        };
-      });
-      expect(editLayout.mode).toBe("edit");
-      // Selecting Edit never changes the table's width, so nothing jumps.
+    const editButtons = page.locator(".dg-edit-list").getByRole("button", { name: /^Edit / });
+    await expect(editButtons.first()).toBeVisible();
+    const longNames = (
+      await editButtons.evaluateAll((buttons) =>
+        buttons.map((button) => (button.getAttribute("aria-label") ?? "").replace(/^Edit /, "")),
+      )
+    ).filter((name) => name.length > 30);
+    expect(longNames.length).toBeGreaterThan(0);
+
+    for (const name of longNames) {
+      await page.getByRole("button", { name: `Edit ${name}`, exact: true }).click();
+      const nameField = page.getByRole("textbox", { name: "Name", exact: true });
+      await expect(nameField).toHaveValue(name);
+      const editLayout = await nameField.evaluate((field) => ({
+        width: document.querySelector(".dg-edit-list")?.getBoundingClientRect().width ?? 0,
+        pageOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        clientWidth: field.clientWidth,
+        scrollWidth: field.scrollWidth,
+      }));
+      // Opening a row never changes the list's width, so nothing jumps.
       expect(Math.abs(editLayout.width - rolesLayout.width)).toBeLessThanOrEqual(1);
       expect(editLayout.pageOverflow).toBe(false);
-      expect(editLayout.longNameCount).toBeGreaterThan(0);
       expect(
-        editLayout.longNamesFullyVisible,
-        JSON.stringify(editLayout.longNameMeasurements),
-      ).toBe(true);
+        editLayout.scrollWidth,
+        JSON.stringify({ name, viewport: width, ...editLayout }),
+      ).toBeLessThanOrEqual(editLayout.clientWidth + 1);
+      await page.getByRole("button", { name: "Close", exact: true }).click();
+      await expect(nameField).toHaveCount(0);
     }
   }
 });

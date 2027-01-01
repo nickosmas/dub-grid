@@ -350,10 +350,7 @@ async function takePeople(page, take) {
     marks: { email: await boxOf(page, '[data-tour="add-staff-email"]') },
   });
 
-  // One person's row and nothing more, down to the button that adds them.
-  for (const row of [3, 2]) {
-    await page.getByRole("button", { name: `Remove staff member row ${row}` }).click();
-  }
+  // The whole window, down to the button that adds them.
   await page.setViewportSize({ width: PAGE_WIDTH, height: TALL });
   await takeWhole(page, take, "addOne");
 

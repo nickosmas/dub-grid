@@ -14,7 +14,12 @@ import {
   saveOrganizationRoles,
 } from "@/features/settings/client";
 import type { NamedItem } from "@/types";
-import { indefiniteArticle, pluralLabelNoun, DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
+import {
+  indefiniteArticle,
+  pluralLabelNoun,
+  singularLabelNoun,
+  DEFAULT_ORGANIZATION_LABELS,
+} from "@dubgrid/domain";
 import { useWizardEditorCollector } from "../WizardModeContext";
 import { toast } from "sonner";
 import * as Sentry from "@/lib/sentry";
@@ -72,7 +77,7 @@ export default function StructureStep({ onNext, onBack }: StructureStepProps) {
       // time and instead validate after the save runs.
       if (departmentsRef.current.length === 0) {
         toast.error(
-          `Add at least one ${(org?.departmentLabel || "department").toLowerCase().replace(/s$/, "")} to continue.`,
+          `Add at least one ${singularLabelNoun(org?.departmentLabel || "department")} to continue.`,
         );
         return;
       }
@@ -90,8 +95,8 @@ export default function StructureStep({ onNext, onBack }: StructureStepProps) {
   const roleLabel = org.roleLabel || "Roles";
   const certLabel = org.certificationLabel || "Certifications";
   const deptLabel = org.departmentLabel || "Departments";
-  const roleNoun = roleLabel.toLowerCase().replace(/s$/, "");
-  const certNoun = certLabel.toLowerCase().replace(/s$/, "");
+  const roleNoun = singularLabelNoun(roleLabel);
+  const certNoun = singularLabelNoun(certLabel);
   const focusLabel = org.focusAreaLabel || DEFAULT_ORGANIZATION_LABELS.focusArea;
 
   return (
@@ -140,7 +145,6 @@ export default function StructureStep({ onNext, onBack }: StructureStepProps) {
               }}
               placeholder={`Add ${indefiniteArticle(roleNoun)} ${roleNoun}...`}
               canEdit={true}
-              initialEditing
               showScheduleRoleToggle
               onCheckDependencies={(id) => checkRoleDependencies(id, org.id)}
             />
@@ -167,7 +171,6 @@ export default function StructureStep({ onNext, onBack }: StructureStepProps) {
               }}
               placeholder={`Add ${indefiniteArticle(certNoun)} ${certNoun}...`}
               canEdit={true}
-              initialEditing
               hideAbbr
               onCheckDependencies={(id) => checkCertificationDependencies(id, org.id)}
             />
@@ -177,7 +180,7 @@ export default function StructureStep({ onNext, onBack }: StructureStepProps) {
 
       {!hasDepartments && (
         <p className="dg-onb-requirement">
-          Add at least one {deptLabel.toLowerCase().replace(/s$/, "")} to continue.
+          Add at least one {singularLabelNoun(deptLabel)} to continue.
         </p>
       )}
     </StepLayout>

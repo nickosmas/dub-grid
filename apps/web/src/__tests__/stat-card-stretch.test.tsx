@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { DirectoryCertificationCards } from "@/components/staff/DirectoryCertificationCards";
+import { ScheduleStatCards } from "@/components/staff/DirectoryStatCards";
+import { summarizeSchedule } from "@/components/staff/directory-stats";
 
 /**
  * jsdom computes no layout, so equal heights themselves are proven in the
@@ -10,33 +11,41 @@ import { DirectoryCertificationCards } from "@/components/staff/DirectoryCertifi
  */
 
 describe("stat card stretch", () => {
-  it("does not let the certification tile button impose a control height", () => {
-    render(
-      <DirectoryCertificationCards
-        counts={[{ certificationId: 1, count: 4 }]}
-        certifications={[
-          { id: 1, orgId: "org-1", name: "Certified Nursing Assistant", abbr: "CNA", sortOrder: 0 },
-        ]}
-        certificationLabel="Certification"
-        certifiedCount={4}
-        uncertifiedCount={2}
-        selectedCertification={[]}
-        onSelectCertification={() => {}}
+  it("lays every directory card straight on the grid", () => {
+    const certifications = [
+      { id: 1, orgId: "org-1", name: "Certified Nursing Assistant", abbr: "CNA", sortOrder: 0 },
+    ];
+    const { getByTestId } = render(
+      <ScheduleStatCards
+        stats={summarizeSchedule({
+          employees: [],
+          awayEmployees: [],
+          certifications,
+          hasPendingInvite: () => false,
+        })}
+        certifications={certifications}
+        certificationLabel="Certifications"
+        showAccess
+        isAccessReady
+        isEmploymentPressed={() => false}
+        onToggleEmployment={() => {}}
+        isCertificationPressed={() => false}
+        onToggleCertification={() => {}}
+        isAccessPressed={() => false}
+        onToggleAccess={() => {}}
+        isAwayPressed={false}
+        onToggleAway={() => {}}
+        onOpenPerson={() => {}}
       />,
     );
 
-    const buttons = screen.getAllByRole("button");
-    expect(buttons.length).toBeGreaterThan(1);
-
-    for (const button of buttons) {
-      // A default-size Button ships h-[var(--dg-btn-h-lg)] and centers its
-      // child; both would strand the card at content height inside a taller row.
-      expect(button.className).toContain("h-auto");
-      expect(button.className).toContain("items-stretch");
-    }
-
-    for (const tile of document.querySelectorAll<HTMLElement>("[data-stat-card]")) {
-      expect(tile.className).toContain("h-full");
+    const grid = getByTestId("directory-stat-cards");
+    expect(grid.className).toContain("grid");
+    const cards = document.querySelectorAll<HTMLElement>("[data-stat-card]");
+    expect(cards).toHaveLength(4);
+    for (const card of cards) {
+      expect(card.parentElement).toBe(grid);
+      expect(card.className).not.toMatch(/\bh-|self-/);
     }
   });
 });

@@ -458,7 +458,7 @@ describe("StaffDetailPage", () => {
     expect(screen.queryByRole("link", { name: "Profile" })).not.toBeInTheDocument();
   });
 
-  it("loads only the period on Schedule, with no separate week strip", async () => {
+  it("loads the period on Schedule and the figures above the tabs, with no separate week strip", async () => {
     mockSearchParams = new URLSearchParams("tab=schedule");
     // One load: the month's whole weeks, which the calendar reads too (F-168).
     const month = periodGridRange(monthPeriod(localIsoToday()).range);
@@ -475,7 +475,8 @@ describe("StaffDetailPage", () => {
         month.endDate,
       ),
     );
-    expect(mockedFetchEmployeeShifts).toHaveBeenCalledTimes(1);
+    // The stat cards read this month and ahead for a next shift, whatever the period.
+    expect(mockedFetchEmployeeShifts).toHaveBeenCalledTimes(2);
     const week = resolvePeriodPreset("current-week", null)!;
     expect(mockedFetchEmployeeShifts).not.toHaveBeenCalledWith(
       "emp-1",
@@ -885,8 +886,15 @@ describe("StaffDetailPage", () => {
 
     expect(screen.getByText("Access role")).toBeInTheDocument();
     expect(screen.getByText("User")).toBeInTheDocument();
-    // Not a management user, so what they manage stays away entirely.
-    expect(screen.queryByText("Administrative Teams")).not.toBeInTheDocument();
+    // On no team yet: the row says so and is where one is added.
+    const teams = screen.getByText("Administrative Teams").nextElementSibling as HTMLElement;
+    expect(teams).toHaveTextContent("None");
+    expect(
+      within(teams).getByRole("button", { name: "Add to an administrative team" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Edit administrative teams" }),
+    ).not.toBeInTheDocument();
 
     // The role and permissions open in their own popup, apart from Edit details.
     fireEvent.click(screen.getByRole("button", { name: "Change access" }));

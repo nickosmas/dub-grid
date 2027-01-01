@@ -206,45 +206,81 @@ describe("EditEmployeePanel", () => {
       expect(screen.queryByText("Details")).not.toBeInTheDocument();
       expect(follows("Personal details", "Email")).toBe(true);
       expect(follows("Email", "Work")).toBe(true);
-      expect(follows("Work", "Employment")).toBe(true);
+      expect(follows("Work", "Roles")).toBe(true);
+      expect(follows("Roles", "Employment")).toBe(true);
       expect(follows("Work", "Internal notes")).toBe(true);
     });
 
-    it("saves each card on its own and keeps the other card's draft", async () => {
+    const sectionedProps = (onSave: EditEmployeePanelProps["onSave"]) => ({
+      focusAreas,
+      certifications: [...DESIGNATIONS],
+      roles: [...ROLES],
+      persistent: true,
+      sectioned: true,
+      hideActions: true,
+      onSave,
+      onCancel: vi.fn(),
+    });
+
+    it("saves both cards together from one bar", async () => {
       const user = userEvent.setup();
       const onSave = vi.fn();
-      const props = {
-        focusAreas,
-        certifications: [...DESIGNATIONS],
-        roles: [...ROLES],
-        persistent: true,
-        sectioned: true,
-        hideActions: true,
-        onSave,
-        onCancel: vi.fn(),
-      };
+      const props = sectionedProps(onSave);
       const { rerender } = render(<EditEmployeePanel employee={employee} {...props} />);
       await user.type(screen.getByDisplayValue("Alice"), "a");
       await user.click(screen.getByRole("button", { name: "Mentor" }));
 
-      const [personal, work] = screen.getAllByRole("button", { name: "Save" });
-      await user.click(personal);
+      await user.click(screen.getByRole("button", { name: "Save" }));
       expect(onSave).toHaveBeenCalledOnce();
-      expect(onSave.mock.calls[0][0]).toMatchObject({ firstName: "Alicea", roleIds: [] });
+      expect(onSave.mock.calls[0][0]).toMatchObject({
+        firstName: "Alicea",
+        roleIds: [4],
+        version: employee.version,
+      });
 
       rerender(
         <EditEmployeePanel
-          employee={{ ...employee, firstName: "Alicea", version: employee.version + 1 }}
+          employee={{
+            ...employee,
+            firstName: "Alicea",
+            roleIds: [4],
+            version: employee.version + 1,
+          }}
           {...props}
         />,
       );
-      const [personalAfter, workAfter] = screen.getAllByRole("button", { name: "Save" });
-      expect(personalAfter).toBeDisabled();
-      expect(workAfter).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+      expect(screen.getByDisplayValue("Alicea")).toBeInTheDocument();
+    });
 
-      await user.click(work);
-      expect(onSave).toHaveBeenCalledTimes(2);
-      expect(onSave.mock.calls[1][0]).toMatchObject({ firstName: "Alicea", roleIds: [4] });
+    it("keeps both cards' drafts when saving fails", async () => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(false);
+      render(<EditEmployeePanel employee={employee} {...sectionedProps(onSave)} />);
+      await user.type(screen.getByDisplayValue("Alice"), "a");
+      await user.click(screen.getByRole("button", { name: "Mentor" }));
+      await user.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(screen.getByDisplayValue("Alicea")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Mentor" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    });
+
+    it("discards both cards at once", async () => {
+      const user = userEvent.setup();
+      render(<EditEmployeePanel employee={employee} {...sectionedProps(vi.fn())} />);
+      await user.type(screen.getByDisplayValue("Alice"), "a");
+      await user.click(screen.getByRole("button", { name: "Mentor" }));
+      await user.click(screen.getByRole("button", { name: "Discard" }));
+
+      expect(screen.getByDisplayValue("Alice")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Mentor" })).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      );
     });
 
     it("keeps everything in Personal details for someone with no Work section", () => {
@@ -576,7 +612,7 @@ describe("EditEmployeePanel", () => {
         employee: { ...employee, focusAreaIds: [], certificationId: null, roleIds: [] },
       });
 
-      expect(screen.queryByText("Assignments")).not.toBeInTheDocument();
+      expect(screen.queryByText("Work")).not.toBeInTheDocument();
       expect(screen.queryByText(/removes them from the schedule/i)).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "North" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Full-time" })).not.toBeInTheDocument();

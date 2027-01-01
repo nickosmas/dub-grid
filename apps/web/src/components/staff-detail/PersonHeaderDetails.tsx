@@ -63,6 +63,39 @@ export function ContactLine({
   );
 }
 
+/** Roles, focus areas and employment type in one line under a name. */
+export function WorkLine({
+  work,
+  employmentType,
+}: {
+  work: PersonHeaderWork;
+  employmentType: Employee["employmentType"];
+}) {
+  const parts = [
+    { label: work.roleLabel, text: work.roles.join(", ") },
+    { label: work.focusAreaLabel, text: work.focusAreas.join(", ") },
+    {
+      label: "Employment",
+      text: employmentType ? (employmentType === "part_time" ? "Part-time" : "Full-time") : "",
+    },
+  ].filter((part) => part.text);
+  if (parts.length === 0) return null;
+  return (
+    <p
+      data-slot="person-work-line"
+      className="m-0 mt-1 text-[14px] text-[var(--dg-color-text-secondary)] [overflow-wrap:anywhere]"
+    >
+      {parts.map((part, index) => (
+        <span key={part.label}>
+          {index > 0 ? <span aria-hidden="true"> · </span> : null}
+          <span className="sr-only">{`${part.label}: `}</span>
+          {part.text}
+        </span>
+      ))}
+    </p>
+  );
+}
+
 /** Roles, focus areas and employment type in one labeled card. */
 export function WorkCard({
   work,

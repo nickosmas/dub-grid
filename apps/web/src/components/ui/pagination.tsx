@@ -55,6 +55,11 @@ const PAGE_IDLE =
 const PAGE_CURRENT =
   "bg-[var(--dg-color-brand)] font-semibold text-[var(--dg-color-on-brand-text)]";
 
+// Split across a table's foot, where brand blue would outrank the page's main button.
+const PAGE_CURRENT_QUIET =
+  "border border-[var(--dg-color-border-strong)] bg-[var(--dg-color-nav-active-bg)] " +
+  "font-semibold text-[var(--dg-color-text-primary)]";
+
 interface PaginationProps {
   /** One-based. Sources that count from zero pass `page + 1`. */
   page: number;
@@ -65,6 +70,8 @@ interface PaginationProps {
   hasNext?: boolean;
   /** Centered line beneath the controls, e.g. "Showing 21-30 of 196". */
   summary?: ReactNode;
+  /** `split` puts the summary at the left and the controls at the right. */
+  layout?: "center" | "split";
   className?: string;
 }
 
@@ -74,6 +81,7 @@ export function Pagination({
   totalPages,
   hasNext,
   summary,
+  layout = "center",
   className,
 }: PaginationProps) {
   // A known total of one page means there is nothing to navigate. A cursor
@@ -81,13 +89,17 @@ export function Pagination({
   // controls and lets `hasNext` disable them.
   if (totalPages != null && totalPages <= 1) return null;
 
+  const isSplit = layout === "split";
+  const currentClass = isSplit ? PAGE_CURRENT_QUIET : PAGE_CURRENT;
   const canGoNext = totalPages != null ? page < totalPages : Boolean(hasNext);
 
   return (
     <nav
       aria-label="Pagination"
       className={cn(
-        "flex flex-col items-center gap-1.5 px-4 py-3 text-[var(--dg-color-text-muted)]",
+        isSplit
+          ? "flex flex-row-reverse flex-wrap items-center justify-between gap-2 text-[var(--dg-color-text-muted)]"
+          : "flex flex-col items-center gap-1.5 px-4 py-3 text-[var(--dg-color-text-muted)]",
         className,
       )}
     >
@@ -120,7 +132,7 @@ export function Pagination({
                   onClick={() => onPageChange(item)}
                   aria-label={`Page ${item}`}
                   aria-current={item === page ? "page" : undefined}
-                  className={cn(PAGE_CLASS, item === page ? PAGE_CURRENT : PAGE_IDLE)}
+                  className={cn(PAGE_CLASS, item === page ? currentClass : PAGE_IDLE)}
                 >
                   {item}
                 </Button>
@@ -128,7 +140,7 @@ export function Pagination({
             )}
           </div>
         ) : (
-          <span aria-current="page" className={cn("mx-1", PAGE_CLASS, PAGE_CURRENT)}>
+          <span aria-current="page" className={cn("mx-1", PAGE_CLASS, currentClass)}>
             {page}
           </span>
         )}

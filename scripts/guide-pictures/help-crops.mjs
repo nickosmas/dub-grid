@@ -15,6 +15,8 @@ const beside = (said, nth) => ({ as: "beside", words: said, nth });
 const row = (said, width, nth) => ({ as: "row", words: said, width, nth });
 const css = (selector, nth) => ({ css: selector, nth });
 const tour = (name, nth) => css(`[data-tour~="${name}"]`, nth);
+/** The colors to choose from. */
+const COLORS = css('[role="radiogroup"][aria-label="Color"]');
 const piece = (name) => css(`[data-piece="${name}"]`);
 
 /** A schedule area's heading, after the tab that names it. */
@@ -550,16 +552,21 @@ export const HELP_CROPS = {
       points: {
         department: css("input"),
         area: css("input", 1),
-        addArea: box("Add Schedule Area"),
-        addDepartment: box("Add Department"),
+        addArea: box("Add schedule area"),
+        addDepartment: box("Add department"),
         teams: words("Administrative Teams"),
       },
     },
   },
   roles: {
     roles: {
-      bottom: words("Medication Aide"),
-      points: { name: words("Name"), limit: words("Can limit jobs"), requires: words("Requires") },
+      bottom: box("Archive"),
+      // The headings above the list say these first.
+      points: {
+        name: field("Name", 1),
+        limit: field("Can limit jobs", 1),
+        requires: words("Certification needed", 1),
+      },
     },
   },
   certifications: { certifications: {} },
@@ -598,9 +605,9 @@ export const HELP_CROPS = {
         without: row("Allow shifts without", 400),
         name: field("Job name"),
         short: field("Grid abbreviation"),
-        placement: box("Placement"),
-        times: box("Color and times"),
-        who: box("Eligibility"),
+        placement: box("Where it is worked"),
+        times: box("Which shifts it is worked on"),
+        who: box("Who can work it"),
       },
     },
   },
@@ -608,9 +615,9 @@ export const HELP_CROPS = {
     absences: {
       bottom: box("Archive"),
       points: {
-        code: field("Code / label"),
-        name: field("Full name"),
-        color: field("Color preset"),
+        code: field("Code", 1),
+        name: field("Name", 1),
+        color: COLORS,
       },
     },
   },
@@ -618,16 +625,16 @@ export const HELP_CROPS = {
     coverage: {
       points: {
         same: row("Same every day", 100),
-        least: field("Minimum Staff"),
-        most: field("Maximum Staff"),
+        least: field("Every day"),
+        most: field("Maximum staff"),
       },
     },
   },
   notes: {
     notes: {
       points: {
-        name: field("Schedule note name"),
-        color: field("Color"),
+        name: field("Name"),
+        color: COLORS,
         add: box("Add schedule note"),
       },
     },

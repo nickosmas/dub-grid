@@ -103,12 +103,9 @@ function renderCoverageWithSidebar() {
 }
 
 async function dirtyTheCoveragePanel(user: ReturnType<typeof userEvent.setup>) {
-  const toggle = screen
-    .getAllByRole("button")
-    .find((button) => button.getAttribute("aria-expanded") === "false");
-  await user.click(toggle!);
-
-  const staffInput = await screen.findByRole("spinbutton", { name: "Minimum Staff" });
+  const staffInput = await screen.findByRole("spinbutton", {
+    name: "Minimum staff, Supervisor, Days",
+  });
   await user.clear(staffInput);
   await user.type(staffInput, "3");
   // The Discard button only appears once the panel is genuinely dirty, so it
@@ -164,11 +161,11 @@ describe("settings panels guard navigation", () => {
     const user = userEvent.setup();
     renderCoverageWithSidebar();
     await dirtyTheCoveragePanel(user);
-    const staffInput = screen.getByRole("spinbutton", { name: "Minimum Staff" });
+    const staffInput = screen.getByRole("spinbutton", { name: "Minimum staff, Supervisor, Days" });
 
     await user.click(screen.getByRole("link", { name: "Jobs" }));
 
-    const dialog = screen.getByRole("alertdialog", { name: "Discard your changes?" });
+    const dialog = screen.getByRole("alertdialog", { name: "Save your changes?" });
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(navigate).not.toHaveBeenCalled();
     // Opening the confirmation preserves the draft in the underlying panel.
@@ -185,7 +182,9 @@ describe("settings panels guard navigation", () => {
     await user.click(screen.getByRole("button", { name: "Keep editing" }));
 
     expect(navigate).not.toHaveBeenCalled();
-    expect(screen.getByRole("spinbutton", { name: "Minimum Staff" })).toHaveValue("3");
+    expect(screen.getByRole("spinbutton", { name: "Minimum staff, Supervisor, Days" })).toHaveValue(
+      "3",
+    );
   });
 
   it("leaves once the discard is confirmed", async () => {
@@ -195,12 +194,9 @@ describe("settings panels guard navigation", () => {
 
     await user.click(screen.getByRole("link", { name: "Jobs" }));
     await user.click(
-      within(screen.getByRole("alertdialog", { name: "Discard your changes?" })).getByRole(
-        "button",
-        {
-          name: "Discard",
-        },
-      ),
+      within(screen.getByRole("alertdialog", { name: "Save your changes?" })).getByRole("button", {
+        name: "Discard",
+      }),
     );
 
     expect(navigate).toHaveBeenCalledTimes(1);
@@ -212,7 +208,7 @@ describe("settings panels guard navigation", () => {
 
     await user.click(screen.getByRole("link", { name: "Jobs" }));
 
-    expect(screen.queryByText("Discard your changes?")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^(Save|Discard) your changes/)).not.toBeInTheDocument();
     expect(navigate).toHaveBeenCalledTimes(1);
   });
   // Regression: the departments draft stays empty until the user enters edit
@@ -225,7 +221,7 @@ describe("settings panels guard navigation", () => {
 
     await user.click(screen.getByRole("link", { name: "Jobs" }));
 
-    expect(screen.queryByText("Discard your changes?")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^(Save|Discard) your changes/)).not.toBeInTheDocument();
     expect(navigate).toHaveBeenCalledTimes(1);
   });
 
@@ -233,13 +229,13 @@ describe("settings panels guard navigation", () => {
     const user = userEvent.setup();
     renderDepartmentsWithSidebar();
 
-    await user.click(screen.getAllByRole("button", { name: /^edit$/i })[0]);
+    await user.click(screen.getByRole("button", { name: "Edit Emergency" }));
     const nameInput = screen.getByDisplayValue("Emergency");
     await user.type(nameInput, " Room");
 
     await user.click(screen.getByRole("link", { name: "Jobs" }));
 
-    expect(screen.getByText("Discard your changes?")).toBeInTheDocument();
+    expect(screen.getByText("Save your changes?")).toBeInTheDocument();
     expect(navigate).not.toHaveBeenCalled();
   });
 });

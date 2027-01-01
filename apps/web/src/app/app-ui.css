@@ -15,6 +15,46 @@
   overflow: hidden;
   white-space: nowrap;
 }
+.dg-pill-action {
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 5px 14px 5px 9px;
+  border: 1px solid var(--dg-color-border);
+  border-radius: 999px;
+  background: var(--dg-color-surface);
+  color: var(--dg-color-text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  display: inline-flex;
+  transition: border-color var(--dg-duration-fast) ease;
+}
+.dg-pill-action[aria-pressed="true"] {
+  border-color: var(--dg-color-text-muted);
+}
+.dg-pill-action:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.dg-pill-action-circle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--dg-color-text-faint);
+  border-radius: 50%;
+  color: transparent;
+}
+.dg-pill-action[aria-pressed="true"] .dg-pill-action-circle {
+  border-color: var(--dg-color-brand);
+  background: var(--dg-color-brand);
+  color: var(--dg-color-text-inverse);
+}
 .dg-pill-action-label {
   display: block;
   min-inline-size: 0;
@@ -1556,29 +1596,12 @@ button.dg-cc-sg-main {
 .dg-row-enter {
   animation: none;
 }
+/* The reorder list repeats the People table's columns, less its checkboxes. */
 .dg-staff-directory-header,
 .dg-staff-directory-row {
   display: grid;
-  grid-template-columns:
-    100px minmax(180px, 2fr) 110px 110px minmax(140px, 1fr) minmax(120px, 0.8fr)
-    minmax(140px, 1fr) minmax(110px, 0.8fr) minmax(110px, 0.8fr) 140px 40px;
+  grid-template-columns: 104px 24% 92px repeat(3, minmax(0, 1fr)) 196px;
   align-items: stretch;
-}
-@media (min-width: 768px) {
-  .dg-staff-directory-header,
-  .dg-staff-directory-row {
-    grid-template-columns:
-      100px minmax(180px, 2fr) 110px 110px minmax(140px, 1fr) minmax(120px, 0.8fr)
-      minmax(140px, 1fr) minmax(110px, 0.8fr) minmax(110px, 0.8fr) 140px 40px;
-  }
-}
-@media (min-width: 1024px) {
-  .dg-staff-directory-header,
-  .dg-staff-directory-row {
-    grid-template-columns:
-      100px minmax(180px, 2fr) 110px 110px minmax(140px, 1fr) minmax(120px, 0.8fr)
-      minmax(140px, 1fr) minmax(110px, 0.8fr) minmax(110px, 0.8fr) 140px 40px;
-  }
 }
 .dg-staff-directory-header {
   min-height: 40px;
@@ -1626,195 +1649,1180 @@ button.dg-cc-sg-main {
 .dg-staff-directory-row[data-moving="true"] {
   z-index: 3;
 }
-.dg-staff-directory-cell {
+.dg-staff-directory-cell,
+.dg-staff-directory-head-cell {
   align-items: center;
   min-width: 0;
-  padding-inline: 16px;
+  padding-inline: 8px;
 }
-/* Headers share the cell padding so column labels line up with cell content. */
-.dg-staff-directory-head-cell {
-  padding-inline: 16px;
-}
-/* Vertical dividers between visible columns. The rightmost data cell at
-   each breakpoint drops its right border so the row doesn't end with a
-   hanging line before the empty chevron / utility column. */
-.dg-staff-directory-head-cell:not(:last-child),
-.dg-staff-directory-cell:not(:last-child) {
-  border-right: 1px solid var(--dg-color-border-light);
-}
-/* Base (<md): Status (col 4) is the rightmost visible data column. */
-.dg-staff-directory-header > .dg-staff-directory-head-cell:nth-child(4),
-.dg-staff-directory-row > .dg-staff-directory-cell:nth-child(4) {
-  border-right: none;
-}
-@media (min-width: 768px) {
-  /* md: Status regains its divider; Certification (col 6) is now rightmost. */
-  .dg-staff-directory-header > .dg-staff-directory-head-cell:nth-child(4),
-  .dg-staff-directory-row > .dg-staff-directory-cell:nth-child(4) {
-    border-right: 1px solid var(--dg-color-border-light);
-  }
-  .dg-staff-directory-header > .dg-staff-directory-head-cell:nth-child(6),
-  .dg-staff-directory-row > .dg-staff-directory-cell:nth-child(6) {
-    border-right: none;
-  }
-}
-@media (min-width: 1024px) {
-  /* lg: Certification regains its divider; Date joined (col 10) is the rightmost. */
-  .dg-staff-directory-header > .dg-staff-directory-head-cell:nth-child(6),
-  .dg-staff-directory-row > .dg-staff-directory-cell:nth-child(6) {
-    border-right: 1px solid var(--dg-color-border-light);
-  }
-  .dg-staff-directory-header > .dg-staff-directory-head-cell:nth-child(10),
-  .dg-staff-directory-row > .dg-staff-directory-cell:nth-child(10) {
-    border-right: none;
-  }
-}
-/* Outer column gutters (24px) match the table-mode `pl-6` / `pr-6` so reorder mode aligns with normal mode. */
-.dg-staff-directory-cell--rank,
+.dg-staff-directory-cell:first-child,
 .dg-staff-directory-head-cell:first-child {
-  padding-left: 24px;
+  padding-left: 16px;
 }
-.dg-staff-directory-cell--chevron,
-.dg-staff-directory-head-cell:last-child {
-  padding-right: 24px;
+
+/* The People page's counts: a few cards whose rows each narrow the list. */
+.dg-stat-cards {
+  gap: 12px;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 2fr) minmax(0, 1.35fr) minmax(0, 1.1fr);
 }
-.dg-staff-directory-cell--rank {
-  width: 100px;
+/* Without every card (no certifications set up, or account state hidden) the rest share the row. */
+.dg-stat-cards:not(:has(> :nth-child(4))) {
+  grid-template-columns: none;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
 }
-.dg-staff-directory-cell--employment {
-  width: 110px;
+.dg-stat-card {
+  min-width: 0;
+  padding: 14px 16px 10px;
+  background: var(--dg-color-surface);
+  border: 1px solid var(--dg-color-border);
+  border-radius: var(--dg-radius-md);
 }
-.dg-staff-directory-cell--status {
-  width: 110px;
+.dg-stat-headline {
+  display: block;
+  max-width: 100%;
+  margin-top: 2px;
+  color: var(--dg-color-text-primary);
+  text-align: left;
+  white-space: normal;
 }
-/* Reordering is available only in the Active tab, where a status column would
-   repeat information the selected tab already provides. */
-.dg-staff-directory-table--without-status .dg-staff-directory-header,
-.dg-staff-directory-table--without-status .dg-staff-directory-row {
-  grid-template-columns:
-    100px minmax(180px, 2fr) 110px minmax(140px, 1fr) minmax(120px, 0.8fr)
-    minmax(140px, 1fr) minmax(110px, 0.8fr) minmax(110px, 0.8fr) 140px 40px;
+.dg-stat-headline--button,
+.dg-stat-row {
+  border: none;
+  border-radius: var(--dg-radius-sm);
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background var(--dg-duration-fast) ease;
 }
-.dg-staff-directory-table--without-status
-  .dg-staff-directory-header
-  > .dg-staff-directory-head-cell:nth-child(3),
-.dg-staff-directory-table--without-status
-  .dg-staff-directory-row
-  > .dg-staff-directory-cell:nth-child(3) {
-  border-right: none;
+.dg-stat-headline--button {
+  margin-inline: -8px;
+  padding: 0 8px;
 }
-@media (min-width: 768px) {
-  .dg-staff-directory-table--without-status .dg-staff-directory-header,
-  .dg-staff-directory-table--without-status .dg-staff-directory-row {
-    grid-template-columns:
-      100px minmax(180px, 2fr) 110px minmax(140px, 1fr) minmax(120px, 0.8fr)
-      minmax(140px, 1fr) minmax(110px, 0.8fr) minmax(110px, 0.8fr) 140px 40px;
+.dg-stat-number {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.dg-stat-phrase {
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-label);
+  font-weight: 500;
+}
+.dg-stat-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% + 16px);
+  min-height: 28px;
+  margin-inline: -8px;
+  padding: 3px 8px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-label);
+  font-weight: 500;
+  text-align: left;
+}
+.dg-stat-row--zero {
+  color: var(--dg-color-text-muted);
+}
+.dg-stat-row--more {
+  color: var(--dg-color-link);
+}
+.dg-stat-row:disabled {
+  cursor: default;
+}
+.dg-stat-row:hover:not(:disabled),
+.dg-stat-headline--button:hover {
+  background: var(--dg-color-border-light);
+}
+.dg-stat-row[aria-pressed="true"],
+.dg-stat-headline--button[aria-pressed="true"] {
+  background: var(--dg-color-nav-active-bg);
+}
+.dg-stat-row:focus-visible,
+.dg-stat-headline--button:focus-visible {
+  outline: 2px solid var(--dg-color-border-focus);
+  outline-offset: -2px;
+}
+.dg-stat-when,
+.dg-stat-note {
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-caption);
+  font-weight: 500;
+}
+.dg-stat-when {
+  white-space: nowrap;
+}
+.dg-stat-note {
+  padding-block: 4px;
+}
+.dg-stat-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.dg-stat-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.dg-stat-bar > span {
+  flex: 1 1 0;
+  min-width: 3px;
+}
+.dg-stat-rest {
+  background: var(--dg-color-border-strong);
+}
+.dg-stat-certifications {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 16px;
+}
+.dg-stat-row--wide {
+  grid-column: span 2;
+}
+@media (max-width: 1099px) {
+  .dg-stat-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .dg-staff-directory-table--without-status
-    .dg-staff-directory-header
-    > .dg-staff-directory-head-cell:nth-child(3),
-  .dg-staff-directory-table--without-status
-    .dg-staff-directory-row
-    > .dg-staff-directory-cell:nth-child(3),
-  .dg-staff-directory-table--without-status
-    .dg-staff-directory-header
-    > .dg-staff-directory-head-cell:nth-child(4),
-  .dg-staff-directory-table--without-status
-    .dg-staff-directory-row
-    > .dg-staff-directory-cell:nth-child(4) {
-    border-right: 1px solid var(--dg-color-border-light);
-  }
-  .dg-staff-directory-table--without-status
-    .dg-staff-directory-header
-    > .dg-staff-directory-head-cell:nth-child(5),
-  .dg-staff-directory-table--without-status
-    .dg-staff-directory-row
-    > .dg-staff-directory-cell:nth-child(5) {
-    border-right: none;
-  }
 }
-@media (min-width: 1024px) {
-  .dg-staff-directory-table--without-status .dg-staff-directory-header,
-  .dg-staff-directory-table--without-status .dg-staff-directory-row {
-    grid-template-columns:
-      100px minmax(180px, 2fr) 110px minmax(140px, 1fr) minmax(120px, 0.8fr)
-      minmax(140px, 1fr) minmax(110px, 0.8fr) minmax(110px, 0.8fr) 140px 40px;
+/* On a phone the cards are one row to swipe, running to the page's edges. */
+@media (max-width: 767px) {
+  .dg-stat-cards,
+  .dg-stat-cards:not(:has(> :nth-child(4))) {
+    grid-template-columns: none;
+    grid-auto-columns: max-content;
+    grid-auto-flow: column;
+    margin-inline: calc(-1 * var(--dg-page-gutter));
+    padding-inline: var(--dg-page-gutter);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--dg-page-gutter);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
   }
-  .dg-staff-directory-table--without-status
-    .dg-staff-directory-header
-    > .dg-staff-directory-head-cell:nth-child(5),
-  .dg-staff-directory-table--without-status
-    .dg-staff-directory-row
-    > .dg-staff-directory-cell:nth-child(5) {
-    border-right: 1px solid var(--dg-color-border-light);
+  .dg-stat-cards::-webkit-scrollbar {
+    display: none;
   }
-  .dg-staff-directory-table--without-status
-    .dg-staff-directory-header
-    > .dg-staff-directory-head-cell:nth-child(9),
-  .dg-staff-directory-table--without-status
-    .dg-staff-directory-row
-    > .dg-staff-directory-cell:nth-child(9) {
-    border-right: none;
+  .dg-stat-card {
+    width: 250px;
+    scroll-snap-align: start;
+  }
+  .dg-stat-card:has(.dg-stat-certifications) {
+    width: min(350px, 86vw);
+  }
+  .dg-stat-certifications {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dg-stat-row--wide {
+    grid-column: auto;
+  }
+  .dg-stat-row {
+    min-height: 36px;
   }
 }
-/* Every directory column stays in the stable-width horizontal table at every
-   viewport. Breakpoints no longer remove data; the outer container scrolls. */
-.dg-staff-directory-header > .dg-staff-directory-head-cell:nth-child(4),
-.dg-staff-directory-row > .dg-staff-directory-cell:nth-child(4),
-.dg-staff-directory-header > .dg-staff-directory-head-cell:nth-child(6),
-.dg-staff-directory-row > .dg-staff-directory-cell:nth-child(6) {
-  border-right: 1px solid var(--dg-color-border-light);
+
+/* A People table heading that sorts. */
+.dg-people-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
 }
-.dg-staff-directory-header > .dg-staff-directory-head-cell:nth-child(10),
-.dg-staff-directory-row > .dg-staff-directory-cell:nth-child(10) {
-  border-right: none;
+.dg-people-sort:focus-visible {
+  outline: 2px solid var(--dg-color-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--dg-radius-xs);
 }
-.dg-staff-directory-table--without-status
-  .dg-staff-directory-header
-  > .dg-staff-directory-head-cell:nth-child(3),
-.dg-staff-directory-table--without-status
-  .dg-staff-directory-row
-  > .dg-staff-directory-cell:nth-child(3),
-.dg-staff-directory-table--without-status
-  .dg-staff-directory-header
-  > .dg-staff-directory-head-cell:nth-child(5),
-.dg-staff-directory-table--without-status
-  .dg-staff-directory-row
-  > .dg-staff-directory-cell:nth-child(5) {
-  border-right: 1px solid var(--dg-color-border-light);
+/* A settings list whose rows each open their own editor (EditableList). */
+.dg-edit-list {
+  border: 1px solid var(--dg-color-border);
+  border-radius: var(--dg-radius-lg);
+  background: var(--dg-color-surface);
 }
-.dg-staff-directory-table--without-status
-  .dg-staff-directory-header
-  > .dg-staff-directory-head-cell:nth-child(9),
-.dg-staff-directory-table--without-status
-  .dg-staff-directory-row
-  > .dg-staff-directory-cell:nth-child(9) {
-  border-right: none;
+.dg-edit-list-headings,
+.dg-edit-list-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--dg-color-border-light);
 }
-.dg-staff-directory-cell--date-joined {
-  width: 140px;
+.dg-edit-list-headings {
+  color: var(--dg-type-table-heading-color);
+  font-size: var(--dg-type-table-heading-size);
+  font-weight: var(--dg-type-table-heading-weight);
 }
-.dg-staff-directory-cell--name {
+.dg-edit-list-row {
+  min-height: 52px;
+  padding-block: 7px;
+  font-size: var(--dg-fs-label);
+}
+.dg-edit-list-handle-space {
+  flex: none;
+  width: 24px;
+}
+.dg-edit-list-action-space {
+  flex: none;
+  width: 54px;
+}
+.dg-edit-list-name {
+  flex: 1 1 0;
+  min-width: 0;
+  color: var(--dg-color-text-primary);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.dg-edit-list-headings .dg-edit-list-name {
+  color: inherit;
+  font-weight: inherit;
+}
+/* What the columns say, under the name, where there is no room for columns. */
+.dg-edit-list-narrow {
+  display: none;
+  color: var(--dg-color-text-muted);
+  font-weight: 400;
+}
+.dg-edit-list-add {
+  padding: 12px 16px;
+}
+.dg-edit-list-add > button {
+  width: 100%;
+}
+.dg-row-editor-slot {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--dg-color-border-light);
+}
+.dg-row-editor {
+  border: 1px solid var(--dg-color-border);
+  border-radius: var(--dg-radius-lg);
+  background: var(--dg-color-surface-editor);
+}
+.dg-row-editor-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px;
+}
+.dg-row-editor-footer {
+  --dg-footer-bar-px: 16px;
+}
+/* Keeps "Archive department", Close and Save on one line. */
+@media (max-width: 767px) {
+  .dg-row-editor-footer {
+    --dg-footer-bar-px: 12px;
+  }
+  .dg-row-editor-footer > button {
+    padding-inline: 10px;
+  }
+}
+.dg-editor-field {
+  flex: 1 1 240px;
   min-width: 0;
 }
-.dg-staff-directory-cell--chevron {
+.dg-editor-field-control {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dg-editor-field-label {
+  color: var(--dg-type-field-title-color);
+  font-size: var(--dg-type-field-title-size);
+  font-weight: var(--dg-type-field-title-weight);
+}
+.dg-editor-field-hint,
+.dg-editor-field-error {
+  margin: 6px 0 0;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-caption);
+}
+.dg-editor-field-error {
+  color: var(--dg-color-danger-text);
+}
+/* A part of a row editor that takes the whole width. */
+.dg-editor-row {
+  flex: 1 1 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dg-editor-row--inline {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 12px;
+}
+.dg-editor-card {
+  padding: 12px 16px;
+  border: 1px solid var(--dg-color-border);
+  border-radius: var(--dg-radius-lg);
+  background: var(--dg-color-surface);
+}
+.dg-editor-card .dg-editor-field-hint {
+  margin-top: 0;
+}
+.dg-editor-card--switch,
+.dg-editor-card-heading {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.dg-editor-card-heading {
+  display: flex;
+}
+.dg-editor-card-count {
+  color: var(--dg-color-text-muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.dg-editor-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.dg-editor-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-label);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.dg-editor-check > input {
+  flex: none;
+}
+/* Columns of the roles, certifications and absence types lists. */
+.dg-edit-list-abbr {
+  flex: 0 0 120px;
+  overflow-wrap: anywhere;
+}
+.dg-edit-list-needs {
+  flex: 1.1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dg-edit-list-needs[data-none] {
+  color: var(--dg-color-text-muted);
+}
+.dg-edit-list-limits {
+  flex: 0 0 104px;
+}
+.dg-edit-list-code {
+  flex: 0 0 92px;
+}
+/* A schedule pill shown in Settings. Its color comes from the app's own pills. */
+.dg-settings-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 26px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  font-size: var(--dg-fs-caption);
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.dg-settings-note-preview {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 132px;
+  min-height: 40px;
+  padding: 4px 20px;
+  border-radius: 8px;
+  font-size: var(--dg-fs-label);
+  font-weight: 600;
+  text-align: center;
+}
+.dg-settings-note-preview-dot {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+}
+.dg-settings-note-colors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+.dg-settings-custom-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 12px 0 6px;
+  border: 1px solid var(--dg-color-border);
+  border-radius: var(--dg-radius-md);
+  background: var(--dg-color-surface);
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-label);
+  cursor: pointer;
+}
+.dg-settings-custom-color[data-chosen] {
+  border-color: var(--dg-color-brand);
+}
+.dg-settings-custom-color:focus-within {
+  outline: 2px solid var(--dg-color-border-focus);
+  outline-offset: 2px;
+}
+.dg-settings-custom-color > input {
+  width: 26px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.dg-color-swatches {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dg-color-swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.dg-color-swatch-group {
+  flex: 0 0 68px;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-caption);
+}
+.dg-color-swatch {
+  display: inline-flex;
+}
+.dg-color-swatch > input {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 1px solid var(--dg-color-border);
+  border-radius: 50%;
+  background: var(--dg-swatch);
+  cursor: pointer;
+}
+.dg-color-swatches[data-size="md"] .dg-color-swatch > input {
+  width: 28px;
+  height: 28px;
+}
+.dg-color-swatch > input:checked {
+  outline: 2px solid var(--dg-color-brand);
+  outline-offset: 2px;
+}
+.dg-color-swatch > input:focus-visible {
+  outline: 3px solid var(--dg-color-border-focus);
+  outline-offset: 2px;
+}
+@media (max-width: 767px) {
+  .dg-color-swatch-group {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 767px) {
+  .dg-edit-list-headings,
+  .dg-edit-list-wide {
+    display: none;
+  }
+  .dg-edit-list-narrow {
+    display: block;
+  }
+}
+/* Settings > Schedule Rules: what a rule does at the left, its control at the
+   right. */
+.dg-rule-list {
+  padding: 0 20px;
+}
+.dg-rule-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 14px 0;
+}
+.dg-rule-row + .dg-rule-row {
+  border-top: 1px solid var(--dg-color-border-light);
+}
+.dg-rule-row-text {
+  min-width: 0;
+}
+.dg-rule-row-title {
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body-sm);
+  font-weight: 600;
+}
+.dg-rule-row-description {
+  margin: 2px 0 0;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-type-field-title-size);
+  line-height: 1.5;
+}
+.dg-rule-row-control {
+  flex: none;
+  max-width: 100%;
+}
+/* Settings > Coverage: a row per job, a column per shift. */
+.dg-coverage-scroll {
+  overflow-x: auto;
+}
+.dg-coverage-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.dg-coverage-table :is(th, td) {
+  min-width: 232px;
+  padding: 9px 20px;
+  border-top: 1px solid var(--dg-color-border-light);
+  font-size: var(--dg-fs-label);
+  vertical-align: middle;
+}
+/* The job stays in view when a schedule area has more shifts than fit. */
+.dg-coverage-table :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 32%;
+  min-width: 160px;
+  background: var(--dg-color-surface);
+  overflow-wrap: anywhere;
+}
+.dg-coverage-table thead th {
+  border-top: 0;
+  color: var(--dg-type-table-heading-color);
+  font-size: var(--dg-type-table-heading-size);
+  font-weight: var(--dg-type-table-heading-weight);
+}
+.dg-coverage-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dg-coverage-stepper.dg-number-field {
+  flex: none;
+  width: 112px;
+}
+.dg-coverage-days {
+  min-width: 112px;
+  color: var(--dg-color-text-primary);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.dg-coverage-link {
+  flex: none;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--dg-btn-radius);
+  background: transparent;
+  color: var(--dg-color-link);
+  font-size: var(--dg-fs-label);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dg-coverage-link:hover {
+  background: var(--dg-color-bg-secondary);
+}
+.dg-coverage-note {
+  display: block;
+  margin: 4px 0 0;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-caption);
+  font-weight: 400;
+}
+.dg-coverage-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.dg-coverage-fieldset + .dg-coverage-fieldset {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--dg-color-border-light);
+}
+.dg-coverage-fieldset > legend {
+  float: left;
+  padding: 0;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body-sm);
+  font-weight: 600;
+}
+.dg-coverage-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-label);
+  cursor: pointer;
+}
+.dg-coverage-day {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-label);
+}
+/* Settings > Departments: a department's schedule areas, inside its editor. */
+.dg-area-box {
+  flex: 1 1 100%;
+  min-width: 0;
+  border: 1px solid var(--dg-color-border);
+  border-radius: var(--dg-radius-lg);
+  background: var(--dg-color-surface);
+}
+.dg-area-box-heading {
+  padding: 12px 16px;
+}
+.dg-area-box:not(.dg-area-box--whole) > .dg-area-box-heading {
+  border-bottom: 1px solid var(--dg-color-border-light);
+}
+.dg-area-box-title {
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-label);
+  font-weight: 600;
+}
+.dg-area-box-note {
+  margin: 0;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-label);
+  font-weight: 400;
+}
+.dg-area-box--whole {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding-right: 16px;
+}
+.dg-area-box--whole > .dg-area-box-heading {
+  flex: 1 1 220px;
+}
+.dg-area-box--whole > button {
+  margin: 12px 0 12px 16px;
+}
+.dg-area-box-rows {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 14px 12px;
+}
+.dg-area-box-rows > button {
+  align-self: flex-start;
+  margin-left: 32px;
+}
+.dg-area-box-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dg-area-box-row > .dg-input {
+  flex: 1;
+}
+.dg-area-box-error {
+  margin: 4px 0 0 32px;
+  color: var(--dg-color-danger-text);
+  font-size: var(--dg-fs-caption);
+}
+/* In the onboarding wizard every department is open at once. */
+.dg-department-wizard-row {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--dg-color-border-light);
+}
+.dg-department-wizard-areas {
+  margin: 10px 0 0 32px;
+}
+@media (max-width: 767px) {
+  .dg-rule-list {
+    padding-inline: 16px;
+  }
+  .dg-rule-row--wraps {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  /* Two shifts fit beside the job on a phone; more of them scroll. */
+  .dg-coverage-table :is(th, td) {
+    min-width: 128px;
+    padding-inline: 8px;
+  }
+  .dg-coverage-table :is(th, td):first-child {
+    width: auto;
+    min-width: 98px;
+    padding-left: 16px;
+  }
+  .dg-coverage-cell {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .dg-coverage-link {
+    margin-left: -8px;
+  }
+}
+/* Settings > Jobs. A closed job says what it is set to; its editor takes its place. */
+.dg-job-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.dg-card-header-bar.dg-job-card-head {
+  padding-inline: 16px;
+}
+.dg-job-card > :last-child > .dg-edit-list-row,
+.dg-job-card > :last-child > .dg-row-editor-slot {
+  border-bottom: none;
+}
+.dg-job-card-note {
+  margin: 0;
+  padding: 12px 16px;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-caption);
+}
+.dg-job-summary {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.dg-job-facts {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 2px 12px;
+  margin: 2px 0 0;
+  font-size: var(--dg-fs-caption);
+}
+.dg-job-facts dt {
+  color: var(--dg-color-text-muted);
+}
+.dg-job-facts dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--dg-color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.dg-job-previews {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 6px;
+  max-width: 45%;
 }
-/* The header and every row share one column grid through subgrid, so columns
-   size to their widest content like the normal roster table instead of
-   letting long labels spill into the next column. */
-.dg-staff-directory-table--without-status {
+.dg-job-pill {
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 52px;
+  max-width: 76px;
+  min-height: 38px;
+  padding: 4px 8px;
+  border: 1px solid;
+  border-radius: var(--dg-radius-md);
+  text-align: center;
+}
+.dg-job-pill--name {
+  max-width: 140px;
+}
+.dg-job-pill-shift,
+.dg-job-pill-job {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  font-size: var(--dg-fs-badge);
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dg-job-pill-shift {
+  font-size: var(--dg-fs-caption);
+  font-weight: 700;
+}
+.dg-job-section,
+.dg-job-hours,
+.dg-job-color,
+.dg-job-problem {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.dg-job-problem {
+  margin: 0;
+}
+.dg-job-section {
+  border: 1px solid var(--dg-color-border);
+  border-radius: var(--dg-radius-md);
+  background: var(--dg-color-surface);
+}
+.dg-job-section-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  border: none;
+  border-radius: var(--dg-radius-md);
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dg-job-section-words {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  white-space: normal;
+}
+.dg-job-section-words > .dg-type-content-group-heading {
+  color: var(--dg-color-text-primary);
+}
+.dg-job-section-line,
+.dg-job-note {
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-caption);
+}
+.dg-job-section-line {
+  overflow-wrap: anywhere;
+}
+.dg-job-note {
+  margin: 0;
+}
+.dg-job-section-chevron {
+  flex: none;
+  color: var(--dg-color-text-muted);
+  transition: transform var(--dg-duration-fast) ease;
+}
+.dg-job-section-head[aria-expanded="true"] .dg-job-section-chevron {
+  transform: rotate(180deg);
+}
+.dg-job-section-body {
+  padding: 4px 16px 16px;
+}
+.dg-job-places {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.dg-job-list-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 24px;
+  margin-bottom: 8px;
+}
+.dg-job-list-head--apart {
+  justify-content: space-between;
+}
+.dg-job-count {
+  color: var(--dg-color-text-muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.dg-job-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--dg-color-link);
+  font-family: inherit;
+  font-size: var(--dg-fs-caption);
+  font-weight: 500;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+.dg-job-link:hover {
+  text-decoration: underline;
+}
+.dg-job-reset {
+  margin-top: 6px;
+}
+.dg-job-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dg-job-shifts {
+  border: 1px solid var(--dg-color-border);
+  border-radius: var(--dg-radius-md);
+}
+.dg-job-shift-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--dg-color-border-light);
+  font-size: var(--dg-fs-label);
+}
+.dg-job-shift-row:last-child {
+  border-bottom: none;
+}
+.dg-job-shift-headings {
+  align-items: center;
+  color: var(--dg-type-table-heading-color);
+  font-size: var(--dg-type-table-heading-size);
+  font-weight: var(--dg-type-table-heading-weight);
+}
+.dg-job-shift-name {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 36px;
+  cursor: pointer;
+}
+.dg-job-shift-headings .dg-job-shift-name {
+  min-height: 20px;
+}
+.dg-job-shift-title,
+.dg-job-shift-area {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.dg-job-shift-title {
+  color: var(--dg-color-text-primary);
+  font-weight: 500;
+}
+.dg-job-shift-area,
+.dg-job-shift-off {
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-caption);
+}
+.dg-job-shift-time {
+  flex: 0 1 300px;
+  min-width: 0;
+}
+.dg-job-shift-off {
+  line-height: 36px;
+}
+.dg-job-shift-color {
+  flex: none;
+  width: 168px;
+}
+.dg-job-shift-preview {
+  flex: none;
+  width: 76px;
+}
+.dg-job-shifts--names .dg-job-shift-preview {
+  width: 140px;
+}
+.dg-job-time-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-label);
+}
+.dg-job-number {
+  width: 112px;
+}
+.dg-job-hours {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+.dg-job-hours > .dg-editor-field-label,
+.dg-job-hours > .dg-job-time-range {
+  flex: none;
+}
+.dg-job-hours .dg-job-field-button {
+  width: 120px;
+}
+.dg-job-color-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+/* A field that opens a menu of its own: a color, or a time of day. */
+.dg-job-field-button {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--dg-color-border);
+  border-radius: var(--dg-radius-md);
+  background: var(--dg-color-field);
+  color: var(--dg-color-text-primary);
+  font-family: inherit;
+  font-size: var(--dg-fs-label);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+}
+.dg-job-field-button:disabled {
+  cursor: default;
+}
+.dg-job-field-button-chevron {
+  flex: none;
+  color: var(--dg-color-text-muted);
+}
+.dg-job-field-button-label {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dg-time-menu {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--dg-color-border);
+  border-radius: var(--dg-radius-lg);
+  background: var(--dg-color-surface);
+  box-shadow: var(--shadow-menu);
+}
+.dg-time-menu-group {
   display: grid;
-  grid-template-columns: 100px repeat(8, minmax(max-content, auto)) 40px;
+  grid-template-columns: repeat(3, 36px);
+  align-content: start;
+  gap: 4px;
 }
-.dg-staff-directory-table--without-status .dg-staff-directory-body {
-  display: grid;
+.dg-time-menu-group:last-child {
+  grid-template-columns: 40px;
 }
-.dg-staff-directory-table--without-status .dg-staff-directory-body,
-.dg-staff-directory-table--without-status .dg-staff-directory-header,
-.dg-staff-directory-table--without-status .dg-staff-directory-row {
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
+.dg-time-menu-choice {
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: var(--dg-radius-sm);
+  background: transparent;
+  color: var(--dg-color-text-primary);
+  font-family: inherit;
+  font-size: var(--dg-fs-label);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.dg-time-menu-choice:hover {
+  background: var(--dg-color-border-light);
+}
+.dg-time-menu-choice[aria-pressed="true"] {
+  background: var(--dg-color-nav-active-bg);
+  font-weight: 600;
+}
+.dg-job-who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.dg-job-checks {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.dg-job-check-box {
+  padding: 4px 0;
+  border: 1px solid var(--dg-color-border);
+  border-radius: var(--dg-radius-md);
+}
+.dg-job-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 4px 12px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-label);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.dg-job-need {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.dg-job-need-choices:has(> :disabled) {
+  opacity: 0.6;
+}
+.dg-job-need-label {
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-label);
+  font-weight: 600;
+}
+@media (max-width: 767px) {
+  .dg-job-shift-row {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .dg-job-shift-name,
+  .dg-job-shift-time {
+    flex: 1 1 100%;
+  }
+  .dg-job-shift-off {
+    padding-left: 28px;
+    line-height: 1.4;
+  }
+  .dg-job-shift-color {
+    flex: 1 1 0;
+    width: auto;
+  }
+  .dg-job-previews {
+    display: none;
+  }
+  .dg-job-card .dg-row-editor-slot {
+    padding-inline: 8px;
+  }
+  .dg-job-card .dg-row-editor-fields,
+  .dg-job-section-body,
+  .dg-job-section-head {
+    padding-inline: 12px;
+  }
+  /* The two rules are sentences of their own, too long to sit side by side. */
+  .dg-span-tabs.dg-job-need-choices {
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+  }
+  .dg-job-need-choices > .dg-span-tab {
+    flex: none;
+    min-height: 36px;
+  }
+  .dg-job-hours > .dg-job-time-range {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .dg-job-number {
+    width: 88px;
+  }
+  .dg-time-menu-group {
+    grid-template-columns: repeat(3, 32px);
+  }
 }
 .dg-settings-reorder-item,
 .dg-settings-reorder-group,
@@ -3145,54 +4153,6 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 }
 .dg-activity-skeleton-row:last-child {
   border-bottom: 0;
-}
-.dg-role-requirement-edit-pills,
-.dg-role-requirement-pills {
-  display: flex;
-  min-width: 0;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.dg-role-requirement-pills--view {
-  flex-wrap: wrap;
-}
-.dg-role-requirement-cell {
-  position: relative;
-  min-width: 0;
-}
-.dg-role-requirement-view-pill {
-  flex: 0 1 auto;
-  max-width: 100%;
-}
-.dg-role-requirement-overflow-trigger {
-  min-width: max-content;
-  flex: none;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: help;
-  font: inherit;
-}
-.dg-role-requirement-overflow-trigger:focus-visible {
-  border-radius: 4px;
-  outline: 2px solid var(--dg-color-border-focus);
-  outline-offset: 2px;
-}
-.dg-role-requirement-pill-label {
-  display: block;
-  min-width: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.dg-role-requirement-measurer {
-  position: absolute;
-  width: max-content;
-  visibility: hidden;
-  pointer-events: none;
-}
-.dg-role-requirement-measurer .dg-role-requirement-pill-label {
-  white-space: nowrap;
 }
 @media (max-width: 480px) {
   .dg-activity-facts > div {
@@ -5436,6 +6396,143 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   .dg-bottom-sheet-footer-btn--danger {
     color: var(--dg-color-danger-text);
   }
+}
+
+/* Add staff: people already entered as rows, and one person's form open. */
+.dg-modal.dg-add-staff {
+  --dg-modal-px: 16px;
+  max-width: 760px;
+  padding-top: 16px;
+}
+.dg-modal.dg-add-staff .dg-modal-header {
+  align-items: center;
+  margin-bottom: 14px;
+}
+.dg-modal.dg-add-staff .dg-modal-scroll-region {
+  margin: 0 calc(-1 * var(--dg-modal-px));
+  padding: 0;
+  border-top: 1px solid var(--dg-color-border-light);
+}
+.dg-add-staff-everyone,
+.dg-add-staff-everyone-role,
+.dg-add-staff-check,
+.dg-add-staff-person,
+.dg-add-staff-person-actions,
+.dg-add-staff-footer,
+.dg-add-staff-fields,
+.dg-add-staff-tags {
+  display: flex;
+  flex-wrap: wrap;
+}
+.dg-add-staff-everyone {
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--dg-color-border-light);
+}
+.dg-add-staff-everyone-role,
+.dg-add-staff-check {
+  align-items: center;
+  gap: 10px;
+}
+.dg-add-staff-check {
+  min-height: 36px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-label);
+  font-weight: 500;
+  cursor: pointer;
+}
+.dg-add-staff-people > * {
+  border-bottom: 1px solid var(--dg-color-border-light);
+}
+.dg-add-staff-person {
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 16px;
+}
+.dg-add-staff-blank-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--dg-color-bg-secondary);
+  color: var(--dg-color-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.dg-add-staff-person-text {
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dg-add-staff-person-name,
+.dg-add-staff-heading {
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-label);
+  font-weight: 600;
+}
+.dg-add-staff-person-line,
+.dg-add-staff-copied,
+.dg-add-staff-status {
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-footnote);
+}
+.dg-add-staff-person-line.is-missing,
+.dg-add-staff-required {
+  color: var(--dg-color-danger-text);
+}
+.dg-add-staff-person-actions,
+.dg-add-staff-tags {
+  gap: 8px;
+}
+.dg-add-staff-form {
+  padding: 16px;
+  border-top: 1px solid var(--dg-color-border-light);
+}
+.dg-add-staff-fields {
+  gap: 14px 16px;
+}
+.dg-add-staff-section {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--dg-color-border-light);
+}
+.dg-add-staff-heading,
+.dg-add-staff-copied,
+.dg-add-staff-field.is-full {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.dg-add-staff-field {
+  flex: 1 1 180px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dg-add-staff-field.is-wide {
+  flex: 2 1 260px;
+}
+.dg-add-staff-field > p {
+  margin: 0;
+}
+.dg-add-staff-another {
+  padding: 12px 16px;
+}
+.dg-add-staff-another > button {
+  width: 100%;
+}
+.dg-add-staff-footer {
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.dg-add-staff-status {
+  flex: 1 1 240px;
 }
 
 /* Import staff: a 720px dialog to choose a file, 1080px to check its rows. */

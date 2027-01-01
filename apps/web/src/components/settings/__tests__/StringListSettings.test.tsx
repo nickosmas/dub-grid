@@ -1,437 +1,298 @@
-import { render, screen } from "@testing-library/react";
+import { useEffect, type ReactNode } from "react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useWizardEditorCollector } from "@/components/onboarding/WizardModeContext";
 import StringListSettings, {
-  getTwoRowRequirementFit,
+  type StringListSettingsProps,
 } from "@/components/settings/StringListSettings";
 import type { NamedItem } from "@/types";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-const rn = (): NamedItem => ({
-  id: 1,
-  orgId: "org-1",
-  name: "RN",
-  abbr: "RN",
-  sortOrder: 0,
+const item = (id: number, name: string, abbr: string, more: Partial<NamedItem> = {}) =>
+  ({ id, orgId: "org-1", name, abbr, sortOrder: id - 1, ...more }) satisfies NamedItem;
+const rn = item(1, "Registered Nurse", "RN");
+const lpn = item(2, "Licensed Practical Nurse", "LPN");
+const cna = item(3, "Nursing Assistant", "CNA");
+
+const onSave = vi.fn<StringListSettingsProps["onSave"]>();
+
+const list = (props: Partial<StringListSettingsProps> = {}) => (
+  <StringListSettings
+    label="Certifications"
+    items={[rn, lpn, cna]}
+    onSave={onSave}
+    placeholder="e.g. Registered Nurse"
+    {...props}
+  />
+);
+const button = (name: string) => screen.getByRole("button", { name });
+const savedNames = () => onSave.mock.calls.at(-1)![0].map(({ name }) => name);
+const shownRows = () =>
+  screen.getAllByRole("button", { name: /^Edit / }).map((edit) => edit.getAttribute("aria-label"));
+const usedBy = (hasDependencies: boolean, hasAnyReferences: boolean) =>
+  vi.fn().mockResolvedValue({ hasDependencies, hasAnyReferences, summary: "Held by 2 staff" });
+
+beforeEach(() => {
+  onSave.mockReset().mockResolvedValue(undefined);
 });
 
-const lpn = (): NamedItem => ({
-  id: 2,
-  orgId: "org-1",
-  name: "LPN",
-  abbr: "LPN",
-  sortOrder: 1,
-});
-
-const cna = (): NamedItem => ({
-  id: 3,
-  orgId: "org-1",
-  name: "CNA",
-  abbr: "CNA",
-  sortOrder: 2,
-});
-
-const md = (): NamedItem => ({
-  id: 4,
-  orgId: "org-1",
-  name: "MD",
-  abbr: "MD",
-  sortOrder: 3,
-});
-
-function renderCertifications(items: NamedItem[]) {
-  const onSave = vi.fn().mockResolvedValue(undefined);
-  render(
-    <StringListSettings
-      label="Certifications"
-      items={items}
-      onSave={onSave}
-      placeholder="Certification"
-      initialEditing
-    />,
-  );
-  return onSave;
-}
-
-function renderNameFirstCertifications(items: NamedItem[]) {
-  const onSave = vi.fn().mockResolvedValue(undefined);
-  render(
-    <StringListSettings
-      label="Certifications"
-      items={items}
-      onSave={onSave}
-      placeholder="Certification"
-      hideAbbr
-      initialEditing
-    />,
-  );
-  return onSave;
-}
-
-const savedItem = (onSave: ReturnType<typeof vi.fn>) => onSave.mock.calls[0]![0][0];
-
-const click = (user: ReturnType<typeof userEvent.setup>, name: string | RegExp) =>
-  user.click(screen.getByRole("button", { name }));
-
-describe("StringListSettings: ordering", () => {
-  it("moves a row with its keyboard reorder control", async () => {
+describe("a roles or certifications row", () => {
+  it("saves the whole list with only that row changed", async () => {
     const user = userEvent.setup();
-    const onSave = renderCertifications([rn(), lpn()]);
+    render(list());
 
-    const handle = screen.getByRole("button", { name: /reorder lpn/i });
-    handle.focus();
-    await user.keyboard("{ArrowUp}");
-    await click(user, /^save$/i);
+    await user.click(button("Edit Licensed Practical Nurse"));
+    const name = screen.getByLabelText("Name");
+    await user.clear(name);
+    await user.type(name, "Practical Nurse");
+    await user.click(button("Save"));
 
     expect(onSave).toHaveBeenCalledWith(
       [
-        expect.objectContaining({ name: "LPN", sortOrder: 0 }),
-        expect.objectContaining({ name: "RN", sortOrder: 1 }),
+        expect.objectContaining({ id: 1, name: "Registered Nurse", abbr: "RN" }),
+        expect.objectContaining({ id: 2, name: "Practical Nurse", sortOrder: 1 }),
+        expect.objectContaining({ id: 3, name: "Nursing Assistant", abbr: "CNA" }),
       ],
       [],
     );
+    await waitFor(() => expect(screen.queryByLabelText("Name")).not.toBeInTheDocument());
+  });
+
+  it("gives a renamed item a new automatic abbreviation and keeps a chosen one", async () => {
+    const user = userEvent.setup();
+    render(list());
+
+    await user.click(button("Edit Registered Nurse"));
+    expect(screen.getByLabelText("Abbreviation")).toHaveValue("");
+    await user.clear(screen.getByLabelText("Name"));
+    await user.type(screen.getByLabelText("Name"), "Charge Nurse");
+    expect(screen.getByText("Leave empty to use CN.")).toBeInTheDocument();
+    await user.click(button("Save"));
+    expect(onSave.mock.calls[0]![0][0]).toMatchObject({ name: "Charge Nurse", abbr: "CN" });
+
+    await user.click(button("Edit Nursing Assistant"));
+    expect(screen.getByLabelText("Abbreviation")).toHaveValue("CNA");
+  });
+
+  it("adds one at the end", async () => {
+    const user = userEvent.setup();
+    render(list());
+
+    await user.click(button("Add certification"));
+    await user.type(screen.getByLabelText("Name"), "Medication Aide");
+    await user.click(button("Save"));
+
+    expect(onSave.mock.calls[0]![0].at(-1)).toMatchObject({
+      name: "Medication Aide",
+      abbr: "MA",
+      sortOrder: 3,
+    });
+    expect(onSave.mock.calls[0]![0].at(-1)!.id).toBeLessThan(0);
+  });
+
+  it("names one of the organization's own word", async () => {
+    const user = userEvent.setup();
+    render(list({ label: "Specialties" }));
+
+    await user.click(button("Add specialty"));
+    await user.type(screen.getByLabelText("Name"), "registered  nurse");
+
+    expect(screen.getByText("Another specialty already uses that name.")).toBeInTheDocument();
+    expect(button("Save")).toBeDisabled();
+  });
+
+  it("keeps the editor open when the save fails", async () => {
+    const user = userEvent.setup();
+    onSave.mockRejectedValue(new Error("nope"));
+    render(list());
+
+    await user.click(button("Edit Registered Nurse"));
+    await user.type(screen.getByLabelText("Name"), " II");
+    await user.click(button("Save"));
+
+    await waitFor(() => expect(button("Save")).toBeEnabled());
+    expect(screen.getByLabelText("Name")).toHaveValue("Registered Nurse II");
+  });
+
+  it("asks before opening another row drops an edit, then opens it", async () => {
+    const user = userEvent.setup();
+    render(list());
+
+    await user.click(button("Edit Registered Nurse"));
+    await user.type(screen.getByLabelText("Name"), " II");
+    await user.click(button("Edit Nursing Assistant"));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(screen.getByLabelText("Name")).toHaveValue("Registered Nurse II");
+
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.getByLabelText("Name")).toHaveValue("Nursing Assistant"));
+    expect(savedNames()[0]).toBe("Registered Nurse II");
+  });
+
+  it("shows a viewer the list with nothing to change", () => {
+    render(list({ canEdit: false }));
+    expect(screen.getByText("Registered Nurse")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });
 
-describe("StringListSettings — name-first compact labels", () => {
-  it("keeps compact labels hidden until the user explicitly customizes them", async () => {
+describe("the order of the list", () => {
+  it("saves as soon as a row moves", async () => {
     const user = userEvent.setup();
-    const onSave = renderNameFirstCertifications([{ ...rn(), name: "Charge Nurse", abbr: "CN" }]);
+    render(list());
 
-    expect(screen.queryByPlaceholderText("Abbreviation")).not.toBeInTheDocument();
+    button("Reorder Licensed Practical Nurse. Use Arrow Up or Arrow Down to move.").focus();
+    await user.keyboard("{ArrowUp}");
 
-    await click(user, /edit abbreviations/i);
-    const compactLabel = screen.getByPlaceholderText("Abbreviation");
-    expect(compactLabel).toHaveValue("CN");
-
-    await user.clear(compactLabel);
-    await user.type(compactLabel, "LEAD");
-    await click(user, /^save$/i);
-
-    expect(savedItem(onSave)).toMatchObject({ name: "Charge Nurse", abbr: "LEAD" });
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+    expect(onSave.mock.calls[0]![0].map(({ id, sortOrder }) => [id, sortOrder])).toEqual([
+      [2, 0],
+      [1, 1],
+      [3, 2],
+    ]);
   });
 
-  it("can return a custom compact label to its automatic value", async () => {
+  it("goes back when it can't be saved", async () => {
     const user = userEvent.setup();
-    const onSave = renderNameFirstCertifications([{ ...rn(), name: "Charge Nurse", abbr: "LEAD" }]);
-
-    await click(user, /edit abbreviations/i);
-    await click(user, /use automatic/i);
-
-    const automaticCell = screen.getByLabelText("Abbreviation for Charge Nurse");
-    expect(automaticCell).toHaveValue("");
-    expect(automaticCell).toHaveAttribute("placeholder", "Abbreviation");
-    expect(screen.getByRole("button", { name: "Using automatic: CN" })).toBeDisabled();
-    await click(user, /^save$/i);
-
-    expect(savedItem(onSave)).toMatchObject({ name: "Charge Nurse", abbr: "CN" });
-  });
-});
-
-describe("StringListSettings — role certification requirements", () => {
-  it("fills the available two rows before introducing overflow", () => {
-    expect(
-      getTwoRowRequirementFit({
-        containerWidth: 400,
-        pillWidths: [240, 40, 150],
-        overflowWidths: new Map([
-          [1, 60],
-          [2, 60],
-        ]),
+    let fail = () => {};
+    onSave.mockReturnValue(
+      new Promise((_resolve, reject) => {
+        fail = () => reject(new Error("nope"));
       }),
-    ).toBe(3);
-
-    expect(
-      getTwoRowRequirementFit({
-        containerWidth: 240,
-        pillWidths: [190, 160, 100],
-        overflowWidths: new Map([
-          [1, 60],
-          [2, 60],
-        ]),
-      }),
-    ).toBe(2);
-  });
-
-  it("uses rounded selectable tags and preserves all certifications as certified-only", async () => {
-    const user = userEvent.setup();
-    const onSave = vi.fn().mockResolvedValue(undefined);
-
-    render(
-      <StringListSettings
-        label="Roles"
-        items={[
-          {
-            id: 10,
-            orgId: "org-1",
-            name: "Charge nurse",
-            abbr: "CN",
-            sortOrder: 0,
-            requiredCertificationIds: [rn().id],
-          },
-        ]}
-        onSave={onSave}
-        placeholder="Role"
-        certifications={[rn(), lpn()]}
-        showRequiredCertifications
-        initialEditing
-      />,
     );
+    render(list());
+    const before = shownRows();
 
-    const anyone = screen.getByRole("button", { name: "Anyone" });
-    const selectedCertification = screen.getByRole("button", { name: "RN" });
-    const unselectedCertification = screen.getByRole("button", { name: "LPN" });
+    button("Reorder Licensed Practical Nurse. Use Arrow Up or Arrow Down to move.").focus();
+    await user.keyboard("{ArrowUp}");
+    await waitFor(() => expect(shownRows()[0]).toBe("Edit Licensed Practical Nurse"));
+    fail();
 
-    expect(anyone.style).toMatchObject({
-      background: "var(--dg-color-surface)",
-      color: "var(--dg-color-text-secondary)",
-      borderRadius: "999px",
-    });
-    expect(selectedCertification.style).toMatchObject({
-      background: "var(--dg-color-brand)",
-      color: "var(--dg-color-text-inverse)",
-      borderRadius: "999px",
-    });
-    expect(unselectedCertification.style.border).toBe("1.5px solid var(--dg-color-border)");
-
-    await user.click(unselectedCertification);
-    expect(anyone).toHaveAttribute("aria-pressed", "false");
-    expect(selectedCertification).toHaveAttribute("aria-pressed", "true");
-    expect(unselectedCertification).toHaveAttribute("aria-pressed", "true");
-    await click(user, /^save$/i);
-
-    expect(savedItem(onSave)).toMatchObject({ requiredCertificationIds: [rn().id, lpn().id] });
-  });
-
-  it("uses compact two-row category pills with a tooltip-backed overflow in view mode", async () => {
-    const user = userEvent.setup();
-    const { container } = render(
-      <StringListSettings
-        label="Roles"
-        items={[
-          {
-            id: 10,
-            orgId: "org-1",
-            name: "Charge nurse",
-            abbr: "CN",
-            sortOrder: 0,
-            isScheduleRole: true,
-            requiredCertificationIds: [rn().id, lpn().id, cna().id],
-          },
-        ]}
-        onSave={vi.fn().mockResolvedValue(undefined)}
-        placeholder="Role"
-        hideAbbr
-        showScheduleRoleToggle
-        certifications={[rn(), lpn(), cna(), md()]}
-        showRequiredCertifications
-      />,
-    );
-
-    const visiblePills = container.querySelectorAll(
-      '.dg-role-requirement-view-pill[data-status-pill-variant="category"]',
-    );
-    expect(visiblePills).toHaveLength(2);
-    expect(visiblePills[0]).toHaveTextContent("RN");
-    expect(visiblePills[1]).toHaveTextContent("LPN");
-
-    const overflow = screen.getByRole("button", { name: "1 more requirements: CNA" });
-    expect(overflow).toHaveTextContent("+1 more");
-    await user.hover(overflow);
-    expect(
-      await screen.findByText("CNA", { selector: '[data-slot="tooltip-content"]' }),
-    ).toBeVisible();
-
-    const row = container.querySelector<HTMLElement>(".dg-settings-reorder-item");
-    const table = container.querySelector<HTMLElement>("[data-compact-role-table]");
-    expect(row).not.toBeNull();
-    expect(table?.style.width).toBe("100%");
-    expect(table?.style.maxWidth).toBe("1120px");
-    expect(table).toHaveAttribute("data-settings-table-mode", "read");
-    expect(row!.style.gridTemplateColumns).toBe(
-      "minmax(0px, 1fr) minmax(0px, 1fr) minmax(0px, 1fr)",
-    );
-    expect(row!.style.minWidth).toBe("");
-    expect(row!.parentElement?.style.overflowX).toBe("");
-  });
-
-  it("renders role names as plain text in a compact, bounded table", () => {
-    const { container } = render(
-      <StringListSettings
-        label="Roles"
-        items={[
-          {
-            id: 10,
-            orgId: "org-1",
-            name: "Director of Christian Science Nursing",
-            abbr: "Director",
-            sortOrder: 0,
-            isScheduleRole: true,
-          },
-        ]}
-        onSave={vi.fn().mockResolvedValue(undefined)}
-        placeholder="Role"
-        hideAbbr
-        showScheduleRoleToggle
-      />,
-    );
-
-    const roleName = screen.getByText("Director of Christian Science Nursing");
-    expect(roleName).toHaveTextContent("Director of Christian Science Nursing");
-    expect(roleName).toHaveAttribute("data-role-name-text", "true");
-    expect(roleName).toHaveStyle({
-      whiteSpace: "normal",
-      overflowWrap: "anywhere",
-    });
-    expect(container.querySelector(".dg-role-name-view-pill")).not.toBeInTheDocument();
-
-    const table = container.querySelector<HTMLElement>("[data-compact-role-table]");
-    const row = container.querySelector<HTMLElement>(".dg-settings-reorder-item");
-    expect(table?.style.width).toBe("100%");
-    expect(table?.style.maxWidth).toBe("1120px");
-    expect(row?.style.gridTemplateColumns).toBe("minmax(0px, 1fr) minmax(0px, 1fr)");
-  });
-
-  it("fills the page column, and keeps that width while editing", async () => {
-    const user = userEvent.setup();
-    const { container } = render(
-      <StringListSettings
-        label="Roles"
-        items={[rn()]}
-        onSave={vi.fn().mockResolvedValue(undefined)}
-        placeholder="Role"
-        sectionTitle="Roles"
-        maxWidth={1280}
-        hideAbbr
-        showScheduleRoleToggle
-      />,
-    );
-
-    const table = () =>
-      container.querySelector<HTMLElement>('[data-settings-table-layout="adaptive"]');
-    expect(table()).toHaveStyle({ maxWidth: "1280px" });
-    expect(table()).toHaveAttribute("data-settings-table-mode", "read");
-
-    await user.click(screen.getByRole("button", { name: "Edit" }));
-
-    expect(table()).toHaveAttribute("data-settings-table-mode", "edit");
-    expect(table()).toHaveStyle({ maxWidth: "1280px" });
-    expect(
-      container.querySelector<HTMLElement>(".dg-settings-reorder-item")?.style.gridTemplateColumns,
-    ).toMatch(/^24px .* 72px$/);
-  });
-
-  it("wraps and auto-grows long editable names so the complete value remains visible", () => {
-    render(
-      <StringListSettings
-        label="Roles"
-        items={[
-          {
-            ...rn(),
-            name: "Director of Visiting Christian Science Nursing",
-          },
-        ]}
-        onSave={vi.fn().mockResolvedValue(undefined)}
-        placeholder="Role"
-        initialEditing
-        hideAbbr
-        showScheduleRoleToggle
-      />,
-    );
-
-    const field = screen.getByDisplayValue("Director of Visiting Christian Science Nursing");
-    expect(field.tagName).toBe("TEXTAREA");
-    expect(field).toHaveAttribute("rows", "1");
-    expect(field).toHaveStyle({
-      minHeight: "36px",
-      resize: "none",
-      overflowY: "hidden",
-      whiteSpace: "pre-wrap",
-      overflowWrap: "anywhere",
-    });
-  });
-
-  it("keeps long visible requirements complete rather than truncating them", () => {
-    const longRequirement = {
-      ...rn(),
-      name: "Journal Listed Christian Science Nurse",
-    };
-    const { container } = render(
-      <StringListSettings
-        label="Roles"
-        items={[
-          {
-            id: 10,
-            orgId: "org-1",
-            name: "Charge nurse",
-            abbr: "CN",
-            sortOrder: 0,
-            requiredCertificationIds: [longRequirement.id, lpn().id, cna().id],
-          },
-        ]}
-        onSave={vi.fn().mockResolvedValue(undefined)}
-        placeholder="Role"
-        hideAbbr
-        certifications={[longRequirement, lpn(), cna(), md()]}
-        showRequiredCertifications
-      />,
-    );
-
-    const visiblePills = container.querySelectorAll(
-      '.dg-role-requirement-view-pill[data-status-pill-variant="category"]',
-    );
-    expect(visiblePills).toHaveLength(2);
-    expect(visiblePills[0]).toHaveTextContent("Journal Listed Christian Science Nurse");
-    expect(visiblePills[0]?.querySelector(".dg-role-requirement-pill-label")).toHaveTextContent(
-      "Journal Listed Christian Science Nurse",
-    );
-    expect(screen.getByRole("button", { name: "1 more requirements: CNA" })).toHaveTextContent(
-      "+1 more",
-    );
-  });
-
-  it("shows schedule eligibility as Yes or No in view mode", () => {
-    render(
-      <StringListSettings
-        label="Roles"
-        items={[
-          {
-            id: 10,
-            orgId: "org-1",
-            name: "Schedule role",
-            abbr: "SR",
-            sortOrder: 0,
-            isScheduleRole: true,
-          },
-          {
-            id: 11,
-            orgId: "org-1",
-            name: "Display role",
-            abbr: "DR",
-            sortOrder: 1,
-            isScheduleRole: false,
-          },
-        ]}
-        onSave={vi.fn().mockResolvedValue(undefined)}
-        placeholder="Role"
-        hideAbbr
-        showScheduleRoleToggle
-      />,
-    );
-
-    expect(screen.getByText("Yes", { exact: true })).toBeVisible();
-    expect(screen.getByText("No", { exact: true })).toBeVisible();
-    expect(screen.queryByText("Schedule eligible", { exact: true })).not.toBeInTheDocument();
-    expect(screen.queryByText("Cosmetic only", { exact: true })).not.toBeInTheDocument();
+    await waitFor(() => expect(shownRows()).toEqual(before));
   });
 });
 
-describe("StringListSettings: removing a row", () => {
-  it("offers Archive for a saved item and Delete for one not saved yet", () => {
-    renderCertifications([rn(), { ...lpn(), id: -1 }]);
+describe("archiving a row", () => {
+  const archive = async (check: StringListSettingsProps["onCheckDependencies"]) => {
+    const user = userEvent.setup();
+    render(list({ onCheckDependencies: check }));
+    await user.click(button("Edit Licensed Practical Nurse"));
+    await user.click(button("Archive"));
+    return { user, dialog: await screen.findByRole("alertdialog") };
+  };
 
-    expect(screen.getAllByRole("button", { name: "Archive" })).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: "Delete" })).toHaveLength(1);
+  it("archives one in use at once, and doesn't ask for it to be deleted", async () => {
+    const { user, dialog } = await archive(usedBy(true, true));
+    expect(dialog.querySelector(".lucide-archive")).not.toBeNull();
+    expect(dialog).toHaveTextContent("Licensed Practical Nurse is held by 2 staff.");
+
+    await user.click(within(dialog).getByRole("button", { name: "Archive" }));
+    expect(onSave).toHaveBeenCalledWith(expect.any(Array), []);
+    expect(savedNames()).toEqual(["Registered Nurse", "Nursing Assistant"]);
+  });
+
+  it("deletes one nothing uses for good", async () => {
+    const { user, dialog } = await archive(usedBy(false, false));
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    expect(onSave).toHaveBeenCalledWith(expect.any(Array), [2]);
+  });
+
+  it("can rename one in use instead", async () => {
+    const { user, dialog } = await archive(usedBy(true, true));
+    await user.click(within(dialog).getByRole("button", { name: "Rename instead" }));
+    await waitFor(() => expect(screen.getByLabelText("Name")).toHaveFocus());
+    expect(onSave).not.toHaveBeenCalled();
+  });
+});
+
+describe("a role's certifications", () => {
+  const renderRoles = (ids: number[]) =>
+    render(
+      list({
+        label: "Positions",
+        items: [item(10, "Charge Nurse", "CN", { requiredCertificationIds: ids })],
+        certifications: [rn, lpn],
+        certificationLabel: "Skills",
+        showRequiredCertifications: true,
+        showScheduleRoleToggle: true,
+      }),
+    );
+
+  it("reads any one of them, or None", () => {
+    const { unmount } = renderRoles([1, 2]);
+    expect(screen.getByText("Registered Nurse or Licensed Practical Nurse")).toBeInTheDocument();
+    unmount();
+    renderRoles([]);
+    expect(screen.getByText("None")).toBeInTheDocument();
+  });
+
+  it("says what the checked ones mean, and saves them with the switch", async () => {
+    const user = userEvent.setup();
+    renderRoles([]);
+    await user.click(button("Edit Charge Nurse"));
+    const group = screen.getByRole("group", { name: "Skill needed" });
+    expect(screen.getByText("Check nothing to let anyone have this position.")).toBeInTheDocument();
+
+    await user.click(within(group).getByRole("checkbox", { name: "Registered Nurse" }));
+    expect(screen.getByText("Staff need this skill to have this position.")).toBeInTheDocument();
+    await user.click(button("Clear all"));
+    await user.click(button("Select all"));
+    expect(
+      screen.getByText("Staff need any one of those checked to have this position."),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("switch", { name: "Can limit jobs" }));
+    await user.click(button("Save"));
+
+    expect(onSave.mock.calls[0]![0][0]).toMatchObject({
+      requiredCertificationIds: [1, 2],
+      isScheduleRole: false,
+    });
+  });
+});
+
+describe("in the setup wizard", () => {
+  let saveAll: () => Promise<void>;
+  function Wizard({ children }: { children: ReactNode }) {
+    const collector = useWizardEditorCollector();
+    useEffect(() => {
+      saveAll = collector.saveAll;
+    });
+    return <collector.Provider>{children}</collector.Provider>;
+  }
+
+  it("keeps every change in one draft until the step saves it", async () => {
+    const user = userEvent.setup();
+    render(<Wizard>{list({ hideAbbr: true, onCheckDependencies: usedBy(false, false) })}</Wizard>);
+
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+    const name = screen.getByLabelText("Name of Registered Nurse");
+    await user.clear(name);
+    await user.type(name, "Charge Nurse");
+    await user.click(screen.getAllByRole("button", { name: "Archive" })[2]!);
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }),
+    );
+    await user.click(button("Add Certification"));
+    await user.type(screen.getByLabelText("Name of new item"), "Medication Aide");
+    expect(onSave).not.toHaveBeenCalled();
+
+    await saveAll();
+    expect(onSave).toHaveBeenCalledOnce();
+    expect(savedNames()).toEqual(["Charge Nurse", "Licensed Practical Nurse", "Medication Aide"]);
+    expect(onSave.mock.calls[0]![1]).toEqual([3]);
+  });
+
+  it("returns a chosen abbreviation to the automatic one", async () => {
+    const user = userEvent.setup();
+    render(<Wizard>{list({ items: [item(1, "Charge Nurse", "LEAD")], hideAbbr: true })}</Wizard>);
+
+    await user.click(button("Edit abbreviations"));
+    await user.click(button("Use automatic"));
+    expect(button("Using automatic: CN")).toBeDisabled();
+    await saveAll();
+
+    expect(onSave.mock.calls[0]![0][0]).toMatchObject({ abbr: "CN" });
   });
 });

@@ -40,6 +40,7 @@ import { useStepUpAction } from "@/hooks/useStepUpAction";
 import {
   DEFAULT_ORGANIZATION_LABELS,
   organizationLabelHint,
+  singularLabel,
   singularLabelNoun,
 } from "@dubgrid/domain";
 import { Hint, MaybeHint } from "@/components/ui/hint";
@@ -1181,7 +1182,7 @@ export default function OrganizationSetupWizard({
                   className="dg-input"
                   value={fa.name}
                   onChange={(e) => updateFocusArea(idx, { name: e.target.value })}
-                  placeholder={`${focusAreaLabel.replace(/s$/, "")} name`}
+                  placeholder={`${singularLabel(focusAreaLabel)} name`}
                   style={{ flex: 1 }}
                 />
                 <CustomSelect
@@ -1228,7 +1229,7 @@ export default function OrganizationSetupWizard({
               onClick={addFocusAreaRow}
               style={{ fontSize: "var(--dg-fs-label)" }}
             >
-              Add {focusAreaLabel.replace(/s$/, "").toLowerCase()}
+              Add {singularLabelNoun(focusAreaLabel)}
             </Button>
           </div>
         </div>
@@ -1288,7 +1289,7 @@ export default function OrganizationSetupWizard({
               onClick={() => addNamedItemRow(setCertifications)}
               style={{ fontSize: "var(--dg-fs-label)" }}
             >
-              Add {certificationLabel.replace(/s$/, "").toLowerCase()}
+              Add {singularLabelNoun(certificationLabel)}
             </Button>
           </div>
         </div>
@@ -1344,7 +1345,7 @@ export default function OrganizationSetupWizard({
               onClick={() => addNamedItemRow(setOrgRoles)}
               style={{ fontSize: "var(--dg-fs-label)" }}
             >
-              Add {roleLabel.replace(/s$/, "").toLowerCase()}
+              Add {singularLabelNoun(roleLabel)}
             </Button>
           </div>
         </div>
@@ -1415,7 +1416,7 @@ export default function OrganizationSetupWizard({
                       ? [
                           {
                             value: "__none__",
-                            label: `Select ${focusAreaLabel.replace(/s$/, "").toLowerCase()}`,
+                            label: `Select ${singularLabelNoun(focusAreaLabel)}`,
                           },
                           ...focusAreaOptions.map((focusArea) => ({
                             value: focusArea.id,
@@ -1632,7 +1633,7 @@ export default function OrganizationSetupWizard({
                             options={[
                               {
                                 value: "__none__",
-                                label: `Select ${focusAreaLabel.replace(/s$/, "").toLowerCase()}`,
+                                label: `Select ${singularLabelNoun(focusAreaLabel)}`,
                               },
                               ...selectableFocusAreas.map((focusArea) => ({
                                 value: focusArea.id,

@@ -9,6 +9,11 @@ export interface UnderlineTabItem<T extends string> {
   label: string;
   /** Something waiting there, shown as a count after the label. */
   count?: number;
+  /**
+   * What the count means to a screen reader; "N waiting" by default. Given one,
+   * the count is how much is there rather than what waits, so 0 shows too.
+   */
+  countLabel?: string;
 }
 
 function tabId(idPrefix: string, value: string): string {
@@ -98,11 +103,12 @@ export function UnderlineTabs<T extends string>({
             <span className="dg-underline-tab-label" data-label={item.label}>
               {item.label}
             </span>
-            {item.count ? (
+            {item.count || (item.count === 0 && item.countLabel) ? (
               <NumericBadge
                 count={item.count}
                 tone="label"
-                label={`${item.count} waiting`}
+                showZero
+                label={item.countLabel ?? `${item.count} waiting`}
                 className="dg-underline-tab-count"
               />
             ) : null}

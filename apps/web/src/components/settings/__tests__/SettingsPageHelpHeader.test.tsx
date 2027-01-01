@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -114,7 +114,11 @@ vi.mock("@/components/settings/Coverage", () => ({
 }));
 
 vi.mock("@/components/settings/StringListSettings", () => ({
-  default: () => <div>String list</div>,
+  default: ({ onSave }: { onSave: (items: never[], hardDeleteIds: number[]) => Promise<void> }) => (
+    <button type="button" onClick={() => void onSave([], []).catch(() => {})}>
+      Save the list
+    </button>
+  ),
 }));
 
 vi.mock("@/components/settings/DepartmentsSettings", () => ({
@@ -125,7 +129,17 @@ vi.mock("@/components/settings/Indicators", () => ({
   default: () => <div>Indicators</div>,
 }));
 
+vi.mock("@/features/settings/client", () => ({
+  checkCertificationDependencies: vi.fn(),
+  checkRoleDependencies: vi.fn(),
+  saveCertifications: vi.fn(),
+  saveOrganizationRoles: vi.fn(),
+}));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
 import SettingsPage from "@/components/settings/SettingsPage";
+import { saveCertifications, saveOrganizationRoles } from "@/features/settings/client";
+import { toast } from "sonner";
 
 vi.mock("@/features/billing/queries", () => ({
   organizationBillingQueryOptions: (orgId: string) => ({
@@ -220,4 +234,31 @@ describe("SettingsPage title help", () => {
 
     expect(screen.getByText("Danger Zone")).toBeInTheDocument();
   });
+
+  it.each([
+    ["staff-roles", saveOrganizationRoles, "Positions saved", "Couldn't save the positions."],
+    ["staff-certifications", saveCertifications, "Skills saved", "Couldn't save the skills."],
+  ])(
+    "says how a %s save went in the organization's own word",
+    async (section, save, ok, failed) => {
+      currentSection = section;
+      renderSettings({
+        ...baseProps,
+        organization: {
+          ...organization,
+          roleLabel: "Positions",
+          certificationLabel: "Skills",
+        } as never,
+      });
+      const saveList = await screen.findByRole("button", { name: "Save the list" });
+
+      vi.mocked(save).mockResolvedValueOnce([]);
+      fireEvent.click(saveList);
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith(ok));
+
+      vi.mocked(save).mockRejectedValueOnce(new Error("nope"));
+      fireEvent.click(saveList);
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith(`${failed} Try again.`));
+    },
+  );
 });

@@ -72,7 +72,7 @@ describe("StaffReorderListRow", () => {
       isDragging: false,
       canManageEmployees: true,
       canViewEmployeeDetails: true,
-      showStatusColumn: false,
+      showStatus: false,
       canNavigateToDetailsPage: true,
       isSelected: false,
       focusAreas: [],
@@ -114,7 +114,7 @@ describe("StaffReorderListRow", () => {
         isDragging={false}
         canManageEmployees
         canViewEmployeeDetails
-        showStatusColumn={false}
+        showStatus={false}
         canNavigateToDetailsPage
         isSelected={false}
         focusAreas={[]}
@@ -137,7 +137,7 @@ describe("StaffReorderListRow", () => {
 describe("StaffTableRow column gating", () => {
   function renderRow(
     canViewEmployeeDetails: boolean,
-    showStatusColumn = true,
+    showStatus = true,
     status: Partial<Employee> = { status: "active" },
   ) {
     return render(
@@ -159,7 +159,7 @@ describe("StaffTableRow column gating", () => {
             isDragging={false}
             canManageEmployees={false}
             canViewEmployeeDetails={canViewEmployeeDetails}
-            showStatusColumn={showStatusColumn}
+            showStatus={showStatus}
             canNavigateToDetailsPage={false}
             isSelected={false}
             focusAreas={[]}
@@ -192,7 +192,7 @@ describe("StaffTableRow column gating", () => {
               isDragging={false}
               canManageEmployees={false}
               canViewEmployeeDetails={false}
-              showStatusColumn={false}
+              showStatus={false}
               canNavigateToDetailsPage={false}
               isSelected={false}
               focusAreas={[]}
@@ -227,22 +227,21 @@ describe("StaffTableRow column gating", () => {
     const { getByText, queryByText } = renderRow(true);
 
     expect(queryByText("Full-time")).not.toBeNull();
-    expect(queryByText("Active")).not.toBeNull();
     expect(queryByText("Not invited")).not.toBeNull();
-    expect(getByText("#1001").parentElement?.style.color).toBe("var(--dg-color-text-primary)");
-    expect(getByText("alice@example.com").className).toContain(
+    expect(getByText("#1001").parentElement?.className).toContain(
       "text-[var(--dg-color-text-primary)]",
     );
+    expect(getByText("alice@example.com").className).toContain("text-[var(--dg-color-text-muted)]");
     expect(getByText("Full-time").className).toContain("text-[var(--dg-color-text-primary)]");
   });
 
-  it("names an Away person's return date in the status pill", () => {
+  it("names an Away person's return date under their name", () => {
     const { getByText } = renderRow(true, true, { status: "inactive", awayUntil: "2027-01-04" });
 
     expect(getByText("Away until Jan 4")).toBeInTheDocument();
   });
 
-  it("names a suspension's end in the status pill (51g3)", () => {
+  it("names a suspension's end under their name (51g3)", () => {
     const { getByText } = renderRow(true, true, {
       status: "active",
       suspendedAt: "2026-10-26T12:00:00Z",
@@ -324,14 +323,21 @@ describe("StaffTableRow column gating", () => {
     expect(container.querySelector("[data-status-mark]")).toBeNull();
   });
 
-  it("shows status only when the selected tab combines employee statuses", () => {
-    const { queryByText } = renderRow(true, false);
+  it("names a status only where the list mixes them, or where it has a date", () => {
+    const offboarded = renderRow(true, false, { status: "removed" });
+    expect(offboarded.queryByText("Offboarded")).toBeNull();
+    offboarded.unmount();
 
-    expect(queryByText("Active")).toBeNull();
+    const mixed = renderRow(true, true, { status: "removed" });
+    expect(mixed.getByText("Offboarded")).toBeInTheDocument();
+    mixed.unmount();
+
+    const dated = renderRow(true, false, { status: "inactive", awayUntil: "2027-01-04" });
+    expect(dated.getByText("Away until Jan 4")).toBeInTheDocument();
   });
 
   it("does not render invitation-dependent account or access states before lookup settles", () => {
-    const { queryByLabelText } = render(
+    const { queryByText } = render(
       <table>
         <tbody>
           <StaffTableRow
@@ -342,7 +348,7 @@ describe("StaffTableRow column gating", () => {
             isDragging={false}
             canManageEmployees={false}
             canViewEmployeeDetails
-            showStatusColumn={false}
+            showStatus={false}
             canNavigateToDetailsPage={false}
             isSelected={false}
             focusAreas={[]}
@@ -357,10 +363,10 @@ describe("StaffTableRow column gating", () => {
       </table>,
     );
 
-    expect(queryByLabelText(/^Account:/)).toBeNull();
+    expect(queryByText(/^(Joined|Invited|Not invited|No email)/)).toBeNull();
   });
 
-  it("uses the category-pill treatment for roster status, focus areas, overflow, and account", () => {
+  it("names every schedule area, breaking only between names", () => {
     const { container } = render(
       <table>
         <tbody>
@@ -379,7 +385,7 @@ describe("StaffTableRow column gating", () => {
             isDragging={false}
             canManageEmployees={false}
             canViewEmployeeDetails
-            showStatusColumn
+            showStatus
             canNavigateToDetailsPage={false}
             isSelected={false}
             focusAreas={[
@@ -415,37 +421,12 @@ describe("StaffTableRow column gating", () => {
       </table>,
     );
 
-    const findPill = (label: string) =>
-      Array.from(container.querySelectorAll("span")).find((node) => node.textContent === label);
-
-    // Focus areas stay square category pills with no leading mark.
-    for (const label of ["Skilled Nursing", "Memory Care", "+1 more"]) {
-      const pill = findPill(label);
-      expect(pill?.className).toContain("rounded-[4px]");
-      expect(pill?.className).toContain("font-semibold");
-      expect(pill?.querySelector('[aria-hidden="true"]')).toBeNull();
-    }
-
-    // Status matches the Account pill instead: rounded, borderless, and led by
-    // a tone dot rather than an icon.
-    const statusPill = findPill("Active");
-    expect(statusPill?.className).toContain("rounded-full");
-    expect(statusPill?.className).toContain("font-semibold");
-    expect(statusPill?.getAttribute("style")).not.toContain("border");
-    const statusDot = statusPill?.querySelector('[aria-hidden="true"]');
-    expect(statusDot).not.toBeNull();
-    expect(statusDot?.className).toContain("rounded-full");
-
-    const accountPill = container.querySelector('[aria-label="Account: Not invited"]');
-    expect(accountPill?.className).toContain("rounded-full");
-    expect(accountPill?.className).toContain("pl-1");
-    expect(accountPill?.getAttribute("style")).not.toContain("border");
-    const accountIcon = accountPill?.querySelector('[data-account-status-icon="not-linked"]');
-    expect(accountIcon?.tagName).toBe("svg");
-    expect(accountIcon?.querySelector(":scope > circle")).not.toBeNull();
+    const cell = container.querySelectorAll("td")[3];
+    expect(cell.textContent).toBe("Skilled\u00a0Nursing, Memory\u00a0Care, Rehabilitation");
+    expect(cell.className).toContain("whitespace-normal");
   });
 
-  it("uses check, time, and alert icons for account linkage states", () => {
+  it("says where someone's account stands in place of a role they don't have", () => {
     function renderAccountState({
       employee,
       pending = false,
@@ -468,7 +449,7 @@ describe("StaffTableRow column gating", () => {
               isDragging={false}
               canManageEmployees={false}
               canViewEmployeeDetails
-              showStatusColumn={false}
+              showStatus={false}
               canNavigateToDetailsPage={false}
               isSelected={false}
               focusAreas={[]}
@@ -483,33 +464,16 @@ describe("StaffTableRow column gating", () => {
       );
     }
 
-    const linked = renderAccountState({
-      employee: makeEmployee({ id: "linked", userId: "user-1", email: "linked@example.com" }),
-    });
-    expect(
-      linked.getByLabelText("Account: Linked").querySelector('[data-account-status-icon="linked"]'),
-    ).not.toBeNull();
-    linked.unmount();
-
-    const invited = renderAccountState({
-      employee: makeEmployee({ id: "invited", email: "invited@example.com" }),
-      pending: true,
-    });
-    expect(
-      invited
-        .getByLabelText("Account: Invited")
-        .querySelector('[data-account-status-icon="invited"]'),
-    ).not.toBeNull();
-    invited.unmount();
-
-    const notLinked = renderAccountState({
-      employee: makeEmployee({ id: "not-linked", email: "available@example.com" }),
-    });
-    expect(
-      notLinked
-        .getByLabelText("Account: Not invited")
-        .querySelector('[data-account-status-icon="not-linked"]'),
-    ).not.toBeNull();
+    for (const [employee, pending, state] of [
+      [makeEmployee({ id: "a", userId: "user-1", email: "a@example.com" }), false, "Joined"],
+      [makeEmployee({ id: "b", email: "b@example.com" }), true, "Invited"],
+      [makeEmployee({ id: "c", email: "c@example.com" }), false, "Not invited"],
+      [makeEmployee({ id: "d", email: "" }), false, "No email"],
+    ] as const) {
+      const { getByText, unmount } = renderAccountState({ employee, pending });
+      expect(getByText(state)).toBeInTheDocument();
+      unmount();
+    }
   });
 });
 
@@ -528,7 +492,7 @@ describe("StaffReorderListRow date joined", () => {
         isDragging={false}
         canManageEmployees
         canViewEmployeeDetails
-        showStatusColumn={false}
+        showStatus={false}
         canNavigateToDetailsPage
         isSelected={false}
         focusAreas={[]}
@@ -539,7 +503,7 @@ describe("StaffReorderListRow date joined", () => {
         onRowClick={vi.fn()}
       />,
     );
-    return container.querySelector(".dg-staff-directory-cell--date-joined")?.textContent;
+    return container.querySelector(".dg-staff-directory-cell--access")?.textContent;
   }
 
   function shortDate(iso: string) {
@@ -553,11 +517,13 @@ describe("StaffReorderListRow date joined", () => {
   it("shows when the person accepted, not when their record was added", () => {
     const cell = dateCell(makeEmployee({ userId: "user-1", createdAt: ADDED, joinedAt: JOINED }));
 
-    expect(cell).toBe(shortDate(JOINED));
-    expect(cell).not.toBe(shortDate(ADDED));
+    expect(cell).toContain(`Joined ${shortDate(JOINED)}`);
+    expect(cell).not.toContain(shortDate(ADDED));
   });
 
   it("shows no date for someone who has not joined", () => {
-    expect(dateCell(makeEmployee({ userId: null, createdAt: ADDED, joinedAt: null }))).toBe("-");
+    expect(dateCell(makeEmployee({ userId: null, createdAt: ADDED, joinedAt: null }))).toBe(
+      "No email",
+    );
   });
 });

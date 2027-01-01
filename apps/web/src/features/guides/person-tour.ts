@@ -54,6 +54,13 @@ export function personTourSteps(facts: PersonTourFacts): CoachStep[] {
       title: "App invitation",
       body: "This card is about this person’s access to the app. Send them an invitation here, or check on one you’ve already sent. You can resend it if it has expired, or revoke it so the link stops working.",
     },
+    isScheduled && {
+      id: "figures",
+      target: "person-figures",
+      side: "bottom",
+      title: "At a glance",
+      body: "These cards show the person’s next shift, then their hours and absences for the current month. They stay here on every tab and always show the current month, whatever period you choose below.",
+    },
     {
       id: "tabs",
       target: "",

@@ -546,8 +546,8 @@ export const HELP_PICTURES = {
       without: "Let staff work a shift with no job.",
       name: "The job's name.",
       short: "What the schedule shows for it.",
-      placement: "Where and on which shifts it is worked.",
-      times: "Its own color or times on a shift.",
+      placement: "Where it is worked.",
+      times: "Its shifts, and the time and color it has on each.",
       who: "Who can work it.",
     },
   }),
@@ -586,7 +586,7 @@ export const HELP_PICTURES = {
     key: {
       name: "The role's name.",
       limit: "Let jobs ask for this role.",
-      requires: "The certifications someone needs to hold it.",
+      requires: "The certifications someone needs to hold it. Any one is enough.",
     },
   }),
   certifications: help("certifications", { widest: PAGE_WIDTH }),
@@ -601,7 +601,7 @@ export const HELP_PICTURES = {
   coverage: help("coverage", {
     widest: PAGE_WIDTH,
     key: {
-      same: "Use one number for every day of the week.",
+      same: "Untick it to give each day its own number.",
       least: "Fewer than this is short.",
       most: "The most Auto-build will schedule.",
     },

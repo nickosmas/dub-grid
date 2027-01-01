@@ -4,11 +4,7 @@ import { ORG_ROLE_LABELS, ORG_ROLE_PRIVILEGE_ORDER } from "@dubgrid/domain";
 import { CheckboxChoices, type CheckboxChoice } from "@/components/ui/checkbox-choices";
 import type { Department, FocusArea, NamedItem, OrganizationRole } from "@/types";
 import { FilterDivider, FilterField, FilterPanelShell } from "./FilterPanelShell";
-import {
-  STAFF_ACCOUNT_STATES,
-  STAFF_ACCOUNT_STATE_LABELS,
-  type StaffAccountState,
-} from "./staff-account-state";
+import { ACCOUNT_ITEMS, type StaffAccountState } from "./staff-account-state";
 import type {
   AccountStateFilter,
   CertificationChoice,
@@ -34,11 +30,6 @@ const PHONE_ITEMS: CheckboxChoice<PhonePresence>[] = [
   { value: "present", label: "Has phone" },
   { value: "missing", label: "Missing phone" },
 ];
-
-const ACCOUNT_ITEMS: CheckboxChoice<StaffAccountState>[] = STAFF_ACCOUNT_STATES.map((state) => ({
-  value: state,
-  label: STAFF_ACCOUNT_STATE_LABELS[state],
-}));
 
 function idItems(items: readonly { id: number; name: string }[]): CheckboxChoice<number>[] {
   return items.map((item) => ({ value: item.id, label: item.name }));

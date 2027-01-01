@@ -4,11 +4,13 @@ import React, { useId, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import {
   PREDEFINED_COLOR_GROUPS,
+  borderColor,
   getPresetByBg,
   toDarkPillColors,
   PredefinedColor,
 } from "@/lib/colors";
 import { sectionStyle, labelStyle as sharedLabelStyle } from "@/lib/styles";
+import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/Button";
 import { UnsavedChangesScope } from "@/components/ui/UnsavedChangesBar";
 import { parseTo12h, to24h } from "@/lib/utils";
@@ -85,14 +87,40 @@ export function SectionCard({
 }
 
 // ── Preset Color Picker ──────────────────────────────────────────────────────
+/** A color as the schedule shows it in this theme, as a small dot. */
+export function PresetColorDot({ bg, size = 16 }: { bg: string; size?: number }) {
+  const { resolvedTheme } = useTheme();
+  const preset = getPresetByBg(bg);
+  const shown = resolvedTheme === "dark" ? toDarkPillColors(preset.bg) : preset;
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        flex: "none",
+        width: size,
+        height: size,
+        borderRadius: "9999px",
+        background: shown.bg,
+        border: `1px solid ${borderColor(shown.text)}`,
+      }}
+    />
+  );
+}
+
 export function PresetColorPicker({
   valueBg,
   onChange,
   disabled,
+  label = "Color preset",
+  field = false,
 }: {
   valueBg: string;
   onChange: (c: PredefinedColor) => void;
   disabled?: boolean;
+  /** Names the button, which then says the color it holds. */
+  label?: string;
+  /** Draws the button as a field holding the color's dot and name. */
+  field?: boolean;
 }) {
   const { resolvedTheme } = useTheme();
   const isDarkTheme = resolvedTheme === "dark";
@@ -109,45 +137,63 @@ export function PresetColorPicker({
 
   return (
     <>
-      <div style={{ display: "inline-flex", flexDirection: "column", gap: 8 }}>
-        <MaybeHint content={active.name} side="top">
-          <Button
-            ref={triggerRef}
-            type="button"
-            onClick={() => {
-              if (!disabled) setOpen((prev) => !prev);
-            }}
-            disabled={disabled}
-            aria-haspopup="dialog"
-            aria-expanded={open}
-            aria-controls={open ? popupId : undefined}
-            aria-label={`Color preset: ${active.name}`}
-            style={{
-              width: 40,
-              height: 40,
-              padding: 4,
-              borderRadius: "9999px",
-              border: "1px solid var(--dg-color-border)",
-              background: "var(--dg-color-surface)",
-              cursor: disabled ? "not-allowed" : "pointer",
-              opacity: disabled ? 0.55 : 1,
-            }}
-          >
-            <span
-              aria-hidden="true"
-              style={{
-                display: "block",
-                width: "100%",
-                height: "100%",
-                borderRadius: "9999px",
-                background: activeDisplay.bg,
-                border: `1px solid ${activeDisplay.text}`,
-                boxShadow: open ? `inset 0 0 0 1px ${activeDisplay.text}` : undefined,
+      {field ? (
+        <Button
+          ref={triggerRef}
+          type="button"
+          onClick={() => setOpen((prev) => !prev)}
+          disabled={disabled}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-controls={open ? popupId : undefined}
+          aria-label={`${label}: ${active.name}`}
+          className="dg-job-field-button"
+        >
+          <PresetColorDot bg={active.bg} />
+          <span className="dg-job-field-button-label">{active.name}</span>
+          <ChevronDown size={14} aria-hidden="true" className="dg-job-field-button-chevron" />
+        </Button>
+      ) : (
+        <div style={{ display: "inline-flex", flexDirection: "column", gap: 8 }}>
+          <MaybeHint content={active.name} side="top">
+            <Button
+              ref={triggerRef}
+              type="button"
+              onClick={() => {
+                if (!disabled) setOpen((prev) => !prev);
               }}
-            />
-          </Button>
-        </MaybeHint>
-      </div>
+              disabled={disabled}
+              aria-haspopup="dialog"
+              aria-expanded={open}
+              aria-controls={open ? popupId : undefined}
+              aria-label={`${label}: ${active.name}`}
+              style={{
+                width: 40,
+                height: 40,
+                padding: 4,
+                borderRadius: "9999px",
+                border: "1px solid var(--dg-color-border)",
+                background: "var(--dg-color-surface)",
+                cursor: disabled ? "not-allowed" : "pointer",
+                opacity: disabled ? 0.55 : 1,
+              }}
+            >
+              <span
+                aria-hidden="true"
+                style={{
+                  display: "block",
+                  width: "100%",
+                  height: "100%",
+                  borderRadius: "9999px",
+                  background: activeDisplay.bg,
+                  border: `1px solid ${activeDisplay.text}`,
+                  boxShadow: open ? `inset 0 0 0 1px ${activeDisplay.text}` : undefined,
+                }}
+              />
+            </Button>
+          </MaybeHint>
+        </div>
+      )}
 
       {open && triggerRef.current && (
         <Popover open={open} onOpenChange={setOpen}>
@@ -156,7 +202,7 @@ export function PresetColorPicker({
             role="dialog"
             aria-label="Choose color preset"
             anchor={triggerRef}
-            side="right"
+            side={field ? "bottom" : "right"}
             align="start"
             sideOffset={8}
             positionMethod="fixed"

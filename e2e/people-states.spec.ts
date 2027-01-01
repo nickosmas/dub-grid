@@ -80,13 +80,13 @@ test.describe("people states", () => {
       await scheduledStaffItem.click();
     }
 
-    await expect(page.getByRole("dialog", { name: /Add Staff Members/i })).toBeVisible({
+    await expect(page.getByRole("dialog", { name: "Add staff" })).toBeVisible({
       timeout: 10_000,
     });
 
     await page.keyboard.press("Escape");
 
-    await expect(page.getByRole("dialog", { name: /Add Staff Members/i })).toBeHidden();
+    await expect(page.getByRole("dialog", { name: "Add staff" })).toBeHidden();
   });
 
   test("shows the not-found boundary for a malformed person id", async ({ page }) => {

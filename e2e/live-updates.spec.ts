@@ -97,8 +97,7 @@ test.describe("live updates", () => {
     test.setTimeout(120_000);
     await loginAsQaSuperAdmin(page, QA_CALM_HAVEN_ORIGIN);
     await page.goto(`${QA_CALM_HAVEN_ORIGIN}/people`);
-    await page.getByRole("button", { name: /^On Schedule/ }).click({ timeout: 60_000 });
-    await page.getByRole("option", { name: /^Administrative Teams/ }).click();
+    await page.getByRole("tab", { name: /^Administrative teams/ }).click({ timeout: 60_000 });
     await expect(page.getByRole("row").nth(1)).toBeVisible({ timeout: 30_000 });
     await page.waitForLoadState("networkidle");
     await mark(page);

@@ -84,11 +84,10 @@ test.describe("role variance: route entry contract", () => {
       { path: "/schedule", finalUrl: /\/schedule$/, marker: (p) => p.getByRole("grid") },
       {
         // canSeeManagementUsers (isManagementUser): MembersSection renders the
-        // roster switcher, a CustomSelect whose trigger reads "On Schedule (N)"
-        // and whose closed listbox holds "Management (N)".
+        // directory's tabs, On the schedule and Administrative teams.
         path: "/people",
         finalUrl: /\/people$/,
-        marker: (p) => p.getByRole("button", { name: /^On Schedule \(\d+\)$/ }),
+        marker: (p) => p.getByRole("tab", { name: /^On the schedule/ }),
       },
       {
         // Management access is a department, not a permission: the same
@@ -264,11 +263,9 @@ test.describe("role variance: interaction contract", () => {
     // The management roster: an on-schedule member opens the same read-only
     // panel; a management-only person or pending invite opens the lighter
     // ManagementStaffPanel. Either way, nothing editable for this role.
-    await page.getByRole("button", { name: /^On Schedule \(\d+\)$/ }).click();
-    await page.getByRole("option", { name: /^Administrative Teams \(\d+\)$/ }).click();
-    await expect(
-      page.getByRole("button", { name: /^Administrative Teams \(\d+\)$/ }),
-    ).toBeVisible();
+    const teamsTab = page.getByRole("tab", { name: /^Administrative teams/ });
+    await teamsTab.click();
+    await expect(teamsTab).toHaveAttribute("aria-selected", "true");
     await expectNoManageControls(page, page);
     await page.locator("tbody tr").first().click();
     const managementPanel = page.getByRole("dialog", {

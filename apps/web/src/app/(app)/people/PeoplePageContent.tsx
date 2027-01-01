@@ -194,7 +194,6 @@ function PeopleContent() {
       sidebarCollapsed={sidebarCollapsed}
       showSummaries={permsLoading || canManageEmployees}
       showDirectory={!OTHER_SECTIONS.has(searchParams.get("section") ?? "")}
-      certificationCards={refLoading ? undefined : certifications.length + 2}
     />
   ) : null;
   if (permsLoading) {

@@ -16,31 +16,58 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import CalendarDatePicker from "@/components/ui/calendar-date-picker";
 import { Switch } from "@/components/ui/switch";
 import { SectionCard } from "./shared";
-import { UnsavedChangesBar } from "@/components/ui/UnsavedChangesBar";
+import { UnsavedChangesBar, UnsavedChangesScope } from "@/components/ui/UnsavedChangesBar";
+import { cn } from "@/lib/utils";
 
-const ruleTitleStyle: React.CSSProperties = {
-  fontSize: "var(--dg-fs-body-sm)",
-  fontWeight: 600,
-  color: "var(--dg-color-text-primary)",
-};
+/** One rule: what it does at the left, its control at the right. */
+function RuleRow({
+  title,
+  description,
+  htmlFor,
+  wraps = true,
+  children,
+}: {
+  title: string;
+  description: string;
+  htmlFor: string;
+  /** Puts the control under the words on a phone; a switch stays beside them. */
+  wraps?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div data-schedule-rule-row className={cn("dg-rule-row", wraps && "dg-rule-row--wraps")}>
+      <div className="dg-rule-row-text">
+        <label htmlFor={htmlFor} className="dg-rule-row-title">
+          {title}
+        </label>
+        <p className="dg-rule-row-description">{description}</p>
+      </div>
+      <div className="dg-rule-row-control">{children}</div>
+    </div>
+  );
+}
 
-const ruleDescriptionStyle: React.CSSProperties = {
-  fontSize: "var(--dg-type-field-title-size)",
-  fontWeight: 400,
-  color: "var(--dg-color-text-muted)",
-  lineHeight: 1.5,
-  marginTop: 3,
-};
+function RuleCard({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <SectionCard noPadding>
+      <div className="dg-card-header-bar">
+        <h2 className="dg-card-title">{title}</h2>
+      </div>
+      <div className="dg-rule-list">{children}</div>
+    </SectionCard>
+  );
+}
 
-// `flex-start` keeps each rule's control at its content width instead of
-// stretching it across the card.
-const ruleRowStyle: React.CSSProperties = {
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "flex-start",
-  gap: 10,
-  padding: "18px 0",
-  borderTop: "1px solid var(--dg-color-border-light)",
+const VISIBILITY_OPTIONS: { value: OpenShiftVisibilityMode; label: string }[] = [
+  { value: "matched", label: "Shifts that fit their schedule" },
+  { value: "always", label: "All shifts they qualify for" },
+  { value: "hidden", label: "None" },
+];
+
+const VISIBILITY_EFFECT: Record<OpenShiftVisibilityMode, string> = {
+  matched: "Staff see the ones they qualify for that don't overlap their own shifts.",
+  always: "Staff see every one they qualify for, even if it overlaps their own shifts.",
+  hidden: "Staff don't see them.",
 };
 
 type DayOffChoice = number | "none";
@@ -193,120 +220,27 @@ export default function ScheduleRules({
     payPeriodStartDate,
   ]);
 
-  const visibilityOptions: { value: OpenShiftVisibilityMode; label: string }[] = [
-    { value: "matched", label: "When it fits their availability" },
-    { value: "always", label: "Always show" },
-    { value: "hidden", label: "Hidden" },
-  ];
-
   return (
-    <SectionCard
-      saveBar={
-        <UnsavedChangesBar
-          dirty={hasEdits}
-          saving={saving}
-          onDiscard={resetForm}
-          onSave={() => (turnsOffApproval ? setConfirmOpen(true) : handleSave())}
-        />
-      }
-    >
-      <div style={{ display: "flex", flexDirection: "column" }}>
-        <div
-          data-schedule-rule-row
-          style={{
-            ...ruleRowStyle,
-            flexDirection: "row",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 16,
-            paddingTop: 0,
-            borderTop: "none",
-          }}
+    <UnsavedChangesScope>
+      <RuleCard title="Building the schedule">
+        <RuleRow
+          title="Block overlapping shifts"
+          description="Stops anyone from being scheduled for two shifts at the same time."
+          htmlFor="block-overlapping-shifts"
+          wraps={false}
         >
-          <div>
-            <div style={ruleTitleStyle}>Block overlapping shifts</div>
-            <div style={ruleDescriptionStyle}>Nobody can work two shifts at once.</div>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-            <Switch
-              checked={enforceConflictPrevention}
-              onChange={setEnforceConflictPrevention}
-              ariaLabel="Block overlapping shifts"
-            />
-          </div>
-        </div>
-
-        <div
-          data-schedule-rule-row
-          style={{
-            ...ruleRowStyle,
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 16,
-          }}
-        >
-          <div>
-            <div style={ruleTitleStyle}>Require approval for pickups and swaps</div>
-            <div style={ruleDescriptionStyle}>
-              {requestsNeedApproval
-                ? "A manager approves each one first."
-                : "The schedule changes at once, and approvers get an alert. Call-offs, days with unpublished changes, and anyone passing 5 days or 40 hours still need approval."}
-            </div>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-            <Switch
-              checked={requestsNeedApproval}
-              onChange={setRequestsNeedApproval}
-              ariaLabel="Require approval for pickups and swaps"
-            />
-          </div>
-        </div>
-
-        <div data-schedule-rule-row style={ruleRowStyle}>
-          <div>
-            <label htmlFor="pay-period-start-date" style={ruleTitleStyle}>
-              Pay period start
-            </label>
-            <div style={ruleDescriptionStyle}>Matches the 2 Weeks view to your pay periods.</div>
-          </div>
-          <div style={{ maxWidth: 260 }}>
-            <CalendarDatePicker
-              id="pay-period-start-date"
-              value={payPeriodStartDate}
-              onChange={setPayPeriodStartDate}
-              label="Pay period start"
-              allowClear
-            />
-          </div>
-        </div>
-
-        <div data-schedule-rule-row style={ruleRowStyle}>
-          <div>
-            <label htmlFor="mentored-coverage-credit" style={ruleTitleStyle}>
-              Mentored staff in coverage
-            </label>
-          </div>
-          <CustomSelect
-            id="mentored-coverage-credit"
-            value={mentoredCoverageCreditPercent}
-            onChange={setMentoredCoverageCreditPercent}
-            options={[
-              { value: 100, label: "Counts fully" },
-              { value: 50, label: "Counts as half" },
-              { value: 0, label: "Does not count" },
-            ]}
+          <Switch
+            id="block-overlapping-shifts"
+            checked={enforceConflictPrevention}
+            onChange={setEnforceConflictPrevention}
+            ariaLabel="Block overlapping shifts"
           />
-        </div>
-
-        <div data-schedule-rule-row style={ruleRowStyle}>
-          <div>
-            <label htmlFor="day-off-absence" style={ruleTitleStyle}>
-              Day off absence
-            </label>
-            <div style={ruleDescriptionStyle}>Auto-build fills empty days with this.</div>
-          </div>
+        </RuleRow>
+        <RuleRow
+          title="Day off absence"
+          description="Auto-build puts this on people's empty days, up to 2 a week. Choose None to leave them empty."
+          htmlFor="day-off-absence"
+        >
           <CustomSelect
             id="day-off-absence"
             value={dayOffChoice}
@@ -321,50 +255,100 @@ export default function ScheduleRules({
               { value: "none" as DayOffChoice, label: "None" },
             ]}
           />
-        </div>
+        </RuleRow>
+        <RuleRow
+          title="Mentored staff in coverage"
+          description="How much a mentored person counts toward the staff a shift needs."
+          htmlFor="mentored-coverage-credit"
+        >
+          <CustomSelect
+            id="mentored-coverage-credit"
+            value={mentoredCoverageCreditPercent}
+            onChange={setMentoredCoverageCreditPercent}
+            options={[
+              { value: 100, label: "Counts fully" },
+              { value: 50, label: "Counts as half" },
+              { value: 0, label: "Does not count" },
+            ]}
+          />
+        </RuleRow>
+        <RuleRow
+          title="Pay period start"
+          description="Lines up the 2 Weeks view with your pay periods. Leave it blank to follow calendar weeks."
+          htmlFor="pay-period-start-date"
+        >
+          <CalendarDatePicker
+            id="pay-period-start-date"
+            value={payPeriodStartDate}
+            onChange={setPayPeriodStartDate}
+            label="Pay period start"
+            allowClear
+          />
+        </RuleRow>
+      </RuleCard>
 
-        <div data-schedule-rule-row style={ruleRowStyle}>
-          <div>
-            <label htmlFor="open-shift-coverage-visibility" style={ruleTitleStyle}>
-              Show coverage shortages to staff
-            </label>
-            <div style={ruleDescriptionStyle}>Lets staff pick up shifts that are short.</div>
-          </div>
+      <RuleCard title="Pickups and swaps">
+        <RuleRow
+          title="Require approval for pickups and swaps"
+          description={
+            requestsNeedApproval
+              ? "A manager approves each one before the schedule changes."
+              : "The schedule changes at once, and approvers get an alert. Call-offs, days with unpublished changes, and anyone passing 5 days or 40 hours still need approval."
+          }
+          htmlFor="require-request-approval"
+          wraps={false}
+        >
+          <Switch
+            id="require-request-approval"
+            checked={requestsNeedApproval}
+            onChange={setRequestsNeedApproval}
+            ariaLabel="Require approval for pickups and swaps"
+          />
+        </RuleRow>
+        <RuleRow
+          title="Show coverage shortages to staff"
+          description={`Shifts that still need staff. ${VISIBILITY_EFFECT[coverageGapVisibility]}`}
+          htmlFor="open-shift-coverage-visibility"
+        >
           <CustomSelect
             id="open-shift-coverage-visibility"
             value={coverageGapVisibility}
             onChange={setCoverageGapVisibility}
-            options={visibilityOptions}
+            options={VISIBILITY_OPTIONS}
           />
-        </div>
-
-        <div data-schedule-rule-row style={{ ...ruleRowStyle, paddingBottom: 0 }}>
-          <div>
-            <label htmlFor="open-shift-calloff-visibility" style={ruleTitleStyle}>
-              Show called-off shifts to staff
-            </label>
-            <div style={ruleDescriptionStyle}>Lets staff pick them up.</div>
-          </div>
+        </RuleRow>
+        <RuleRow
+          title="Show called-off shifts to staff"
+          description={`Shifts left open by a call-off. ${VISIBILITY_EFFECT[calloffVisibility]}`}
+          htmlFor="open-shift-calloff-visibility"
+        >
           <CustomSelect
             id="open-shift-calloff-visibility"
             value={calloffVisibility}
             onChange={setCalloffVisibility}
-            options={visibilityOptions}
+            options={VISIBILITY_OPTIONS}
           />
-        </div>
+        </RuleRow>
+      </RuleCard>
 
-        {confirmOpen && (
-          <ConfirmDialog
-            title="Turn off approval for pickups and swaps?"
-            message="New pickups and swaps change the schedule without approval. Requests already waiting still need an answer."
-            confirmLabel="Save"
-            variant="info"
-            isLoading={saving}
-            onConfirm={() => handleSave()}
-            onCancel={() => setConfirmOpen(false)}
-          />
-        )}
-      </div>
-    </SectionCard>
+      <UnsavedChangesBar
+        dirty={hasEdits}
+        saving={saving}
+        onDiscard={resetForm}
+        onSave={() => (turnsOffApproval ? setConfirmOpen(true) : handleSave())}
+      />
+
+      {confirmOpen && (
+        <ConfirmDialog
+          title="Turn off approval for pickups and swaps?"
+          message="New pickups and swaps change the schedule without approval. Requests already waiting still need an answer."
+          confirmLabel="Save"
+          variant="info"
+          isLoading={saving}
+          onConfirm={() => handleSave()}
+          onCancel={() => setConfirmOpen(false)}
+        />
+      )}
+    </UnsavedChangesScope>
   );
 }

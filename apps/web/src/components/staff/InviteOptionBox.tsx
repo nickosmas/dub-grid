@@ -22,9 +22,11 @@ interface InviteOptionBoxProps {
   };
   note?: string | null;
   disabled?: boolean;
+  /** No box of its own, for a form that already sets it apart. */
+  plain?: boolean;
 }
 
-/** The invite option beside an email, the same on the staff page, the People panel and Add Staff Members. */
+/** The invite option beside an email, the same on the staff page, the People panel and Add staff. */
 export function InviteOptionBox({
   label,
   checked,
@@ -33,6 +35,7 @@ export function InviteOptionBox({
   permissions,
   note,
   disabled = false,
+  plain = false,
 }: InviteOptionBoxProps) {
   return (
     <div
@@ -41,10 +44,14 @@ export function InviteOptionBox({
         display: "flex",
         flexDirection: "column",
         gap: 10,
-        padding: "12px 14px",
-        borderRadius: "var(--dg-radius-lg)",
-        border: `1px solid ${checked ? "var(--dg-color-brand-border)" : "var(--dg-color-border)"}`,
-        background: checked ? "var(--dg-color-brand-bg)" : "transparent",
+        ...(plain
+          ? null
+          : {
+              padding: "12px 14px",
+              borderRadius: "var(--dg-radius-lg)",
+              border: `1px solid ${checked ? "var(--dg-color-brand-border)" : "var(--dg-color-border)"}`,
+              background: checked ? "var(--dg-color-brand-bg)" : "transparent",
+            }),
       }}
     >
       <div

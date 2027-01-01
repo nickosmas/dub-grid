@@ -226,26 +226,34 @@ describe("settings dirty save controls", () => {
 
   it("closes a new absence type nobody filled in without asking, and asks once it has a name", async () => {
     const user = userEvent.setup();
+    const sick: AbsenceType = {
+      id: 2,
+      orgId: "org-1",
+      label: "S",
+      name: "Sick",
+      color: "#E2E8F0",
+      border: "transparent",
+      text: "#1E293B",
+      sortOrder: 0,
+    };
     render(
       <AbsenceTypesSettings
-        absenceTypes={[]}
+        absenceTypes={[sick]}
         orgId="org-1"
         onChange={vi.fn()}
         canManageScheduleDefinitions
         shiftDisplayMode="name"
       />,
     );
-    const row = () =>
-      document.querySelector<HTMLElement>('button.dg-hover-row[aria-expanded="true"]');
 
-    await user.click(screen.getByRole("button", { name: "Add Absence Type" }));
-    await user.click(row()!);
+    await user.click(screen.getByRole("button", { name: "Add absence type" }));
+    await user.click(screen.getByRole("button", { name: "Edit Sick" }));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(row()).toBeNull();
+    expect(screen.getByLabelText("Name")).toHaveValue("Sick");
 
-    await user.click(screen.getByRole("button", { name: "Add Absence Type" }));
-    await user.type(screen.getAllByRole("textbox")[0], "Jury duty");
-    await user.click(row()!);
+    await user.click(screen.getByRole("button", { name: "Add absence type" }));
+    await user.type(screen.getByLabelText("Name"), "Jury duty");
+    await user.click(screen.getByRole("button", { name: "Edit Sick" }));
     expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
   });
 
@@ -383,6 +391,7 @@ describe("settings dirty save controls", () => {
         input: expect.objectContaining({ useCompactRoleCertificationLabels: true }),
       }),
     );
+    expect(toast.success).toHaveBeenCalledWith("Schedule display saved");
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ useCompactRoleCertificationLabels: true }),
     );
@@ -411,31 +420,38 @@ describe("settings dirty save controls", () => {
     expect(screen.queryByRole("region", { name: "Unsaved changes" })).not.toBeInTheDocument();
   });
 
-  it("gives schedule rules distinct titles, descriptions, and divided rows", () => {
+  it("puts every schedule rule in one of two cards, each named control beside its words", () => {
     const { container } = render(
       <ScheduleRules organization={baseOrganization} onOrganizationSave={vi.fn()} />,
     );
 
-    const title = screen.getByText("Block overlapping shifts");
-    const description = screen.getByText("Nobody can work two shifts at once.");
-    const rows = container.querySelectorAll("[data-schedule-rule-row]");
-
-    expect(title.style).toMatchObject({
-      color: "var(--dg-color-text-primary)",
-      fontSize: "var(--dg-fs-body-sm)",
-      fontWeight: "600",
-    });
-    expect(description.style).toMatchObject({
-      color: "var(--dg-color-text-muted)",
-      fontSize: "var(--dg-type-field-title-size)",
-      fontWeight: "400",
-    });
+    expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
+      "Building the schedule",
+      "Pickups and swaps",
+    ]);
+    expect(
+      screen.getByText("Stops anyone from being scheduled for two shifts at the same time."),
+    ).toBeInTheDocument();
+    const rows = Array.from(container.querySelectorAll("[data-schedule-rule-row]"));
     expect(rows).toHaveLength(7);
-    for (const row of Array.from(rows).slice(1)) {
-      expect(row.getAttribute("style")).toContain(
-        "border-top: 1px solid var(--dg-color-border-light)",
-      );
+    for (const row of rows) {
+      const label = row.querySelector("label");
+      const control = document.getElementById(label?.htmlFor ?? "");
+      expect(row).toContainElement(control);
     }
+  });
+
+  it("says what staff see for each choice of open shifts", async () => {
+    const user = userEvent.setup();
+    render(<ScheduleRules organization={baseOrganization} onOrganizationSave={vi.fn()} />);
+
+    const shortages = screen.getByLabelText("Show coverage shortages to staff");
+    expect(shortages).toHaveTextContent("Shifts that fit their schedule");
+    await user.click(shortages);
+    await user.click(screen.getByRole("option", { name: "None" }));
+    expect(
+      screen.getByText("Shifts that still need staff. Staff don't see them."),
+    ).toBeInTheDocument();
   });
 
   it("saves pickups and swaps going ahead without approval, saying what that does first", async () => {
@@ -493,7 +509,9 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    expect(screen.getByText("Auto-build fills empty days with this.")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Auto-build puts this on people's empty days, up to 2 a week\./),
+    ).toBeInTheDocument();
     // Auto-build already uses it, so nothing is unsaved until something is edited.
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: /^discard$/i })).not.toBeInTheDocument();
@@ -569,7 +587,7 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    await user.click(screen.getByText("Readings"));
+    await user.click(screen.getByRole("button", { name: "Edit Readings" }));
 
     const saveButton = screen.getByRole("button", { name: /^save$/i });
     expect(saveButton).toBeDisabled();
@@ -616,7 +634,7 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    await user.click(screen.getByText("Readings"));
+    await user.click(screen.getByRole("button", { name: "Edit Readings" }));
 
     const input = screen.getByDisplayValue("Readings");
     const saveButton = screen.getByRole("button", { name: /^save$/i });
@@ -656,7 +674,7 @@ describe("settings dirty save controls", () => {
     expect(screen.queryByPlaceholderText("e.g. Readings")).not.toBeInTheDocument();
   });
 
-  it("indicator rows prompt before discarding a dirty edit on collapse", async () => {
+  it("indicator rows prompt before discarding a dirty edit when another row opens", async () => {
     const user = userEvent.setup();
     const indicator: IndicatorType = {
       id: 1,
@@ -668,21 +686,20 @@ describe("settings dirty save controls", () => {
 
     render(
       <Indicators
-        indicatorTypes={[indicator]}
+        indicatorTypes={[indicator, { ...indicator, id: 2, name: "Shower" }]}
         orgId="org-1"
         onChange={vi.fn()}
         canManageIndicatorTypes
       />,
     );
 
-    await user.click(screen.getByText("Readings"));
+    await user.click(screen.getByRole("button", { name: "Edit Readings" }));
 
     const input = screen.getByDisplayValue("Readings");
     await user.clear(input);
     await user.type(input, "Daily Readings");
 
-    // Clicking the row header again while dirty should prompt before closing.
-    await user.click(screen.getByText("Daily Readings"));
+    await user.click(screen.getByRole("button", { name: "Edit Shower" }));
 
     expect(
       await screen.findByRole("alertdialog", { name: /(save|discard) your changes/i }),
@@ -714,7 +731,7 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    await userEvent.setup().click(screen.getByText("Readings"));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Edit Readings" }));
 
     const input = screen.getByDisplayValue("Readings");
     const saveButton = screen.getByRole("button", { name: /^save$/i });
@@ -737,14 +754,14 @@ describe("settings dirty save controls", () => {
         items={[{ id: 1, orgId: "org-1", name: "RN", abbr: "RN", sortOrder: 0 }]}
         onSave={vi.fn().mockResolvedValue(undefined)}
         placeholder="Certification"
-        initialEditing
       />,
     );
 
+    await user.click(screen.getByRole("button", { name: "Edit RN" }));
     expect(screen.getByRole("button", { name: /^close$/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
 
-    const input = screen.getByPlaceholderText("Full name");
+    const input = screen.getByLabelText("Name");
     await user.clear(input);
     await user.type(input, "Charge Nurse");
 
@@ -816,14 +833,9 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    const coverageToggle = screen
-      .getAllByRole("button")
-      .find((button) => button.getAttribute("aria-expanded") === "false");
-
-    expect(coverageToggle).toBeDefined();
-    await user.click(coverageToggle!);
-
-    const staffInput = await screen.findByRole("spinbutton", { name: "Minimum Staff" });
+    const staffInput = await screen.findByRole("spinbutton", {
+      name: "Minimum staff, Supervisor, Days",
+    });
     const saveButton = screen.getByRole("button", { name: /^save$/i });
 
     expect(
@@ -841,7 +853,9 @@ describe("settings dirty save controls", () => {
 
     await user.click(discardButton);
 
-    expect(screen.getByRole("spinbutton", { name: "Minimum Staff" })).toHaveValue("2");
+    expect(screen.getByRole("spinbutton", { name: "Minimum staff, Supervisor, Days" })).toHaveValue(
+      "2",
+    );
     expect(screen.queryByRole("button", { name: /^discard$/i })).not.toBeInTheDocument();
   });
 
@@ -899,16 +913,14 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    const coverageToggle = screen
-      .getAllByRole("button")
-      .find((button) => button.getAttribute("aria-expanded") === "false");
-
-    expect(coverageToggle).toBeDefined();
-    await user.click(coverageToggle!);
-
+    await user.click(screen.getByRole("button", { name: "Days and max, Supervisor, Days" }));
     expect(screen.getByLabelText("Same every day")).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
-    const staffInput = await screen.findByRole("spinbutton", { name: "Minimum Staff" });
+    const staffInput = await screen.findByRole("spinbutton", {
+      name: "Minimum staff, Supervisor, Days",
+    });
     expect(staffInput).toHaveValue("0");
 
     await user.clear(staffInput);
@@ -978,21 +990,23 @@ describe("settings dirty save controls", () => {
         canEdit
       />,
     );
-    const toggle = screen
-      .getAllByRole("button")
-      .find((button) => button.getAttribute("aria-expanded") === "false");
-    await user.click(toggle!);
+    await user.click(screen.getByRole("button", { name: "Days and max, Supervisor, Days" }));
 
-    expect(screen.queryByRole("spinbutton", { name: "Maximum Staff" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("spinbutton", { name: "Maximum staff, Every day" }),
+    ).not.toBeInTheDocument();
     await user.click(screen.getByRole("checkbox", { name: "Set a maximum" }));
-    const most = screen.getByRole("spinbutton", { name: "Maximum Staff" });
+    const most = screen.getByRole("spinbutton", { name: "Maximum staff, Every day" });
     expect(most).toHaveValue("1");
 
-    const least = screen.getByRole("spinbutton", { name: "Minimum Staff" });
+    const least = screen.getByRole("spinbutton", { name: "Minimum staff, Every day" });
     await user.clear(least);
     await user.type(least, "3");
     await user.tab();
-    expect(screen.getByRole("spinbutton", { name: "Maximum Staff" })).toHaveValue("3");
+    expect(screen.getByRole("spinbutton", { name: "Maximum staff, Every day" })).toHaveValue("3");
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(saveCoverageRequirementsBatch).not.toHaveBeenCalled();
+    expect(screen.getByText("Maximum 3")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^save$/i }));
 
     await waitFor(() => {
@@ -1046,12 +1060,10 @@ describe("settings dirty save controls", () => {
         canEdit
       />,
     );
-    const toggle = screen
-      .getAllByRole("button")
-      .find((button) => button.getAttribute("aria-expanded") === "false");
-    await user.click(toggle!);
+    await user.click(screen.getByRole("button", { name: "Days and max, Supervisor, Days" }));
 
     expect(screen.queryByRole("checkbox", { name: "Set a maximum" })).not.toBeInTheDocument();
+    expect(screen.getByText("Available once a day needs at least 1.")).toBeInTheDocument();
   });
 
   it("coverage shows visible scheduled jobs and shift-only demand targets", () => {
@@ -1187,7 +1199,11 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    expect(screen.getAllByText("Day Shift").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole("columnheader", { name: "Day Shift" })).toBeInTheDocument();
+    expect(screen.getAllByRole("rowheader").map((header) => header.textContent)).toEqual([
+      "Supervisor",
+      "Shift only",
+    ]);
     expect(screen.queryByText(/^D$/)).not.toBeInTheDocument();
     expect(screen.queryByText("Regular Staff")).not.toBeInTheDocument();
     expect(screen.queryByText("Default shift job")).not.toBeInTheDocument();
@@ -1260,14 +1276,9 @@ describe("settings dirty save controls", () => {
     expect(screen.getAllByText("Day Shift").length).toBeGreaterThan(0);
     expect(screen.queryByText("Default shift job")).not.toBeInTheDocument();
 
-    const coverageToggle = screen
-      .getAllByRole("button")
-      .find((button) => button.getAttribute("aria-expanded") === "false");
-
-    expect(coverageToggle).toBeDefined();
-    await user.click(coverageToggle!);
-
-    const staffInput = await screen.findByRole("spinbutton", { name: "Minimum Staff" });
+    const staffInput = await screen.findByRole("spinbutton", {
+      name: "Minimum staff, Shift only, Day Shift",
+    });
     await user.clear(staffInput);
     await user.type(staffInput, "4");
     await user.click(screen.getByRole("button", { name: /^save$/i }));
@@ -1451,17 +1462,9 @@ describe("settings dirty save controls", () => {
       },
     ];
 
-    render(
-      <StringListSettings
-        label="Roles"
-        items={items}
-        onSave={vi.fn()}
-        placeholder="Role"
-        initialEditing
-        sectionTitle="Roles"
-      />,
-    );
+    render(<StringListSettings label="Roles" items={items} onSave={vi.fn()} placeholder="Role" />);
 
+    await user.click(screen.getByRole("button", { name: "Edit Charge" }));
     const input = screen.getByDisplayValue("Charge");
     const cancelButton = screen.getByRole("button", { name: /^close$/i });
     const saveButton = screen.getByRole("button", { name: /^save$/i });
@@ -1485,34 +1488,6 @@ describe("settings dirty save controls", () => {
     expect(saveButton).toBeDisabled();
     expect(screen.getByRole("button", { name: /^close$/i })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^discard$/i })).not.toBeInTheDocument();
-  });
-
-  it("keeps a sparse two-column string list card at the standard table width", () => {
-    const items: NamedItem[] = [
-      {
-        id: 1,
-        orgId: "org-1",
-        name: "Charge Nurse",
-        abbr: "CN",
-        sortOrder: 0,
-      },
-    ];
-
-    const { container } = render(
-      <StringListSettings
-        label="Roles"
-        items={items}
-        onSave={vi.fn()}
-        placeholder="Role"
-        sectionTitle="Roles"
-        maxWidth={1120}
-      />,
-    );
-
-    expect(container.querySelector(".dg-page-enter")).toHaveStyle({
-      maxWidth: "1120px",
-      margin: "0",
-    });
   });
 
   it("shows Close in clean departments edit mode and swaps to Discard without leaving edit mode", async () => {
@@ -1543,7 +1518,7 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: /^edit$/i }));
+    await user.click(screen.getByRole("button", { name: "Edit North" }));
 
     const input = screen.getByDisplayValue("North");
     const cancelButton = screen.getByRole("button", { name: /^close$/i });
@@ -1570,7 +1545,7 @@ describe("settings dirty save controls", () => {
     expect(screen.queryByRole("button", { name: /^discard$/i })).not.toBeInTheDocument();
   });
 
-  it("shows scheduled focus areas without requiring expansion in read mode", () => {
+  it("names the wings of a closed department, and none for one that is a single wing", () => {
     const departments: Department[] = [
       {
         id: 1,
@@ -1582,7 +1557,9 @@ describe("settings dirty save controls", () => {
         archivedAt: null,
       },
     ];
+    departments.push(makeDepartment({ id: 2, name: "Kitchen", type: "scheduled", sortOrder: 1 }));
     const focusAreas: FocusArea[] = [
+      makeFocusArea({ id: 9, orgId: "org-1", departmentId: 2, name: "Kitchen", sortOrder: 3 }),
       {
         id: 1,
         orgId: "org-1",
@@ -1625,8 +1602,8 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    expect(screen.getByText("3 wings")).toBeInTheDocument();
-    expect(screen.getByText("Spruce Wing")).toBeInTheDocument();
+    expect(screen.getByText("Wings: Cedar Wing, Birch Wing, Spruce Wing")).toBeInTheDocument();
+    expect(screen.getAllByText(/Wings?:/)).toHaveLength(1);
   });
 
   it("refuses a name another department's area already has, before saving", async () => {
@@ -1653,12 +1630,12 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    await user.click(screen.getAllByRole("button", { name: /^edit$/i })[0]);
+    await user.click(screen.getByRole("button", { name: "Edit Kitchen" }));
     const input = screen.getByDisplayValue("Oak");
     await user.clear(input);
     await user.type(input, "Spruce");
 
-    expect(screen.getByText(/named "Spruce", in different departments/)).toBeInTheDocument();
+    expect(screen.getByText("Another wing already uses that name.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
   });
 
@@ -1685,19 +1662,24 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: /^edit$/i }));
+    await user.click(screen.getByRole("button", { name: "Edit Nursing" }));
 
-    expect(screen.getByText(/No wings yet/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add Wing" })).toBeInTheDocument();
+    expect(screen.getByText("Add a wing so shifts can be scheduled here.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add wing" })).toBeInTheDocument();
   });
 
-  it("reorders departments from their keyboard handles", async () => {
+  it("saves the new order as soon as a department moves", async () => {
     const user = userEvent.setup();
     const departments: Department[] = [
       makeDepartment({ id: 1, orgId: "org-1", name: "North", sortOrder: 0 }),
       makeDepartment({ id: 2, orgId: "org-1", name: "South", sortOrder: 1 }),
     ];
 
+    vi.mocked(saveDepartments).mockResolvedValue([
+      { ...departments[1], sortOrder: 0 },
+      { ...departments[0], sortOrder: 1 },
+    ]);
+    const onDepartmentsChange = vi.fn();
     render(
       <DepartmentsSettings
         departments={departments}
@@ -1706,19 +1688,26 @@ describe("settings dirty save controls", () => {
         focusAreaLabel="Focus Areas"
         departmentLabel="Departments"
         canManageFocusAreas
-        onDepartmentsChange={vi.fn()}
+        onDepartmentsChange={onDepartmentsChange}
         onFocusAreasChange={vi.fn()}
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: /^edit$/i }));
     const handle = screen.getByRole("button", { name: /reorder south/i });
     handle.focus();
     await user.keyboard("{ArrowUp}");
 
+    await waitFor(() => expect(onDepartmentsChange).toHaveBeenCalled());
     expect(
-      screen.getAllByDisplayValue(/North|South/).map((input) => input.getAttribute("value")),
-    ).toEqual(["South", "North"]);
+      vi
+        .mocked(saveDepartments)
+        .mock.calls.at(-1)?.[1]
+        .map(({ id, sortOrder }) => [id, sortOrder]),
+    ).toEqual([
+      [2, 0],
+      [1, 1],
+    ]);
+    expect(toast.success).toHaveBeenCalledWith("Order saved", expect.anything());
   });
 
   it("saves only the focus areas a reorder moved, in one request, and keeps what failed as it was", async () => {
@@ -1760,10 +1749,8 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: /^edit$/i }));
     screen.getByRole("button", { name: /reorder east/i }).focus();
     await user.keyboard("{ArrowUp}");
-    await user.click(screen.getByRole("button", { name: /^save$/i }));
 
     await waitFor(() => expect(onFocusAreasChange).toHaveBeenCalled());
     expect(saveFocusAreas).toHaveBeenCalledTimes(1);
@@ -1824,7 +1811,7 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: /^edit$/i }));
+    await user.click(screen.getByRole("button", { name: "Edit North" }));
 
     expect(screen.queryByRole("button", { name: /color preset/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/^Color$/i)).not.toBeInTheDocument();
@@ -2161,7 +2148,7 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    await user.click(screen.getByText("Supervisor"));
+    await user.click(screen.getByRole("button", { name: "Edit Supervisor" }));
 
     const saveButton = screen.getByRole("button", { name: /^save$/i });
     expect(saveButton).toBeDisabled();
@@ -2176,7 +2163,7 @@ describe("settings dirty save controls", () => {
     expect(saveButton).toBeDisabled();
   });
 
-  it("job editors swap Close for Discard and prompt before collapsing dirty edits", async () => {
+  it("job editors swap Close for Discard, which puts the saved job back and stays open", async () => {
     const user = userEvent.setup();
     const jobs: JobDefinition[] = [
       {
@@ -2214,7 +2201,7 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    await user.click(screen.getByText("Mentor"));
+    await user.click(screen.getByRole("button", { name: "Edit Mentor" }));
 
     expect(screen.getByRole("button", { name: /^close$/i })).toBeInTheDocument();
 
@@ -2225,18 +2212,12 @@ describe("settings dirty save controls", () => {
     expect(screen.getByRole("button", { name: /^discard$/i })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^close$/i })).not.toBeInTheDocument();
 
-    await user.click(screen.getByText("Mentor Updated"));
+    await user.click(screen.getByRole("button", { name: /^discard$/i }));
 
-    expect(
-      await screen.findByRole("alertdialog", { name: /(save|discard) your changes/i }),
-    ).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /keep editing/i }));
-
-    expect(
-      screen.queryByRole("alertdialog", { name: /(save|discard) your changes/i }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByDisplayValue("Mentor Updated")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Mentor")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^close$/i }));
+    expect(screen.getByRole("button", { name: "Edit Mentor" })).toHaveFocus();
+    expect(upsertJobDefinition).not.toHaveBeenCalled();
   });
 
   it("Add Scheduled Job shows Cancel, and Cancel removes the unsaved draft without calling the API", async () => {
@@ -2381,7 +2362,7 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    await user.click(screen.getByText("Office"));
+    await user.click(screen.getByRole("button", { name: "Edit Office" }));
     await user.type(screen.getByDisplayValue("Office"), " Support");
     await user.click(screen.getByRole("button", { name: /^save$/i }));
 
@@ -2445,18 +2426,16 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    await user.click(screen.getByText("Office"));
+    await user.click(screen.getByRole("button", { name: "Edit Office" }));
     await user.type(screen.getByDisplayValue("Office"), " Support");
 
     const saveButton = screen.getByRole("button", { name: /^save$/i });
     expect(saveButton).toBeDisabled();
     expect(
-      screen.getByText(
-        /enter both a start and end time, or switch this general job to duration mode/i,
-      ),
+      screen.getByText(/choose both a start and an end time, or set a length instead/i),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /use duration instead/i }));
+    await user.click(screen.getByRole("button", { name: "Length" }));
 
     const [hoursInput] = screen.getAllByRole("spinbutton");
     await user.clear(hoursInput!);
@@ -2635,10 +2614,10 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    const supervisorRow = screen.getByText("Supervisor");
-    const mentorRow = screen.getByText("Mentor");
-    const chargeNurseRow = screen.getByText("Charge Nurse");
-    const officeRow = screen.getByText("Office");
+    const supervisorRow = screen.getByRole("button", { name: "Edit Supervisor" });
+    const mentorRow = screen.getByRole("button", { name: "Edit Mentor" });
+    const chargeNurseRow = screen.getByRole("button", { name: "Edit Charge Nurse" });
+    const officeRow = screen.getByRole("button", { name: "Edit Office" });
 
     expect(
       supervisorRow.compareDocumentPosition(mentorRow) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -2654,7 +2633,7 @@ describe("settings dirty save controls", () => {
     await user.type(screen.getByPlaceholderText("e.g. Supervisor"), "Draft Lead");
     await user.type(screen.getByPlaceholderText("e.g. SUP"), "DRF");
 
-    const draftRow = screen.getAllByText("Draft Lead")[0]!;
+    const draftRow = screen.getByDisplayValue("Draft Lead");
     expect(
       mentorRow.compareDocumentPosition(draftRow) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -2666,9 +2645,10 @@ describe("settings dirty save controls", () => {
     user: ReturnType<typeof userEvent.setup>,
     labels: { departments: RegExp[]; focusAreas: RegExp[]; shifts: RegExp[] },
   ) {
-    for (const label of labels.departments) await user.click(screen.getByLabelText(label));
-    for (const label of labels.focusAreas) await user.click(screen.getByLabelText(label));
-    for (const label of labels.shifts) await user.click(screen.getByLabelText(label));
+    for (const name of [...labels.departments, ...labels.focusAreas]) {
+      await user.click(screen.getByRole("button", { name }));
+    }
+    for (const name of labels.shifts) await user.click(screen.getByRole("checkbox", { name }));
   }
 
   it("starts a new scheduled job with nothing placed and only requires picks when narrowed to specific shifts", async () => {
@@ -2714,31 +2694,31 @@ describe("settings dirty save controls", () => {
 
     const saveButton = screen.getByRole("button", { name: /^save$/i });
     expect(saveButton).toBeDisabled();
-    expect(screen.getByLabelText(/^Nursing$/i)).not.toBeChecked();
-    expect(screen.queryByLabelText(/^North$/i)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/^Day Shift$/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Nursing", pressed: false })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "North" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Day Shift" })).not.toBeInTheDocument();
 
     await pickPlacement(user, {
       departments: [/^Nursing$/i],
       focusAreas: [/^North$/i],
       shifts: [/^Day Shift$/i],
     });
-    expect(screen.getByLabelText(/^Nursing$/i)).toBeChecked();
-    expect(screen.getByLabelText(/^North$/i)).toBeChecked();
-    expect(screen.getByLabelText(/^Day Shift$/i)).toBeChecked();
+    expect(screen.getByRole("button", { name: "Nursing", pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "North", pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Day Shift" })).toBeChecked();
 
     await user.type(screen.getByPlaceholderText("e.g. Supervisor"), "Supervisor");
     await user.type(screen.getByPlaceholderText("e.g. SUP"), "SUP");
 
     expect(saveButton).toBeEnabled();
 
-    await user.click(screen.getByLabelText(/^North$/i));
+    await user.click(screen.getByRole("button", { name: "North" }));
     expect(saveButton).toBeDisabled();
 
-    await user.click(screen.getByLabelText(/^North$/i));
+    await user.click(screen.getByRole("button", { name: "North" }));
     expect(saveButton).toBeDisabled();
 
-    await user.click(screen.getByLabelText(/^Day Shift$/i));
+    await user.click(screen.getByRole("checkbox", { name: "Day Shift" }));
     expect(saveButton).toBeEnabled();
   });
 
@@ -2829,27 +2809,28 @@ describe("settings dirty save controls", () => {
 
     const saveButton = screen.getByRole("button", { name: /^save$/i });
     expect(saveButton).toBeEnabled();
-    expect(screen.getByLabelText(/^North$/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^South$/i)).toBeInTheDocument();
-    expect(screen.queryByLabelText(/^East$/i)).not.toBeInTheDocument();
-    expect(screen.getByLabelText(/^Day Shift$/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^Night Shift$/i)).toBeInTheDocument();
-    expect(screen.queryByLabelText(/^Evening Shift$/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "North" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "South" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "East" })).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Day Shift" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Night Shift" })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Evening Shift" })).not.toBeInTheDocument();
 
-    await user.click(screen.getByLabelText(/^South$/i));
+    await user.click(screen.getByRole("button", { name: "South" }));
     expect(saveButton).toBeEnabled();
-    expect(screen.queryByLabelText(/^Night Shift$/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Night Shift" })).not.toBeInTheDocument();
 
-    await user.click(screen.getByLabelText(/^Specialty$/i));
-    expect(screen.getByLabelText(/^East$/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Specialty" }));
+    expect(screen.getByRole("button", { name: "East" })).toBeInTheDocument();
 
-    await user.click(screen.getByLabelText(/^East$/i));
-    expect(screen.queryByText("South · Night Shift")).not.toBeInTheDocument();
-    expect(screen.queryByText("East · Evening Shift")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "East" }));
+    expect(screen.queryByRole("checkbox", { name: "Night Shift" })).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Evening Shift" })).not.toBeChecked();
 
-    await user.click(screen.getByLabelText(/^Evening Shift$/i));
-    expect(screen.getByLabelText(/^Evening Shift$/i)).toBeChecked();
-    expect(screen.getByText("2 shifts selected")).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Evening Shift" }));
+    expect(screen.getByRole("checkbox", { name: "Evening Shift" })).toBeChecked();
+    await user.click(screen.getByRole("button", { name: /^Which shifts it is worked on/ }));
+    expect(screen.getByText("2 of 2 shifts")).toBeInTheDocument();
   });
 
   it("select all only changes the current placement container and leaves downstream picks explicit", async () => {
@@ -2937,24 +2918,21 @@ describe("settings dirty save controls", () => {
       shifts: [/^Day Shift$/i, /^Night Shift$/i],
     });
 
-    const [departmentSelectAll, focusAreaSelectAll, shiftSelectAll] =
-      screen.getAllByLabelText(/^select all$/i);
+    await user.click(screen.getByRole("button", { name: "Select all departments" }));
+    expect(screen.getByRole("button", { name: "East" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "East", pressed: false })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Evening Shift" })).not.toBeInTheDocument();
 
-    await user.click(departmentSelectAll!);
-    expect(screen.getByLabelText(/^East$/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^East$/i)).not.toBeChecked();
-    expect(screen.queryByLabelText(/^Evening Shift$/i)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Select all (?!departments)/ }));
+    expect(screen.getByRole("button", { name: "East", pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Evening Shift" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Evening Shift" })).not.toBeChecked();
 
-    await user.click(focusAreaSelectAll!);
-    expect(screen.getByLabelText(/^East$/i)).toBeChecked();
-    expect(screen.getByLabelText(/^Evening Shift$/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^Evening Shift$/i)).not.toBeChecked();
-
-    await user.click(shiftSelectAll!);
-    expect(screen.getByLabelText(/^Evening Shift$/i)).toBeChecked();
+    await user.click(screen.getByRole("checkbox", { name: "Select all shifts" }));
+    expect(screen.getByRole("checkbox", { name: "Evening Shift" })).toBeChecked();
   });
 
-  it("scheduled jobs inherit shift times by default and can switch into override mode", async () => {
+  it("scheduled jobs inherit shift times until one is changed, and go back to them", async () => {
     const user = userEvent.setup();
     const department = makeDepartment({
       id: 1,
@@ -3004,13 +2982,25 @@ describe("settings dirty save controls", () => {
       shifts: [/^Day Shift/i],
     });
 
-    expect(screen.getByText(/using 7:00 AM - 3:00 PM from the shift/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Day Shift starts: 7:00 AM" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Reset to shift time/ })).not.toBeInTheDocument();
 
-    await user.click(screen.getByLabelText(/override time/i));
+    await user.click(screen.getByRole("button", { name: "Day Shift starts: 7:00 AM" }));
+    await user.click(
+      within(screen.getByRole("group", { name: "Hour" })).getByRole("button", { name: "9" }),
+    );
 
-    expect(screen.getByText("Start")).toBeInTheDocument();
-    expect(screen.getByText("End")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^save$/i })).toBeEnabled();
+    expect(screen.getByLabelText("Day Shift starts: 9:00 AM")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^save$/i, hidden: true })).toBeEnabled();
+
+    await user.keyboard("{Escape}");
+    await user.click(
+      screen.getByRole("button", {
+        name: "Reset to shift time, 7:00 AM - 3:00 PM, for Day Shift",
+      }),
+    );
+    expect(screen.getByRole("button", { name: "Day Shift starts: 7:00 AM" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Reset to shift time/ })).not.toBeInTheDocument();
   });
 
   it.each([
@@ -3086,8 +3076,10 @@ describe("settings dirty save controls", () => {
         />,
       );
 
-      expect(screen.getAllByText("Nursing · North · Day Shift")).toHaveLength(2);
-      await user.click(screen.getByText("Supervisor"));
+      // The Shift only row and the job's own.
+      expect(screen.getAllByText("North")).toHaveLength(2);
+      expect(screen.getAllByText("Anyone")).toHaveLength(2);
+      await user.click(screen.getByRole("button", { name: "Edit Supervisor" }));
 
       const preview = document.querySelector<HTMLElement>('[data-job-shift-preview="10"]');
       expect(preview).not.toBeNull();
@@ -3168,7 +3160,7 @@ describe("settings dirty save controls", () => {
 
     expect(screen.queryByText("Default shift job")).not.toBeInTheDocument();
     expect(screen.getByText("Allow shifts without a job")).toBeInTheDocument();
-    await user.click(screen.getByText("Shift only"));
+    await user.click(screen.getByRole("button", { name: "Edit Shift only" }));
 
     const preview = document.querySelector<HTMLElement>('[data-job-shift-preview="10"]');
     expect(preview).not.toBeNull();
@@ -3278,6 +3270,7 @@ describe("settings dirty save controls", () => {
         sortOrder: 1,
         startTime: "23:00",
         endTime: "07:00",
+        color: "#BFDBFE",
       }),
     ];
 
@@ -3340,21 +3333,27 @@ describe("settings dirty save controls", () => {
       shifts: [/^Day Shift/i, /^Night Shift/i],
     });
 
-    await user.click(screen.getAllByLabelText(/override time/i)[1]!);
-    await user.click(screen.getAllByRole("button", { name: /color preset:/i })[1]!);
+    await user.click(screen.getByRole("button", { name: "Night Shift ends: 7:00 AM" }));
+    await user.click(
+      within(screen.getByRole("group", { name: "Hour" })).getByRole("button", { name: "8" }),
+    );
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: /^Color for Night Shift:/ }));
     await user.click(await screen.findByRole("button", { name: /^slate$/i }));
     await user.click(screen.getByRole("button", { name: /^save$/i }));
 
     await waitFor(() => {
       expect(upsertJobDefinition).toHaveBeenCalledWith(
         expect.objectContaining({
+          // A new job asks for either list; an existing one keeps its own rule.
+          eligibilityMode: "or",
           color: "",
           border: "",
           text: "",
           shiftTimeOverrides: {
             "11": {
               startTime: "23:00",
-              endTime: "07:00",
+              endTime: "08:00",
             },
           },
           shiftColorOverrides: {
@@ -3414,7 +3413,7 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    await user.click(screen.getByText("Vacation"));
+    await user.click(screen.getByRole("button", { name: "Edit Vacation" }));
 
     const saveButton = screen.getByRole("button", { name: /^save$/i });
     expect(saveButton).toBeDisabled();
@@ -3452,10 +3451,10 @@ describe("settings dirty save controls", () => {
         items={[{ id: 1, orgId: "org-1", name: "Charge Nurse", abbr: "CN", sortOrder: 0 }]}
         onSave={onSave}
         placeholder="Role"
-        initialEditing
       />,
     );
 
+    await user.click(screen.getByRole("button", { name: "Edit Charge Nurse" }));
     const input = screen.getByDisplayValue("Charge Nurse");
     await user.clear(input);
     await user.type(input, "https://bad.example");
@@ -3491,7 +3490,7 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: /^edit$/i }));
+    await user.click(screen.getByRole("button", { name: "Edit North" }));
     const input = screen.getByDisplayValue("North");
     await user.clear(input);
     await user.type(input, "www.bad.example");
@@ -3520,7 +3519,7 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    await user.click(screen.getByText("Readings"));
+    await user.click(screen.getByRole("button", { name: "Edit Readings" }));
     const input = screen.getByDisplayValue("Readings");
     await user.clear(input);
     await user.type(input, "https://bad.example");
@@ -3599,7 +3598,7 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    await user.click(screen.getByText("Office"));
+    await user.click(screen.getByRole("button", { name: "Edit Office" }));
     const input = screen.getByDisplayValue("Office");
     await user.clear(input);
     await user.type(input, "https://bad.example");
@@ -3635,7 +3634,7 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    await user.click(screen.getByText("Vacation"));
+    await user.click(screen.getByRole("button", { name: "Edit Vacation" }));
     const input = screen.getByDisplayValue("Vacation");
     await user.clear(input);
     await user.type(input, "https://bad.example");
