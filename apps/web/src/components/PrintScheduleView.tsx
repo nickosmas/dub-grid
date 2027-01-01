@@ -17,7 +17,7 @@ import { formatDateKey } from "@/lib/utils";
 import { Button } from "@/components/Button";
 import { CloseButton } from "@/components/ui/CloseButton";
 import { SpanTabs } from "@/components/ui/span-tabs";
-import type { PrintConfig } from "@/components/PrintOptionsModal";
+import type { PrintConfig } from "@/components/print-config";
 import { PRINT_FONT_SIZES, printType } from "@/components/print-font-sizes";
 import { printRowAwayDays, PrintSection, type PrintSectionProps } from "@/components/PrintSection";
 import { printKeyBlocks, type PrintedMarks } from "@/components/PrintKey";
@@ -104,6 +104,8 @@ interface PrintScheduleViewProps extends SharedSectionProps {
   /** Back to the print choices. */
   onBack?: () => void;
   onClose: () => void;
+  /** Drawn by the browser's own Print, which has already started. */
+  printingNow?: boolean;
   returnFocus?: RefObject<HTMLElement | null>;
 }
 
@@ -270,6 +272,7 @@ export default function PrintScheduleView({
   onConfigChange,
   onBack,
   onClose,
+  printingNow = false,
   returnFocus,
   ...sectionProps
 }: PrintScheduleViewProps) {
@@ -536,6 +539,7 @@ export default function PrintScheduleView({
   // Covers the browser's own Print as well as the button: the pages say when
   // they were printed, and a saved PDF is named for the schedule.
   const [printedAt, setPrintedAt] = useState(() => new Date());
+  const alreadyPrinting = useRef(printingNow);
   const documentTitle = [orgName, "schedule", wholeRange].filter(Boolean).join(" ");
   useEffect(() => {
     let pageTitle: string | null = null;
@@ -544,14 +548,22 @@ export default function PrintScheduleView({
       document.title = documentTitle;
       flushSync(() => setPrintedAt(new Date()));
     };
-    const after = () => {
+    const restoreTitle = () => {
       if (pageTitle !== null) document.title = pageTitle;
       pageTitle = null;
     };
+    const after = () => {
+      alreadyPrinting.current = false;
+      restoreTitle();
+    };
+    if (alreadyPrinting.current) {
+      pageTitle = document.title;
+      document.title = documentTitle;
+    }
     window.addEventListener("beforeprint", before);
     window.addEventListener("afterprint", after);
     return () => {
-      after();
+      restoreTitle();
       window.removeEventListener("beforeprint", before);
       window.removeEventListener("afterprint", after);
     };
