@@ -70,10 +70,6 @@ export function personStatCardsRange(today: string): { startDate: string; endDat
   return { startDate: month.startDate, endDate: ahead > month.endDate ? ahead : month.endDate };
 }
 
-function daysApart(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
-}
-
 function minutesOf(time: string | null): number | null {
   const match = time?.match(/^(\d{1,2}):(\d{2})/);
   return match ? Number(match[1]) * 60 + Number(match[2]) : null;
@@ -82,8 +78,10 @@ function minutesOf(time: string | null): number | null {
 /** The first shift that hasn't started. One with no set hours counts as started on its day. */
 function findNextShift(input: PersonStatCardsInput): NextShift | null {
   const { person, shifts, today, nowMinutes, lookups, timeZone } = input;
-  const last = addDaysToIsoDate(today, NEXT_SHIFT_DAYS);
-  for (let date = today; date <= last; date = addDaysToIsoDate(date, 1)) {
+  // Counted in days: stepping the date itself in the loop's header, with a callback
+  // reading it, makes the production build drop the helper's import.
+  for (let daysAway = 0; daysAway <= NEXT_SHIFT_DAYS; daysAway += 1) {
+    const date = addDaysToIsoDate(today, daysAway);
     const entry = shifts[`${person.id}_${date}`];
     if (!entry || entry.isDelete || entry.draftKind === "deleted") continue;
     const starts = splitSegmentTimes(entry.customStartTime);
@@ -118,7 +116,7 @@ function findNextShift(input: PersonStatCardsInput): NextShift | null {
     const focusAreaId = next.assignment.focusAreaId ?? next.shift?.focusAreaId ?? null;
     return {
       date,
-      daysAway: daysApart(today, date),
+      daysAway,
       shiftName,
       jobName: jobName?.trim().toLowerCase() === shiftName.trim().toLowerCase() ? null : jobName,
       focusAreaName:

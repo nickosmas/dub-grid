@@ -2430,38 +2430,14 @@ button.dg-cc-sg-main {
   gap: 6px;
   max-width: 45%;
 }
+/* A day's pill on the schedule: 74 by 43 in two weeks, wider in one. */
 .dg-job-pill {
-  display: inline-flex;
   flex: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-width: 52px;
-  max-width: 76px;
-  min-height: 38px;
-  padding: 4px 8px;
-  border: 1px solid;
-  border-radius: var(--dg-radius-md);
-  text-align: center;
+  width: 74px;
+  height: 43px;
 }
 .dg-job-pill--name {
-  max-width: 140px;
-}
-.dg-job-pill-shift,
-.dg-job-pill-job {
-  min-width: 0;
-  max-width: 100%;
-  overflow-x: clip;
-  font-size: var(--dg-fs-badge);
-  font-weight: 600;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dg-job-pill-shift {
-  font-size: var(--dg-fs-caption);
-  font-weight: 700;
+  width: 120px;
 }
 .dg-job-section,
 .dg-job-hours,
@@ -2630,10 +2606,12 @@ button.dg-cc-sg-main {
 }
 .dg-job-shift-preview {
   flex: none;
-  width: 76px;
+  width: 74px;
+  /* Taller than the fields beside it, so it overhangs them evenly. */
+  margin: -3px 0;
 }
 .dg-job-shifts--names .dg-job-shift-preview {
-  width: 140px;
+  width: 120px;
 }
 .dg-job-time-range {
   display: flex;

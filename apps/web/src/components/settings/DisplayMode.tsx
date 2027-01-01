@@ -1,7 +1,7 @@
 "use client";
 
 import { changeFailedMessage } from "@/lib/organization-view-cookie";
-import { TruncationHint } from "@/components/ui/truncation-hint";
+import { SamplePill } from "@/components/schedule-grid/SamplePill";
 import React, { useEffect, useState, useCallback } from "react";
 import { JobDefinition, Organization, ShiftCategory, ShiftDisplayMode } from "@/types";
 import { Button } from "@/components/Button";
@@ -13,7 +13,7 @@ import { UnsavedChangesBar, UnsavedChangesScope } from "@/components/ui/UnsavedC
 import { buildShiftDisplayParts } from "@/lib/assignable-shifts";
 import { resolveJobColorsForShift } from "@/lib/job-placement";
 import { useTheme } from "next-themes";
-import { FILLED_PILL_BORDER, resolveShiftPillColors } from "@/lib/colors";
+import { resolveShiftPillColors } from "@/lib/colors";
 import { Switch } from "@/components/ui/switch";
 import { changedElsewhereMessage } from "@dubgrid/domain";
 
@@ -114,7 +114,6 @@ function DisplayModePreviewPill({
   mode: ShiftDisplayMode;
   sample: PreviewShift;
 }) {
-  const showSecondaryLine = !!sample.secondaryLabel;
   const { resolvedTheme } = useTheme();
   const resolved = resolveShiftPillColors(
     { color: sample.color, text: sample.text, border: sample.border },
@@ -122,77 +121,14 @@ function DisplayModePreviewPill({
   );
 
   return (
-    <div
-      data-shift-pill="single"
-      style={{
-        background: resolved.color,
-        border: FILLED_PILL_BORDER,
-        borderRadius: "var(--dg-radius-md)",
-        color: resolved.text,
-        display: "flex",
-        flex: 1,
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: showSecondaryLine ? 1 : 0,
-        minWidth: 0,
-        overflow: "hidden",
-        padding: mode === "name" ? "2px 6px" : "2px 3px",
-        textAlign: "center",
-      }}
-    >
-      <TruncationHint content={sample.primaryLabel}>
-        <span
-          style={
-            mode === "name"
-              ? {
-                  fontSize: "var(--dg-fs-caption)",
-                  fontWeight: 600,
-                  lineHeight: 1.2,
-                  paddingTop: "0.1em",
-                  marginTop: "-0.1em",
-                  maxWidth: "100%",
-                  overflow: "hidden",
-                  overflowWrap: "break-word" as const,
-                  display: "-webkit-box",
-                  WebkitBoxOrient: "vertical" as const,
-                  WebkitLineClamp: showSecondaryLine ? 1 : 2,
-                }
-              : {
-                  fontSize: "var(--dg-fs-title)",
-                  fontWeight: 600,
-                  lineHeight: 1.2,
-                  maxWidth: "100%",
-                  minWidth: 0,
-                  overflowX: "clip",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                }
-          }
-        >
-          {sample.primaryLabel}
-        </span>
-      </TruncationHint>
-      {showSecondaryLine ? (
-        <TruncationHint content={sample.secondaryLabel}>
-          <span
-            style={{
-              fontSize: "var(--dg-fs-footnote)",
-              fontWeight: 700,
-              lineHeight: 1.3,
-              maxWidth: "100%",
-              minWidth: 0,
-              overflowX: "clip",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-              opacity: 0.78,
-            }}
-          >
-            {sample.secondaryLabel}
-          </span>
-        </TruncationHint>
-      ) : null}
-    </div>
+    <SamplePill
+      primary={sample.primaryLabel}
+      secondary={sample.secondaryLabel}
+      background={resolved.color}
+      color={resolved.text}
+      mode={mode}
+      style={{ flex: 1 }}
+    />
   );
 }
 
