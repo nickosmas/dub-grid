@@ -1,7 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
-import PrintOptionsModal, { type PrintConfig } from "@/components/PrintOptionsModal";
+import PrintOptionsModal from "@/components/PrintOptionsModal";
+import type { PrintConfig } from "@/components/print-config";
 import type { FocusArea } from "@/types";
 
 const focusAreas: FocusArea[] = [
@@ -10,6 +11,25 @@ const focusAreas: FocusArea[] = [
 ];
 
 describe("PrintOptionsModal", () => {
+  it("keeps the choices as they stand for the browser's own Print", async () => {
+    const user = userEvent.setup();
+    const choicesRef: { current: PrintConfig | null } = { current: null };
+    const { unmount } = render(
+      <PrintOptionsModal
+        focusAreas={focusAreas}
+        currentSpanWeeks={1}
+        viewStart={new Date(2026, 9, 18)}
+        choicesRef={choicesRef}
+        onPrint={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    await user.click(screen.getByText("Black and white"));
+    expect(choicesRef.current).toMatchObject({ color: "mono", starts: ["2026-10-18"] });
+    unmount();
+    expect(choicesRef.current).toBeNull();
+  });
+
   it("selects and clears every area with the All checkbox, which is mixed between", async () => {
     const user = userEvent.setup();
     const onPrint = vi.fn();
