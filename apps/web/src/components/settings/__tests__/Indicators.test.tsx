@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Indicators from "@/components/settings/Indicators";
 import {
   checkIndicatorTypeDependencies,
   deleteIndicatorType,
+  type DependencyInfo,
   upsertIndicatorType,
 } from "@/features/settings/client";
 import type { IndicatorType } from "@/types";
@@ -53,6 +54,29 @@ describe("Schedule notes settings", () => {
     expect(upsertIndicatorType).toHaveBeenCalledWith(
       expect.objectContaining({ id: 1, name: "Shower", color: "#123456" }),
     );
+  });
+
+  it("keeps an edit open in one note when another is archived", async () => {
+    const user = userEvent.setup();
+    let answer = (_uses: DependencyInfo) => {};
+    vi.mocked(checkIndicatorTypeDependencies).mockReturnValue(
+      new Promise<DependencyInfo>((resolve) => {
+        answer = resolve;
+      }),
+    );
+    vi.mocked(deleteIndicatorType).mockResolvedValue({ success: true });
+    const { onChange } = renderNotes([note(1, "Shower"), note(2, "Readings")]);
+
+    await user.click(screen.getByRole("button", { name: "Edit Shower" }));
+    await user.click(screen.getByRole("button", { name: "Archive" }));
+    await user.click(screen.getByRole("button", { name: "Edit Readings" }));
+    await user.type(screen.getByLabelText("Name"), " aloud");
+    answer({ hasDependencies: false, hasAnyReferences: false, summary: "" });
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(onChange).toHaveBeenCalled());
+    expect(screen.getByDisplayValue("Readings aloud")).toBeInTheDocument();
   });
 
   it("doesn't list a new note twice when it arrives before its save returns", async () => {

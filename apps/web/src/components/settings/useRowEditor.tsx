@@ -137,6 +137,8 @@ export function useRowEditor<Row extends { id: number }, Draft>({
     save,
     discard: () => show(openId),
     close: () => show(null),
+    /** For a row that was archived: an edit open in another row stays. */
+    closeRow: (id: RowId) => setState((current) => (current?.id === id ? null : current)),
     unsavedChangesDialog,
   };
 }

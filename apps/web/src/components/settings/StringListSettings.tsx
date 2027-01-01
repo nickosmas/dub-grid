@@ -214,7 +214,7 @@ function StringListRows({
         list.current.filter((candidate) => candidate.id !== item.id),
         isPermanent ? [item.id] : [],
       );
-      if (isSaved) editor.close();
+      if (isSaved) editor.closeRow(item.id);
     },
     onRename: (item) => editor.focusName(item.id),
   });

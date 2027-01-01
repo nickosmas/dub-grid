@@ -141,7 +141,7 @@ export default function Indicators({
     onRemove: async (note, isPermanent) => {
       try {
         await deleteIndicatorType(note.id, orgId, isPermanent);
-        editor.close();
+        editor.closeRow(note.id);
         onChange(notes.current.filter((candidate) => candidate.id !== note.id));
         toast.success(isPermanent ? "Schedule note deleted" : "Schedule note archived");
       } catch (error) {

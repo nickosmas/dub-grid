@@ -863,7 +863,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:78a83b5175ba9d9a021df2e8c20f72e902017c579ca68c8730f44ae91b720fd6"
+      "evidenceFingerprint": "sha256:0dbf335ce5f61033cb8756c680ca2bab5b44a95486f6aff72afb1701a9d2a4d8"
     },
     {
       "id": "person-detail",
@@ -1011,7 +1011,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:0a6ede7945e17d9df212c4f8a06638845dd07bad81d863ee97dae059548dba36"
+      "evidenceFingerprint": "sha256:49ef70aa670dd6e832938640bda72f0139ef2dde8595441ce99e365f7f8907ac"
     },
     {
       "id": "organization",
@@ -1854,7 +1854,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:42711896e9377d0ff36e9c070501acd203d714247327337bbd12927a5c36791d"
+      "evidenceFingerprint": "sha256:b5cc1dfd72168be2df9703f2ebe8ff1e2f4d07846b2fd7b5b40d34de8f1538be"
     },
     {
       "id": "roles-certifications-indicators",
@@ -1910,7 +1910,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:2cf58f7f47d5d304ce7a706c6564d6aa18f476a1cd0379ed5e1325da457a59db"
+      "evidenceFingerprint": "sha256:9d8cdc3826c7003ddcf6115ce4af35552621793b9b58a7dcf4a63d23166c41b7"
     },
     {
       "id": "organization-activity-controls",
@@ -2031,7 +2031,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:61cbeb75326180852514503e197cd2684d65778414cef602182c9eea6d90eed5"
+      "evidenceFingerprint": "sha256:bbc85cfa4f0c0b9f037dc66f512d33a28dc479d7e21b2e0ba00aaa590c14efce"
     },
     {
       "id": "shifts-jobs-absences",
@@ -2094,7 +2094,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:377e052de3f87a5cbab50d92ba2ee76f83ab45fefcbac1d7dbd1fe910a1a4849"
+      "evidenceFingerprint": "sha256:74436f078c475b55ef2312eda7fd0cc90f881eb865a65474bd149866ece5f5a0"
     },
     {
       "id": "schedule-tools",
@@ -2310,7 +2310,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:215cfa9e82f44b5fe06ef9e711cf1359db17c298c82350849e27478fc419d4c3"
+      "evidenceFingerprint": "sha256:5b1bb31595bbc56fcaa34c1e6118e209722a5bd09a982932f36d84a7548139f8"
     }
   ],
   "surfaceExclusions": [

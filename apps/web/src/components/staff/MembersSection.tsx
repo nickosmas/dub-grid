@@ -1712,6 +1712,7 @@ export function MembersSection({
               onClose={() => setFilterOpen(false)}
               onFilterAccountChange={managementFilters.setFilterAccount}
               onFilterRoleChange={managementFilters.setFilterRole}
+              showAccountFilter={canViewEmployeeDetails || canManageEmployees}
             />
           )}
 

@@ -924,6 +924,18 @@ describe("MembersSection — management roster filters", () => {
     expect(screen.queryByRole("group", { name: /Sort/ })).not.toBeInTheDocument();
   });
 
+  it("offers no Account filter to someone who isn't told about accounts", async () => {
+    const user = userEvent.setup();
+    mockDirectory = [makePerson({ personId: "person-1" })];
+    renderMembersSection({ canManageEmployees: false, canViewEmployeeDetails: false });
+
+    await showManagementView(user);
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+
+    expect(screen.getByRole("group", { name: "Access role" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Account" })).not.toBeInTheDocument();
+  });
+
   it("filters the roster by access role", async () => {
     const user = userEvent.setup();
     mockDirectory = [

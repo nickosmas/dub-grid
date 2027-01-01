@@ -303,7 +303,7 @@ export function DepartmentSection({
           };
         });
         if (!result) return;
-        editor.close();
+        editor.closeRow(id);
         const outcome = `${name} ${isPermanent ? "deleted" : "archived"}`;
         if (result.failedAreaWrites > 0) {
           toast.error(`${outcome}, but not all its ${areasNoun} were. Try again.`);

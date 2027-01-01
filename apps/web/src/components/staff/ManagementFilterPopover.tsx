@@ -28,6 +28,7 @@ export function ManagementFilterPopover({
   onFilterAccountChange,
   onClearAll,
   hasActiveFilters,
+  showAccountFilter,
 }: {
   open: boolean;
   onClose: () => void;
@@ -38,6 +39,8 @@ export function ManagementFilterPopover({
   onFilterAccountChange: (value: StaffAccountState[]) => void;
   onClearAll: () => void;
   hasActiveFilters: boolean;
+  /** Only for viewers who are told whose account is whose. */
+  showAccountFilter: boolean;
 }) {
   return (
     <FilterPanelShell
@@ -58,17 +61,19 @@ export function ManagementFilterPopover({
           onChange={onFilterRoleChange}
         />
       </FilterField>
-      <FilterField
-        label="Account"
-        onClear={filterAccount.length > 0 ? () => onFilterAccountChange([]) : undefined}
-      >
-        <CheckboxChoices
-          aria-label="Account"
-          items={ACCOUNT_ITEMS}
-          value={filterAccount}
-          onChange={onFilterAccountChange}
-        />
-      </FilterField>
+      {showAccountFilter ? (
+        <FilterField
+          label="Account"
+          onClear={filterAccount.length > 0 ? () => onFilterAccountChange([]) : undefined}
+        >
+          <CheckboxChoices
+            aria-label="Account"
+            items={ACCOUNT_ITEMS}
+            value={filterAccount}
+            onChange={onFilterAccountChange}
+          />
+        </FilterField>
+      ) : null}
     </FilterPanelShell>
   );
 }

@@ -185,7 +185,7 @@ export default function AbsenceTypesSettings({
     onRemove: async (type, isPermanent) => {
       try {
         await deleteAbsenceType(type.id, orgId, isPermanent);
-        editor.close();
+        editor.closeRow(type.id);
         onChange(types.current.filter((candidate) => candidate.id !== type.id));
         toast.success(isPermanent ? "Absence type deleted" : "Absence type archived");
       } catch (error) {
