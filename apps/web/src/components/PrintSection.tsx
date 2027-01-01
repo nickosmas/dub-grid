@@ -4,6 +4,7 @@ import type {
   AbsenceType,
   AssignmentDefinition,
   CoverageRequirement,
+  GridOpenShift,
   Employee,
   FocusArea,
   IndicatorType,
@@ -34,6 +35,7 @@ import { DAY_LABELS } from "@/lib/constants";
 import {
   buildSectionRequirements,
   buildSectionTotalRows,
+  withOpenShiftNeeds,
 } from "@/components/schedule-grid/sectionTotals";
 import { borderColor, FILLED_PILL_BORDER, getReadableTextOnSurface } from "@/lib/colors";
 import { buildShiftDisplayParts } from "@/lib/assignable-shifts";
@@ -197,6 +199,8 @@ export interface PrintSectionProps {
   orgRoles: NamedItem[];
   focusAreas: FocusArea[];
   coverageRequirements?: CoverageRequirement[];
+  /** Every area's; the section counts its own in the totals. */
+  openShifts?: GridOpenShift[];
   getCustomShiftTimes?: (
     empId: string,
     date: Date,
@@ -287,6 +291,7 @@ export function PrintSection({
   orgRoles,
   focusAreas,
   coverageRequirements,
+  openShifts,
   getCustomShiftTimes,
   segmentsForKey,
   splitAtIndex,
@@ -361,6 +366,10 @@ export function PrintSection({
     () => assignments.filter((sc) => sc.focusAreaId === focusAreaId || sc.focusAreaId == null),
     [assignments, focusAreaId],
   );
+  const sectionOpenShifts = useMemo(
+    () => openShifts?.filter((openShift) => openShift.focusAreaId === focusAreaId),
+    [openShifts, focusAreaId],
+  );
   const totalRows = useMemo(
     () =>
       buildSectionTotalRows({
@@ -372,6 +381,7 @@ export function PrintSection({
         shiftCategories,
         focusAreas,
         sectionAreaId: focusAreaId,
+        openShifts: sectionOpenShifts,
       }),
     [
       dates,
@@ -382,17 +392,32 @@ export function PrintSection({
       shiftCategories,
       focusAreas,
       focusAreaId,
+      sectionOpenShifts,
     ],
   );
   const requirements = useMemo(
     () =>
-      buildSectionRequirements({
+      withOpenShiftNeeds({
+        requirements: buildSectionRequirements({
+          dates,
+          coverageRequirements,
+          sectionAreaId: focusAreaId,
+          countable,
+        }),
+        totalRows,
         dates,
-        coverageRequirements,
-        sectionAreaId: focusAreaId,
-        countable,
+        openShifts: sectionOpenShifts,
+        assignmentById,
       }),
-    [dates, coverageRequirements, focusAreaId, countable],
+    [
+      dates,
+      coverageRequirements,
+      focusAreaId,
+      countable,
+      totalRows,
+      sectionOpenShifts,
+      assignmentById,
+    ],
   );
 
   if (employees.length === 0) return null;

@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import ProgressBar from "@/components/ProgressBar";
 import AuthProvider from "@/components/AuthProvider";
 import ConsentRecordSync from "@/components/ConsentRecordSync";
 import QueryProvider from "@/components/QueryProvider";
@@ -77,7 +79,20 @@ async function verifiedSessionUserId(): Promise<string | null> {
   return (await verifyAccessToken(session.access_token))?.userId ?? null;
 }
 
-export default async function AppLayout({ children }: { children: React.ReactNode }) {
+/**
+ * The bar the app shows while this layout reads the session. It is here and not
+ * in app/loading.tsx, which also covers the public pages: React sends what is
+ * under such a boundary hidden and shows it a moment later, so they opened blank.
+ */
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense fallback={<ProgressBar loading />}>
+      <AppProviders>{children}</AppProviders>
+    </Suspense>
+  );
+}
+
+async function AppProviders({ children }: { children: React.ReactNode }) {
   // The first auth call and the realtime socket both go to Supabase; opening
   // the connection with the document saves their DNS and TLS round trips.
   // supabase-js fetches without credentials, hence the anonymous pool.
@@ -108,7 +123,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <ConsentRecordSync />
       <PostHogProvider enabled={posthogEnabled}>
         <QueryProvider initialFeatureFlags={initialFeatureFlags}>
-          {/* No Suspense boundary here on purpose. It used to wrap this whole
+          {/* No Suspense boundary here on purpose. It used to wrap this
               subtree — every page — to satisfy OnboardingGate's
               useSearchParams(). Next renders a boundary's fallback into the
               static HTML when something inside reads search params, so

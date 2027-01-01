@@ -102,7 +102,11 @@ import {
 import { buildScheduleGridModel } from "./schedule-grid/model";
 import { ShiftDetailHoverCard, type ShiftDetailEntry } from "./schedule-grid/ShiftDetailHoverCard";
 import { orderAwayAllPeriod } from "./schedule-grid/awayAllPeriod";
-import { buildSectionRequirements, buildSectionTotalRows } from "./schedule-grid/sectionTotals";
+import {
+  buildSectionRequirements,
+  buildSectionTotalRows,
+  withOpenShiftNeeds,
+} from "./schedule-grid/sectionTotals";
 import { sameSearchHighlight } from "./schedule-grid/searchHighlight";
 import type {
   CorrectionMark,
@@ -1347,6 +1351,7 @@ const SectionBlock = memo(function SectionBlock({
         shiftCategories,
         focusAreas,
         sectionAreaId: sectionFocusArea?.id,
+        openShifts,
       }),
     [
       weekDates,
@@ -1357,6 +1362,7 @@ const SectionBlock = memo(function SectionBlock({
       shiftCategories,
       focusAreas,
       sectionFocusArea?.id,
+      openShifts,
     ],
   );
 
@@ -1364,13 +1370,27 @@ const SectionBlock = memo(function SectionBlock({
 
   const categoryRequirementsByDay = useMemo(
     () =>
-      buildSectionRequirements({
+      withOpenShiftNeeds({
+        requirements: buildSectionRequirements({
+          dates: weekDates,
+          coverageRequirements,
+          sectionAreaId: sectionFocusArea?.id,
+          countable: countableAssignmentDefinitions,
+        }),
+        totalRows,
         dates: weekDates,
-        coverageRequirements,
-        sectionAreaId: sectionFocusArea?.id,
-        countable: countableAssignmentDefinitions,
+        openShifts,
+        assignmentById,
       }),
-    [coverageRequirements, sectionFocusArea?.id, weekDates, countableAssignmentDefinitions],
+    [
+      coverageRequirements,
+      sectionFocusArea?.id,
+      weekDates,
+      countableAssignmentDefinitions,
+      totalRows,
+      openShifts,
+      assignmentById,
+    ],
   );
 
   // For cross-focus-area pill detection: map label → home focus area name for
@@ -5497,7 +5517,12 @@ const SectionBlock = memo(function SectionBlock({
                       const required = categoryRequirementsByDay[index]?.[row.categoryId] ?? 0;
                       const hasRequirement = required > 0;
                       const isMet = count >= required;
-                      const displayValue = count > 0 || hasRequirement ? String(count) : "-";
+                      // A need can differ by day, so the same count may be short on only one of them.
+                      const displayValue = !isMet
+                        ? `${count}/${required}`
+                        : count > 0
+                          ? String(count)
+                          : "-";
                       const hintContent = hasRequirement
                         ? `${row.label}: ${count}/${required}`
                         : count > 0

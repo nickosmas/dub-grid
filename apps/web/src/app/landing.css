@@ -819,6 +819,12 @@
   overflow: hidden;
   border-radius: 38px 38px 0 0;
 }
+/* Drawn as it nears the screen. Only where the size is fixed, so nothing moves,
+   and never in a demo, whose easing would wait for the scroll and start pale. */
+.landing-illustration .landing-picture:not(.landing-size-phone),
+.landing-illustration .landing-phone-screen {
+  content-visibility: auto;
+}
 [data-if],
 [data-frames] {
   display: contents;
@@ -1198,8 +1204,12 @@ button.landing-access-value[aria-expanded="true"] {
 .landing-demo-control[data-waiting] {
   visibility: hidden;
 }
+/* It moves by `translate` on a layer of its own, and nothing it draws leaves its
+   box: a browser that repaints only the box leaves a trail of what did. */
 .landing-tap {
   position: absolute;
+  top: 0;
+  left: 0;
   width: 48px;
   height: 48px;
   margin: -24px 0 0 -24px;
@@ -1208,6 +1218,7 @@ button.landing-access-value[aria-expanded="true"] {
   background: rgba(22, 24, 29, 0.42);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
   pointer-events: none;
+  will-change: translate, transform;
   animation: landing-tap-in 260ms ease-out;
   transition: transform 160ms ease-out;
 }
@@ -1298,28 +1309,31 @@ button.landing-access-value[aria-expanded="true"] {
 /* A web screen is clicked with a mouse. On a phone it is tapped, like the app. */
 @media (min-width: 761px) {
   .landing-tap[data-pointer="mouse"] {
-    width: 0;
-    height: 0;
-    margin: 0;
+    /* The tip of the arrow is 16px in from the corner of its box. */
+    margin: -16px 0 0 -16px;
     border: 0;
+    border-radius: 0;
     background: none;
     box-shadow: none;
     transform: none;
     animation: landing-mouse-in 700ms cubic-bezier(0.3, 0, 0.2, 1);
-    transition:
-      left 700ms cubic-bezier(0.3, 0, 0.2, 1),
-      top 700ms cubic-bezier(0.3, 0, 0.2, 1);
+    transition: translate 700ms cubic-bezier(0.3, 0, 0.2, 1);
   }
   .landing-tap svg {
     position: absolute;
-    top: -2px;
-    left: -2px;
+    top: 14px;
+    left: 14px;
     display: block;
     max-width: none;
     overflow: visible;
     stroke-linejoin: round;
     stroke-linecap: round;
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
+  }
+  .landing-tap [data-part="shadow"] {
+    fill: none;
+    stroke: #000000;
+    stroke-width: 4;
+    opacity: 0.16;
   }
   .landing-tap [data-shape="arrow"] {
     fill: #16181d;
@@ -1328,8 +1342,8 @@ button.landing-access-value[aria-expanded="true"] {
   }
   /* The tip of the finger lands where the tip of the arrow was. */
   .landing-tap [data-shape="hand"] {
-    top: -2.5px;
-    left: -9.4px;
+    top: 13.5px;
+    left: 6.6px;
     fill: var(--dg-color-on-brand-surface);
     stroke: #16181d;
     stroke-width: 1.4;
@@ -1631,6 +1645,9 @@ html:not(.dark) .landing-dark {
   }
 }
 @media (max-width: 350px) {
+  .landing-headline {
+    font-size: 14vw;
+  }
   .landing-phone {
     --phone-scale: 0.58;
   }

@@ -12395,6 +12395,7 @@ function SchedulerContent({
               returnFocus={printTriggerRef}
               focusAreas={orderedFocusAreas}
               coverageRequirements={coverageRequirements}
+              openShifts={gridOpenShifts}
               assignments={assignments}
               shiftCategories={shiftCategories}
               jobs={jobs}

@@ -80,6 +80,7 @@ type SharedSectionProps = Pick<
   | "orgRoles"
   | "focusAreas"
   | "coverageRequirements"
+  | "openShifts"
   | "getCustomShiftTimes"
   | "segmentsForKey"
   | "shiftDisplayMode"

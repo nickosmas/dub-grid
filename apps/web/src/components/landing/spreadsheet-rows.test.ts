@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import heroSchedule from "./hero-schedule.json";
-import { COUNTS, ROWS } from "./spreadsheet-rows";
+import { COUNTS, ROWS, SHORT_DAYS } from "./spreadsheet-rows";
 
 const TYPED_TIMES: Record<string, string> = { "7-3": "D", "3-11": "E" };
 const CALL_OFF = /^C\/O\b/;
@@ -76,5 +76,15 @@ describe("the landing page's spreadsheet", () => {
       expect(isWrong(entry, day)).toBe(true);
       expect(entry.fixed.replace(/[?!]$/, "")).toBe(actual[day]);
     });
+  });
+
+  it("is short of people on Christmas evening and no other day", () => {
+    const count = (day: number, codes: string[]) =>
+      schedule.flatMap((days) => days[day]!.split("+")).filter((code) => codes.includes(code))
+        .length;
+    const short = COUNTS.map((_, day) => day).filter(
+      (day) => count(day, ["D", "Ds"]) < 2 || count(day, ["E", "Es"]) < 2,
+    );
+    expect(short).toEqual(SHORT_DAYS);
   });
 });

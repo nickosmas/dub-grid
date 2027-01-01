@@ -84,7 +84,8 @@ const hero = {
   data: () => ({
     staff: Object.keys(HERO_ROWS),
     shifts: () => schedule(THIS_PERIOD, HERO_ROWS),
-    needs: [openEvening("2026-12-25", 3)],
+    // Every day needs the same, and only Christmas, with two call-offs, falls short.
+    coverage: [minimumStaff(1, DAY_SHIFT, 1, null), minimumStaff(2, EVENING_SHIFT, 1, null)],
   }),
   async run({ page, isNarrow, take }) {
     // Phones remember their own view and may open on it already.
@@ -321,7 +322,7 @@ const BUILDER_STAFF = [
   "Nathan Callahan",
   "Janet Morrison",
 ];
-const minimumStaff = (id, preferredShiftId, staff) => ({
+const minimumStaff = (id, preferredShiftId, staff, maxStaff = staff) => ({
   id,
   orgId: ORG_ID,
   focusAreaId: SKILLED_NURSING,
@@ -329,7 +330,7 @@ const minimumStaff = (id, preferredShiftId, staff) => ({
   preferredShiftId,
   dayOfWeek: null,
   minStaff: staff,
-  maxStaff: staff,
+  maxStaff,
 });
 
 /** What the Schedule Builder saves, answered as the server does. */
