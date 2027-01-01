@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import PrintScheduleView, { gridEquivalentColumnWidth } from "@/components/PrintScheduleView";
-import type { PrintConfig } from "@/components/PrintOptionsModal";
+import type { PrintConfig } from "@/components/print-config";
 import { PRINT_PILL_RADIUS } from "@/components/PrintShiftPill";
 import { PRINT_INK } from "@/components/print-palette";
 import { stacksShifts } from "@/components/schedule-grid/gridHelpers";
@@ -742,6 +742,15 @@ describe("the preview", () => {
 
     await user.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("names the file when the browser's own Print drew it, then puts the title back", () => {
+    document.title = "Schedule | DubGrid";
+    renderPreview({ printingNow: true });
+    expect(document.title).toBe("Test Org schedule Jan 7 - 13, 2024");
+
+    act(() => void window.dispatchEvent(new Event("afterprint")));
+    expect(document.title).toBe("Schedule | DubGrid");
   });
 
   it("prints from the button, naming the file for the schedule and then putting the title back", async () => {

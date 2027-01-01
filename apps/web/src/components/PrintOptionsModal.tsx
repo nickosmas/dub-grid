@@ -8,23 +8,14 @@ import type { ScheduleSpan } from "@/lib/schedule-view";
 import { Button } from "@/components/Button";
 import CustomSelect from "@/components/CustomSelect";
 import Modal from "@/components/Modal";
+import { preloadPrintView } from "@/components/PrintScheduleViewLazy";
 import { SpanTabs } from "@/components/ui/span-tabs";
 import { EDITOR_ACTION_LABELS } from "@/components/ui/editor-action-labels";
 import { PRINT_FONT_SIZES, type PrintFontSizeKey } from "@/components/print-font-sizes";
 import { defaultPrintChoice, printDateChoices } from "@/components/print-dates";
+import { startingPrintConfig, type PrintConfig } from "@/components/print-config";
 import { PRINT_PAPERS, printPaper, type PrintPaperKey } from "@/components/print-pages";
 import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
-
-export interface PrintConfig {
-  fontSize: number;
-  selectedFocusAreas: string[];
-  spanWeeks: 1 | 2;
-  /** The first day of each period printed (YYYY-MM-DD), one after another. */
-  starts: string[];
-  paper: PrintPaperKey;
-  /** Black and white tells everything apart without color. */
-  color: "color" | "mono";
-}
 
 interface PrintOptionsModalProps {
   focusAreas: FocusArea[];
@@ -36,6 +27,8 @@ interface PrintOptionsModalProps {
   /** The last choices made, when the dialog opens again. */
   initialConfig?: PrintConfig | null;
   onPrint: (config: PrintConfig) => void;
+  /** Holds the choices as they stand, for the browser's own Print. */
+  choicesRef?: RefObject<PrintConfig | null>;
   onClose: () => void;
   focusAreaLabel?: string;
   shiftDisplayMode?: ShiftDisplayMode;
@@ -59,6 +52,7 @@ export default function PrintOptionsModal({
   todayKey,
   initialConfig = null,
   onPrint,
+  choicesRef,
   onClose,
   focusAreaLabel = DEFAULT_ORGANIZATION_LABELS.focusArea,
   shiftDisplayMode = "code",
@@ -67,17 +61,24 @@ export default function PrintOptionsModal({
   const areasLabelId = useId();
   // Spelled-out shift names only fit a week's columns on one page.
   const printsOneWeek = shiftDisplayMode === "name";
-  const [selectedFocusAreas, setSelectedFocusAreas] = useState<string[]>(
-    () => initialConfig?.selectedFocusAreas ?? focusAreas.map((area) => area.name),
+  const [starting] = useState(() =>
+    startingPrintConfig({
+      focusAreas,
+      viewSpan: currentSpanWeeks,
+      viewStart,
+      payPeriodStartDate,
+      todayKey,
+      last: initialConfig,
+      shiftDisplayMode,
+    }),
   );
-  const [spanWeeks, setSpanWeeks] = useState<1 | 2>(
-    printsOneWeek ? 1 : (initialConfig?.spanWeeks ?? (currentSpanWeeks === 1 ? 1 : 2)),
-  );
+  const [selectedFocusAreas, setSelectedFocusAreas] = useState(starting.selectedFocusAreas);
+  const [spanWeeks, setSpanWeeks] = useState(starting.spanWeeks);
   const [fontSizeKey, setFontSizeKey] = useState<PrintFontSizeKey>(
-    PRINT_FONT_SIZES.find((size) => size.value === initialConfig?.fontSize)?.key ?? "medium",
+    PRINT_FONT_SIZES.find((size) => size.value === starting.fontSize)?.key ?? "medium",
   );
-  const [paper, setPaper] = useState<PrintPaperKey>(initialConfig?.paper ?? "letter");
-  const [color, setColor] = useState<PrintConfig["color"]>(initialConfig?.color ?? "color");
+  const [paper, setPaper] = useState<PrintPaperKey>(starting.paper);
+  const [color, setColor] = useState<PrintConfig["color"]>(starting.color);
 
   const dateChoices = useMemo(
     () =>
@@ -98,7 +99,7 @@ export default function PrintOptionsModal({
   // larger separate chunk. Fetching it while the user is still choosing options
   // keeps that swap from landing on an empty screen.
   useEffect(() => {
-    void import("@/components/PrintScheduleView");
+    void preloadPrintView().catch(() => {});
   }, []);
 
   const allSelected = selectedFocusAreas.length === focusAreas.length;
@@ -114,10 +115,22 @@ export default function PrintOptionsModal({
     );
   }
 
-  function handlePreview() {
-    const fontSize = PRINT_FONT_SIZES.find((size) => size.key === fontSizeKey)!.value;
-    onPrint({ fontSize, selectedFocusAreas, spanWeeks, starts: chosenDates.starts, paper, color });
-  }
+  const fontSize = PRINT_FONT_SIZES.find((size) => size.key === fontSizeKey)!.value;
+  const choices = {
+    fontSize,
+    selectedFocusAreas,
+    spanWeeks,
+    starts: chosenDates.starts,
+    paper,
+    color,
+  };
+  useEffect(() => {
+    if (!choicesRef) return;
+    choicesRef.current = choices;
+    return () => {
+      choicesRef.current = null;
+    };
+  });
 
   return (
     <Modal
@@ -131,7 +144,7 @@ export default function PrintOptionsModal({
           </Button>
           <MaybeHint content={previewBlockedHint}>
             <Button
-              onClick={handlePreview}
+              onClick={() => onPrint(choices)}
               disabled={previewBlockedHint !== null}
               className="dg-btn dg-btn-primary"
               style={{ display: "inline-flex", alignItems: "center", gap: 6 }}

@@ -39,3 +39,12 @@
 Avatars aren't printed, to leave the days more room (owner, 2026-12-31).
 Open shifts aren't printed. The browser's own File > Print on the Schedule still
 prints the app page.
+
+## Follow-up: the browser's own Print
+
+Owner, 2026-12-31: the browser's own Print and Ctrl+P start the same print flow.
+
+- A page can't stop the browser's Print menu, but what it draws on `beforeprint` is what prints. The Schedule draws the preview there (`useBrowserPrint`), with the choices on screen or the last ones made, and leaves it open afterwards.
+- The preview's code and logo are fetched two seconds after the schedule loads, since `beforeprint` can't wait for them (`PrintScheduleViewLazy`). Printing sooner than that still prints the app page.
+- With a panel open over the grid, the schedule prints and the preview closes again when printing ends.
+- Ctrl+P did nothing of its own until the cookie banner was answered, because the banner counted as an open dialog. Only what covers the page counts now (`isPageCovered`).
