@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bufferEarlyErrors, whenPageSettled } from "./sentry";
+import { bufferEarlyErrors, captureException, whenPageSettled, whenVisitorActs } from "./sentry";
 
 describe("whenPageSettled", () => {
   afterEach(() => {
@@ -32,6 +32,30 @@ describe("whenPageSettled", () => {
     expect(idle).toHaveBeenCalledWith(run, { timeout: 3_000 });
     expect(run).toHaveBeenCalledTimes(1);
     vi.unstubAllGlobals();
+  });
+});
+
+describe("whenVisitorActs", () => {
+  it.each(["pointerdown", "keydown", "scroll"])("runs once, at the first %s", (type) => {
+    const run = vi.fn();
+    whenVisitorActs(run);
+    expect(run).not.toHaveBeenCalled();
+
+    window.dispatchEvent(new Event(type));
+    window.dispatchEvent(new Event(type));
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs for an error on a page nobody has touched", () => {
+    const run = vi.fn();
+    whenVisitorActs(run);
+
+    captureException(new Error("startup"));
+    captureException(new Error("again"));
+    expect(run).toHaveBeenCalledTimes(1);
+
+    window.dispatchEvent(new Event("scroll"));
+    expect(run).toHaveBeenCalledTimes(1);
   });
 });
 
