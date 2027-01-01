@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { fitPrintText, fitScale, PRINT_FIT_MIN_SCALE } from "@/components/print-fit";
+import {
+  fitPrintText,
+  fitScale,
+  PRINT_FIT_MIN_SCALE,
+  PRINT_WRAP_ATTRIBUTE,
+} from "@/components/print-fit";
 
 describe("fitScale", () => {
   it("leaves text that fits at full size", () => {
@@ -23,14 +28,14 @@ describe("fitScale", () => {
 
 describe("fitPrintText", () => {
   // jsdom has no layout, so each element reports a width that follows its scale.
-  function fitElement(room: number, naturalWidth: number): HTMLElement {
+  function fitElement(room: number, naturalWidth: number, smallest = 0): HTMLElement {
     const element = document.createElement("span");
     element.setAttribute("data-print-fit", "");
     Object.defineProperty(element, "clientWidth", { get: () => room });
     Object.defineProperty(element, "scrollWidth", {
       get: () => {
         const scale = element.style.fontSize ? parseFloat(element.style.fontSize) : 1;
-        return Math.max(room, naturalWidth * scale);
+        return Math.max(room, naturalWidth * Math.max(scale, smallest));
       },
     });
     return element;
@@ -47,5 +52,18 @@ describe("fitPrintText", () => {
 
     expect(wide.style.fontSize).toBe("0.4em");
     expect(narrow.style.fontSize).toBe("");
+  });
+
+  it("wraps a label that still overflows at the smallest size, and only that one", () => {
+    const root = document.createElement("div");
+    const tooWide = fitElement(40, 100, 0.8);
+    const shrinks = fitElement(40, 50);
+    shrinks.setAttribute(PRINT_WRAP_ATTRIBUTE, "");
+    root.append(tooWide, shrinks);
+
+    fitPrintText(root);
+
+    expect(tooWide.hasAttribute(PRINT_WRAP_ATTRIBUTE)).toBe(true);
+    expect(shrinks.hasAttribute(PRINT_WRAP_ATTRIBUTE)).toBe(false);
   });
 });

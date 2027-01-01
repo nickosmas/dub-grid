@@ -96,7 +96,8 @@ interface ToolbarProps {
   canImportPrevious?: boolean;
   onImportPrevious?: () => unknown;
   isImportingPrevious?: boolean;
-  onPrintOpen?: () => void;
+  /** Opens the print choices; focus comes back to the button given. */
+  onPrintOpen?: (trigger: HTMLElement | null) => void;
   onExportCSV?: () => void;
   /** Switched off by DubGrid: the button stays and says why. */
   printingOff?: boolean;
@@ -123,6 +124,8 @@ interface ToolbarProps {
   hasVisibleGridRows?: boolean;
   /** When false, disables actions that need visible schedule entries. */
   hasVisibleScheduleEntries?: boolean;
+  /** Whether the period on screen has anything to print, where the grid's rows don't say. */
+  hasPrintableSchedule?: boolean;
   /** When false, disables the bulk-delete entry point while still allowing exit. */
   hasRemovableVisibleEntries?: boolean;
   /** Every day on screen is before today, so nothing can fill or clear it. */
@@ -234,7 +237,7 @@ function PrintButton({
   fill = false,
   compact = false,
 }: {
-  onClick: () => void;
+  onClick: (trigger: HTMLElement) => void;
   disabledReason: string | null;
   /** Share a phone row equally with Shift requests. */
   fill?: boolean;
@@ -244,7 +247,7 @@ function PrintButton({
   const content = disabledReason ?? (compact ? "Print the schedule" : null);
   const button = (
     <Button
-      onClick={onClick}
+      onClick={(event) => onClick(event.currentTarget)}
       disabled={disabledReason != null}
       onPointerEnter={warmPrintOptions}
       onFocus={warmPrintOptions}
@@ -330,6 +333,8 @@ export function builderButtonHint(status: BuilderStatus | null): string {
 export interface ToolsAvailability {
   hasGridRows: boolean;
   hasScheduleEntries: boolean;
+  /** Given where the grid's rows don't say: a month, and a period hidden from staff. */
+  hasPrintableSchedule?: boolean;
   hasBulkDeleteEntries: boolean;
   periodPassed: boolean;
   isBulkDeleteMode: boolean;
@@ -342,6 +347,7 @@ export interface ToolsAvailability {
 export function toolsDisabledReasons({
   hasGridRows,
   hasScheduleEntries,
+  hasPrintableSchedule,
   hasBulkDeleteEntries,
   periodPassed,
   isBulkDeleteMode,
@@ -352,7 +358,9 @@ export function toolsDisabledReasons({
   return {
     print: printingOff
       ? OUTAGE_REASONS.print
-      : (noStaff ?? (hasScheduleEntries ? null : "Nothing scheduled to print")),
+      : (hasPrintableSchedule ?? hasScheduleEntries)
+        ? null
+        : ((hasPrintableSchedule === undefined ? noStaff : null) ?? "Nothing scheduled to print"),
     exportCsv: csvExportOff
       ? OUTAGE_REASONS.export
       : (noStaff ?? (hasScheduleEntries ? null : "Nothing scheduled to export")),
@@ -425,7 +433,7 @@ function ToolsMenu({
 }: {
   triggerRef: React.RefObject<HTMLButtonElement | null>;
   onClose: () => void;
-  onPrintOpen?: () => void;
+  onPrintOpen?: (trigger: HTMLElement | null) => void;
   onExportCSV?: () => void;
   canApplyRecurringSchedule?: boolean;
   // Returns a promise so MenuItem can hand it to the shared latch: these open a
@@ -478,7 +486,7 @@ function ToolsMenu({
             <MenuItem
               disabled={reasons.print != null}
               onClick={() => {
-                onPrintOpen();
+                onPrintOpen(triggerRef.current);
               }}
             >
               <svg
@@ -645,6 +653,7 @@ export default function Toolbar({
   hasData = true,
   hasVisibleGridRows,
   hasVisibleScheduleEntries,
+  hasPrintableSchedule,
   hasRemovableVisibleEntries,
   periodPassed = false,
 }: ToolbarProps) {
@@ -758,6 +767,7 @@ export default function Toolbar({
   const reasons = toolsDisabledReasons({
     hasGridRows,
     hasScheduleEntries,
+    hasPrintableSchedule,
     hasBulkDeleteEntries,
     periodPassed,
     isBulkDeleteMode: Boolean(isBulkDeleteMode),

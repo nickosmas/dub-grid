@@ -1,1073 +1,413 @@
 "use client";
 
-import type { AbsencePillLayout } from "@/lib/absence-pill";
-import { MentoredGlyph } from "@/components/schedule-grid/MentoredGlyph";
 import {
-  Fragment,
+  useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   type CSSProperties,
-  type ReactNode,
+  type RefObject,
 } from "react";
-import {
-  AbsenceType,
-  Employee,
-  ShiftCategory,
-  AssignmentDefinition,
-  FocusArea,
-  JobDefinition,
-  IndicatorType,
-  NamedItem,
-  ShiftDisplayMode,
-} from "@/types";
-import type { ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
-import { buildRowAbsenceRuns } from "@/components/schedule-grid/absenceRuns";
-import {
-  getCrossFocusBadgePalette,
-  getFocusAreaInitials,
-  stacksShifts,
-} from "@/components/schedule-grid/gridHelpers";
-import {
-  addDays,
-  formatDateKey,
-  formatDate,
-  getCertAbbr,
-  getRoleAbbrs,
-  getEmployeeDisplayName,
-} from "@/lib/utils";
-import { DAY_LABELS } from "@/lib/constants";
+import { flushSync } from "react-dom";
+import { Dialog } from "@base-ui/react/dialog";
+import type { AssignmentDefinition, Employee, FocusArea, IndicatorType } from "@/types";
+import { formatDateKey } from "@/lib/utils";
 import { Button } from "@/components/Button";
-import { computeDailyTallies } from "@/lib/schedule-logic";
-import { PrintConfig } from "./PrintOptionsModal";
-import {
-  borderColor,
-  DESIGNATION_COLORS,
-  DEFAULT_DESIG_COLOR,
-  FILLED_PILL_BORDER,
-  getReadableTextOnSurface,
-} from "@/lib/colors";
-import { buildShiftDisplayParts } from "@/lib/assignable-shifts";
-import { legendGroupsByFocusArea } from "@/components/PrintLegend";
-import { printFontSizeLabel } from "@/components/print-font-sizes";
-import {
-  PrintShiftPill,
-  PRINT_CODE_JOB,
-  PRINT_CODE_SEPARATOR,
-  PRINT_PILL_RADIUS,
-  type PrintNoteDot,
-  type PrintShiftPillProps,
-} from "@/components/PrintShiftPill";
+import { CloseButton } from "@/components/ui/CloseButton";
+import { SpanTabs } from "@/components/ui/span-tabs";
+import type { PrintConfig } from "@/components/PrintOptionsModal";
+import { PRINT_FONT_SIZES, printType } from "@/components/print-font-sizes";
+import { printRowAwayDays, PrintSection, type PrintSectionProps } from "@/components/PrintSection";
+import { printKeyBlocks, type PrintedMarks } from "@/components/PrintKey";
 import { PRINT_INK } from "@/components/print-palette";
-import { absenceStripeFill } from "@/lib/absence-stripes";
-import { attachedPillSeams, gapBefore, timesMeet } from "@/lib/attached-pill";
-import { fitPrintText, PRINT_FIT_LINE as FIT_TEXT } from "@/components/print-fit";
+import { fitPrintText } from "@/components/print-fit";
+import { formatPrintedAt, formatPrintRange, printPeriodDates } from "@/components/print-dates";
 import {
-  buildPrintDocument,
-  collectFontFaceCss,
-  whenPrintReady,
-} from "@/components/print-document";
-import { DEFAULT_ORGANIZATION_LABELS, shiftDisplayName } from "@dubgrid/domain";
-import { formatAbsenceRunLabel } from "@dubgrid/schedule-core";
+  CSS_PX_PER_IN,
+  paginatePrint,
+  paperContentHeight,
+  paperContentWidth,
+  printPaper,
+  PRINT_MARGIN_IN,
+  type PrintPageItem,
+} from "@/components/print-pages";
+import { orderAwayAllPeriod } from "@/components/schedule-grid/awayAllPeriod";
+import { buildShiftDisplayParts } from "@/lib/assignable-shifts";
+import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 
-const BRAND_MUTED = PRINT_INK.muted;
-const BRAND_SEPARATOR = "#D4D4D4";
+export { gridEquivalentColumnWidth } from "@/components/PrintSection";
 
 // public/lockup.png is the symbol and a 16 px wordmark at 8x (616x192),
 // padded so its center is the wordmark's optical center: centering it in a
 // row lines it up with the separator and the organization name.
 const LOCKUP_HEIGHT_EM = 192 / 128;
 
-function PrintBrandLockup({
+const NO_INDICATORS: IndicatorType[] = [];
+
+const PAGE_TEXT: CSSProperties = {
+  background: PRINT_INK.surface,
+  color: PRINT_INK.text,
+  fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
+  fontVariantNumeric: "tabular-nums",
+  lineHeight: 1.3,
+};
+
+/** One area's rows over one printed period. */
+interface PrintAreaPeriod {
+  period: number;
+  focusArea: FocusArea;
+  employees: Employee[];
+  awayAllPeriod: ReadonlyMap<string, string>;
+  dates: Date[];
+  startsPage: boolean;
+}
+
+type SharedSectionProps = Pick<
+  PrintSectionProps,
+  | "shiftForKey"
+  | "assignmentIdsForKey"
+  | "absenceTypeIdForKey"
+  | "restOfDayAbsenceTypeIdForKey"
+  | "restOfDayAbsenceLayoutForKey"
+  | "absenceTypeMap"
+  | "getShiftStyle"
+  | "assignments"
+  | "shiftCategories"
+  | "jobs"
+  | "certifications"
+  | "orgRoles"
+  | "focusAreas"
+  | "coverageRequirements"
+  | "getCustomShiftTimes"
+  | "segmentsForKey"
+  | "shiftDisplayMode"
+  | "noteMarksForKey"
+  | "awayRanges"
+>;
+
+interface PrintScheduleViewProps extends SharedSectionProps {
+  orgName?: string;
+  config: PrintConfig;
+  /** In the order the grid lists them. */
+  employees: Employee[];
+  allEmployees: Employee[];
+  indicatorTypes?: IndicatorType[];
+  focusAreaLabel?: string;
+  dayOffAbsenceTypeId?: number | null;
+  todayKey?: string;
+  timeZone?: string | null;
+  /** What to say on the pages that hold these days, such as that they aren't published. */
+  noticesFor?: (dateKeys: readonly string[]) => string[];
+  onConfigChange?: (config: PrintConfig) => void;
+  /** Back to the print choices. */
+  onBack?: () => void;
+  onClose: () => void;
+  returnFocus?: RefObject<HTMLElement | null>;
+}
+
+function PageHeader({
   orgName,
-  wordmarkSize,
-  separatorHeight,
-  orgFontSize,
+  range,
+  printedAt,
+  notices,
+  fontSize,
 }: {
   orgName?: string;
-  wordmarkSize: number;
-  separatorHeight: number;
-  orgFontSize: number;
+  range: string;
+  printedAt: string;
+  notices: string[];
+  fontSize: number;
 }) {
-  const height = wordmarkSize * LOCKUP_HEIGHT_EM;
   return (
-    <div style={{ display: "flex", alignItems: "center", lineHeight: 1 }}>
-      <img src="/lockup.png" alt="dubgrid" style={{ display: "block", width: "auto", height }} />
-      {orgName && (
-        <>
-          <span
-            aria-hidden="true"
-            style={{
-              display: "block",
-              width: 0.8,
-              height: separatorHeight,
-              background: BRAND_SEPARATOR,
-              marginLeft: 7,
-              marginRight: 7,
-              flex: "0 0 auto",
-            }}
+    <div data-print-header="" style={{ paddingBottom: "1.1em" }}>
+      <div
+        style={{
+          paddingBottom: "0.6em",
+          borderBottom: `1px solid ${PRINT_INK.divider}`,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", lineHeight: 1 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- printed at its own size */}
+          <img
+            src="/lockup.png"
+            alt="dubgrid"
+            style={{ display: "block", width: "auto", height: fontSize * 1.6 * LOCKUP_HEIGHT_EM }}
           />
+          {orgName && (
+            <span
+              style={{
+                marginLeft: 7,
+                paddingLeft: 7,
+                borderLeft: `1px solid ${PRINT_INK.brandRule}`,
+                color: PRINT_INK.muted,
+                fontWeight: 600,
+                lineHeight: 1.45,
+              }}
+            >
+              {orgName}
+            </span>
+          )}
           <span
-            style={{
-              color: BRAND_MUTED,
-              fontSize: orgFontSize,
-              fontWeight: 600,
-              lineHeight: 1,
-              whiteSpace: "nowrap",
-            }}
+            data-printed-at=""
+            style={{ marginLeft: "auto", fontSize: printType(0.85), color: PRINT_INK.muted }}
           >
-            {orgName}
+            Printed {printedAt}
           </span>
-        </>
-      )}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "baseline",
+            flexWrap: "wrap",
+            gap: "0.2em 1em",
+            paddingTop: "0.3em",
+          }}
+        >
+          <span style={{ fontSize: "1.3em", fontWeight: 600 }}>Schedule: {range}</span>
+          {notices.map((notice) => (
+            <span key={notice} data-print-notice="" style={{ fontWeight: 600 }}>
+              {notice}
+            </span>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
 
-function formatPrintedAt(date: Date): string {
-  return `${date.toLocaleDateString()} ${date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true })}`;
+function PageFooter({ page, count }: { page: number; count: number }) {
+  return (
+    <div
+      data-print-footer=""
+      style={{
+        paddingTop: "0.5em",
+        textAlign: "right",
+        fontSize: printType(0.85),
+        color: PRINT_INK.muted,
+      }}
+    >
+      Page {page} of {count}
+    </div>
+  );
 }
 
-/** What a printed cell reads to put the grid's mentored M on a shift. */
-export type PrintSegmentsForKey = (
-  empId: string,
-  date: Date,
-) => readonly { isMentored?: boolean | null }[];
+const heightOf = (element: Element | null | undefined) =>
+  element?.getBoundingClientRect().height ?? 0;
 
-// ── Per-section print grid ─────────────────────────────────────────────────
+const PAGE_SLACK_PX = 3;
 
-// The print window carries none of the app's CSS variables, so every colour
-// here is a literal. An archived or unknown indicator prints in plain grey.
-const PRINT_UNKNOWN_INDICATOR = PRINT_INK.borderStrong;
-
-const PRINT_PILL_GAP = "0.2em";
-const CELL_INSET_Y = "0.3em";
-
-// The preview lays out on a landscape Letter page with half-inch margins,
-// which is also what the print window asks for.
-const PAGE_WIDTH_IN = 11;
-const PAGE_MARGIN_IN = 0.5;
-const NAME_COLUMN_EM = 16;
-// The grid sets names at 14px, the size the print's base size stands for.
-const GRID_NAME_PX = 14;
-
-/**
- * A printed day's width as the grid would measure it, so a cell's shifts
- * stack on paper exactly when they would on a grid that narrow.
- */
-export function gridEquivalentColumnWidth(fontSize: number, dayCount: number): number {
-  const contentPx = (PAGE_WIDTH_IN - 2 * PAGE_MARGIN_IN) * 96;
-  const dayPx = (contentPx - NAME_COLUMN_EM * fontSize) / dayCount;
-  return (dayPx * GRID_NAME_PX) / fontSize;
-}
-
-/**
- * An absence prints in its light stripes with the grid's filled-pill edge.
- * A dashed edge on the grid means a draft, so the printout never uses one.
- */
-function printAbsenceFill(absence: AbsenceType) {
-  const fill = absenceStripeFill(absence.color, false);
-  return { background: fill.background, color: fill.text, border: FILLED_PILL_BORDER };
-}
-
-/** A cell's notes as the dots its last pill prints; an archived or unknown note prints grey. */
-function printNoteDots(marks: ScheduleNoteMark[], indicatorTypes: IndicatorType[]): PrintNoteDot[] {
-  return marks.map((mark) => {
-    const indicator = indicatorTypes.find((type) => type.id === mark.indicatorTypeId);
-    return {
-      id: mark.indicatorTypeId,
-      name: indicator?.name ?? "Schedule note",
-      color: indicator?.color ?? PRINT_UNKNOWN_INDICATOR,
-    };
+/** Reads the unbroken copy's heights and breaks it into pages. */
+function measurePages(
+  root: HTMLElement,
+  pageHeight: number,
+  sections: readonly PrintAreaPeriod[],
+): PrintPageItem[][] {
+  const sizes = Array.from(root.querySelectorAll<HTMLElement>("[data-print-section]")).map(
+    (section, index) => {
+      // The heading over people away all period stays with the first of them.
+      const rows = Array.from(section.querySelectorAll("[data-print-row]"), (row) => {
+        const above = row.previousElementSibling;
+        return heightOf(row) + (above?.matches("[data-print-away-group]") ? heightOf(above) : 0);
+      });
+      const firstRow = section.querySelector("[data-print-row]")?.getBoundingClientRect();
+      const lead = firstRow ? firstRow.top - section.getBoundingClientRect().top : 0;
+      const body = rows.reduce((total, row) => total + row, 0);
+      return {
+        lead,
+        rows,
+        foot: Math.max(0, heightOf(section) - lead - body),
+        startsPage: sections[index]?.startsPage,
+      };
+    },
+  );
+  const headers = Array.from(root.querySelectorAll("[data-print-header]"), heightOf);
+  return paginatePrint({
+    // Spare pixels for a split table's own bottom edge and for rounding.
+    height:
+      pageHeight -
+      Math.max(0, ...headers) -
+      heightOf(root.querySelector("[data-print-footer]")) -
+      PAGE_SLACK_PX,
+    sections: sizes,
+    keys: Array.from(root.querySelectorAll("[data-print-legend]"), heightOf),
   });
 }
 
-interface PrintSectionProps {
-  sectionName: string;
-  focusAreaId: number;
-  employees: Employee[];
-  dates: Date[];
-  shiftForKey: (empId: string, date: Date) => string | null;
-  assignmentIdsForKey?: (empId: string, date: Date) => number[];
-  absenceTypeIdForKey?: (empId: string, date: Date) => number | null;
-  /** A worked cell's absence for the rest of the day (item 45), printed after its shifts. */
-  restOfDayAbsenceTypeIdForKey?: (empId: string, date: Date) => number | null;
-  restOfDayAbsenceLayoutForKey?: (empId: string, date: Date) => AbsencePillLayout | null;
-  absenceTypeMap?: Map<number, AbsenceType>;
-  getShiftStyle: (type: string, focusAreaName?: string) => AssignmentDefinition;
-  assignments: AssignmentDefinition[];
-  shiftCategories: ShiftCategory[];
-  jobs: JobDefinition[];
-  certifications: NamedItem[];
-  orgRoles: NamedItem[];
-  focusAreas: FocusArea[];
-  getCustomShiftTimes?: (
-    empId: string,
-    date: Date,
-  ) => { start: string; end: string; perPill?: { start: string; end: string }[] } | null;
-  segmentsForKey?: PrintSegmentsForKey;
-  splitAtIndex?: number;
-  fontSize: number;
-  shiftDisplayMode?: ShiftDisplayMode;
-  noteMarksForKey?: (empId: string, date: Date, focusAreaId?: number) => ScheduleNoteMark[];
-  indicatorTypes: IndicatorType[];
-}
+/** Long enough for a slow connection; past it the schedule prints without its logo. */
+const ASSET_WAIT_MS = 4000;
 
-type CellPill = Omit<PrintShiftPillProps, "variant" | "isNameMode">;
-
-/** One whole-day absence across days in a row (item 52), drawn from its first cell. */
-function PrintAbsenceRun({
-  absence,
-  length,
-  insetX,
-}: {
-  absence: AbsenceType;
-  length: number;
-  insetX: string;
-}) {
-  return (
-    <div
-      data-print-absence-run={length}
-      style={{
-        position: "absolute",
-        top: CELL_INSET_Y,
-        bottom: CELL_INSET_Y,
-        left: insetX,
-        // Day columns share one width, and each day after the first adds its
-        // 1px dividing line, which the bar covers as the grid's does.
-        right: `calc(${1 - length} * (100% + 1px) + ${insetX})`,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "0 0.5em",
-        borderRadius: PRINT_PILL_RADIUS.single,
-        ...printAbsenceFill(absence),
-      }}
-    >
-      <span data-print-fit="" style={{ ...FIT_TEXT, textAlign: "center" }}>
-        <span style={{ fontSize: "0.9em", fontWeight: 600 }}>
-          {formatAbsenceRunLabel(absence.name || absence.label, length)}
-        </span>
-      </span>
-    </div>
-  );
-}
-
-function PrintSection({
-  sectionName,
-  focusAreaId,
-  employees,
-  dates,
-  shiftForKey,
-  assignmentIdsForKey,
-  absenceTypeIdForKey,
-  restOfDayAbsenceTypeIdForKey,
-  restOfDayAbsenceLayoutForKey,
-  absenceTypeMap,
-  getShiftStyle,
-  assignments,
-  shiftCategories,
-  jobs,
-  certifications,
-  orgRoles,
-  focusAreas,
-  getCustomShiftTimes,
-  segmentsForKey,
-  splitAtIndex,
-  fontSize,
-  shiftDisplayMode = "code",
-  noteMarksForKey,
-  indicatorTypes,
-}: PrintSectionProps) {
-  const isNameMode = shiftDisplayMode === "name";
-  // Bind focus-area context so label lookups resolve the section-specific definition first.
-  const contextualGetShiftStyle = useMemo(
-    () => (label: string) => getShiftStyle(label, sectionName),
-    [getShiftStyle, sectionName],
-  );
-
-  // Look up assignments by ID so cross-focus-area shifts render in their own color
-  const assignmentById = useMemo(() => {
-    const map = new Map<number, AssignmentDefinition>();
-    for (const sc of assignments) map.set(sc.id, sc);
-    return map;
-  }, [assignments]);
-
-  const getStyleByIdOrLabel = useMemo(
-    () =>
-      (label: string, codeId?: number): AssignmentDefinition => {
-        if (codeId != null) {
-          const byId = assignmentById.get(codeId);
-          if (byId) return byId;
-        }
-        return contextualGetShiftStyle(label);
-      },
-    [assignmentById, contextualGetShiftStyle],
-  );
-  const categoryById = useMemo(() => {
-    const map = new Map<number, ShiftCategory>();
-    for (const category of shiftCategories) map.set(category.id, category);
-    return map;
-  }, [shiftCategories]);
-  const jobById = useMemo(() => {
-    const map = new Map<number, JobDefinition>();
-    for (const job of jobs) map.set(job.id, job);
-    return map;
-  }, [jobs]);
-  const getDisplayPartsByIdOrLabel = useMemo(
-    () => (label: string, codeId?: number) => {
-      const assignment = getStyleByIdOrLabel(label, codeId);
-      const shiftId = assignment.shiftId ?? assignment.categoryId ?? null;
-      const shift = shiftId != null ? (categoryById.get(shiftId) ?? null) : null;
-      const job = assignment.jobId != null ? (jobById.get(assignment.jobId) ?? null) : null;
-      return buildShiftDisplayParts({
-        shift,
-        job,
-        assignment,
-        shiftDisplayMode,
-      });
-    },
-    [categoryById, getStyleByIdOrLabel, jobById, shiftDisplayMode],
-  );
-
-  // The grid counts this section's shifts and the ones every area shares.
-  const countableCodeIds = useMemo(
-    () =>
-      new Set(
-        assignments
-          .filter((sc) => sc.focusAreaId === focusAreaId || sc.focusAreaId == null)
-          .map((sc) => sc.id),
-      ),
-    [assignments, focusAreaId],
-  );
-
-  // One row per shift, each day's count of people on it, as the grid totals them.
-  const tallyRows = useMemo(() => {
-    const idsFor = assignmentIdsForKey ?? (() => []);
-    const countsByCategory = new Map<number, number[]>();
-    dates.forEach((date, dayIndex) => {
-      const tallies = computeDailyTallies(
-        employees,
-        date,
-        idsFor,
-        assignmentById,
-        countableCodeIds,
-      );
-      for (const [categoryId, byLabel] of Object.entries(tallies)) {
-        const id = Number(categoryId);
-        const counts = countsByCategory.get(id) ?? dates.map(() => 0);
-        counts[dayIndex] = Object.values(byLabel).reduce((sum, count) => sum + count, 0);
-        countsByCategory.set(id, counts);
-      }
-    });
-    const areaName = (id: number) => focusAreas.find((area) => area.id === id)?.name;
-    return Array.from(countsByCategory, ([id, counts]) => ({
-      id,
-      category: categoryById.get(id),
-      counts,
-    }))
-      .sort(
-        (left, right) =>
-          (left.category?.sortOrder ?? Number.MAX_SAFE_INTEGER) -
-            (right.category?.sortOrder ?? Number.MAX_SAFE_INTEGER) ||
-          (left.category?.name ?? "").localeCompare(right.category?.name ?? ""),
-      )
-      .map(({ id, category, counts }) => ({
-        id,
-        label: category ? shiftDisplayName(category, shiftCategories, areaName) : `Category ${id}`,
-        counts,
-      }));
-  }, [
-    dates,
-    employees,
-    assignmentIdsForKey,
-    assignmentById,
-    countableCodeIds,
-    categoryById,
-    shiftCategories,
-    focusAreas,
+/** Waits for the page's fonts and pictures, or is null when they are ready. */
+function pendingPrintAssets(root: HTMLElement): Promise<unknown> | null {
+  const images = Array.from(root.querySelectorAll("img")).filter((image) => !image.complete);
+  const fontsLoading = document.fonts?.status === "loading";
+  if (images.length === 0 && !fontsLoading) return null;
+  const ready = Promise.all([
+    document.fonts?.ready,
+    ...images.map(
+      (image) =>
+        new Promise<void>((resolve) => {
+          image.addEventListener("load", () => resolve(), { once: true });
+          image.addEventListener("error", () => resolve(), { once: true });
+        }),
+    ),
   ]);
-
-  if (employees.length === 0) return null;
-
-  // Two weeks leave each day half the room, so the pills sit closer to the
-  // cell edge.
-  const cellInsetX = dates.length > 7 ? "0.2em" : "0.35em";
-  const cellH = `${fontSize * 3.4}px`;
-  const columnWidth = gridEquivalentColumnWidth(fontSize, dates.length);
-
-  function resolveCellPills(
-    empId: string,
-    date: Date,
-    assignment: string,
-  ): { pills: CellPill[]; stacked: boolean } {
-    const customTimes = getCustomShiftTimes?.(empId, date) ?? null;
-    // An absence carries no assignment id, so a label lookup would resolve it
-    // against the assignment list: either finding nothing (printing vacation
-    // in the fallback grey) or, worse, an assignment sharing its label and
-    // printing someone's day off in that shift's colors.
-    const absenceTypeId = absenceTypeIdForKey?.(empId, date) ?? null;
-    const absence = absenceTypeId != null ? (absenceTypeMap?.get(absenceTypeId) ?? null) : null;
-    if (absence) {
-      return {
-        pills: [
-          {
-            primaryLabel: isNameMode ? absence.name || absence.label : assignment,
-            time: customTimes,
-            ...printAbsenceFill(absence),
-          },
-        ],
-        stacked: false,
-      };
-    }
-
-    const cellCodeIds = assignmentIdsForKey?.(empId, date) ?? [];
-    const segments = segmentsForKey?.(empId, date) ?? [];
-    // "/" joins the segments of a worked cell, so it is what splits it into pills.
-    const labels = assignment.split("/");
-    const spans: { start?: string | null; end?: string | null }[] = [];
-    const workedPills: CellPill[] = labels.map((label, li) => {
-      const codeId = cellCodeIds[li];
-      const style = getStyleByIdOrLabel(label, codeId);
-      const entry = codeId != null ? assignmentById.get(codeId) : undefined;
-      const displayParts = getDisplayPartsByIdOrLabel(label, codeId);
-      const homeFocusArea =
-        label !== "X" && entry?.focusAreaId != null && entry.focusAreaId !== focusAreaId
-          ? focusAreas.find((fa) => fa.id === entry.focusAreaId)
-          : undefined;
-      const foreground = homeFocusArea
-        ? getReadableTextOnSurface(style.color, style.text)
-        : style.text;
-      const ownTime =
-        customTimes?.perPill?.[li] ?? (li === 0 && !customTimes?.perPill ? customTimes : null);
-      const category =
-        entry?.categoryId != null ? (categoryById.get(entry.categoryId) ?? null) : null;
-      spans.push({
-        start: ownTime?.start || entry?.defaultStartTime || category?.startTime,
-        end: ownTime?.end || entry?.defaultEndTime || category?.endTime,
-      });
-      return {
-        primaryLabel: displayParts.primaryLabel,
-        secondaryLabel: displayParts.secondaryLabel,
-        time: labels.length === 1 ? customTimes : ownTime,
-        // A filled pill has no visible edge on the grid; a shift from another
-        // area is white, edged in its own text color.
-        background: homeFocusArea ? PRINT_INK.surface : style.color,
-        color: foreground,
-        border: homeFocusArea ? `1px solid ${borderColor(foreground)}` : FILLED_PILL_BORDER,
-        wing: homeFocusArea
-          ? {
-              initials: getFocusAreaInitials(homeFocusArea.name),
-              ...getCrossFocusBadgePalette(style),
-            }
-          : null,
-        mentored: segments[li]?.isMentored === true,
-      };
-    });
-
-    // The absence beside the shifts prints in time order with the time it
-    // covers (item 50d): first when they arrived late. An untimed one, saved
-    // before then, prints last with no time.
-    const restOfDayAbsenceTypeId = restOfDayAbsenceTypeIdForKey?.(empId, date) ?? null;
-    const absenceLayout = restOfDayAbsenceLayoutForKey?.(empId, date) ?? null;
-    const restOfDay =
-      restOfDayAbsenceTypeId != null ? (absenceTypeMap?.get(restOfDayAbsenceTypeId) ?? null) : null;
-    const absencePill: CellPill | null = restOfDay
-      ? {
-          primaryLabel: isNameMode ? restOfDay.name || restOfDay.label : restOfDay.label,
-          time: null,
-          timeLabel: absenceLayout?.shortTime ?? null,
-          ...printAbsenceFill(restOfDay),
-        }
-      : null;
-    const absenceFirst = !!absencePill && !!absenceLayout?.first;
-    const pills: CellPill[] = absencePill
-      ? absenceFirst
-        ? [absencePill, ...workedPills]
-        : [...workedPills, absencePill]
-      : workedPills;
-    // Pills stack where the grid would stack them at this column's width, and
-    // three always do.
-    const stacked = pills.length >= 3 || stacksShifts(columnWidth, pills.length, isNameMode);
-    const axis = stacked ? "stacked" : "side-by-side";
-    // Pills touch only when connected in time: a shift that runs straight into
-    // the next, or a shift and the absence that meets it.
-    const shiftJoins = spans.slice(1).map((span, li) => timesMeet(spans[li].end, span.start));
-    const absenceJoins = absencePill ? [absenceLayout?.joinsShift ?? true] : [];
-    const seams = attachedPillSeams(
-      axis,
-      absenceFirst ? [...absenceJoins, ...shiftJoins] : [...shiftJoins, ...absenceJoins],
-    );
-    return {
-      pills: pills.map((pill, pi) => ({
-        ...pill,
-        seams: seams[pi],
-        spacing: gapBefore(pi, seams[pi], axis, PRINT_PILL_GAP),
-      })),
-      stacked,
-    };
-  }
-
-  const lineBetweenDays = (index: number) =>
-    `1px solid ${splitAtIndex !== undefined && index === splitAtIndex ? PRINT_INK.divider : PRINT_INK.border}`;
-
-  return (
-    <div style={{ marginBottom: "1.6em" }}>
-      <div
-        style={{
-          fontSize: "1.5em",
-          fontWeight: 600,
-          color: PRINT_INK.heading,
-          lineHeight: 1.2,
-          marginBottom: "0.4em",
-          breakAfter: "avoid",
-          pageBreakAfter: "avoid",
-        }}
-      >
-        {sectionName}
-      </div>
-
-      <table
-        style={{
-          width: "100%",
-          tableLayout: "fixed",
-          borderCollapse: "separate",
-          borderSpacing: 0,
-          background: PRINT_INK.surface,
-          border: `1px solid ${PRINT_INK.border}`,
-          borderRadius: "0.55em",
-          overflow: "hidden",
-        }}
-      >
-        <colgroup>
-          <col style={{ width: `${NAME_COLUMN_EM}em` }} />
-          {dates.map((date) => (
-            <col key={formatDateKey(date)} />
-          ))}
-        </colgroup>
-
-        <thead>
-          <tr>
-            <th
-              style={{
-                textAlign: "left",
-                padding: "0.55em 0.85em",
-                fontWeight: 600,
-                fontSize: "0.85em",
-                color: PRINT_INK.subtle,
-                letterSpacing: "0.04em",
-                borderRight: `1px solid ${PRINT_INK.border}`,
-                borderBottom: `1px solid ${PRINT_INK.divider}`,
-                background: PRINT_INK.headerFill,
-              }}
-            >
-              Staff
-            </th>
-            {dates.map((date, i) => (
-              <th
-                key={formatDateKey(date)}
-                style={{
-                  textAlign: "center",
-                  padding: "0.4em 0",
-                  fontWeight: 400,
-                  borderLeft: lineBetweenDays(i),
-                  borderBottom: `1px solid ${PRINT_INK.divider}`,
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: "0.85em",
-                    fontWeight: 600,
-                    color: PRINT_INK.subtle,
-                    letterSpacing: "0.04em",
-                  }}
-                >
-                  {DAY_LABELS[date.getDay()]}
-                </div>
-                <div
-                  style={{
-                    fontSize: "1.15em",
-                    fontWeight: 700,
-                    color: PRINT_INK.text,
-                    lineHeight: 1.2,
-                  }}
-                >
-                  {date.getDate()}
-                </div>
-              </th>
-            ))}
-          </tr>
-        </thead>
-
-        <tbody>
-          {employees.map((emp, ri) => {
-            // Always compact, as on the grid: a name cell has no room for a full
-            // certification name, and DESIGNATION_COLORS is keyed by abbreviation.
-            const certAbbr = getCertAbbr(emp.certificationId, certifications, true);
-            const dc = DESIGNATION_COLORS[certAbbr] ?? DEFAULT_DESIG_COLOR;
-            const displayName = getEmployeeDisplayName(emp);
-            const rowLine = ri > 0 ? `1px solid ${PRINT_INK.border}` : undefined;
-            // Whole-day absences on days in a row print as one bar per week (item 52).
-            const absenceRuns = buildRowAbsenceRuns(
-              emp.id,
-              dates,
-              {
-                shiftForKey,
-                absenceTypeIdForKey,
-                hasAbsenceType: (absenceTypeId) => !!absenceTypeMap?.has(absenceTypeId),
-              },
-              splitAtIndex,
-            );
-
-            return (
-              <tr key={emp.id} style={{ breakInside: "avoid", pageBreakInside: "avoid" }}>
-                <td
-                  style={{
-                    padding: 0,
-                    borderTop: rowLine,
-                    borderRight: `1px solid ${PRINT_INK.border}`,
-                  }}
-                >
-                  <div
-                    style={{
-                      padding: "0.3em 0.6em 0.3em 0.85em",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: "0.4em",
-                      minWidth: 0,
-                      minHeight: cellH,
-                    }}
-                  >
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <span data-print-fit="" style={{ ...FIT_TEXT, whiteSpace: "normal" }}>
-                        <span
-                          style={{
-                            fontWeight: 600,
-                            color: PRINT_INK.text,
-                            lineHeight: 1.1,
-                            fontSize:
-                              displayName.length > 25
-                                ? "0.85em"
-                                : displayName.length > 18
-                                  ? "0.95em"
-                                  : "1em",
-                          }}
-                        >
-                          {displayName}
-                        </span>
-                      </span>
-                      {emp.roleIds.length > 0 && (
-                        <span data-print-fit="" style={{ ...FIT_TEXT, marginTop: "0.1em" }}>
-                          <span style={{ fontSize: "0.85em", color: PRINT_INK.subtle }}>
-                            {getRoleAbbrs(emp.roleIds, orgRoles, true).join(", ")}
-                          </span>
-                        </span>
-                      )}
-                    </div>
-                    {certAbbr && certAbbr !== "-" && (
-                      <span
-                        style={{
-                          fontSize: "0.82em",
-                          fontWeight: 700,
-                          background: dc.bg,
-                          color: dc.text,
-                          padding: "0.15em 0.55em",
-                          borderRadius: 20,
-                          whiteSpace: "nowrap",
-                          flexShrink: 0,
-                        }}
-                      >
-                        {certAbbr}
-                      </span>
-                    )}
-                  </div>
-                </td>
-
-                {dates.map((date, di) => {
-                  const assignment = shiftForKey(emp.id, date);
-                  const runDay = absenceRuns.days[di];
-                  const run = runDay ? absenceRuns.runs[runDay.runIndex] : null;
-                  const runAbsence = run ? (absenceTypeMap?.get(run.absenceTypeId) ?? null) : null;
-                  const { pills, stacked } =
-                    !runDay && assignment && assignment !== "OFF"
-                      ? resolveCellPills(emp.id, date, assignment)
-                      : { pills: [], stacked: false };
-
-                  return (
-                    <td
-                      key={formatDateKey(date)}
-                      style={{
-                        padding: 0,
-                        verticalAlign: "middle",
-                        borderTop: rowLine,
-                        borderLeft: lineBetweenDays(di),
-                      }}
-                    >
-                      <div
-                        data-print-cell-layout={stacked ? "stacked" : undefined}
-                        style={{
-                          minHeight: cellH,
-                          display: "flex",
-                          flexDirection: stacked ? "column" : "row",
-                          alignItems: "stretch",
-                          justifyContent: "center",
-                          padding: `${CELL_INSET_Y} ${cellInsetX}`,
-                          position: "relative",
-                        }}
-                      >
-                        {runDay?.position === "start" && runAbsence && (
-                          <PrintAbsenceRun
-                            absence={runAbsence}
-                            length={runDay.length}
-                            insetX={cellInsetX}
-                          />
-                        )}
-                        {pills.map((pill, pi) => (
-                          <PrintShiftPill
-                            key={pi}
-                            {...pill}
-                            variant={pills.length === 1 ? "single" : "multi"}
-                            isNameMode={isNameMode}
-                            notes={
-                              pi === pills.length - 1
-                                ? printNoteDots(
-                                    noteMarksForKey?.(emp.id, date, focusAreaId) ?? [],
-                                    indicatorTypes,
-                                  )
-                                : undefined
-                            }
-                          />
-                        ))}
-                        {!runDay && assignment === "OFF" && (
-                          <span
-                            style={{
-                              alignSelf: "center",
-                              margin: "auto",
-                              fontSize: "0.75em",
-                              fontWeight: 600,
-                              letterSpacing: "0.06em",
-                              color: PRINT_INK.faint,
-                            }}
-                          >
-                            OFF
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                  );
-                })}
-              </tr>
-            );
-          })}
-
-          {tallyRows.map((row, ci) => (
-            <TallyRow
-              key={row.id}
-              label={row.label}
-              height={`${fontSize * 2.4}px`}
-              lineBetweenDays={lineBetweenDays}
-              counts={row.counts}
-              isFirst={ci === 0}
-            />
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function TallyRow({
-  label,
-  height,
-  lineBetweenDays,
-  counts,
-  isFirst,
-}: {
-  label: string;
-  height: string;
-  lineBetweenDays: (index: number) => string;
-  counts: number[];
-  isFirst: boolean;
-}) {
-  const rowLine = `1px solid ${PRINT_INK.border}`;
-  return (
-    <tr data-print-tally-row="" style={{ breakInside: "avoid", pageBreakInside: "avoid" }}>
-      <td
-        style={{
-          padding: "0.3em 0.85em",
-          height,
-          borderRight: rowLine,
-          borderTop: isFirst ? `1px solid ${PRINT_INK.borderStrong}` : rowLine,
-        }}
-      >
-        <span data-print-fit="" style={FIT_TEXT}>
-          <span
-            style={{
-              fontSize: "0.8em",
-              fontWeight: 700,
-              color: PRINT_INK.muted,
-              letterSpacing: "0.04em",
-            }}
-          >
-            {label}
-          </span>
-        </span>
-      </td>
-      {counts.map((count, i) => (
-        <td
-          key={i}
-          data-print-tally-count={count}
-          style={{
-            textAlign: "center",
-            padding: 0,
-            height,
-            borderLeft: lineBetweenDays(i),
-            borderTop: isFirst ? `1px solid ${PRINT_INK.borderStrong}` : rowLine,
-            fontSize: "0.85em",
-            fontWeight: 600,
-            color: count > 0 ? PRINT_INK.muted : PRINT_INK.faint,
-          }}
-        >
-          {count}
-        </td>
-      ))}
-    </tr>
-  );
-}
-
-// ── Main PrintScheduleView ──────────────────────────────────────────────────
-
-const EXCLUDED_LEGEND = new Set(["OFF", "0.3"]);
-
-interface PrintScheduleViewProps {
-  orgName?: string;
-  weekStart: Date;
-  config: PrintConfig;
-  employees: Employee[];
-  allEmployees: Employee[];
-  focusAreas: FocusArea[];
-  assignments: AssignmentDefinition[];
-  shiftCategories: ShiftCategory[];
-  jobs: JobDefinition[];
-  certifications: NamedItem[];
-  orgRoles: NamedItem[];
-  shiftForKey: (empId: string, date: Date) => string | null;
-  assignmentIdsForKey?: (empId: string, date: Date) => number[];
-  absenceTypeIdForKey?: (empId: string, date: Date) => number | null;
-  /** A worked cell's absence for the rest of the day (item 45), printed after its shifts. */
-  restOfDayAbsenceTypeIdForKey?: (empId: string, date: Date) => number | null;
-  restOfDayAbsenceLayoutForKey?: (empId: string, date: Date) => AbsencePillLayout | null;
-  absenceTypeMap?: Map<number, AbsenceType>;
-  getShiftStyle: (type: string, focusAreaName?: string) => AssignmentDefinition;
-  getCustomShiftTimes?: (
-    empId: string,
-    date: Date,
-  ) => { start: string; end: string; perPill?: { start: string; end: string }[] } | null;
-  /** A cell's segments, for the grid's mentored M. */
-  segmentsForKey?: PrintSegmentsForKey;
-  onClose: () => void;
-  focusAreaLabel?: string;
-  shiftDisplayMode?: ShiftDisplayMode;
-  /** The page's note marks, printed in each cell with an indicator legend. */
-  noteMarksForKey?: (empId: string, date: Date, focusAreaId?: number) => ScheduleNoteMark[];
-  indicatorTypes?: IndicatorType[];
-}
-
-const NO_INDICATORS: IndicatorType[] = [];
-
-const KEY_GRID: CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fill, minmax(11em, 1fr))",
-  gap: "0.5em 1.5em",
-};
-
-function KeyHeading({ children }: { children: string }) {
-  return (
-    <div
-      style={{ fontSize: "1em", fontWeight: 600, color: PRINT_INK.heading, marginBottom: "0.7em" }}
-    >
-      {children}
-    </div>
-  );
-}
-
-function KeyGroupTitle({ children, first }: { children: string; first: boolean }) {
-  return (
-    <div
-      style={{
-        fontSize: "0.85em",
-        fontWeight: 600,
-        color: PRINT_INK.subtle,
-        letterSpacing: "0.04em",
-        margin: first ? "0 0 0.4em" : "0.9em 0 0.4em",
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-function KeyItem({ swatch, name }: { swatch: ReactNode; name: string }) {
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: "0.5em", minWidth: 0 }}>
-      {swatch}
-      <span style={{ fontSize: "0.9em", color: PRINT_INK.text }}>{name}</span>
-    </div>
-  );
-}
-
-/**
- * A code in the key, drawn as the printed pill draws it: the shift code, then
- * a smaller, lighter job after a dot ("D·s"), in a pill's own corners.
- */
-function KeySwatch({
-  label,
-  secondaryLabel = null,
-  style,
-}: {
-  label: string;
-  secondaryLabel?: string | null;
-  style: CSSProperties;
-}) {
-  return (
-    <span
-      data-print-key-swatch=""
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        borderRadius: PRINT_PILL_RADIUS.single,
-        padding: "0.3em 0.6em",
-        flexShrink: 0,
-        minWidth: "3em",
-        lineHeight: 1.15,
-        whiteSpace: "nowrap",
-        ...style,
-      }}
-    >
-      {/* One inline label, so its parts share a baseline and the line centres. */}
-      <span>
-        <span style={{ fontSize: "1.05em", fontWeight: 600 }}>{label}</span>
-        {secondaryLabel ? (
-          <>
-            <span aria-hidden="true" style={PRINT_CODE_SEPARATOR("1.05em")}>
-              ·
-            </span>
-            <span style={PRINT_CODE_JOB("1.05em")}>{secondaryLabel}</span>
-          </>
-        ) : null}
-      </span>
-    </span>
-  );
+  return Promise.race([ready, new Promise((resolve) => setTimeout(resolve, ASSET_WAIT_MS))]);
 }
 
 export default function PrintScheduleView({
   orgName,
-  weekStart,
   config,
   employees,
   allEmployees,
-  focusAreas,
-  assignments,
-  shiftCategories,
-  jobs,
-  certifications,
-  orgRoles,
-  shiftForKey,
-  assignmentIdsForKey,
-  absenceTypeIdForKey,
-  restOfDayAbsenceTypeIdForKey,
-  restOfDayAbsenceLayoutForKey,
-  absenceTypeMap,
-  getShiftStyle,
-  getCustomShiftTimes,
-  segmentsForKey,
-  onClose,
-  focusAreaLabel = DEFAULT_ORGANIZATION_LABELS.focusArea,
-  shiftDisplayMode = "code",
-  noteMarksForKey,
   indicatorTypes = NO_INDICATORS,
+  focusAreaLabel = DEFAULT_ORGANIZATION_LABELS.focusArea,
+  dayOffAbsenceTypeId = null,
+  todayKey: givenTodayKey,
+  timeZone = null,
+  noticesFor,
+  onConfigChange,
+  onBack,
+  onClose,
+  returnFocus,
+  ...sectionProps
 }: PrintScheduleViewProps) {
+  const {
+    focusAreas,
+    assignments,
+    shiftCategories,
+    jobs,
+    shiftForKey,
+    assignmentIdsForKey,
+    absenceTypeIdForKey,
+    restOfDayAbsenceTypeIdForKey,
+    absenceTypeMap,
+    segmentsForKey,
+    noteMarksForKey,
+    awayRanges,
+    shiftDisplayMode = "code",
+  } = sectionProps;
   const isNameMode = shiftDisplayMode === "name";
-  const { fontSize, selectedFocusAreas: selectedWings, spanWeeks } = config;
-
-  const dates = useMemo(
-    () => Array.from({ length: spanWeeks * 7 }, (_, i) => addDays(weekStart, i)),
-    [weekStart, spanWeeks],
-  );
-
+  const { fontSize, selectedFocusAreas, spanWeeks, starts } = config;
+  const mono = config.color === "mono";
+  const paper = printPaper(config.paper);
+  const contentWidth = paperContentWidth(paper);
   const splitAtIndex = spanWeeks === 2 ? 7 : undefined;
+  const [openedOn] = useState(() => formatDateKey(new Date()));
+  const todayKey = givenTodayKey ?? openedOn;
 
-  const dateRangeLabel = useMemo(
-    () => `${formatDate(weekStart)} - ${formatDate(addDays(weekStart, spanWeeks * 7 - 1))}`,
-    [weekStart, spanWeeks],
+  const periods = useMemo(
+    () => starts.map((start) => printPeriodDates(start, spanWeeks)),
+    [starts, spanWeeks],
   );
+  const wholeRange = useMemo(() => {
+    const first = periods[0];
+    const last = periods[periods.length - 1];
+    return formatPrintRange(first[0], last[last.length - 1]);
+  }, [periods]);
 
-  // Each printed area with its rows: everyone home there with something
-  // scheduled in the range, then anyone working one of its shifts as a guest.
+  // Each printed area with its rows, as the grid orders them: everyone home
+  // there with something in the period, then anyone working one of its shifts
+  // as a guest, and anyone away for all of it last.
   const sections = useMemo(() => {
-    return focusAreas
-      .filter((focusArea) => selectedWings.includes(focusArea.name))
-      .map((focusArea) => {
-        const ownCodeIds = new Set(
-          assignments.filter((st) => st.focusAreaId === focusArea.id).map((st) => st.id),
-        );
-        const homeEmps = employees.filter(
-          (e) =>
-            e.focusAreaIds.includes(focusArea.id) &&
-            dates.some((date) => {
-              const assignment = shiftForKey(e.id, date);
-              return !!assignment && assignment !== "OFF";
-            }),
-        );
-        const guestEmps = allEmployees.filter(
-          (e) =>
-            e.focusAreaIds.length > 0 &&
-            !e.focusAreaIds.includes(focusArea.id) &&
-            dates.some((date) =>
-              (assignmentIdsForKey?.(e.id, date) ?? []).some((id) => ownCodeIds.has(id)),
-            ),
-        );
-        return { focusArea, employees: [...homeEmps, ...guestEmps] };
-      })
-      .filter((section) => section.employees.length > 0);
+    const areas = focusAreas.filter((area) => selectedFocusAreas.includes(area.name));
+    return periods.flatMap((dates, period): PrintAreaPeriod[] => {
+      const isAwayIn = (employee: Employee) =>
+        !!printRowAwayDays(employee, dates, { awayRanges, todayKey }).days?.runs.some(Boolean);
+      return areas
+        .map((focusArea) => {
+          const ownCodeIds = new Set(
+            assignments.filter((code) => code.focusAreaId === focusArea.id).map((code) => code.id),
+          );
+          const home = employees.filter(
+            (employee) =>
+              employee.focusAreaIds.includes(focusArea.id) &&
+              (dates.some((date) => {
+                const label = shiftForKey(employee.id, date);
+                return !!label && label !== "OFF";
+              }) ||
+                isAwayIn(employee)),
+          );
+          const guests = allEmployees.filter(
+            (employee) =>
+              employee.focusAreaIds.length > 0 &&
+              !employee.focusAreaIds.includes(focusArea.id) &&
+              dates.some((date) =>
+                (assignmentIdsForKey?.(employee.id, date) ?? []).some((id) => ownCodeIds.has(id)),
+              ),
+          );
+          const ordered = orderAwayAllPeriod([...home, ...guests], {
+            dates,
+            awayRanges,
+            absenceTypeIdForKey,
+            assignmentIdsForKey,
+            dayOffAbsenceTypeId,
+            absenceName: (id) => absenceTypeMap?.get(id)?.name || "Absence",
+          });
+          return { period, focusArea, ...ordered, dates, startsPage: false };
+        })
+        .filter((section) => section.employees.length > 0)
+        .map((section, index) => ({ ...section, startsPage: period > 0 && index === 0 }));
+    });
   }, [
     focusAreas,
-    selectedWings,
+    selectedFocusAreas,
+    periods,
+    awayRanges,
+    todayKey,
     assignments,
     employees,
     allEmployees,
-    dates,
     shiftForKey,
     assignmentIdsForKey,
+    absenceTypeIdForKey,
+    dayOffAbsenceTypeId,
+    absenceTypeMap,
   ]);
 
-  // What the printed rows show, so the key lists only what appears.
-  const printed = useMemo(() => {
-    const indicatorIds = new Set<number>();
+  const printed = useMemo((): PrintedMarks => {
+    const codeIds = new Set<number>();
+    const areaIds = new Set<number>();
+    const noteIds = new Set<number>();
     const absenceIds = new Set<number>();
+    const codeById = new Map(assignments.map((code) => [code.id, code]));
     let mentored = false;
-    for (const { focusArea, employees: rows } of sections) {
-      for (const emp of rows) {
-        for (const date of dates) {
-          for (const mark of noteMarksForKey?.(emp.id, date, focusArea.id) ?? []) {
-            indicatorIds.add(mark.indicatorTypeId);
-          }
-          for (const id of [
-            absenceTypeIdForKey?.(emp.id, date),
-            restOfDayAbsenceTypeIdForKey?.(emp.id, date),
-          ]) {
+    for (const { focusArea, employees: rows, dates } of sections) {
+      for (const employee of rows) {
+        const away = printRowAwayDays(employee, dates, { awayRanges, todayKey }).days;
+        dates.forEach((date, index) => {
+          if (away?.runs[index]) return;
+          const absenceId = absenceTypeIdForKey?.(employee.id, date) ?? null;
+          for (const id of [absenceId, restOfDayAbsenceTypeIdForKey?.(employee.id, date)]) {
             if (id != null && absenceTypeMap?.has(id)) absenceIds.add(id);
           }
-          if (segmentsForKey?.(emp.id, date).some((segment) => segment.isMentored === true)) {
+          for (const mark of noteMarksForKey?.(employee.id, date, focusArea.id) ?? []) {
+            noteIds.add(mark.indicatorTypeId);
+          }
+          if (absenceId != null) return;
+          for (const id of assignmentIdsForKey?.(employee.id, date) ?? []) {
+            const code = codeById.get(id);
+            if (!code || code.label === "OFF") continue;
+            codeIds.add(id);
+            if (
+              code.label !== "X" &&
+              code.focusAreaId != null &&
+              code.focusAreaId !== focusArea.id
+            ) {
+              areaIds.add(code.focusAreaId);
+            }
+          }
+          if (segmentsForKey?.(employee.id, date).some((segment) => segment.isMentored)) {
             mentored = true;
           }
-        }
+        });
       }
     }
     return {
-      indicators: indicatorTypes.filter((type) => indicatorIds.has(type.id)),
+      codes: assignments.filter((code) => codeIds.has(code.id)),
+      areas: focusAreas.filter((area) => areaIds.has(area.id)),
+      indicators: indicatorTypes.filter((type) => noteIds.has(type.id)),
       absences: Array.from(absenceTypeMap?.values() ?? [])
         .filter((absence) => absenceIds.has(absence.id))
         .sort((left, right) => left.sortOrder - right.sortOrder),
@@ -1075,391 +415,338 @@ export default function PrintScheduleView({
     };
   }, [
     sections,
-    dates,
-    noteMarksForKey,
+    assignments,
+    focusAreas,
+    indicatorTypes,
+    awayRanges,
+    todayKey,
     absenceTypeIdForKey,
     restOfDayAbsenceTypeIdForKey,
     absenceTypeMap,
+    noteMarksForKey,
+    assignmentIdsForKey,
     segmentsForKey,
-    indicatorTypes,
   ]);
 
-  const contentRef = useRef<HTMLDivElement>(null);
+  const noteNumbers = useMemo(
+    () =>
+      mono
+        ? new Map(printed.indicators.map((indicator, index) => [indicator.id, index + 1]))
+        : null,
+    [mono, printed.indicators],
+  );
 
-  // Labels are measured at the printed width and shrunk to fit, then again
-  // once Inter has loaded, since the fallback face has different widths.
-  useLayoutEffect(() => {
-    const contentEl = contentRef.current;
-    if (!contentEl) return;
-    fitPrintText(contentEl);
-    let cancelled = false;
-    void document.fonts?.ready.then(() => {
-      if (!cancelled) fitPrintText(contentEl);
-    });
-    return () => {
-      cancelled = true;
+  const keyBlocks = useMemo(() => {
+    // The key names each code the way its pills print it ("D·s", not "DS").
+    const labelParts = (code: AssignmentDefinition) => {
+      const shiftId = code.shiftId ?? code.categoryId ?? null;
+      const shift = shiftCategories.find((category) => category.id === shiftId) ?? null;
+      const job = jobs.find((entry) => entry.id === code.jobId) ?? null;
+      return buildShiftDisplayParts({ shift, job, assignment: code, shiftDisplayMode });
     };
-  });
+    return sections.length === 0
+      ? []
+      : printKeyBlocks({
+          marks: printed,
+          focusAreas,
+          focusAreaLabel,
+          isNameMode,
+          mono,
+          noteNumbers,
+          labelParts,
+        });
+  }, [
+    sections.length,
+    printed,
+    focusAreas,
+    focusAreaLabel,
+    isNameMode,
+    mono,
+    noteNumbers,
+    shiftCategories,
+    jobs,
+    shiftDisplayMode,
+  ]);
 
-  // Returns its promise so the shared Button latch spins for as long as the
-  // images the print window needs are still loading.
-  function handlePrint() {
-    const contentEl = contentRef.current;
-    if (!contentEl) return;
+  const headings = useMemo(
+    () =>
+      periods.map((dates) => ({
+        range: formatPrintRange(dates[0], dates[dates.length - 1]),
+        notices: noticesFor?.(dates.map((date) => formatDateKey(date))) ?? [],
+      })),
+    [periods, noticesFor],
+  );
 
-    const printWindow = window.open("", "_blank", "toolbar=0,scrollbars=1,status=0");
-    if (!printWindow) return;
+  // What the page breaks depend on: a new one lays the pages out again. Fonts
+  // that arrive late change every width, so they make a new one too.
+  const [fontsSettled, setFontsSettled] = useState(0);
+  const model = useMemo(
+    () => ({ sections, keyBlocks, headings, fontSize, paper, fontsSettled }),
+    [sections, keyBlocks, headings, fontSize, paper, fontsSettled],
+  );
+  const [layout, setLayout] = useState<{ model: object; pages: PrintPageItem[][] } | null>(null);
+  const pages = layout?.model === model ? layout.pages : null;
+  const isEmpty = sections.length === 0;
 
-    const printedAt = contentEl.querySelector("[data-printed-at]");
-    if (printedAt) printedAt.textContent = `Printed ${formatPrintedAt(new Date())}`;
-    fitPrintText(contentEl);
+  const [measureEl, setMeasureEl] = useState<HTMLDivElement | null>(null);
+  const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
+  const scrollTop = useRef(0);
 
-    printWindow.document.write(
-      buildPrintDocument({
-        title: `Schedule: ${dateRangeLabel}`,
-        fontFaceCss: collectFontFaceCss(document),
-        bodyHtml: contentEl.outerHTML,
-      }),
-    );
-    printWindow.document.close();
-    return whenPrintReady(printWindow).then(() => {
-      printWindow.focus();
-      printWindow.print();
-      printWindow.addEventListener("afterprint", () => printWindow.close());
-    });
-  }
+  // Everything is laid out once unbroken at the printed width, measured, and
+  // then drawn again as pages, all before the browser paints.
+  useLayoutEffect(() => {
+    if (!measureEl) return;
+    fitPrintText(measureEl);
+    const next = measurePages(measureEl, paperContentHeight(paper), model.sections);
+    setLayout({ model, pages: next });
+  }, [measureEl, model, paper]);
 
-  // The key names each code the way its pills print it ("D·s", not "DS").
-  const keyLabelParts = (code: AssignmentDefinition) => {
-    const shiftId = code.shiftId ?? code.categoryId ?? null;
-    const shift =
-      shiftId != null
-        ? (shiftCategories.find((category) => category.id === shiftId) ?? null)
-        : null;
-    const job = code.jobId != null ? (jobs.find((entry) => entry.id === code.jobId) ?? null) : null;
-    return buildShiftDisplayParts({ shift, job, assignment: code, shiftDisplayMode });
+  useEffect(() => {
+    const fonts = document.fonts;
+    if (!fonts?.addEventListener) return;
+    const settle = () => setFontsSettled((count) => count + 1);
+    fonts.addEventListener("loadingdone", settle);
+    return () => fonts.removeEventListener("loadingdone", settle);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!scrollEl || !pages) return;
+    fitPrintText(scrollEl);
+    scrollEl.scrollTop = scrollTop.current;
+  }, [scrollEl, pages]);
+
+  // The sheet shrinks to the room there is, and prints at its own size.
+  const [scale, setScale] = useState(1);
+  const paperWidthPx = paper.widthIn * CSS_PX_PER_IN;
+  useLayoutEffect(() => {
+    if (!scrollEl) return;
+    const fit = () => {
+      const style = getComputedStyle(scrollEl);
+      const room =
+        scrollEl.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      setScale(room > 0 ? Math.min(1, room / paperWidthPx) : 1);
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(fit);
+    observer.observe(scrollEl);
+    return () => observer.disconnect();
+  }, [scrollEl, paperWidthPx]);
+
+  // Covers the browser's own Print as well as the button: the pages say when
+  // they were printed, and a saved PDF is named for the schedule.
+  const [printedAt, setPrintedAt] = useState(() => new Date());
+  const documentTitle = [orgName, "schedule", wholeRange].filter(Boolean).join(" ");
+  useEffect(() => {
+    let pageTitle: string | null = null;
+    const before = () => {
+      pageTitle ??= document.title;
+      document.title = documentTitle;
+      flushSync(() => setPrintedAt(new Date()));
+    };
+    const after = () => {
+      if (pageTitle !== null) document.title = pageTitle;
+      pageTitle = null;
+    };
+    window.addEventListener("beforeprint", before);
+    window.addEventListener("afterprint", after);
+    return () => {
+      after();
+      window.removeEventListener("beforeprint", before);
+      window.removeEventListener("afterprint", after);
+    };
+  }, [documentTitle]);
+
+  const handlePrint = useCallback(() => {
+    const pending = scrollEl ? pendingPrintAssets(scrollEl) : null;
+    if (!pending) {
+      window.print();
+      return;
+    }
+    return pending.then(() => window.print());
+  }, [scrollEl]);
+
+  const printButtonRef = useRef<HTMLButtonElement>(null);
+  const sharedSection = {
+    ...sectionProps,
+    shiftDisplayMode,
+    indicatorTypes,
+    splitAtIndex,
+    fontSize,
+    todayKey,
+    mono,
+    noteNumbers,
+    contentWidth,
+  };
+  const printedAtLabel = formatPrintedAt(printedAt, timeZone);
+  const everyNotice = Array.from(new Set(headings.flatMap((heading) => heading.notices)));
+
+  /** A page's dates: its own period's, or the whole range where it holds only the key. */
+  const headingOf = (items: PrintPageItem[]) => {
+    const first = items.find((item) => item.kind === "section");
+    return first?.kind === "section"
+      ? headings[sections[first.section].period]
+      : { range: wholeRange, notices: headings.length === 1 ? headings[0].notices : [] };
   };
 
-  // Full shift names already say what each pill is, so only codes need a key.
-  const legendGroups = isNameMode
-    ? []
-    : legendGroupsByFocusArea(
-        assignments.filter((s) => !EXCLUDED_LEGEND.has(s.label)),
-        focusAreas,
-      );
-  const keyedAbsences = isNameMode ? [] : printed.absences;
-  const hasKey = legendGroups.length > 0 || keyedAbsences.length > 0 || printed.mentored;
+  const renderSection = (index: number, from: number, to: number, foot: boolean) => {
+    const section = sections[index];
+    return (
+      <PrintSection
+        key={`${section.period}-${section.focusArea.id}`}
+        {...sharedSection}
+        sectionName={section.focusArea.name}
+        focusAreaId={section.focusArea.id}
+        employees={section.employees}
+        awayAllPeriod={section.awayAllPeriod}
+        dates={section.dates}
+        from={from}
+        to={to}
+        showTallies={foot}
+        continued={from > 0}
+      />
+    );
+  };
 
   return (
-    <div
-      className="dg-force-light"
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 9999,
-        background: PRINT_INK.surface,
-        display: "flex",
-        flexDirection: "column",
-        overflow: "hidden",
+    <Dialog.Root
+      open
+      disablePointerDismissal
+      onOpenChange={(open) => {
+        if (!open) onClose();
       }}
     >
-      {/* Screen-only controls bar */}
-      <div
-        className="print-view-controls"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          padding: "12px 20px",
-          borderBottom: `1px solid ${PRINT_INK.border}`,
-          background: PRINT_INK.headerFill,
-          flexShrink: 0,
-        }}
-      >
-        <Button
-          onClick={onClose}
-          className="dg-btn dg-btn-secondary"
-          style={{ padding: "7px 14px" }}
+      <Dialog.Portal>
+        <Dialog.Popup
+          className="dg-print-view dg-force-light"
+          initialFocus={printButtonRef}
+          finalFocus={returnFocus ?? true}
         >
-          Back
-        </Button>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <PrintBrandLockup
-            orgName={orgName}
-            wordmarkSize={22}
-            separatorHeight={18}
-            orgFontSize={13}
-          />
-          <span style={{ width: 0.8, height: 18, background: BRAND_SEPARATOR, display: "block" }} />
-          <span
-            style={{
-              fontSize: "var(--dg-fs-label)",
-              fontWeight: 500,
-              color: PRINT_INK.text,
-              lineHeight: 1,
-            }}
-          >
-            {dateRangeLabel}
-          </span>
-        </div>
-        <div
-          style={{
-            marginLeft: "auto",
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-          }}
-        >
-          <span
-            style={{
-              fontSize: "var(--dg-fs-caption)",
-              color: PRINT_INK.subtle,
-            }}
-          >
-            {printFontSizeLabel(fontSize)} · {spanWeeks === 1 ? "1 week" : "2 weeks"} ·{" "}
-            {selectedWings.length === focusAreas.length
-              ? `All ${focusAreaLabel.toLowerCase()}`
-              : selectedWings.join(", ")}
-          </span>
-          <Button
-            onClick={handlePrint}
-            className="dg-btn dg-btn-primary"
-            style={{ padding: "8px 18px" }}
-          >
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              style={{ marginRight: 5 }}
-            >
-              <polyline points="6 9 6 2 18 2 18 9" />
-              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-              <rect x="6" y="14" width="12" height="8" />
-            </svg>
-            Print
-          </Button>
-        </div>
-      </div>
+          {/* The sheet carries its own margins, so the browser adds no header or footer. */}
+          <style>{`@page { size: ${paper.widthIn}in ${paper.heightIn}in; margin: 0; }`}</style>
 
-      {/* Scrollable preview area */}
-      <div
-        style={{
-          flex: 1,
-          overflow: "auto",
-          padding: "24px",
-          background: "#E5E5E5",
-        }}
-      >
-        {/* Paper simulation on screen */}
-        <div
-          ref={contentRef}
-          className="print-schedule-content"
-          style={{
-            background: PRINT_INK.surface,
-            color: PRINT_INK.text,
-            fontSize: `${fontSize}px`,
-            fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
-            fontVariantNumeric: "tabular-nums",
-            // A landscape Letter page: the preview lays out at the printed
-            // width, so it wraps and shortens text where the printout will.
-            width: `${PAGE_WIDTH_IN}in`,
-            minHeight: "8.5in",
-            margin: "0 auto",
-            padding: `${PAGE_MARGIN_IN}in`,
-            boxShadow: "0 1px 3px rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.08)",
-            borderRadius: "var(--dg-radius-xs)",
-          }}
-        >
-          {/* Print header */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "flex-end",
-              justifyContent: "space-between",
-              marginBottom: "1.4em",
-              paddingBottom: "0.7em",
-              borderBottom: `1px solid ${PRINT_INK.divider}`,
-            }}
-          >
-            <div>
-              <div style={{ marginBottom: "0.7em" }}>
-                <PrintBrandLockup
-                  orgName={orgName}
-                  wordmarkSize={fontSize * 1.6}
-                  separatorHeight={fontSize * 1.45}
-                  orgFontSize={fontSize}
-                />
-              </div>
-
-              <div style={{ fontSize: "1.15em", fontWeight: 600, color: PRINT_INK.text }}>
-                Schedule: {dateRangeLabel}
-              </div>
+          <div className="dg-print-bar">
+            {onBack && (
+              <Button onClick={onBack} className="dg-btn dg-btn-secondary">
+                Back
+              </Button>
+            )}
+            <div className="dg-print-bar-titles">
+              <Dialog.Title className="dg-print-bar-title">Print preview</Dialog.Title>
+              <span className="dg-print-bar-detail dg-tabular-nums" role="status">
+                {wholeRange}
+                {pages && !isEmpty
+                  ? ` · ${pages.length} ${pages.length === 1 ? "page" : "pages"}`
+                  : ""}
+              </span>
             </div>
-            <div
-              data-printed-at=""
-              style={{
-                fontSize: "0.85em",
-                color: PRINT_INK.subtle,
-                textAlign: "right",
-              }}
-            >
-              Printed {formatPrintedAt(new Date())}
+            <div className="dg-print-bar-actions">
+              {onConfigChange && !isEmpty && (
+                <SpanTabs
+                  aria-label="Font size"
+                  items={PRINT_FONT_SIZES.map((size) => ({
+                    value: String(size.value),
+                    label: size.label,
+                  }))}
+                  value={String(fontSize)}
+                  onChange={(value) => onConfigChange({ ...config, fontSize: Number(value) })}
+                />
+              )}
+              <Button
+                ref={printButtonRef}
+                onClick={handlePrint}
+                disabled={isEmpty}
+                className="dg-btn dg-btn-primary"
+              >
+                Print
+              </Button>
+              <CloseButton size="lg" onClick={onClose} aria-label="Close print preview" />
             </div>
           </div>
 
-          {sections.map(({ focusArea, employees: sectionEmps }) => (
-            <PrintSection
-              key={focusArea.name}
-              sectionName={focusArea.name}
-              focusAreaId={focusArea.id}
-              employees={sectionEmps}
-              dates={dates}
-              shiftForKey={shiftForKey}
-              absenceTypeIdForKey={absenceTypeIdForKey}
-              restOfDayAbsenceTypeIdForKey={restOfDayAbsenceTypeIdForKey}
-              restOfDayAbsenceLayoutForKey={restOfDayAbsenceLayoutForKey}
-              absenceTypeMap={absenceTypeMap}
-              assignmentIdsForKey={assignmentIdsForKey}
-              getShiftStyle={getShiftStyle}
-              assignments={assignments}
-              shiftCategories={shiftCategories}
-              jobs={jobs}
-              certifications={certifications}
-              orgRoles={orgRoles}
-              focusAreas={focusAreas}
-              getCustomShiftTimes={getCustomShiftTimes}
-              segmentsForKey={segmentsForKey}
-              splitAtIndex={splitAtIndex}
-              fontSize={fontSize}
-              shiftDisplayMode={shiftDisplayMode}
-              noteMarksForKey={noteMarksForKey}
-              indicatorTypes={indicatorTypes}
-            />
-          ))}
-
-          {hasKey && (
-            <div
-              data-print-legend="true"
-              style={{
-                marginTop: "1.5em",
-                paddingTop: "0.8em",
-                borderTop: `1px solid ${PRINT_INK.border}`,
-              }}
-            >
-              <KeyHeading>{isNameMode ? "Key" : "Shift key"}</KeyHeading>
-              {legendGroups.map((group, index) => (
-                <Fragment key={group.title ?? `group-${index}`}>
-                  {group.title ? (
-                    <KeyGroupTitle first={index === 0}>{group.title}</KeyGroupTitle>
-                  ) : null}
-                  <div style={KEY_GRID}>
-                    {group.items.map((s) => (
-                      <KeyItem
-                        key={s.id}
-                        name={s.name}
-                        swatch={
-                          <KeySwatch
-                            label={keyLabelParts(s).primaryLabel}
-                            secondaryLabel={keyLabelParts(s).secondaryLabel}
-                            style={{
-                              background: s.color,
-                              color: s.text,
-                              border: FILLED_PILL_BORDER,
-                            }}
-                          />
-                        }
-                      />
-                    ))}
-                  </div>
-                </Fragment>
-              ))}
-              {keyedAbsences.length > 0 && (
-                <div data-print-absence-key="">
-                  <KeyGroupTitle first={legendGroups.length === 0}>Absences</KeyGroupTitle>
-                  <div style={KEY_GRID}>
-                    {keyedAbsences.map((absence) => (
-                      <KeyItem
-                        key={absence.id}
-                        name={absence.name || absence.label}
-                        swatch={
-                          <KeySwatch label={absence.label} style={printAbsenceFill(absence)} />
-                        }
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
-              {printed.mentored && (
-                <div data-print-mentored-key="" style={{ marginTop: "0.9em" }}>
-                  <KeyItem
-                    name="Mentored assignment"
-                    swatch={
-                      <span
-                        style={{
-                          width: "1.15em",
-                          height: "1.15em",
-                          borderRadius: 999,
-                          border: `1px solid ${PRINT_INK.border}`,
-                          color: PRINT_INK.text,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "0.85em",
-                          fontWeight: 600,
-                          lineHeight: 1,
-                          flexShrink: 0,
-                        }}
-                      >
-                        <MentoredGlyph size="1.1em" />
-                      </span>
-                    }
-                  />
-                </div>
-              )}
-            </div>
-          )}
-
-          {printed.indicators.length > 0 && (
-            <div
-              data-print-indicator-legend="true"
-              data-print-legend="true"
-              style={{
-                marginTop: "1em",
-                paddingTop: "0.8em",
-                borderTop: `1px solid ${PRINT_INK.border}`,
-              }}
-            >
-              <KeyHeading>Schedule notes</KeyHeading>
-              <div style={KEY_GRID}>
-                {printed.indicators.map((indicator) => (
-                  <KeyItem
-                    key={indicator.id}
-                    name={indicator.name}
-                    swatch={
-                      <span
-                        data-print-key-note-dot={indicator.id}
-                        style={{
-                          width: "0.75em",
-                          height: "0.75em",
-                          borderRadius: "50%",
-                          background: indicator.color,
-                          boxShadow: `inset 0 0 0 1px ${PRINT_INK.text}`,
-                          flexShrink: 0,
-                        }}
-                      />
-                    }
-                  />
-                ))}
+          <div
+            ref={setScrollEl}
+            className="dg-print-scroll"
+            role="region"
+            aria-label="Pages"
+            tabIndex={0}
+            onScroll={(event) => {
+              if (pages) scrollTop.current = event.currentTarget.scrollTop;
+            }}
+          >
+            {isEmpty ? (
+              <div className="dg-print-empty">
+                <p className="dg-print-empty-title">Nothing to print</p>
+                <p>Nobody is scheduled in what you chose for {wholeRange}.</p>
               </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+            ) : (
+              pages?.map((items, pageIndex) => {
+                const heading = headingOf(items);
+                return (
+                  <div
+                    key={pageIndex}
+                    className="dg-print-sheet"
+                    style={{
+                      width: paperWidthPx * scale,
+                      height: paper.heightIn * CSS_PX_PER_IN * scale,
+                    }}
+                  >
+                    <section
+                      className="dg-print-page"
+                      aria-label={`Page ${pageIndex + 1} of ${pages.length}`}
+                      style={{
+                        ...PAGE_TEXT,
+                        fontSize: `${fontSize}px`,
+                        width: `${paper.widthIn}in`,
+                        height: `${paper.heightIn}in`,
+                        padding: `${PRINT_MARGIN_IN}in`,
+                        transform: scale < 1 ? `scale(${scale})` : undefined,
+                      }}
+                    >
+                      <PageHeader
+                        orgName={orgName}
+                        range={heading.range}
+                        notices={heading.notices}
+                        printedAt={printedAtLabel}
+                        fontSize={fontSize}
+                      />
+                      <div style={{ flex: 1, minHeight: 0 }}>
+                        {items.map((item) =>
+                          item.kind === "section"
+                            ? renderSection(item.section, item.from, item.to, item.foot)
+                            : keyBlocks[item.key],
+                        )}
+                      </div>
+                      <PageFooter page={pageIndex + 1} count={pages.length} />
+                    </section>
+                  </div>
+                );
+              })
+            )}
+            {!pages && !isEmpty && (
+              <div
+                ref={setMeasureEl}
+                aria-hidden="true"
+                className="dg-print-measure"
+                style={{ ...PAGE_TEXT, fontSize: `${fontSize}px`, width: contentWidth }}
+              >
+                <PageHeader
+                  orgName={orgName}
+                  range={wholeRange}
+                  notices={everyNotice}
+                  printedAt={printedAtLabel}
+                  fontSize={fontSize}
+                />
+                {sections.map((section, index) =>
+                  renderSection(index, 0, section.employees.length, true),
+                )}
+                {keyBlocks}
+                <PageFooter page={1} count={1} />
+              </div>
+            )}
+          </div>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
