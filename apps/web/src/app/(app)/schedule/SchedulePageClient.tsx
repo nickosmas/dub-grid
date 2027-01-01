@@ -34,11 +34,7 @@ import {
 } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import {
-  LazyOverlayFallback,
-  LazyPrintFallback,
-  LazyProgressFallback,
-} from "@/components/ui/lazy-fallback";
+import { LazyOverlayFallback, LazyProgressFallback } from "@/components/ui/lazy-fallback";
 import Toolbar, { type BuilderStatus } from "@/components/Toolbar";
 import TimeZoneClocks from "@/components/TimeZoneClocks";
 import ScheduleGrid, {
@@ -58,8 +54,15 @@ import { EmptyState } from "@/components/EmptyState";
 import { settleWithRequestTimeout } from "@/lib/fetch-with-timeout";
 import { createTimeSlicer } from "@/lib/time-slice";
 import PrintLegend from "@/components/PrintLegend";
-import type { PrintConfig } from "@/components/PrintOptionsModal";
-import { isPrintShortcut, monthHasSchedule, printNotices } from "@/components/print-schedule";
+import { startingPrintConfig, type PrintConfig } from "@/components/print-config";
+import PrintScheduleView from "@/components/PrintScheduleViewLazy";
+import { useBrowserPrint } from "@/hooks/useBrowserPrint";
+import {
+  isPageCovered,
+  isPrintShortcut,
+  monthHasSchedule,
+  printNotices,
+} from "@/components/print-schedule";
 import ChangeCountChips from "@/components/ChangeCountChips";
 import DraftBanner from "@/components/DraftBanner";
 import DraftReviewSummary from "@/components/DraftReviewSummary";
@@ -122,10 +125,6 @@ import {
 const PrintOptionsModal = dynamic(() => import("@/components/PrintOptionsModal"), {
   ssr: false,
   loading: LazyOverlayFallback,
-});
-const PrintScheduleView = dynamic(() => import("@/components/PrintScheduleView"), {
-  ssr: false,
-  loading: LazyPrintFallback,
 });
 const ShiftRequestBoard = dynamic(() => import("@/components/ShiftRequestBoard"), {
   ssr: false,
@@ -1139,6 +1138,8 @@ function SchedulerContent({
     [departments, focusAreas],
   );
   const [activePrintConfig, setActivePrintConfig] = useState<PrintConfig | null>(null);
+  const openPrintChoicesRef = useRef<PrintConfig | null>(null);
+  const [printingNow, setPrintingNow] = useState(false);
   // Kept while the page is open, so printing again starts from the last choices.
   const [lastPrintConfig, setLastPrintConfig] = useState<PrintConfig | null>(null);
   const printTriggerRef = useRef<HTMLElement | null>(null);
@@ -10579,28 +10580,50 @@ function SchedulerContent({
     setShowPrintOptions(true);
   }, []);
 
-  // The browser's own Print shortcut would print the app rather than the
-  // schedule, so it opens the print choices, unless something is open over the
-  // grid. The preview prints itself.
-  const canPrintWithShortcut =
+  // Ctrl+P and Cmd+P open the print choices. With a panel open over the grid,
+  // or from the browser's own menu, the schedule's pages print with the choices
+  // on screen, or the last ones. The preview prints itself.
+  const canPrintFromBrowser =
     featureFlags.printing &&
-    !showPrintOptions &&
     !activePrintConfig &&
     (hasPrintableSchedule ?? hasVisibleScheduleEntries);
   useEffect(() => {
-    if (!canPrintWithShortcut) return;
+    if (!canPrintFromBrowser) return;
     const handlePrintShortcut = (event: KeyboardEvent) => {
-      if (
-        !isPrintShortcut(event) ||
-        document.querySelector('[role="dialog"], [role="alertdialog"]')
-      )
+      if (!isPrintShortcut(event)) return;
+      if (showPrintOptions) {
+        event.preventDefault();
         return;
+      }
+      if (isPageCovered()) return;
       event.preventDefault();
       openPrintOptions(document.activeElement as HTMLElement | null);
     };
     document.addEventListener("keydown", handlePrintShortcut);
     return () => document.removeEventListener("keydown", handlePrintShortcut);
-  }, [canPrintWithShortcut, openPrintOptions]);
+  }, [canPrintFromBrowser, showPrintOptions, openPrintOptions]);
+  useBrowserPrint(canPrintFromBrowser, () => {
+    if (!showPrintOptions) {
+      printTriggerRef.current = document.activeElement as HTMLElement | null;
+      // The preview would be left behind whatever is open, so it goes again.
+      if (isPageCovered()) {
+        window.addEventListener("afterprint", () => setActivePrintConfig(null), { once: true });
+      }
+    }
+    setShowPrintOptions(false);
+    setPrintingNow(true);
+    setActivePrintConfig(
+      startingPrintConfig({
+        focusAreas: orderedFocusAreas,
+        viewSpan: spanWeeks,
+        viewStart: spanWeeks === "month" ? monthStart : weekStart,
+        payPeriodStartDate: org?.payPeriodStartDate,
+        todayKey,
+        last: openPrintChoicesRef.current ?? lastPrintConfig,
+        shiftDisplayMode: org?.shiftDisplayMode,
+      }),
+    );
+  });
 
   useEffect(() => {
     if (!canExitModeWithEscape) return;
@@ -12361,10 +12384,12 @@ function SchedulerContent({
               payPeriodStartDate={org?.payPeriodStartDate}
               todayKey={todayKey}
               initialConfig={lastPrintConfig}
+              choicesRef={openPrintChoicesRef}
               returnFocus={printTriggerRef}
               onPrint={(config) => {
                 setShowPrintOptions(false);
                 setLastPrintConfig(config);
+                setPrintingNow(false);
                 setActivePrintConfig(config);
               }}
               onClose={() => setShowPrintOptions(false)}
@@ -12377,6 +12402,7 @@ function SchedulerContent({
             <PrintScheduleView
               orgName={org?.name}
               config={activePrintConfig}
+              printingNow={printingNow}
               employees={printEmployees}
               allEmployees={printEmployees}
               awayRanges={awayRanges}
@@ -12389,6 +12415,7 @@ function SchedulerContent({
                 setActivePrintConfig(config);
               }}
               onBack={() => {
+                setLastPrintConfig(activePrintConfig);
                 setActivePrintConfig(null);
                 setShowPrintOptions(true);
               }}

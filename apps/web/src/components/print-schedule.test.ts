@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ShiftMap } from "@/types";
 
-import { isPrintShortcut, monthHasSchedule, printNotices } from "./print-schedule";
+import { isPageCovered, isPrintShortcut, monthHasSchedule, printNotices } from "./print-schedule";
 
 const dateKeys = ["2026-10-18", "2026-10-19", "2026-10-20"];
 const base = {
@@ -61,5 +61,15 @@ describe("isPrintShortcut", () => {
     expect(isPrintShortcut({ ...keys, metaKey: true, key: "P" })).toBe(true);
     expect(isPrintShortcut(keys)).toBe(false);
     expect(isPrintShortcut({ ...keys, ctrlKey: true, shiftKey: true })).toBe(false);
+  });
+});
+
+describe("isPageCovered", () => {
+  it("counts a panel or a popup, not the cookie banner", () => {
+    document.body.innerHTML = '<div role="dialog" aria-label="Cookie consent"></div>';
+    expect(isPageCovered()).toBe(false);
+    document.body.innerHTML = '<div role="dialog" aria-modal="true"></div>';
+    expect(isPageCovered()).toBe(true);
+    document.body.innerHTML = "";
   });
 });

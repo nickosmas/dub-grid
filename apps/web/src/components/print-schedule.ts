@@ -13,6 +13,11 @@ export function isPrintShortcut(
   );
 }
 
+/** Whether a panel or popup covers the page. The cookie banner doesn't. */
+export function isPageCovered(): boolean {
+  return document.querySelector('[aria-modal="true"], [role="alertdialog"]') !== null;
+}
+
 /**
  * What a printed page has to say about its days. Paper outlives the screen's
  * own marks: a copy on a wall must not pass a draft off as the schedule.
