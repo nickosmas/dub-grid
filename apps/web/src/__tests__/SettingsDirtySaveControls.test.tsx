@@ -344,8 +344,11 @@ describe("settings dirty save controls", () => {
       position: "relative",
       zIndex: "2",
     });
-    expect(codeSample?.querySelector('.dg-grid-slot[data-leading-divider="split"]')).not.toBeNull();
-    expect(codeSample?.querySelector('.dg-grid-cell[data-top-divider="dark"]')).not.toBeNull();
+    // Drawn as the schedule is: light lines only, and each person's face.
+    expect(codeSample?.querySelector('[data-leading-divider="split"]')).toBeNull();
+    expect(codeSample?.querySelector('[data-top-divider="dark"]')).toBeNull();
+    expect(codeSample?.querySelector('.dg-grid-cell[data-top-divider="light"]')).not.toBeNull();
+    expect(codeSample).toHaveTextContent("JS");
     expect(codeOption).toHaveAttribute("aria-pressed", "true");
 
     await user.click(fullNameOption);
