@@ -59,6 +59,7 @@ import { settleWithRequestTimeout } from "@/lib/fetch-with-timeout";
 import { createTimeSlicer } from "@/lib/time-slice";
 import PrintLegend from "@/components/PrintLegend";
 import type { PrintConfig } from "@/components/PrintOptionsModal";
+import { isPrintShortcut, monthHasSchedule, printNotices } from "@/components/print-schedule";
 import ChangeCountChips from "@/components/ChangeCountChips";
 import DraftBanner from "@/components/DraftBanner";
 import DraftReviewSummary from "@/components/DraftReviewSummary";
@@ -1138,6 +1139,9 @@ function SchedulerContent({
     [departments, focusAreas],
   );
   const [activePrintConfig, setActivePrintConfig] = useState<PrintConfig | null>(null);
+  // Kept while the page is open, so printing again starts from the last choices.
+  const [lastPrintConfig, setLastPrintConfig] = useState<PrintConfig | null>(null);
+  const printTriggerRef = useRef<HTMLElement | null>(null);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
   const [showPublishConfirm, setShowPublishConfirm] = useState(false);
   const [showAutoFillConfirm, setShowAutoFillConfirm] = useState(false);
@@ -3439,14 +3443,15 @@ function SchedulerContent({
     if (!org || scheduleLoading || scheduleLoadFailed || !draftCheckComplete) return;
     if (isSyncingFetchWindowRef.current) return;
 
-    // A week either side: whether someone is free on the period's first or last
-    // day depends on the days beyond it (F-369).
+    // Two weeks either side: whether someone is free on the period's first or
+    // last day depends on the days beyond it (F-369), and a month prints as
+    // whole 2-week periods, which can start or end that far outside it.
     const needed = {
       startDateKey: formatDateKey(
-        addDays(new Date(`${publishWindowDateRange.startDateKey}T00:00:00`), -7),
+        addDays(new Date(`${publishWindowDateRange.startDateKey}T00:00:00`), -14),
       ),
       endDateKey: formatDateKey(
-        addDays(new Date(`${publishWindowDateRange.endDateKey}T00:00:00`), 7),
+        addDays(new Date(`${publishWindowDateRange.endDateKey}T00:00:00`), 14),
       ),
     };
     const isContained =
@@ -10416,6 +10421,28 @@ function SchedulerContent({
     return false;
   }, [scheduleGridModel.columns, scheduleGridModel.departments, shifts]);
 
+  const printEmployees = useMemo(
+    () => filterAndSortEmployees(scheduleEmployees, null, scheduleSortBy),
+    [scheduleEmployees, scheduleSortBy],
+  );
+  const printNoticesFor = useCallback(
+    (dateKeys: readonly string[]) =>
+      printNotices({
+        dateKeys,
+        isEditor: isScheduleEditor,
+        draftDays,
+        publishedDays: publicationRangeState.status === "loaded" ? publishedDateSet : null,
+        isPractice: org?.workspaceKind === "sandbox",
+      }),
+    [
+      isScheduleEditor,
+      draftDays,
+      publicationRangeState.status,
+      publishedDateSet,
+      org?.workspaceKind,
+    ],
+  );
+
   const showPublicationRangeErrorForViewer =
     !isScheduleEditor && publicationRangeState.status === "error" && !hasVisibleScheduleEntries;
   const hideGridForUnpublishedViewer =
@@ -10424,6 +10451,22 @@ function SchedulerContent({
     rawPublishedWindowState === "unpublished";
   const hideGridForPublicationState =
     hideGridForUnpublishedViewer || showPublicationRangeErrorForViewer;
+
+  // A month has no grid rows, so what it can print comes from its own days, and
+  // staff print nothing the page is hiding from them.
+  const hasPrintableSchedule = useMemo(() => {
+    if (hideGridForPublicationState) return false;
+    return spanWeeks === "month" && !dayViewActive
+      ? monthHasSchedule(shifts, scheduleEmployees, publishWindowDateRange)
+      : undefined;
+  }, [
+    hideGridForPublicationState,
+    spanWeeks,
+    dayViewActive,
+    shifts,
+    scheduleEmployees,
+    publishWindowDateRange,
+  ]);
   const hideScheduleGrid = hideGridForPublicationState || scheduleLoadFailed;
 
   const bulkDeleteSelectedTargets = useMemo(
@@ -10528,7 +10571,36 @@ function SchedulerContent({
     !showAutoFillConfirm &&
     !showPublishHistory &&
     !showPrintOptions &&
+    !activePrintConfig &&
     !showRequestBoard;
+
+  const openPrintOptions = useCallback((trigger: HTMLElement | null) => {
+    printTriggerRef.current = trigger;
+    setShowPrintOptions(true);
+  }, []);
+
+  // The browser's own Print shortcut would print the app rather than the
+  // schedule, so it opens the print choices, unless something is open over the
+  // grid. The preview prints itself.
+  const canPrintWithShortcut =
+    featureFlags.printing &&
+    !showPrintOptions &&
+    !activePrintConfig &&
+    (hasPrintableSchedule ?? hasVisibleScheduleEntries);
+  useEffect(() => {
+    if (!canPrintWithShortcut) return;
+    const handlePrintShortcut = (event: KeyboardEvent) => {
+      if (
+        !isPrintShortcut(event) ||
+        document.querySelector('[role="dialog"], [role="alertdialog"]')
+      )
+        return;
+      event.preventDefault();
+      openPrintOptions(document.activeElement as HTMLElement | null);
+    };
+    document.addEventListener("keydown", handlePrintShortcut);
+    return () => document.removeEventListener("keydown", handlePrintShortcut);
+  }, [canPrintWithShortcut, openPrintOptions]);
 
   useEffect(() => {
     if (!canExitModeWithEscape) return;
@@ -11216,7 +11288,7 @@ function SchedulerContent({
                   spanWeeks !== "month" && !dayViewActive ? handleImportPreviousPreview : undefined
                 }
                 isImportingPrevious={isImportingPrevious}
-                onPrintOpen={() => setShowPrintOptions(true)}
+                onPrintOpen={openPrintOptions}
                 printingOff={!featureFlags.printing}
                 csvExportOff={!featureFlags.csvExport}
                 onExportCSV={
@@ -11274,6 +11346,7 @@ function SchedulerContent({
                 hasData={employees.length > 0}
                 hasVisibleGridRows={dates.length > 0 && filteredGridEmployees.length > 0}
                 hasVisibleScheduleEntries={hasVisibleScheduleEntries}
+                hasPrintableSchedule={hasPrintableSchedule}
                 hasRemovableVisibleEntries={visibleBulkDeleteTargets.length > 0}
                 periodPassed={periodPassed}
               />
@@ -12284,8 +12357,14 @@ function SchedulerContent({
             <PrintOptionsModal
               focusAreas={orderedFocusAreas}
               currentSpanWeeks={spanWeeks}
+              viewStart={spanWeeks === "month" ? monthStart : weekStart}
+              payPeriodStartDate={org?.payPeriodStartDate}
+              todayKey={todayKey}
+              initialConfig={lastPrintConfig}
+              returnFocus={printTriggerRef}
               onPrint={(config) => {
                 setShowPrintOptions(false);
+                setLastPrintConfig(config);
                 setActivePrintConfig(config);
               }}
               onClose={() => setShowPrintOptions(false)}
@@ -12297,11 +12376,25 @@ function SchedulerContent({
           {activePrintConfig && (
             <PrintScheduleView
               orgName={org?.name}
-              weekStart={spanWeeks === "month" ? monthStart : weekStart}
               config={activePrintConfig}
-              employees={scheduleEmployees}
-              allEmployees={scheduleEmployees}
+              employees={printEmployees}
+              allEmployees={printEmployees}
+              awayRanges={awayRanges}
+              dayOffAbsenceTypeId={dayOffAbsenceTypeId}
+              todayKey={todayKey}
+              timeZone={orgTimeZone}
+              noticesFor={printNoticesFor}
+              onConfigChange={(config) => {
+                setLastPrintConfig(config);
+                setActivePrintConfig(config);
+              }}
+              onBack={() => {
+                setActivePrintConfig(null);
+                setShowPrintOptions(true);
+              }}
+              returnFocus={printTriggerRef}
               focusAreas={orderedFocusAreas}
+              coverageRequirements={coverageRequirements}
               assignments={assignments}
               shiftCategories={shiftCategories}
               jobs={jobs}

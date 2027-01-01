@@ -273,8 +273,8 @@ Status: ✅ = Implemented, 🔨 = Partially Implemented, ❌ = Not Yet Implement
 | FR-06 | Seniority Sorting      | Must     | ✅     | Staff rows sortable by seniority within schedule areas.                                                                                                             |
 | FR-07 | Staff Designations     | Must     | ✅     | Each employee stores certifications and roles. Displayed in staff view and grid name column.                                                                        |
 | FR-08 | Skills / Role Tags     | Must     | ✅     | Certifications and roles are configurable per org. Employees tagged with multiple certifications and roles.                                                         |
-| FR-11 | Print Layout           | Must     | ✅     | Print-optimized view with customizable options. Select schedule areas and date range. Landscape format with legend.                                                 |
-| FR-12 | Schedule Legend        | Must     | ✅     | Legend displaying all derived schedule labels with colors. Included in print view via PrintLegend component.                                                        |
+| FR-11 | Print Layout           | Must     | ✅     | Print-optimized view with customizable options. Select dates, paper, color, font size and areas. Landscape format with legend.                                      |
+| FR-12 | Schedule Legend        | Must     | ✅     | Legend displaying all derived schedule labels with colors. Included in print view via the PrintKey component.                                                       |
 | FR-13 | Staff Management       | Must     | ✅     | Full CRUD: add (bulk import), edit, bench, activate, terminate employees. Status tracking with timestamps and notes.                                                |
 | FR-14 | Date Navigation        | Must     | ✅     | Back/Today/Forward buttons in toolbar. Steps by active view span. Month view calendar navigation.                                                                   |
 | FR-15 | Schedule Area Filter   | Must     | ✅     | Filter schedule view by schedule area: All or any individual section. Staff search within filtered view.                                                            |
@@ -614,7 +614,7 @@ Route files stay thin; the components below live under `apps/web/src/components/
 │   ├── CoveragePanel.tsx, PresenceAvatars.tsx (editor presence)
 │   ├── MonthView.tsx, MobileDayView.tsx, Toolbar.tsx, TimeZoneClocks.tsx
 │   ├── ScheduleOperationModal.tsx, useScheduleImport (app/(app)/schedule/_hooks)
-│   └── PrintOptionsModal.tsx + PrintScheduleView.tsx + PrintLegend.tsx
+│   └── PrintOptionsModal.tsx + PrintScheduleView.tsx + PrintSection.tsx + PrintKey.tsx
 │
 ├── People (components/staff/, staff-detail/)
 │   ├── StaffView.tsx (roster; DirectorySummaryCards and credential cards for management only)
@@ -747,8 +747,10 @@ The mobile app talks only to `apps/web` `/api/mobile/v1/*` for data, and to Supa
 - Landscape orientation with customizable options
 - Select which schedule areas and date range to include
 - Header: organization name, printed date, schedule date range
-- Legend with all schedule labels and their colors
-- Optimized font sizing for legibility
+- Key with the schedule labels that printed and their colors
+- Three font sizes, none printing under 7 points, with text contrast of at least 4.5:1
+- Letter, Legal or Tabloid paper, in color or black and white
+- Repeated headings and page numbers on every page
 
 ### 10.7 Toolbar
 

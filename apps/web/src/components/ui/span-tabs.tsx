@@ -13,6 +13,7 @@ export interface SpanTabItem<T extends string> {
   countLabel?: string;
   /** The largest count shown in full before it reads "N+"; the badge's own cap by default. */
   countMax?: number;
+  disabled?: boolean;
 }
 
 /**
@@ -45,6 +46,7 @@ export function SpanTabs<T extends string>({
             key={item.value}
             type="button"
             aria-pressed={isActive}
+            disabled={item.disabled}
             onClick={() => onChange(item.value)}
             className={`dg-span-tab${isActive ? " active" : ""}`}
           >

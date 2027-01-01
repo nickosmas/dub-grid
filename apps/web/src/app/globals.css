@@ -1908,8 +1908,8 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   }
 }
 /* ── Print Styles ───────────────────────────────────────── */
-/* NOTE: The custom print view opens in a new window via window.open().
-   These styles are only for the fallback Ctrl+P case on the main page. */
+/* The print preview prints alone (see .dg-print-view in app-ui.css). The rest
+   is for a page printed from the browser's own menu. */
 @media print {
   @page {
     size: landscape;

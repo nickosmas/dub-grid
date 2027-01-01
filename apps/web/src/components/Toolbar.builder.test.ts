@@ -89,6 +89,17 @@ describe("why a schedule tool is disabled", () => {
     expect(reasons.fill).toBe("Nobody is shown for this period");
   });
 
+  it("prints a month, which has no grid rows, and never a period hidden from staff", () => {
+    const month = { ...open, hasGridRows: false, hasScheduleEntries: false };
+    expect(toolsDisabledReasons({ ...month, hasPrintableSchedule: true }).print).toBeNull();
+    expect(toolsDisabledReasons({ ...month, hasPrintableSchedule: false }).print).toBe(
+      "Nothing scheduled to print",
+    );
+    expect(toolsDisabledReasons({ ...open, hasPrintableSchedule: false }).print).toBe(
+      "Nothing scheduled to print",
+    );
+  });
+
   it("says a passed period can't be filled or cleared, but still prints", () => {
     const reasons = toolsDisabledReasons({ ...open, periodPassed: true });
     expect(reasons.fill).toBe("This period has passed");

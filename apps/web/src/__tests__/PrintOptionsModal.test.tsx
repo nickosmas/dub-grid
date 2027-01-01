@@ -1,7 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
-import PrintOptionsModal from "@/components/PrintOptionsModal";
+import PrintOptionsModal, { type PrintConfig } from "@/components/PrintOptionsModal";
 import type { FocusArea } from "@/types";
 
 const focusAreas: FocusArea[] = [
@@ -10,25 +10,83 @@ const focusAreas: FocusArea[] = [
 ];
 
 describe("PrintOptionsModal", () => {
-  it("keeps all focus areas selected when the All toggle is clicked", async () => {
+  it("selects and clears every area with the All checkbox, which is mixed between", async () => {
     const user = userEvent.setup();
     const onPrint = vi.fn();
     render(
       <PrintOptionsModal
         focusAreas={focusAreas}
         currentSpanWeeks={1}
+        viewStart={new Date(2026, 9, 18)}
+        onPrint={onPrint}
+        onClose={vi.fn()}
+      />,
+    );
+    const all = screen.getByLabelText<HTMLInputElement>(/All Schedule Areas/i);
+    expect(all).toBeChecked();
+
+    await user.click(all);
+    expect(screen.getByLabelText("North")).not.toBeChecked();
+    expect(screen.getByRole("button", { name: /Preview/i })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+
+    await user.click(screen.getByLabelText("South"));
+    expect(all.indeterminate).toBe(true);
+    await user.click(screen.getByRole("button", { name: /Preview/i }));
+    expect(onPrint).toHaveBeenCalledWith(
+      expect.objectContaining({ selectedFocusAreas: ["South"] }),
+    );
+  });
+
+  it("opens again on the last choices", async () => {
+    const user = userEvent.setup();
+    const onPrint = vi.fn();
+    const config: PrintConfig = {
+      fontSize: 15,
+      selectedFocusAreas: ["South"],
+      spanWeeks: 1,
+      starts: ["2026-10-25"],
+      paper: "tabloid",
+      color: "mono",
+    };
+    render(
+      <PrintOptionsModal
+        focusAreas={focusAreas}
+        currentSpanWeeks={2}
+        viewStart={new Date(2026, 9, 18)}
+        initialConfig={config}
         onPrint={onPrint}
         onClose={vi.fn()}
       />,
     );
 
-    await user.click(screen.getByLabelText(/All Schedule Areas/i));
+    expect(
+      within(screen.getByRole("group", { name: "Paper" })).getByRole("button", { pressed: true }),
+    ).toHaveTextContent("Tabloid");
     await user.click(screen.getByRole("button", { name: /Preview/i }));
+    expect(onPrint).toHaveBeenCalledWith(config);
+  });
 
+  it("opens on the week holding today", async () => {
+    const user = userEvent.setup();
+    const onPrint = vi.fn();
+    render(
+      <PrintOptionsModal
+        focusAreas={focusAreas}
+        currentSpanWeeks={2}
+        viewStart={new Date(2026, 9, 18)}
+        todayKey="2026-10-27"
+        onPrint={onPrint}
+        onClose={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "1 Week" }));
+    await user.click(screen.getByRole("button", { name: /Preview/i }));
     expect(onPrint).toHaveBeenCalledWith(
-      expect.objectContaining({
-        selectedFocusAreas: ["North", "South"],
-      }),
+      expect.objectContaining({ spanWeeks: 1, starts: ["2026-10-25"] }),
     );
   });
 
@@ -40,6 +98,7 @@ describe("PrintOptionsModal", () => {
       <PrintOptionsModal
         focusAreas={focusAreas}
         currentSpanWeeks={1}
+        viewStart={new Date(2026, 9, 18)}
         onPrint={vi.fn()}
         onClose={onClose}
       />,
@@ -61,6 +120,7 @@ describe("PrintOptionsModal", () => {
       <PrintOptionsModal
         focusAreas={focusAreas}
         currentSpanWeeks="month"
+        viewStart={new Date(2026, 9, 1)}
         onPrint={onPrint}
         onClose={vi.fn()}
         shiftDisplayMode="name"
@@ -82,6 +142,7 @@ describe("PrintOptionsModal", () => {
       <PrintOptionsModal
         focusAreas={focusAreas}
         currentSpanWeeks="month"
+        viewStart={new Date(2026, 9, 1)}
         onPrint={onPrint}
         onClose={vi.fn()}
       />,
