@@ -59,6 +59,7 @@ interface PrintAreaPeriod {
   period: number;
   focusArea: FocusArea;
   employees: Employee[];
+  awayAllPeriod: ReadonlyMap<string, string>;
   dates: Date[];
   startsPage: boolean;
 }
@@ -78,6 +79,7 @@ type SharedSectionProps = Pick<
   | "certifications"
   | "orgRoles"
   | "focusAreas"
+  | "coverageRequirements"
   | "getCustomShiftTimes"
   | "segmentsForKey"
   | "shiftDisplayMode"
@@ -204,7 +206,11 @@ function measurePages(
 ): PrintPageItem[][] {
   const sizes = Array.from(root.querySelectorAll<HTMLElement>("[data-print-section]")).map(
     (section, index) => {
-      const rows = Array.from(section.querySelectorAll("[data-print-row]"), heightOf);
+      // The heading over people away all period stays with the first of them.
+      const rows = Array.from(section.querySelectorAll("[data-print-row]"), (row) => {
+        const above = row.previousElementSibling;
+        return heightOf(row) + (above?.matches("[data-print-away-group]") ? heightOf(above) : 0);
+      });
       const firstRow = section.querySelector("[data-print-row]")?.getBoundingClientRect();
       const lead = firstRow ? firstRow.top - section.getBoundingClientRect().top : 0;
       const body = rows.reduce((total, row) => total + row, 0);
@@ -339,7 +345,7 @@ export default function PrintScheduleView({
             dayOffAbsenceTypeId,
             absenceName: (id) => absenceTypeMap?.get(id)?.name || "Absence",
           });
-          return { period, focusArea, employees: ordered.employees, dates, startsPage: false };
+          return { period, focusArea, ...ordered, dates, startsPage: false };
         })
         .filter((section) => section.employees.length > 0)
         .map((section, index) => ({ ...section, startsPage: period > 0 && index === 0 }));
@@ -592,6 +598,7 @@ export default function PrintScheduleView({
         sectionName={section.focusArea.name}
         focusAreaId={section.focusArea.id}
         employees={section.employees}
+        awayAllPeriod={section.awayAllPeriod}
         dates={section.dates}
         from={from}
         to={to}

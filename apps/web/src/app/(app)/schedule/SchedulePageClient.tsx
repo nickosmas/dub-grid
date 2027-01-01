@@ -12394,6 +12394,7 @@ function SchedulerContent({
               }}
               returnFocus={printTriggerRef}
               focusAreas={orderedFocusAreas}
+              coverageRequirements={coverageRequirements}
               assignments={assignments}
               shiftCategories={shiftCategories}
               jobs={jobs}

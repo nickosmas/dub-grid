@@ -1,8 +1,9 @@
-import { useMemo, type CSSProperties } from "react";
+import { Fragment, useMemo, type CSSProperties } from "react";
 import type { AbsencePillLayout } from "@/lib/absence-pill";
 import type {
   AbsenceType,
   AssignmentDefinition,
+  CoverageRequirement,
   Employee,
   FocusArea,
   IndicatorType,
@@ -28,16 +29,20 @@ import {
   getFocusAreaInitials,
   stacksShifts,
 } from "@/components/schedule-grid/gridHelpers";
-import { formatDateKey, getCertAbbr, getEmployeeDisplayName, getRoleAbbrs } from "@/lib/utils";
-import { DAY_LABELS } from "@/lib/constants";
-import { computeDailyTallies } from "@/lib/schedule-logic";
 import {
-  borderColor,
-  DEFAULT_DESIG_COLOR,
-  DESIGNATION_COLORS,
-  FILLED_PILL_BORDER,
-  getReadableTextOnSurface,
-} from "@/lib/colors";
+  formatDateKey,
+  getCertAbbr,
+  getEmployeeDisplayName,
+  getInitials,
+  getRoleAbbrs,
+} from "@/lib/utils";
+import { DAY_LABELS } from "@/lib/constants";
+import {
+  buildSectionRequirements,
+  buildSectionTotalRows,
+} from "@/components/schedule-grid/sectionTotals";
+import { getAvatarTone, resolveAvatarSeed } from "@dubgrid/design-tokens";
+import { borderColor, FILLED_PILL_BORDER, getReadableTextOnSurface } from "@/lib/colors";
 import { buildShiftDisplayParts } from "@/lib/assignable-shifts";
 import {
   PrintShiftPill,
@@ -46,13 +51,17 @@ import {
   type PrintShiftPillProps,
 } from "@/components/PrintShiftPill";
 import { printInkOn } from "@/components/print-ink";
-import { PRINT_INK, PRINT_MONO_BORDER, PRINT_MONO_STRIPES } from "@/components/print-palette";
+import {
+  PRINT_COVERAGE,
+  PRINT_INK,
+  PRINT_MONO_BORDER,
+  PRINT_MONO_STRIPES,
+} from "@/components/print-palette";
 import { absenceStripeFill } from "@/lib/absence-stripes";
 import { attachedPillSeams, gapBefore, timesMeet } from "@/lib/attached-pill";
 import { PRINT_FIT_LINE as FIT_TEXT } from "@/components/print-fit";
 import { printType } from "@/components/print-font-sizes";
 import { paperContentWidth, printPaper } from "@/components/print-pages";
-import { shiftDisplayName } from "@dubgrid/domain";
 import { formatAbsenceRunLabel } from "@dubgrid/schedule-core";
 
 /** What a printed cell reads to put the grid's mentored M on a shift. */
@@ -69,7 +78,7 @@ const PRINT_UNKNOWN_INDICATOR = PRINT_INK.borderStrong;
 const PRINT_PILL_GAP = "0.2em";
 const CELL_INSET_Y = "0.3em";
 
-const NAME_COLUMN_EM = 16;
+const NAME_COLUMN_EM = 18;
 // The grid sets names at 14px, the size the print's base size stands for.
 const GRID_NAME_PX = 14;
 
@@ -194,6 +203,7 @@ export interface PrintSectionProps {
   certifications: NamedItem[];
   orgRoles: NamedItem[];
   focusAreas: FocusArea[];
+  coverageRequirements?: CoverageRequirement[];
   getCustomShiftTimes?: (
     empId: string,
     date: Date,
@@ -216,6 +226,8 @@ export interface PrintSectionProps {
   to: number;
   /** The area's totals, under its last row. */
   showTallies: boolean;
+  /** People away for the whole period (item 54), who sit last under their own heading. */
+  awayAllPeriod?: ReadonlyMap<string, string>;
   /** Started on an earlier page. */
   continued: boolean;
 }
@@ -281,6 +293,7 @@ export function PrintSection({
   certifications,
   orgRoles,
   focusAreas,
+  coverageRequirements,
   getCustomShiftTimes,
   segmentsForKey,
   splitAtIndex,
@@ -296,6 +309,7 @@ export function PrintSection({
   from,
   to,
   showTallies,
+  awayAllPeriod,
   continued,
 }: PrintSectionProps) {
   const isNameMode = shiftDisplayMode === "name";
@@ -350,62 +364,43 @@ export function PrintSection({
   );
 
   // The grid counts this section's shifts and the ones every area shares.
-  const countableCodeIds = useMemo(
-    () =>
-      new Set(
-        assignments
-          .filter((sc) => sc.focusAreaId === focusAreaId || sc.focusAreaId == null)
-          .map((sc) => sc.id),
-      ),
+  const countable = useMemo(
+    () => assignments.filter((sc) => sc.focusAreaId === focusAreaId || sc.focusAreaId == null),
     [assignments, focusAreaId],
   );
-
-  // One row per shift, each day's count of people on it, as the grid totals them.
-  const tallyRows = useMemo(() => {
-    const idsFor = assignmentIdsForKey ?? (() => []);
-    const countsByCategory = new Map<number, number[]>();
-    dates.forEach((date, dayIndex) => {
-      const tallies = computeDailyTallies(
+  const totalRows = useMemo(
+    () =>
+      buildSectionTotalRows({
+        dates,
         employees,
-        date,
-        idsFor,
+        assignmentIdsForKey,
         assignmentById,
-        countableCodeIds,
-      );
-      for (const [categoryId, byLabel] of Object.entries(tallies)) {
-        const id = Number(categoryId);
-        const counts = countsByCategory.get(id) ?? dates.map(() => 0);
-        counts[dayIndex] = Object.values(byLabel).reduce((sum, count) => sum + count, 0);
-        countsByCategory.set(id, counts);
-      }
-    });
-    const areaName = (id: number) => focusAreas.find((area) => area.id === id)?.name;
-    return Array.from(countsByCategory, ([id, counts]) => ({
-      id,
-      category: categoryById.get(id),
-      counts,
-    }))
-      .sort(
-        (left, right) =>
-          (left.category?.sortOrder ?? Number.MAX_SAFE_INTEGER) -
-            (right.category?.sortOrder ?? Number.MAX_SAFE_INTEGER) ||
-          (left.category?.name ?? "").localeCompare(right.category?.name ?? ""),
-      )
-      .map(({ id, category, counts }) => ({
-        id,
-        label: category ? shiftDisplayName(category, shiftCategories, areaName) : `Category ${id}`,
-        counts,
-      }));
-  }, [
-    dates,
-    employees,
-    assignmentIdsForKey,
-    assignmentById,
-    countableCodeIds,
-    categoryById,
-    shiftCategories,
-    focusAreas,
-  ]);
+        countableCodeIds: new Set(countable.map((sc) => sc.id)),
+        shiftCategories,
+        focusAreas,
+        sectionAreaId: focusAreaId,
+      }),
+    [
+      dates,
+      employees,
+      assignmentIdsForKey,
+      assignmentById,
+      countable,
+      shiftCategories,
+      focusAreas,
+      focusAreaId,
+    ],
+  );
+  const requirements = useMemo(
+    () =>
+      buildSectionRequirements({
+        dates,
+        coverageRequirements,
+        sectionAreaId: focusAreaId,
+        countable,
+      }),
+    [dates, coverageRequirements, focusAreaId, countable],
+  );
 
   if (employees.length === 0) return null;
 
@@ -533,6 +528,8 @@ export function PrintSection({
     };
   }
 
+  const firstAwayAllPeriod = employees.findIndex((employee) => awayAllPeriod?.has(employee.id));
+
   const lineBetweenDays = (index: number) =>
     `1px solid ${splitAtIndex !== undefined && index === splitAtIndex ? PRINT_INK.divider : PRINT_INK.border}`;
 
@@ -631,10 +628,8 @@ export function PrintSection({
 
         <tbody>
           {employees.slice(from, to).map((emp, ri) => {
-            // Always compact, as on the grid: a name cell has no room for a full
-            // certification name, and DESIGNATION_COLORS is keyed by abbreviation.
+            // Always compact, as on the grid: a name cell has no room for a full name.
             const certAbbr = getCertAbbr(emp.certificationId, certifications, true);
-            const dc = DESIGNATION_COLORS[certAbbr] ?? DEFAULT_DESIG_COLOR;
             const displayName = getEmployeeDisplayName(emp);
             const rowLine = ri > 0 ? `1px solid ${PRINT_INK.border}` : undefined;
             // Whole-day absences on days in a row print as one bar per week (item 52).
@@ -655,189 +650,214 @@ export function PrintSection({
             });
 
             return (
-              <tr key={emp.id} data-print-row="">
-                <th
-                  scope="row"
-                  style={{
-                    padding: 0,
-                    textAlign: "left",
-                    fontWeight: 400,
-                    borderTop: rowLine,
-                    borderRight: `1px solid ${PRINT_INK.border}`,
-                  }}
-                >
-                  <div
-                    style={{
-                      padding: "0.3em 0.6em 0.3em 0.85em",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: "0.4em",
-                      minWidth: 0,
-                      minHeight: cellH,
-                    }}
-                  >
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <span data-print-fit="" style={{ ...FIT_TEXT, whiteSpace: "normal" }}>
-                        <span
-                          style={{
-                            fontWeight: 600,
-                            color: PRINT_INK.text,
-                            lineHeight: 1.1,
-                            fontSize:
-                              displayName.length > 25
-                                ? printType(0.85)
-                                : displayName.length > 18
-                                  ? "0.95em"
-                                  : "1em",
-                          }}
-                        >
-                          {displayName}
-                        </span>
-                      </span>
-                      {emp.roleIds.length > 0 && (
-                        <span data-print-fit="" style={{ ...FIT_TEXT, marginTop: "0.1em" }}>
-                          <span style={{ fontSize: printType(0.85), color: PRINT_INK.muted }}>
-                            {getRoleAbbrs(emp.roleIds, orgRoles, true).join(", ")}
-                          </span>
-                        </span>
-                      )}
-                    </div>
-                    {certAbbr && certAbbr !== "-" && (
-                      <span
-                        style={{
-                          fontSize: printType(0.82),
-                          fontWeight: 700,
-                          background: mono ? PRINT_INK.surface : dc.bg,
-                          color: mono ? PRINT_INK.text : printInkOn(dc.text, dc.bg),
-                          border: mono ? PRINT_MONO_BORDER : undefined,
-                          padding: "0.15em 0.55em",
-                          borderRadius: 20,
-                          whiteSpace: "nowrap",
-                          flexShrink: 0,
-                        }}
-                      >
-                        {certAbbr}
-                      </span>
-                    )}
-                  </div>
-                </th>
-
-                {dates.map((date, di) => {
-                  // Nothing else shows on a day someone is away, as on the grid.
-                  const awayDay = away.days?.runs[di] ?? null;
-                  const awayLabel = awayDay
-                    ? awayBarLabel(emp, away.range, formatDateKey(date), absenceTypeMap)
-                    : null;
-                  const assignment = awayDay ? null : shiftForKey(emp.id, date);
-                  const runDay = awayDay ? null : absenceRuns.days[di];
-                  const run = runDay ? absenceRuns.runs[runDay.runIndex] : null;
-                  const runAbsence = run ? (absenceTypeMap?.get(run.absenceTypeId) ?? null) : null;
-                  const { pills, stacked } =
-                    !runDay && assignment && assignment !== "OFF"
-                      ? resolveCellPills(emp.id, date, assignment)
-                      : { pills: [], stacked: false };
-
-                  return (
-                    <td
-                      key={formatDateKey(date)}
+              <Fragment key={emp.id}>
+                {from + ri === firstAwayAllPeriod && (
+                  <tr data-print-away-group="">
+                    <th
+                      scope="colgroup"
+                      colSpan={dates.length + 1}
                       style={{
-                        padding: 0,
-                        verticalAlign: "middle",
+                        textAlign: "left",
+                        padding: "0.35em 0.85em",
+                        fontSize: printType(0.85),
+                        fontWeight: 400,
+                        color: PRINT_INK.muted,
+                        background: PRINT_INK.headerFill,
                         borderTop: rowLine,
-                        borderLeft: lineBetweenDays(di),
                       }}
                     >
-                      <div
-                        data-print-cell-layout={stacked ? "stacked" : undefined}
-                        style={{
-                          minHeight: cellH,
-                          display: "flex",
-                          flexDirection: stacked ? "column" : "row",
-                          alignItems: "stretch",
-                          justifyContent: "center",
-                          padding: `${CELL_INSET_Y} ${cellInsetX}`,
-                          position: "relative",
-                        }}
-                      >
-                        {awayDay?.position === "start" && awayLabel && (
-                          <PrintRunBar
-                            data-print-away-run={awayDay.length}
-                            label={awayLabel}
-                            length={awayDay.length}
-                            insetX={cellInsetX}
-                            fill={{
-                              background: PRINT_INK.quietFill,
-                              color: PRINT_INK.text,
-                              border: mono ? PRINT_MONO_BORDER : FILLED_PILL_BORDER,
-                            }}
-                          />
-                        )}
-                        {runDay?.position === "start" && runAbsence && (
-                          <PrintRunBar
-                            data-print-absence-run={runDay.length}
-                            label={formatAbsenceRunLabel(
-                              runAbsence.name || runAbsence.label,
-                              runDay.length,
-                            )}
-                            length={runDay.length}
-                            insetX={cellInsetX}
-                            fill={printAbsenceFill(runAbsence, mono)}
-                          />
-                        )}
-                        {/* A bar is drawn once; its later days still read as away or absent. */}
-                        {awayDay && awayDay.position !== "start" && (
-                          <span style={READ_ONLY_TEXT}>{awayLabel}</span>
-                        )}
-                        {runDay && runDay.position !== "start" && runAbsence && (
-                          <span style={READ_ONLY_TEXT}>{runAbsence.name || runAbsence.label}</span>
-                        )}
-                        {pills.map((pill, pi) => (
-                          <PrintShiftPill
-                            key={pi}
-                            {...pill}
-                            variant={pills.length === 1 ? "single" : "multi"}
-                            isNameMode={isNameMode}
-                            notes={
-                              pi === pills.length - 1
-                                ? printNoteDots(
-                                    noteMarksForKey?.(emp.id, date, focusAreaId) ?? [],
-                                    indicatorTypes,
-                                    noteNumbers,
-                                  )
-                                : undefined
-                            }
-                          />
-                        ))}
-                        {!runDay && assignment === "OFF" && (
+                      <span style={{ fontWeight: 600, color: PRINT_INK.text }}>
+                        Away all period
+                      </span>{" "}
+                      · {awayAllPeriod?.size}
+                    </th>
+                  </tr>
+                )}
+                <tr data-print-row="">
+                  <th
+                    scope="row"
+                    style={{
+                      padding: 0,
+                      textAlign: "left",
+                      fontWeight: 400,
+                      borderTop: rowLine,
+                      borderRight: `1px solid ${PRINT_INK.border}`,
+                    }}
+                  >
+                    <div
+                      style={{
+                        padding: "0.3em 0.6em 0.3em 0.85em",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "0.5em",
+                        minWidth: 0,
+                        minHeight: cellH,
+                      }}
+                    >
+                      <PrintAvatar employee={emp} name={displayName} mono={mono} />
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <span data-print-fit="" style={{ ...FIT_TEXT, whiteSpace: "normal" }}>
                           <span
                             style={{
-                              alignSelf: "center",
-                              margin: "auto",
-                              fontSize: printType(0.75),
                               fontWeight: 600,
-                              letterSpacing: "0.06em",
-                              color: PRINT_INK.faint,
+                              color: PRINT_INK.text,
+                              lineHeight: 1.1,
+                              fontSize:
+                                displayName.length > 25
+                                  ? printType(0.85)
+                                  : displayName.length > 18
+                                    ? "0.95em"
+                                    : "1em",
                             }}
                           >
-                            OFF
+                            {displayName}
+                          </span>
+                        </span>
+                        {emp.roleIds.length > 0 && (
+                          <span data-print-fit="" style={{ ...FIT_TEXT, marginTop: "0.1em" }}>
+                            <span style={{ fontSize: printType(0.85), color: PRINT_INK.muted }}>
+                              {getRoleAbbrs(emp.roleIds, orgRoles, true).join(", ")}
+                            </span>
                           </span>
                         )}
                       </div>
-                    </td>
-                  );
-                })}
-              </tr>
+                      {certAbbr && certAbbr !== "-" && (
+                        <span
+                          style={{
+                            fontSize: printType(0.85),
+                            color: PRINT_INK.muted,
+                            whiteSpace: "nowrap",
+                            flexShrink: 0,
+                          }}
+                        >
+                          {certAbbr}
+                        </span>
+                      )}
+                    </div>
+                  </th>
+
+                  {dates.map((date, di) => {
+                    // Nothing else shows on a day someone is away, as on the grid.
+                    const awayDay = away.days?.runs[di] ?? null;
+                    const awayLabel = awayDay
+                      ? awayBarLabel(emp, away.range, formatDateKey(date), absenceTypeMap)
+                      : null;
+                    const assignment = awayDay ? null : shiftForKey(emp.id, date);
+                    const runDay = awayDay ? null : absenceRuns.days[di];
+                    const run = runDay ? absenceRuns.runs[runDay.runIndex] : null;
+                    const runAbsence = run
+                      ? (absenceTypeMap?.get(run.absenceTypeId) ?? null)
+                      : null;
+                    const { pills, stacked } =
+                      !runDay && assignment && assignment !== "OFF"
+                        ? resolveCellPills(emp.id, date, assignment)
+                        : { pills: [], stacked: false };
+
+                    return (
+                      <td
+                        key={formatDateKey(date)}
+                        style={{
+                          padding: 0,
+                          verticalAlign: "middle",
+                          borderTop: rowLine,
+                          borderLeft: lineBetweenDays(di),
+                        }}
+                      >
+                        <div
+                          data-print-cell-layout={stacked ? "stacked" : undefined}
+                          style={{
+                            minHeight: cellH,
+                            display: "flex",
+                            flexDirection: stacked ? "column" : "row",
+                            alignItems: "stretch",
+                            justifyContent: "center",
+                            padding: `${CELL_INSET_Y} ${cellInsetX}`,
+                            position: "relative",
+                          }}
+                        >
+                          {awayDay?.position === "start" && awayLabel && (
+                            <PrintRunBar
+                              data-print-away-run={awayDay.length}
+                              label={awayLabel}
+                              length={awayDay.length}
+                              insetX={cellInsetX}
+                              fill={{
+                                background: PRINT_INK.quietFill,
+                                color: PRINT_INK.text,
+                                border: mono ? PRINT_MONO_BORDER : FILLED_PILL_BORDER,
+                              }}
+                            />
+                          )}
+                          {runDay?.position === "start" && runAbsence && (
+                            <PrintRunBar
+                              data-print-absence-run={runDay.length}
+                              label={formatAbsenceRunLabel(
+                                runAbsence.name || runAbsence.label,
+                                runDay.length,
+                              )}
+                              length={runDay.length}
+                              insetX={cellInsetX}
+                              fill={printAbsenceFill(runAbsence, mono)}
+                            />
+                          )}
+                          {/* A bar is drawn once; its later days still read as away or absent. */}
+                          {awayDay && awayDay.position !== "start" && (
+                            <span style={READ_ONLY_TEXT}>{awayLabel}</span>
+                          )}
+                          {runDay && runDay.position !== "start" && runAbsence && (
+                            <span style={READ_ONLY_TEXT}>
+                              {runAbsence.name || runAbsence.label}
+                            </span>
+                          )}
+                          {pills.map((pill, pi) => (
+                            <PrintShiftPill
+                              key={pi}
+                              {...pill}
+                              variant={pills.length === 1 ? "single" : "multi"}
+                              isNameMode={isNameMode}
+                              notes={
+                                pi === pills.length - 1
+                                  ? printNoteDots(
+                                      noteMarksForKey?.(emp.id, date, focusAreaId) ?? [],
+                                      indicatorTypes,
+                                      noteNumbers,
+                                    )
+                                  : undefined
+                              }
+                            />
+                          ))}
+                          {!runDay && assignment === "OFF" && (
+                            <span
+                              style={{
+                                alignSelf: "center",
+                                margin: "auto",
+                                fontSize: printType(0.75),
+                                fontWeight: 600,
+                                letterSpacing: "0.06em",
+                                color: PRINT_INK.faint,
+                              }}
+                            >
+                              OFF
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                    );
+                  })}
+                </tr>
+              </Fragment>
             );
           })}
 
-          {(showTallies ? tallyRows : []).map((row, ci) => (
+          {(showTallies ? totalRows : []).map((row, ci) => (
             <TallyRow
-              key={row.id}
+              key={row.categoryId}
               label={row.label}
               height={`${fontSize * 2.4}px`}
               lineBetweenDays={lineBetweenDays}
               counts={row.counts}
+              needed={requirements.map((day) => day[row.categoryId] ?? 0)}
+              mono={mono}
               isFirst={ci === 0}
             />
           ))}
@@ -847,17 +867,60 @@ export function PrintSection({
   );
 }
 
+/**
+ * The person's face as the grid draws it, with initials no smaller than any
+ * other printed text. The name beside it says who they are.
+ */
+function PrintAvatar({
+  employee,
+  name,
+  mono,
+}: {
+  employee: Employee;
+  name: string;
+  mono: boolean;
+}) {
+  const tone = getAvatarTone(resolveAvatarSeed(employee), false, employee.avatarColor);
+  return (
+    <span
+      aria-hidden="true"
+      data-print-avatar=""
+      style={{
+        width: "max(1.72em, 20px)",
+        height: "max(1.72em, 20px)",
+        boxSizing: "border-box",
+        borderRadius: "50%",
+        background: mono ? PRINT_INK.surface : tone.background,
+        color: mono ? PRINT_INK.text : tone.textColor,
+        border: mono ? PRINT_MONO_BORDER : undefined,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+        lineHeight: 1,
+      }}
+    >
+      <span style={{ fontSize: printType(0.71), fontWeight: 600 }}>{getInitials(name)}</span>
+    </span>
+  );
+}
+
 function TallyRow({
   label,
   height,
   lineBetweenDays,
   counts,
+  needed,
+  mono,
   isFirst,
 }: {
   label: string;
   height: string;
   lineBetweenDays: (index: number) => string;
   counts: number[];
+  /** How many people each day needs, or 0 where nothing says. */
+  needed: number[];
+  mono: boolean;
   isFirst: boolean;
 }) {
   const rowLine = `1px solid ${PRINT_INK.border}`;
@@ -886,24 +949,30 @@ function TallyRow({
           </span>
         </span>
       </th>
-      {counts.map((count, i) => (
-        <td
-          key={i}
-          data-print-tally-count={count}
-          style={{
-            textAlign: "center",
-            padding: 0,
-            height,
-            borderLeft: lineBetweenDays(i),
-            borderTop: isFirst ? `1px solid ${PRINT_INK.borderStrong}` : rowLine,
-            fontSize: printType(0.85),
-            fontWeight: 600,
-            color: count > 0 ? PRINT_INK.muted : PRINT_INK.faint,
-          }}
-        >
-          {count}
-        </td>
-      ))}
+      {counts.map((count, i) => {
+        const required = needed[i];
+        const tone = count >= required ? PRINT_COVERAGE.met : PRINT_COVERAGE.short;
+        return (
+          <td
+            key={i}
+            data-print-tally-count={count}
+            style={{
+              textAlign: "center",
+              padding: 0,
+              height,
+              borderLeft: lineBetweenDays(i),
+              borderTop: isFirst ? `1px solid ${PRINT_INK.borderStrong}` : rowLine,
+              fontSize: printType(0.85),
+              fontWeight: 600,
+              color: PRINT_INK.muted,
+              ...(required > 0 && !mono ? tone : null),
+            }}
+          >
+            {/* Paper has no hover, so a count with a requirement carries it. */}
+            {required > 0 ? `${count}/${required}` : count > 0 ? count : "-"}
+          </td>
+        );
+      })}
     </tr>
   );
 }

@@ -30,3 +30,9 @@ export const PRINT_INK = {
 /** An absence in black and white: gray stripes, so it never reads as a worked shift. */
 export const PRINT_MONO_STRIPES = `repeating-linear-gradient(135deg, ${PRINT_INK.surface} 0 4px, ${PRINT_INK.border} 4px 8px)`;
 export const PRINT_MONO_BORDER = `1px solid ${PRINT_INK.muted}`;
+
+/** The grid's tint on a shift's daily total, where the day has a requirement. */
+export const PRINT_COVERAGE = {
+  met: { background: "#E3F4E9", color: "#166534" },
+  short: { background: "#FBE5E5", color: "#991B1B" },
+} as const;

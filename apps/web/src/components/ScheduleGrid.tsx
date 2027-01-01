@@ -44,7 +44,6 @@ import { NumericBadge } from "@/components/ui/numeric-badge";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import {
   formatReturnDate,
-  shiftDisplayName,
   type ShiftRequestResultLines,
   type StatusMarkKind,
 } from "@dubgrid/domain";
@@ -67,11 +66,7 @@ import {
   publishChangeHasStates,
 } from "@/lib/shift-change-web";
 import { formatDateKey } from "@/lib/utils";
-import {
-  computeDailyTallies,
-  resolveRequirementByAssignment,
-  resolveRequirementByJobShift,
-} from "@/lib/schedule-logic";
+import {} from "@/lib/schedule-logic";
 import { getScheduleGridLayout } from "@/lib/schedule-grid-layout";
 import {
   CHIP_OVERHANG_PX,
@@ -107,6 +102,7 @@ import {
 import { buildScheduleGridModel } from "./schedule-grid/model";
 import { ShiftDetailHoverCard, type ShiftDetailEntry } from "./schedule-grid/ShiftDetailHoverCard";
 import { orderAwayAllPeriod } from "./schedule-grid/awayAllPeriod";
+import { buildSectionRequirements, buildSectionTotalRows } from "./schedule-grid/sectionTotals";
 import { sameSearchHighlight } from "./schedule-grid/searchHighlight";
 import type {
   CorrectionMark,
@@ -1340,104 +1336,42 @@ const SectionBlock = memo(function SectionBlock({
     [countableAssignmentDefinitions],
   );
 
-  const dailyTotals = useMemo(() => {
-    const fn = assignmentIdsForKey ?? (() => []);
-    return weekDates.map((date) =>
-      computeDailyTallies(employees, date, fn, assignmentById, countableSectionCodeIds),
-    );
-  }, [weekDates, employees, assignmentIdsForKey, assignmentById, countableSectionCodeIds]);
-
-  const totalRows = useMemo(() => {
-    const countsByCategory = new Map<number, number[]>();
-
-    for (const [dayIndex, dayTotals] of dailyTotals.entries()) {
-      for (const [categoryIdValue, categoryTotals] of Object.entries(dayTotals)) {
-        const categoryId = Number(categoryIdValue);
-        const counts = countsByCategory.get(categoryId) ?? Array(weekDates.length).fill(0);
-        counts[dayIndex] = Object.values(categoryTotals).reduce((sum, count) => sum + count, 0);
-        countsByCategory.set(categoryId, counts);
-      }
-    }
-
-    return Array.from(countsByCategory.entries())
-      .sort(([leftCategoryId], [rightCategoryId]) => {
-        const leftOrder = categoryById.get(leftCategoryId)?.sortOrder ?? Number.MAX_SAFE_INTEGER;
-        const rightOrder = categoryById.get(rightCategoryId)?.sortOrder ?? Number.MAX_SAFE_INTEGER;
-        if (leftOrder !== rightOrder) return leftOrder - rightOrder;
-        const leftLabel = categoryById.get(leftCategoryId)?.name ?? `Category ${leftCategoryId}`;
-        const rightLabel = categoryById.get(rightCategoryId)?.name ?? `Category ${rightCategoryId}`;
-        return leftLabel.localeCompare(rightLabel);
-      })
-      .map(([categoryId, counts]) => {
-        const category = categoryById.get(categoryId);
-        return {
-          categoryId,
-          // The section's heading already names its own area; only a guest's
-          // shift from another area that shares a name needs its area.
-          label: !category
-            ? `Category ${categoryId}`
-            : category.focusAreaId != null && category.focusAreaId === sectionFocusArea?.id
-              ? category.name
-              : shiftDisplayName(
-                  category,
-                  shiftCategories,
-                  (id) => focusAreas.find((fa) => fa.id === id)?.name,
-                ),
-          counts,
-        };
-      });
-  }, [
-    dailyTotals,
-    categoryById,
-    weekDates.length,
-    shiftCategories,
-    focusAreas,
-    sectionFocusArea?.id,
-  ]);
+  const totalRows = useMemo(
+    () =>
+      buildSectionTotalRows({
+        dates: weekDates,
+        employees,
+        assignmentIdsForKey,
+        assignmentById,
+        countableCodeIds: countableSectionCodeIds,
+        shiftCategories,
+        focusAreas,
+        sectionAreaId: sectionFocusArea?.id,
+      }),
+    [
+      weekDates,
+      employees,
+      assignmentIdsForKey,
+      assignmentById,
+      countableSectionCodeIds,
+      shiftCategories,
+      focusAreas,
+      sectionFocusArea?.id,
+    ],
+  );
 
   const hasAnyTotals = totalRows.length > 0;
 
-  const categoryRequirementsByDay = useMemo(() => {
-    if (!coverageRequirements?.length || !sectionFocusArea) {
-      return weekDates.map(() => ({}) as Record<number, number>);
-    }
-
-    return weekDates.map((date) => {
-      const dayOfWeek = date.getDay();
-      const requirementsByCategory: Record<number, number> = {};
-
-      for (const code of countableAssignmentDefinitions) {
-        if (code.categoryId == null) continue;
-        const resolved =
-          code.jobId != null
-            ? (resolveRequirementByJobShift(
-                coverageRequirements,
-                sectionFocusArea.id,
-                code.jobId,
-                code.shiftId ?? code.categoryId ?? null,
-                dayOfWeek,
-              ) ??
-              resolveRequirementByAssignment(
-                coverageRequirements,
-                sectionFocusArea.id,
-                code.id,
-                dayOfWeek,
-              ))
-            : resolveRequirementByAssignment(
-                coverageRequirements,
-                sectionFocusArea.id,
-                code.id,
-                dayOfWeek,
-              );
-        if (!resolved || resolved.minStaff <= 0) continue;
-
-        requirementsByCategory[code.categoryId] =
-          (requirementsByCategory[code.categoryId] ?? 0) + resolved.minStaff;
-      }
-
-      return requirementsByCategory;
-    });
-  }, [coverageRequirements, sectionFocusArea, weekDates, countableAssignmentDefinitions]);
+  const categoryRequirementsByDay = useMemo(
+    () =>
+      buildSectionRequirements({
+        dates: weekDates,
+        coverageRequirements,
+        sectionAreaId: sectionFocusArea?.id,
+        countable: countableAssignmentDefinitions,
+      }),
+    [coverageRequirements, sectionFocusArea?.id, weekDates, countableAssignmentDefinitions],
+  );
 
   // For cross-focus-area pill detection: map label → home focus area name for
   // labels that belong to another area but NOT this one (or globally).

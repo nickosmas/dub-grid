@@ -26,7 +26,7 @@ export interface PrintShiftPillProps {
   wing?: PrintPillWing | null;
   variant: "single" | "multi";
   isNameMode: boolean;
-  /** The grid's mentored M, in the pill's bottom-left corner. */
+  /** The grid's mentored M, in the pill's top-right corner. */
   mentored?: boolean;
   /** The cell's schedule notes, as the grid's dots in the pill's bottom-right corner. */
   notes?: readonly PrintNoteDot[];
@@ -115,7 +115,7 @@ export function PrintNoteMark({ note, rim }: { note: PrintNoteDot; rim: string }
   );
 }
 
-/** The grid's mentored M, in the pill's bottom-left corner and in the key. */
+/** The grid's mentored M, in the pill's top-right corner and in the key. */
 export function PrintMentoredMark({ hidden = false }: { hidden?: boolean }) {
   return (
     <span
@@ -163,13 +163,17 @@ export function PrintShiftPill({
   const isMulti = variant === "multi";
   const hasTime = !!timeLabel || (!!time && !!(time.start || time.end));
   const hasSecondary = !!secondaryLabel;
-  // The M and the notes share a row under the label, so neither covers it.
-  const markRoom =
-    mentored || notes.some((note) => note.number !== undefined)
-      ? "1.3em"
-      : notes.length > 0
-        ? "0.75em"
-        : null;
+  // Notes have a row under the label. The M shares the label's line beside a
+  // one-letter code or a spelled-out name, which wraps; a longer code, or one
+  // beside another area's initials, has no room for it, so the M takes a row above.
+  const markBeside =
+    mentored && (isNameMode || (!wing && primaryLabel.length === 1 && !hasSecondary));
+  const firstLine = markBeside ? { width: "calc(100% - max(1.15em, 13px))" } : null;
+  const markRoom = notes.some((note) => note.number !== undefined)
+    ? "1.3em"
+    : notes.length > 0
+      ? "0.75em"
+      : null;
   const primarySize = isNameMode ? (isMulti ? "0.82em" : "0.9em") : isMulti ? "0.95em" : "1.05em";
   const detailSize = isMulti ? "0.7em" : "0.76em";
 
@@ -228,12 +232,13 @@ export function PrintShiftPill({
           gap: "0.1em",
           // Beside another area's initials there is less room for a time.
           padding: isNameMode ? "0.2em 0.3em" : wing ? "0.2em 0.1em" : "0.2em",
+          ...(mentored && !markBeside ? { paddingTop: "calc(max(1.05em, 12px) + 2px)" } : null),
           ...(markRoom ? { paddingBottom: markRoom } : null),
           lineHeight: 1.15,
         }}
       >
         {mentored && (
-          <span style={{ position: "absolute", left: "0.15em", bottom: "0.15em" }}>
+          <span style={{ position: "absolute", right: 1, top: 1 }}>
             <PrintMentoredMark />
           </span>
         )}
@@ -266,7 +271,7 @@ export function PrintShiftPill({
         )}
         {isNameMode ? (
           <>
-            <span data-print-fit="" style={FIT_WORDS}>
+            <span data-print-fit="" style={{ ...FIT_WORDS, ...firstLine }}>
               <span style={{ fontSize: printType(primarySize), fontWeight: 600 }}>
                 {primaryLabel}
               </span>
@@ -280,7 +285,7 @@ export function PrintShiftPill({
             )}
           </>
         ) : (
-          <span data-print-fit="" style={FIT_LINE}>
+          <span data-print-fit="" style={{ ...FIT_LINE, ...firstLine }}>
             <span style={{ fontSize: printType(primarySize), fontWeight: 600 }}>
               {primaryLabel}
             </span>
@@ -300,7 +305,7 @@ export function PrintShiftPill({
               style={{
                 fontSize: printType(detailSize),
                 fontWeight: 500,
-                wordSpacing: "-0.12em",
+                wordSpacing: wing ? "-0.2em" : "-0.12em",
               }}
             >
               {timeLabel ?? `${fmt12hShort(time!.start)} - ${fmt12hShort(time!.end)}`}
