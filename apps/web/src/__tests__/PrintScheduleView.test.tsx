@@ -1,12 +1,14 @@
+import type { ComponentProps, ReactElement } from "react";
 import type { AbsencePillLayout } from "@/lib/absence-pill";
-import { render, screen } from "@testing-library/react";
+import { act, render as renderInto, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import PrintScheduleView, { gridEquivalentColumnWidth } from "@/components/PrintScheduleView";
+import type { PrintConfig } from "@/components/PrintOptionsModal";
 import { PRINT_PILL_RADIUS } from "@/components/PrintShiftPill";
 import { PRINT_INK } from "@/components/print-palette";
 import { stacksShifts } from "@/components/schedule-grid/gridHelpers";
-import { buildPrintDocument, collectFontFaceCss } from "@/components/print-document";
 import type { ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
 import { formatDateKey } from "@/lib/utils";
 import type {
@@ -21,6 +23,17 @@ import type {
 vi.mock("@/components/AuthProvider", () => ({
   useAuth: () => ({ user: null, signOut: vi.fn(), isLoading: false }),
 }));
+
+const PRINT: Pick<PrintConfig, "starts" | "paper" | "color"> = {
+  starts: ["2024-01-07"],
+  paper: "letter",
+  color: "color",
+};
+
+/** The preview is a dialog over the page, so what it draws is in the body. */
+function render(ui: ReactElement) {
+  return { ...renderInto(ui), container: document.body };
+}
 
 const focusAreas: FocusArea[] = [
   { id: 1, orgId: "org-1", departmentId: 1, name: "North", sortOrder: 1 },
@@ -104,8 +117,7 @@ function renderPrintView(indicators?: {
   return render(
     <PrintScheduleView
       orgName="Test Org"
-      weekStart={new Date(2024, 0, 7)}
-      config={{ fontSize: 12, selectedFocusAreas: ["North"], spanWeeks: 1 }}
+      config={{ fontSize: 12, selectedFocusAreas: ["North"], spanWeeks: 1, ...PRINT }}
       employees={employees}
       allEmployees={employees}
       focusAreas={focusAreas}
@@ -146,8 +158,7 @@ describe("PrintScheduleView", () => {
     const gapDay = formatDateKey(new Date(2024, 0, 19));
     const { container } = render(
       <PrintScheduleView
-        weekStart={new Date(2024, 0, 7)}
-        config={{ fontSize: 11, selectedFocusAreas: ["North"], spanWeeks: 2 }}
+        config={{ fontSize: 11, selectedFocusAreas: ["North"], spanWeeks: 2, ...PRINT }}
         employees={employees}
         allEmployees={employees}
         focusAreas={focusAreas}
@@ -203,7 +214,9 @@ describe("PrintScheduleView", () => {
       const legend = container.querySelector<HTMLElement>("[data-print-indicator-legend]");
       expect(legend?.textContent).toContain("Float");
       expect(legend?.textContent).not.toContain("Training");
-      const keyDot = legend?.querySelector<HTMLElement>('[data-print-key-note-dot="80"]');
+      const keyDot = legend?.querySelector<HTMLElement>(
+        '[data-print-key-note="80"] [data-print-note-dot]',
+      );
       expect(keyDot?.style.background).not.toBe("");
       const [r, g, b] = PRINT_INK.text
         .slice(1)
@@ -270,8 +283,7 @@ describe("PrintScheduleView", () => {
 
     const named = render(
       <PrintScheduleView
-        weekStart={new Date(2024, 0, 7)}
-        config={{ fontSize: 12, selectedFocusAreas: ["North"], spanWeeks: 1 }}
+        config={{ fontSize: 12, selectedFocusAreas: ["North"], spanWeeks: 1, ...PRINT }}
         employees={employees}
         allEmployees={employees}
         focusAreas={focusAreas}
@@ -300,8 +312,7 @@ describe("PrintScheduleView", () => {
     function renderCrossFocusDouble() {
       return render(
         <PrintScheduleView
-          weekStart={new Date(2024, 0, 7)}
-          config={{ fontSize: 11, selectedFocusAreas: ["North"], spanWeeks: 1 }}
+          config={{ fontSize: 11, selectedFocusAreas: ["North"], spanWeeks: 1, ...PRINT }}
           employees={employees}
           allEmployees={employees}
           focusAreas={[
@@ -346,8 +357,7 @@ describe("PrintScheduleView", () => {
     it("stacks the initials upright at the pill's side, as the grid does", () => {
       const single = render(
         <PrintScheduleView
-          weekStart={new Date(2024, 0, 7)}
-          config={{ fontSize: 11, selectedFocusAreas: ["North"], spanWeeks: 2 }}
+          config={{ fontSize: 11, selectedFocusAreas: ["North"], spanWeeks: 2, ...PRINT }}
           employees={employees}
           allEmployees={employees}
           focusAreas={[
@@ -413,8 +423,7 @@ describe("PrintScheduleView", () => {
       return render(
         <PrintScheduleView
           restOfDayAbsenceLayoutForKey={() => layout}
-          weekStart={new Date(2024, 0, 7)}
-          config={{ fontSize, selectedFocusAreas: ["North"], spanWeeks: 1 }}
+          config={{ fontSize, selectedFocusAreas: ["North"], spanWeeks: 1, ...PRINT }}
           employees={employees}
           allEmployees={employees}
           focusAreas={focusAreas}
@@ -514,8 +523,7 @@ describe("PrintScheduleView", () => {
     const offOnly = { ...employees[0], id: "emp-3", firstName: "Off", lastName: "Only" };
     const { container } = render(
       <PrintScheduleView
-        weekStart={new Date(2024, 0, 7)}
-        config={{ fontSize: 11, selectedFocusAreas: ["North"], spanWeeks: 1 }}
+        config={{ fontSize: 11, selectedFocusAreas: ["North"], spanWeeks: 1, ...PRINT }}
         employees={[employees[0], idle, offOnly]}
         allEmployees={[employees[0], idle, offOnly]}
         focusAreas={focusAreas}
@@ -541,8 +549,7 @@ describe("PrintScheduleView", () => {
     const secondDay = formatDateKey(new Date(2024, 0, 8));
     const { container } = render(
       <PrintScheduleView
-        weekStart={new Date(2024, 0, 7)}
-        config={{ fontSize: 11, selectedFocusAreas: ["North"], spanWeeks: 1 }}
+        config={{ fontSize: 11, selectedFocusAreas: ["North"], spanWeeks: 1, ...PRINT }}
         employees={employees}
         allEmployees={employees}
         focusAreas={focusAreas}
@@ -561,7 +568,7 @@ describe("PrintScheduleView", () => {
       />,
     );
 
-    const dayCells = Array.from(container.querySelectorAll("tbody tr:first-child td")).slice(1);
+    const dayCells = Array.from(container.querySelectorAll("tbody tr:first-child td"));
     expect(dayCells[1].textContent).toBe("OFF");
     expect(dayCells.slice(2).every((cell) => cell.textContent === "")).toBe(true);
   });
@@ -569,8 +576,7 @@ describe("PrintScheduleView", () => {
   it("marks a mentored shift with the grid's M and keys it", () => {
     const { container } = render(
       <PrintScheduleView
-        weekStart={new Date(2024, 0, 7)}
-        config={{ fontSize: 11, selectedFocusAreas: ["North"], spanWeeks: 1 }}
+        config={{ fontSize: 11, selectedFocusAreas: ["North"], spanWeeks: 1, ...PRINT }}
         employees={employees}
         allEmployees={employees}
         focusAreas={focusAreas}
@@ -603,8 +609,7 @@ describe("PrintScheduleView", () => {
     };
     const { container } = render(
       <PrintScheduleView
-        weekStart={new Date(2024, 0, 7)}
-        config={{ fontSize: 11, selectedFocusAreas: ["North"], spanWeeks: 1 }}
+        config={{ fontSize: 11, selectedFocusAreas: ["North"], spanWeeks: 1, ...PRINT }}
         employees={employees}
         allEmployees={employees}
         focusAreas={focusAreas}
@@ -621,7 +626,7 @@ describe("PrintScheduleView", () => {
     );
 
     const tally = container.querySelector("[data-print-tally-row]");
-    expect(tally?.querySelector("td")?.textContent).toBe("Day");
+    expect(tally?.querySelector("th")?.textContent).toBe("Day");
     expect(
       Array.from(tally?.querySelectorAll("[data-print-tally-count]") ?? []).map(
         (cell) => cell.textContent,
@@ -638,8 +643,7 @@ describe("PrintScheduleView", () => {
 
     const named = render(
       <PrintScheduleView
-        weekStart={new Date(2024, 0, 7)}
-        config={{ fontSize: 12, selectedFocusAreas: ["North"], spanWeeks: 1 }}
+        config={{ fontSize: 12, selectedFocusAreas: ["North"], spanWeeks: 1, ...PRINT }}
         employees={employees}
         allEmployees={employees}
         focusAreas={focusAreas}
@@ -667,43 +671,6 @@ describe("PrintScheduleView", () => {
   });
 });
 
-describe("print document", () => {
-  it("carries the app's font faces into the print window", () => {
-    // jsdom drops a font face's src, so the sheets are stubbed as a browser reports them.
-    const source = {
-      styleSheets: [
-        {
-          cssRules: [
-            { cssText: "@font-face { font-family: Inter; src: url(/fonts/inter.woff2); }" },
-            { cssText: "body { color: red; }" },
-          ],
-        },
-        {
-          get cssRules(): never {
-            throw new DOMException("cross-origin", "SecurityError");
-          },
-        },
-      ],
-    } as unknown as Document;
-
-    const fontFaceCss = collectFontFaceCss(source);
-
-    expect(fontFaceCss).toBe("@font-face { font-family: Inter; src: url(/fonts/inter.woff2); }");
-  });
-
-  it("escapes the title and keeps the schedule's own markup", () => {
-    const html = buildPrintDocument({
-      title: "Schedule: <1/7>",
-      fontFaceCss: "@font-face { font-family: Inter; }",
-      bodyHtml: '<div class="print-schedule-content">grid</div>',
-    });
-
-    expect(html).toContain("<title>Schedule: &lt;1/7&gt;</title>");
-    expect(html).toContain("@font-face { font-family: Inter; }");
-    expect(html).toContain('<div class="print-schedule-content">grid</div>');
-  });
-});
-
 describe("gridEquivalentColumnWidth", () => {
   it("stacks two shifts on paper where a grid that narrow would stack them", () => {
     // Medium over two weeks leaves each day far too narrow for two pills.
@@ -711,5 +678,167 @@ describe("gridEquivalentColumnWidth", () => {
     // Small on one week leaves room for two codes side by side, not two names.
     expect(stacksShifts(gridEquivalentColumnWidth(9, 7), 2, false)).toBe(false);
     expect(stacksShifts(gridEquivalentColumnWidth(9, 7), 2, true)).toBe(true);
+  });
+});
+
+describe("the preview", () => {
+  const south: FocusArea = { ...focusAreas[0], id: 2, name: "South Wing", sortOrder: 2 };
+  const person = (id: string, firstName: string, more: Partial<Employee> = {}): Employee => ({
+    ...employees[0],
+    id,
+    firstName,
+    lastName: "Lee",
+    ...more,
+  });
+
+  function renderPreview(
+    props: Partial<ComponentProps<typeof PrintScheduleView>> = {},
+    config: Partial<PrintConfig> = {},
+  ) {
+    const onClose = vi.fn();
+    const people = props.employees ?? employees;
+    return {
+      onClose,
+      ...render(
+        <PrintScheduleView
+          orgName="Test Org"
+          config={{
+            fontSize: 12,
+            selectedFocusAreas: ["North"],
+            spanWeeks: 1,
+            ...PRINT,
+            ...config,
+          }}
+          employees={people}
+          allEmployees={people}
+          focusAreas={[...focusAreas, south]}
+          assignments={[assignments[0], nightSouth]}
+          shiftCategories={shiftCategories}
+          jobs={[]}
+          certifications={[]}
+          orgRoles={[]}
+          shiftForKey={() => "D"}
+          assignmentIdsForKey={() => [1]}
+          getShiftStyle={() => assignments[0]}
+          onClose={onClose}
+          {...props}
+        />,
+      ),
+    };
+  }
+
+  it("is a dialog that Escape closes, with its pages and tables named", async () => {
+    const user = userEvent.setup();
+    const { onClose } = renderPreview();
+
+    const dialog = screen.getByRole("dialog", { name: "Print preview" });
+    expect(within(dialog).getByRole("region", { name: "Page 1 of 1" })).toBeInTheDocument();
+    const table = within(dialog).getByRole("table", { name: "North" });
+    expect(
+      within(table).getByRole("columnheader", { name: "Sunday, January 7" }),
+    ).toBeInTheDocument();
+    expect(within(table).getByRole("rowheader", { name: "Alex Taylor" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Jan 7 - 13, 2024 · 1 page");
+
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("prints from the button, naming the file for the schedule and then putting the title back", async () => {
+    const user = userEvent.setup();
+    document.title = "Schedule | DubGrid";
+    // jsdom loads no pictures, so the lockup would never finish.
+    vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
+    const titles: string[] = [];
+    const print = vi.fn(() => {
+      act(() => void window.dispatchEvent(new Event("beforeprint")));
+      titles.push(document.title);
+      act(() => void window.dispatchEvent(new Event("afterprint")));
+    });
+    vi.stubGlobal("print", print);
+    renderPreview();
+
+    await user.click(screen.getByRole("button", { name: "Print" }));
+
+    expect(print).toHaveBeenCalledOnce();
+    expect(titles).toEqual(["Test Org schedule Jan 7 - 13, 2024"]);
+    expect(document.title).toBe("Schedule | DubGrid");
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("keeps the order it is given, with anyone away for the whole period last", () => {
+    const people = [
+      person("gone", "Zoe", { status: "inactive", awayUntil: "2024-03-01" }),
+      person("b", "Bea"),
+      person("a", "Ana"),
+    ];
+    const { container } = renderPreview({
+      employees: people,
+      awayRanges: new Map([["gone", { from: null, until: "2024-03-01", since: "2024-01-01" }]]),
+      todayKey: "2024-01-08",
+    });
+
+    expect(
+      screen
+        .getAllByRole("rowheader")
+        .slice(0, 3)
+        .map((cell) => cell.textContent),
+    ).toEqual(["Bea Lee", "Ana Lee", "Zoe Lee"]);
+    const bar = container.querySelector<HTMLElement>("[data-print-away-run]");
+    expect(bar).toHaveTextContent("Away");
+    expect(bar?.dataset.printAwayRun).toBe("7");
+    expect(bar?.closest("tr")?.querySelector("[data-print-pill]")).toBeNull();
+  });
+
+  it("keys only the codes that print, and names an area shown by its initials", () => {
+    const { container } = renderPreview();
+    expect(container.querySelector("[data-print-legend]")).toHaveTextContent("Day Shift");
+    expect(screen.queryByText("Night Shift")).toBeNull();
+    expect(container.querySelector("[data-print-area-key]")).toBeNull();
+  });
+
+  it("names the other area a shift belongs to", () => {
+    const { container } = renderPreview({
+      shiftForKey: () => "N",
+      assignmentIdsForKey: () => [2],
+      getShiftStyle: () => nightSouth,
+    });
+    expect(container.querySelector("[data-print-area-key]")).toHaveTextContent("SWSouth Wing");
+  });
+
+  it("tells shifts, absences and notes apart without color in black and white", () => {
+    const { container } = renderPreview(
+      {
+        indicatorTypes,
+        noteMarksForKey: () => [{ indicatorTypeId: 81, state: "published" }],
+      },
+      { color: "mono" },
+    );
+    const pill = container.querySelector<HTMLElement>("[data-print-pill]")!;
+    expect(pill.style.background).toBe("rgb(255, 255, 255)");
+    expect(pill.querySelector("[data-print-note-dot]")).toBeNull();
+    expect(pill.querySelector("[data-print-note-number]")).toHaveTextContent("1");
+    const key = container.querySelector("[data-print-indicator-legend]");
+    expect(key).toHaveTextContent("1Training");
+  });
+
+  it("prints each period from a new page, with its own dates and notice", () => {
+    renderPreview(
+      { noticesFor: (keys) => (keys.includes("2024-01-14") ? ["Draft."] : []) },
+      { starts: ["2024-01-07", "2024-01-14"] },
+    );
+    const first = screen.getByRole("region", { name: "Page 1 of 2" });
+    const second = screen.getByRole("region", { name: "Page 2 of 2" });
+    expect(first).toHaveTextContent("Schedule: Jan 7 - 13, 2024");
+    expect(first).not.toHaveTextContent("Draft.");
+    expect(second).toHaveTextContent("Schedule: Jan 14 - 20, 2024");
+    expect(second).toHaveTextContent("Draft.");
+  });
+
+  it("says so when nobody is scheduled in what was chosen", () => {
+    renderPreview({}, { selectedFocusAreas: ["South Wing"] });
+    expect(screen.getByText("Nothing to print")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Print" })).toBeDisabled();
   });
 });

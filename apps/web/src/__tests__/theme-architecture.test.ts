@@ -54,9 +54,7 @@ const documentedNeutralOutputExceptions = new Set([
   "app/twitter-image.tsx",
   // Generated: the app's own components as they computed, card shadow included.
   "components/landing/captures/captures.css",
-  "components/PrintScheduleView.tsx",
-  "components/print-document.ts",
-  // The print window carries no theme variables, so its neutrals are literals.
+  // Paper is white in either theme, so its neutrals are literals.
   "components/print-palette.ts",
   "components/settings/AbsenceTypes.tsx",
   // Drawings with natural colors, the same in both themes.

@@ -5,8 +5,8 @@ import type { CSSProperties } from "react";
  * until it fits. Each `[data-print-fit]` element is a full-width block whose
  * children size themselves in em, so scaling the block scales its whole line.
  *
- * The print window runs no script, so this runs on the preview, which lays
- * out at the printed page width, and the sizes travel with the copied markup.
+ * Type stops shrinking at the smallest size that prints (`printType`); a label
+ * still too wide there wraps instead, and its row grows.
  */
 export const PRINT_FIT_SELECTOR = "[data-print-fit]";
 
@@ -18,8 +18,10 @@ export const PRINT_FIT_LINE: CSSProperties = {
   overflow: "hidden",
 };
 
-// Below this a label stops being legible on paper; it would clip rather
-// than shrink further, which no realistic label at a supported size reaches.
+/** Set on a label that wraps because it can't shrink further; styled in app-ui.css. */
+export const PRINT_WRAP_ATTRIBUTE = "data-print-wrap";
+
+// `printType` floors each size well before this.
 export const PRINT_FIT_MIN_SCALE = 0.3;
 
 const MAX_PASSES = 3;
@@ -37,7 +39,10 @@ export function fitScale(
 
 export function fitPrintText(root: ParentNode): void {
   const elements = Array.from(root.querySelectorAll<HTMLElement>(PRINT_FIT_SELECTOR));
-  for (const element of elements) element.style.fontSize = "";
+  for (const element of elements) {
+    element.style.fontSize = "";
+    element.removeAttribute(PRINT_WRAP_ATTRIBUTE);
+  }
   const scales = elements.map(() => 1);
 
   // A wrapping label can rewrap once it shrinks, so settle over a few passes.
@@ -46,10 +51,13 @@ export function fitPrintText(root: ParentNode): void {
     const next = elements.map((element, i) =>
       fitScale(element.clientWidth, element.scrollWidth, scales[i]),
     );
-    if (next.every((scale, i) => scale === scales[i])) return;
+    if (next.every((scale, i) => scale === scales[i])) break;
     next.forEach((scale, i) => {
       scales[i] = scale;
       elements[i].style.fontSize = scale < 1 ? `${scale}em` : "";
     });
   }
+
+  const overflowing = elements.filter((element) => element.scrollWidth > element.clientWidth + 0.5);
+  for (const element of overflowing) element.setAttribute(PRINT_WRAP_ATTRIBUTE, "");
 }

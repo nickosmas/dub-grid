@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PRINT_FONT_SIZES, printFontSizeLabel } from "./print-font-sizes";
+import { PRINT_FONT_SIZES, printType } from "./print-font-sizes";
 
 describe("print font sizes", () => {
   it("steps up clearly from Small to Large", () => {
@@ -8,9 +8,8 @@ describe("print font sizes", () => {
     expect(values[2] / values[0]).toBeGreaterThanOrEqual(1.5);
   });
 
-  it("names each size it offers, and the nearest one otherwise", () => {
-    for (const size of PRINT_FONT_SIZES) expect(printFontSizeLabel(size.value)).toBe(size.label);
-    expect(printFontSizeLabel(20)).toBe("Large");
-    expect(printFontSizeLabel(6)).toBe("Small");
+  it("holds small type at six points", () => {
+    expect(printType(0.7)).toBe("max(0.7em, 9.4px)");
+    expect(printType("calc(1.05em * 0.75)")).toBe("max(calc(1.05em * 0.75), 9.4px)");
   });
 });
