@@ -783,7 +783,7 @@ describe("the preview", () => {
       screen
         .getAllByRole("rowheader")
         .slice(0, 3)
-        .map((cell) => cell.textContent?.slice(2)),
+        .map((cell) => cell.textContent),
     ).toEqual(["Bea Lee", "Ana Lee", "Zoe Lee"]);
     const group = container.querySelector("[data-print-away-group]");
     expect(group).toHaveTextContent("Away all period · 1");
@@ -792,14 +792,6 @@ describe("the preview", () => {
     expect(bar).toHaveTextContent("Away");
     expect(bar?.dataset.printAwayRun).toBe("7");
     expect(bar?.closest("tr")?.querySelector("[data-print-pill]")).toBeNull();
-  });
-
-  it("leads each row with the person's face, as the grid does", () => {
-    const { container } = renderPreview({ employees: [person("a", "Ana", { avatarColor: 3 })] });
-    const avatar = container.querySelector<HTMLElement>("[data-print-avatar]")!;
-    expect(avatar).toHaveTextContent("AL");
-    expect(avatar).toHaveAttribute("aria-hidden", "true");
-    expect(avatar.style.background).toContain("linear-gradient");
   });
 
   it("keys only the codes that print, and names an area shown by its initials", () => {

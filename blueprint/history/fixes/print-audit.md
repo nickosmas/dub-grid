@@ -29,15 +29,13 @@
   Practice Mode (`printNotices`).
 - Choices: view, dates, font size, paper, color and areas. Black and white
   stripes absences and numbers schedule notes.
-
-- The rows are today's grid: avatars, certifications as plain text, the mentored
-  M at the top right, the Away all period heading, and totals named and tinted
-  the same way. The totals come from `sectionTotals.ts`, which the grid uses too.
+- The rows are today's grid: certifications as plain text, the mentored M at
+  the top right, the Away all period heading, and totals named and tinted the same
+  way. The totals come from `sectionTotals.ts`, which the grid uses too.
   A total with a requirement prints as 4/5, since paper has no hover.
-- Avatars keep the grid's colors, so their white initials are the one text under
-  4.5:1. They are decoration beside the full name.
 
 ## Left out
 
-Open shifts aren't printed. The browser's own File > Print on the Schedule
-still prints the app page.
+Avatars aren't printed, to leave the days more room (owner, 2026-12-31).
+Open shifts aren't printed. The browser's own File > Print on the Schedule still
+prints the app page.

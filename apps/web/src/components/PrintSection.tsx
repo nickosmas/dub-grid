@@ -29,19 +29,12 @@ import {
   getFocusAreaInitials,
   stacksShifts,
 } from "@/components/schedule-grid/gridHelpers";
-import {
-  formatDateKey,
-  getCertAbbr,
-  getEmployeeDisplayName,
-  getInitials,
-  getRoleAbbrs,
-} from "@/lib/utils";
+import { formatDateKey, getCertAbbr, getEmployeeDisplayName, getRoleAbbrs } from "@/lib/utils";
 import { DAY_LABELS } from "@/lib/constants";
 import {
   buildSectionRequirements,
   buildSectionTotalRows,
 } from "@/components/schedule-grid/sectionTotals";
-import { getAvatarTone, resolveAvatarSeed } from "@dubgrid/design-tokens";
 import { borderColor, FILLED_PILL_BORDER, getReadableTextOnSurface } from "@/lib/colors";
 import { buildShiftDisplayParts } from "@/lib/assignable-shifts";
 import {
@@ -78,7 +71,7 @@ const PRINT_UNKNOWN_INDICATOR = PRINT_INK.borderStrong;
 const PRINT_PILL_GAP = "0.2em";
 const CELL_INSET_Y = "0.3em";
 
-const NAME_COLUMN_EM = 18;
+const NAME_COLUMN_EM = 15;
 // The grid sets names at 14px, the size the print's base size stands for.
 const GRID_NAME_PX = 14;
 
@@ -694,7 +687,6 @@ export function PrintSection({
                         minHeight: cellH,
                       }}
                     >
-                      <PrintAvatar employee={emp} name={displayName} mono={mono} />
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <span data-print-fit="" style={{ ...FIT_TEXT, whiteSpace: "normal" }}>
                           <span
@@ -864,44 +856,6 @@ export function PrintSection({
         </tbody>
       </table>
     </div>
-  );
-}
-
-/**
- * The person's face as the grid draws it, with initials no smaller than any
- * other printed text. The name beside it says who they are.
- */
-function PrintAvatar({
-  employee,
-  name,
-  mono,
-}: {
-  employee: Employee;
-  name: string;
-  mono: boolean;
-}) {
-  const tone = getAvatarTone(resolveAvatarSeed(employee), false, employee.avatarColor);
-  return (
-    <span
-      aria-hidden="true"
-      data-print-avatar=""
-      style={{
-        width: "max(1.72em, 20px)",
-        height: "max(1.72em, 20px)",
-        boxSizing: "border-box",
-        borderRadius: "50%",
-        background: mono ? PRINT_INK.surface : tone.background,
-        color: mono ? PRINT_INK.text : tone.textColor,
-        border: mono ? PRINT_MONO_BORDER : undefined,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        flexShrink: 0,
-        lineHeight: 1,
-      }}
-    >
-      <span style={{ fontSize: printType(0.71), fontWeight: 600 }}>{getInitials(name)}</span>
-    </span>
   );
 }
 
