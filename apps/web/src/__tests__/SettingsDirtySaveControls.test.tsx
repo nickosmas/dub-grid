@@ -2700,11 +2700,12 @@ describe("settings dirty save controls", () => {
 
     await pickPlacement(user, {
       departments: [/^Nursing$/i],
-      focusAreas: [/^North$/i],
+      focusAreas: [],
       shifts: [/^Day Shift$/i],
     });
     expect(screen.getByRole("button", { name: "Nursing", pressed: true })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "North", pressed: true })).toBeInTheDocument();
+    // Its only area comes with it, so there is nothing more to choose.
+    expect(screen.queryByRole("button", { name: "North" })).not.toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Day Shift" })).toBeChecked();
 
     await user.type(screen.getByPlaceholderText("e.g. Supervisor"), "Supervisor");
@@ -2712,10 +2713,10 @@ describe("settings dirty save controls", () => {
 
     expect(saveButton).toBeEnabled();
 
-    await user.click(screen.getByRole("button", { name: "North" }));
+    await user.click(screen.getByRole("button", { name: "Nursing" }));
     expect(saveButton).toBeDisabled();
 
-    await user.click(screen.getByRole("button", { name: "North" }));
+    await user.click(screen.getByRole("button", { name: "Nursing" }));
     expect(saveButton).toBeDisabled();
 
     await user.click(screen.getByRole("checkbox", { name: "Day Shift" }));
@@ -2821,9 +2822,7 @@ describe("settings dirty save controls", () => {
     expect(screen.queryByRole("checkbox", { name: "Night Shift" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Specialty" }));
-    expect(screen.getByRole("button", { name: "East" })).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "East" }));
+    expect(screen.queryByRole("button", { name: "East" })).not.toBeInTheDocument();
     expect(screen.queryByRole("checkbox", { name: "Night Shift" })).not.toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Evening Shift" })).not.toBeChecked();
 
@@ -2914,18 +2913,19 @@ describe("settings dirty save controls", () => {
     await user.type(screen.getByPlaceholderText("e.g. SUP"), "SUP");
     await pickPlacement(user, {
       departments: [/^Nursing$/i],
-      focusAreas: [/^North$/i, /^South$/i],
-      shifts: [/^Day Shift$/i, /^Night Shift$/i],
+      focusAreas: [/^North$/i],
+      shifts: [/^Day Shift$/i],
     });
 
     await user.click(screen.getByRole("button", { name: "Select all departments" }));
-    expect(screen.getByRole("button", { name: "East" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "East", pressed: false })).toBeInTheDocument();
-    expect(screen.queryByRole("checkbox", { name: "Evening Shift" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "South", pressed: false })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Night Shift" })).not.toBeInTheDocument();
+    // Specialty has one area, so it came with the department; its shift is still a choice.
+    expect(screen.getByRole("checkbox", { name: "Evening Shift" })).not.toBeChecked();
 
     await user.click(screen.getByRole("button", { name: /^Select all (?!departments)/ }));
-    expect(screen.getByRole("button", { name: "East", pressed: true })).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "Evening Shift" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "South", pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Night Shift" })).not.toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Evening Shift" })).not.toBeChecked();
 
     await user.click(screen.getByRole("checkbox", { name: "Select all shifts" }));
@@ -2978,7 +2978,7 @@ describe("settings dirty save controls", () => {
     await user.type(screen.getByPlaceholderText("e.g. SUP"), "SUP");
     await pickPlacement(user, {
       departments: [/^Nursing$/i],
-      focusAreas: [/^North$/i],
+      focusAreas: [],
       shifts: [/^Day Shift/i],
     });
 
@@ -3329,7 +3329,7 @@ describe("settings dirty save controls", () => {
     await user.type(screen.getByPlaceholderText("e.g. SUP"), "SUP");
     await pickPlacement(user, {
       departments: [/^Nursing$/i],
-      focusAreas: [/^North$/i],
+      focusAreas: [],
       shifts: [/^Day Shift/i, /^Night Shift/i],
     });
 
@@ -3347,6 +3347,7 @@ describe("settings dirty save controls", () => {
         expect.objectContaining({
           // A new job asks for either list; an existing one keeps its own rule.
           eligibilityMode: "or",
+          focusAreaIds: [1],
           color: "",
           border: "",
           text: "",
