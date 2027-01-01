@@ -106,7 +106,7 @@ export function SamplePill({
             marginTop: 1,
             fontWeight: 700,
             lineHeight: 1.3,
-            opacity: 0.9,
+            color: "color-mix(in srgb, currentColor 90%, transparent)",
           }}
         >
           {secondary}
