@@ -91,6 +91,26 @@ export function whenPageSettled(run: () => void): void {
   else target.addEventListener("load", afterIdle, { once: true });
 }
 
+const FIRST_ACTIONS = ["pointerdown", "keydown", "scroll"] as const;
+let _reportWaiting: () => void = () => {};
+
+/**
+ * Runs at the visitor's first action, or as soon as there is something to
+ * report, whichever comes first. The landing page is read, not worked in, so
+ * most visits have nothing to report and never need the SDK's 167 KB.
+ */
+export function whenVisitorActs(run: () => void): void {
+  const target = window;
+  const start = () => {
+    for (const type of FIRST_ACTIONS) target.removeEventListener(type, start);
+    _reportWaiting = () => {};
+    run();
+  };
+  // Not captured: a demo scrolling its own panel isn't the visitor.
+  for (const type of FIRST_ACTIONS) target.addEventListener(type, start, { passive: true });
+  _reportWaiting = start;
+}
+
 /**
  * Until the SDK installs its own handlers, an uncaught error or rejection is
  * queued for it, so deferring the download loses nothing thrown at startup.
@@ -126,7 +146,7 @@ if (process.env.NODE_ENV !== "development") {
   } else {
     _pending = [];
     const stopBuffering = bufferEarlyErrors();
-    whenPageSettled(() => {
+    const load = () => {
       void import("@sentry/nextjs")
         .then((mod) => {
           _sdk = mod as unknown as Record<string, unknown>;
@@ -143,7 +163,10 @@ if (process.env.NODE_ENV !== "development") {
           stopBuffering();
           _resolveReady();
         });
-    });
+    };
+    // Idle time still decides the moment, so the SDK never slows that first action.
+    if (window.location.pathname === "/") whenVisitorActs(() => whenPageSettled(load));
+    else whenPageSettled(load);
   }
 } else {
   _resolveReady();
@@ -221,12 +244,14 @@ export const captureException: (error: unknown, context?: CaptureContext) => voi
       context ? (redactSecurityValue(context) as CaptureContext) : undefined,
     ),
   );
+  _reportWaiting();
 };
 
 // captureMessage
 export const captureMessage: (message: string, level?: SeverityLevel) => void = (...args) => {
   if (!sentryKillSwitchEnabled()) return;
   dispatch(() => _sdk!.captureMessage(redactSecurityText(args[0]), args[1]));
+  _reportWaiting();
 };
 
 /** Leaves a trail entry that rides along with the next reported error. */

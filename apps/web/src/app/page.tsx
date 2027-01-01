@@ -6,6 +6,7 @@ import { DubGridLockup } from "@/components/Logo";
 import ThemeToggleButton from "@/components/ThemeToggleButton";
 import { AccessDemo } from "@/components/landing/AccessDemo";
 import { BuilderDemo } from "@/components/landing/BuilderDemo";
+import { DemoLink } from "@/components/landing/DemoLink";
 import { CompareSlider } from "@/components/landing/CompareSlider";
 import { LandingDemo } from "@/components/landing/LandingDemo";
 import { LandingFooter } from "@/components/landing/LandingFooter";
@@ -176,9 +177,7 @@ export default function RootPage() {
             Staff scheduling for care facilities. The same people, the same shifts, and one schedule
             everybody can trust.
           </p>
-          <Link href="/request-demo" className="landing-btn-navy dg-btn dg-btn-lg">
-            Get a demo
-          </Link>
+          <DemoLink className="landing-btn-navy dg-btn dg-btn-lg">Get a demo</DemoLink>
         </header>
 
         <section
@@ -340,9 +339,7 @@ export default function RootPage() {
                 <span className="landing-selected-handle" aria-hidden="true" />
               </span>
             </h2>
-            <Link href="/request-demo" className="landing-btn-white dg-btn dg-btn-lg">
-              Get a demo
-            </Link>
+            <DemoLink className="landing-btn-white dg-btn dg-btn-lg">Get a demo</DemoLink>
           </section>
 
           <LandingFooter year={new Date().getFullYear()} />
