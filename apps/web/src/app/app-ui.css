@@ -4683,7 +4683,62 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 }
 .dg-grid-cell[data-drop-target="true"] {
   z-index: 4;
-  background: var(--dg-color-bg-secondary) !important;
+  background: var(--dg-color-brand-bg) !important;
+  box-shadow: inset 0 0 0 2px var(--dg-color-brand);
+}
+/* While a shift is dragged or just copied, whoever can't take it fades back. */
+.dg-staff-row__avatar,
+.dg-staff-row__name,
+.dg-grid-cell__content {
+  transition:
+    opacity var(--dg-duration-standard) ease,
+    color var(--dg-duration-standard) ease;
+}
+.dg-staff-row__avatar {
+  display: flex;
+  flex: none;
+}
+[data-cannot-take="true"] .dg-staff-row__avatar {
+  opacity: 0.4;
+}
+[data-cannot-take="true"] .dg-staff-row__name {
+  color: var(--dg-color-text-muted) !important;
+}
+[data-cannot-take="true"] .dg-grid-cell__content {
+  opacity: 0.35;
+}
+[data-cannot-take="true"] .dg-grid-cell[data-drop-target="true"] {
+  background: transparent !important;
+  box-shadow: none;
+}
+.dg-dragged-shift {
+  position: relative;
+  padding: 6px 16px;
+  border-radius: var(--dg-radius-md);
+  box-shadow: var(--shadow-drag);
+  font-size: var(--dg-fs-title);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: grabbing;
+}
+.dg-dragged-shift[data-blocked="true"] {
+  cursor: not-allowed;
+}
+.dg-dragged-shift__hint {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px;
+  transform: translateX(-50%);
+  border-radius: var(--dg-radius-md);
+  background: var(--dg-color-text-primary);
+  color: var(--dg-color-surface);
+  font-size: var(--dg-fs-caption);
+  font-weight: 500;
+  line-height: 18px;
+  text-align: center;
 }
 .dg-grid-cell[data-active="true"] {
   background: var(--dg-color-bg-secondary) !important;

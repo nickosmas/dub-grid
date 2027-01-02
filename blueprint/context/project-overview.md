@@ -279,8 +279,17 @@ one it names.
   preference, one warning banner under the shift, never a block ("Day Shift is
   outside Aisha's preference." then "Shift preference: Only Evening Shift").
   Absences and shiftless work never warn. Anyone who can edit shifts sees
-  them. Not on the grid, the open-shift picker or the Staffing check
+  them. Not on the grid at rest, the open-shift picker or the Staffing check
   (2026-11-15). Design: "Shift preferences in the picker" canvas.
+- Dragging or copying a shift shows who can take it (owner, 2027-01-02): everyone
+  not qualified fades, only a day it can go to lights up, in blue, and a label by
+  the pointer says what a drop would do. A refused drop glides back, and a toast
+  says "Jane isn't qualified for the Supervising job." then what the job requires,
+  naming the job as a job since an organization may call it anything. An Only
+  preference or a work limit never blocks: the shift goes through with one amber
+  toast. So a preference now shows on the grid too, but only while dragging or
+  right after a drop or a paste. Design: board 7 on the "When someone can't take
+  a shift" canvas (https://claude.ai/artifact/JrvpA9mftjnjoTEbXH2y3P).
 
 ### Web Home (item 61)
 

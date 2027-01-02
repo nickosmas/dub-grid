@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:60971706afd0196d59cc093d322dc123f8a3f03a19bd2a6c4a7cdbdfb5ac5948",
+  "sourceDigest": "sha256:949569ac6b54db1718fea32e59ea3dafc413a13d17fbfcd83a1dd769138667d9",
   "webRoutes": [
     {
       "id": "web:/",
@@ -8247,6 +8247,9 @@
         },
         {
           "path": "e2e/day-add-open-shifts.spec.ts"
+        },
+        {
+          "path": "e2e/drag-who-can-take.spec.ts"
         },
         {
           "path": "e2e/helpers/local-auth-state.ts"

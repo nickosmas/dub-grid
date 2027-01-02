@@ -7,9 +7,9 @@ import {
   buildAssignableShiftDisplayMap,
   buildScheduleAssignmentOptions,
   compareJobsByQualificationSeniority,
-  formatShiftAssignmentDisqualificationMessage,
+  getAssignableShiftQualificationGap,
   getQualificationSeniorityRank,
-  getAssignmentDefinitionDisqualificationReasons,
+  getAssignmentDefinitionQualificationGap,
   isEmployeeQualifiedForJob,
   isEmployeeQualifiedForAssignmentDefinition,
 } from "@/lib/assignable-shifts";
@@ -782,7 +782,7 @@ describe("assignable shift resolution", () => {
     ).toBe(true);
 
     expect(
-      getAssignmentDefinitionDisqualificationReasons(
+      getAssignmentDefinitionQualificationGap(
         {
           certificationId: null,
           focusAreaIds: [],
@@ -792,12 +792,9 @@ describe("assignable shift resolution", () => {
           assignment: assignments[1]!,
           shiftCategories,
           jobs,
-          focusAreaNames: new Map([[1, "North"]]),
-          roleNames: new Map([[7, "Supervisor"]]),
-          certificationNames: new Map([[2, "CSN II"]]),
         },
       ),
-    ).toEqual(["the North schedule area", "the Supervisor role", "CSN II certification"]);
+    ).toEqual({ areaId: 1, roleIds: [7], certificationIds: [2], either: false });
   });
 
   it("ignores cosmetic roles when evaluating job eligibility", () => {
@@ -834,26 +831,55 @@ describe("assignable shift resolution", () => {
     ).toBe(true);
   });
 
-  it("formats assignment qualification messages as natural sentences", () => {
-    expect(
-      formatShiftAssignmentDisqualificationMessage({
-        employeeName: "Nancy Thornton",
-        assignmentLabel: "E · SUPV",
-        reasons: ["the Emergency schedule area", "the Supervisor role"],
-      }),
-    ).toBe(
-      "Nancy Thornton can't take E · SUPV because this assignment requires the Emergency schedule area and the Supervisor role.",
-    );
+  describe("getAssignableShiftQualificationGap", () => {
+    const shift = shiftCategories[0]!;
+    const supervisor = {
+      eligibleRoleIds: [7],
+      requiredCertificationIds: [2],
+      eligibilityMode: "and" as const,
+    };
+    const person = { certificationId: 2, focusAreaIds: [1], roleIds: [7] };
 
-    expect(
-      formatShiftAssignmentDisqualificationMessage({
-        employeeName: "Nancy Thornton",
-        assignmentLabel: "E · SUPV",
-        reasons: ["the Supervisor role or RN certification"],
-      }),
-    ).toBe(
-      "Nancy Thornton can't take E · SUPV because this assignment requires the Supervisor role or RN certification.",
-    );
+    it("finds nothing for someone who can take the shift", () => {
+      expect(
+        getAssignableShiftQualificationGap(person, { shift, job: supervisor, orgRoles }),
+      ).toBeNull();
+    });
+
+    it("names only what they're missing when a job needs both", () => {
+      expect(
+        getAssignableShiftQualificationGap(
+          { ...person, certificationId: null },
+          { shift, job: supervisor, orgRoles },
+        ),
+      ).toEqual({ areaId: null, roleIds: [], certificationIds: [2], either: false });
+    });
+
+    it("takes either one when the job does", () => {
+      const either = { ...supervisor, eligibilityMode: "or" as const };
+      expect(
+        getAssignableShiftQualificationGap(
+          { ...person, certificationId: null },
+          { shift, job: either, orgRoles },
+        ),
+      ).toBeNull();
+      expect(
+        getAssignableShiftQualificationGap(
+          { ...person, certificationId: null, roleIds: [] },
+          { shift, job: either, orgRoles },
+        ),
+      ).toEqual({ areaId: null, roleIds: [7], certificationIds: [2], either: true });
+    });
+
+    it("leaves the job out when only the schedule area is the trouble", () => {
+      const either = { ...supervisor, eligibilityMode: "or" as const };
+      expect(
+        getAssignableShiftQualificationGap(
+          { certificationId: null, focusAreaIds: [3], roleIds: [7] },
+          { shift, job: either, orgRoles },
+        ),
+      ).toEqual({ areaId: 1, roleIds: [], certificationIds: [], either: true });
+    });
   });
 });
 
