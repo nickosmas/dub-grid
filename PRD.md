@@ -622,7 +622,7 @@ Route files stay thin; the components below live under `apps/web/src/components/
 │   ├── StaffDetailPanel.tsx / StaffReadOnlyDetailPanel.tsx (slide-over; management access opens in a popup)
 │   ├── AddEmployeeModal.tsx, EditEmployeePanel.tsx, InviteEmployeeModal.tsx, BulkImportModal.tsx, ImportResultsModal.tsx
 │   ├── MembersSection.tsx, MemberAccessControls.tsx, InlineRoleSelect.tsx, EmployeeManagementAccessModal.tsx
-│   ├── ManagementStaffPanel.tsx, ManagementFilterPopover.tsx, PendingInvitationBanner.tsx, ProfileChangeRequestQueue.tsx
+│   ├── ManagementStaffPanel.tsx, ManagementFilterPopover.tsx, PendingInvitationBanner.tsx
 │   └── staff-detail/StaffDetailPage.tsx → StaffDetailHeader, EmployeeStatusActions, RecurringScheduleCard,
 │       tabs/OverviewTab.tsx, tabs/ActivityTab.tsx
 │

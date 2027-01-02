@@ -3,6 +3,7 @@
 import { INVITATION_LIFETIME_HOURS } from "@dubgrid/domain";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { useAccountRequestPresence } from "@/components/people-requests/useAccountRequests";
 import type { Employee } from "@/types";
 import type { PageView } from "../coach-steps";
 import { closeGuides, useGuideState } from "../guide-store";
@@ -12,12 +13,6 @@ import { addPersonLesson } from "../lessons/add-person";
 import { PageLesson } from "../lessons/PageLesson";
 import { PageTour } from "../PageTour";
 import { peopleTourSteps } from "../people-tour";
-
-/** The sections beside the directory, by the view that shows them. */
-const SECTIONS: Partial<Record<PageView, string>> = {
-  "people-requests": "requests",
-  "people-recurring": "recurring-schedule",
-};
 
 interface PeopleGuidesProps {
   orgId: string;
@@ -50,6 +45,8 @@ export function PeopleGuides({
 }: PeopleGuidesProps) {
   const { guide } = useGuideState();
   const router = useRouter();
+  // The tour shows what is on the page as it starts, so it waits to know if this is.
+  const requests = useAccountRequestPresence(orgId, guide === "people-tour");
   const needsPerson = guide !== null && startsOnPerson(guide);
   const others = employees.filter(
     ({ status, suspendedAt, plannedStatus, userId }) =>
@@ -70,8 +67,7 @@ export function PeopleGuides({
 
   const showView = (view: PageView | null) => {
     onAddOpen(view === "add-staff");
-    const section = view ? SECTIONS[view] : undefined;
-    const search = section ? `?section=${section}` : "";
+    const search = view === "people-recurring" ? "?section=recurring-schedule" : "";
     if (window.location.search !== search) router.replace(`/people${search}`);
   };
 
@@ -80,7 +76,9 @@ export function PeopleGuides({
       <PageTour
         orgId={orgId}
         tours={{
-          "people-tour": () => peopleTourSteps({ areaNoun, certificationsLabel, canViewRecurring }),
+          "people-tour": requests.isSettled
+            ? () => peopleTourSteps({ areaNoun, certificationsLabel, canViewRecurring })
+            : undefined,
           "invite-tour": () =>
             inviteTourSteps({
               canChooseRole: canGrantAccess,

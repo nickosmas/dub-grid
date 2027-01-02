@@ -19,7 +19,15 @@ import {
   DEFAULT_ORGANIZATION_LABELS,
   ADMINISTRATIVE_TEAM_LABELS,
 } from "@dubgrid/domain";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { getEmployeeProfileHref, isCurrentUsersEmployee } from "@/lib/profile-links";
@@ -268,6 +276,8 @@ export interface MembersSectionProps {
   departments?: Department[];
   departmentLabel?: string;
   managementDepartmentLabel?: string;
+  /** Sits across from the page title. */
+  headerAction?: ReactNode;
 }
 
 export function MembersSection({
@@ -306,6 +316,7 @@ export function MembersSection({
   departments: departmentItems = [],
   departmentLabel = DEFAULT_ORGANIZATION_LABELS.department,
   managementDepartmentLabel = ADMINISTRATIVE_TEAM_LABELS.plural,
+  headerAction,
 }: MembersSectionProps) {
   const isMobile = useMediaQuery(MOBILE);
   const featureFlags = useClientFeatureFlags();
@@ -1192,9 +1203,12 @@ export function MembersSection({
   return (
     <>
       <div className="px-[var(--dg-page-gutter)] py-4 md:py-6 lg:py-8">
-        <h1 className="text-[length:var(--dg-type-page-title-size)] font-bold tracking-tight text-[var(--dg-color-text-primary)]">
-          Directory
-        </h1>
+        <div className="flex min-h-[38px] items-center justify-between gap-3">
+          <h1 className="text-[length:var(--dg-type-page-title-size)] font-bold tracking-tight text-[var(--dg-color-text-primary)]">
+            Directory
+          </h1>
+          {headerAction}
+        </div>
         {hasDirectoryTabs ? (
           <UnderlineTabs
             className="dg-people-group mt-2 mb-4"

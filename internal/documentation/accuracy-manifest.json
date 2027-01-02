@@ -394,7 +394,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:a6174cc0368867d3bf000612ea8dca1fa79e3d69b369e6a2c5bca5d2e0670a78"
+      "evidenceFingerprint": "sha256:622c70574f81c4c97025f8f543a648988b93561a4a76ffcf4248f7bb14a1421e"
     },
     {
       "id": "schedule-grid",
@@ -587,7 +587,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:54b6d8e9e6f3f073d4fd969b43a03de96342a911d7cfbcc8ef844952645ce242"
+      "evidenceFingerprint": "sha256:38d89218064a8c024d71928f34af97c5cd70f1f305524aa0e06934d247a98706"
     },
     {
       "id": "realtime",
@@ -863,7 +863,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:ae02c46e6f5f436352dc3af9f286837a66804436b3d23de1b83058225aa404c8"
+      "evidenceFingerprint": "sha256:86cee6b9065cee69a0bfa021f34a0c28669d6399749df4c2d3a0c2bf24f25c85"
     },
     {
       "id": "person-detail",
@@ -933,7 +933,8 @@
             "apps/web/src/app/api/employees/manage/route.ts",
             "apps/web/src/features/employees/server/login-email-follow-up.ts",
             "apps/web/src/components/account/ProfilePanel.tsx",
-            "apps/web/src/components/staff/ProfileChangeRequestQueue.tsx",
+            "apps/web/src/components/people-requests/AccountRequestsButton.tsx",
+            "apps/web/src/components/people-requests/AccountRequestsPanel.tsx",
             "apps/mobile/src/features/people/screens/PeopleRequestsScreen.tsx",
             "apps/web/src/components/staff/PendingInvitationBanner.tsx",
             "apps/mobile/src/features/people/screens/PersonDetailScreen.tsx",
@@ -942,13 +943,13 @@
           "testFiles": [
             "apps/web/src/components/staff-detail/StaffDetailPage.test.tsx",
             "apps/web/src/__tests__/EditEmployeePanel.test.tsx",
-            "apps/web/src/__tests__/ProfileChangeRequestQueue.test.tsx"
+            "apps/web/src/__tests__/AccountRequestsPanel.test.tsx"
           ],
           "runtimeScenarios": [],
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:5147aaa86321ec061edac28fbb4a9c273263cccf91fde4336baa0bf8bdb6efc4"
+      "evidenceFingerprint": "sha256:9a5d649b17cd0889868916c81928d7f6ea1cdceef121efbc0f1be4a144b525e1"
     },
     {
       "id": "invitations",
@@ -1011,7 +1012,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b557781f57cc2afd9152b00c8d02925033657a8e09acfe2921cca09d57a00c02"
+      "evidenceFingerprint": "sha256:67f41695648f3840dfd71e8863c545b98d8a9d3ce7ebeb6d23f6e8f9a98b2d7a"
     },
     {
       "id": "organization",
@@ -2310,7 +2311,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:d4253bb5a4759375c138ac241e03a33e155dde9f8cfbda28e7d31d7c852284b3"
+      "evidenceFingerprint": "sha256:4a70c64f39b1b23e8432ddecce2838f4dd976cefad2c6f972071ffc9b1dc4037"
     }
   ],
   "surfaceExclusions": [

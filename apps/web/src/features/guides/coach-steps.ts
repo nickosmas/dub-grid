@@ -7,7 +7,6 @@ import type { ScheduleView } from "./views-tour";
 export type PageView =
   | ScheduleView
   | "people"
-  | "people-requests"
   | "people-recurring"
   | "add-staff"
   | "profile-account"
