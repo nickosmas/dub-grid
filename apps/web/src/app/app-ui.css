@@ -1596,11 +1596,11 @@ button.dg-cc-sg-main {
 .dg-row-enter {
   animation: none;
 }
-/* The reorder list repeats the People table's columns, less its checkboxes. */
+/* The reorder list's columns come from roster-columns.ts, as the People table's do. */
 .dg-staff-directory-header,
 .dg-staff-directory-row {
   display: grid;
-  grid-template-columns: 104px 24% 92px repeat(3, minmax(0, 1fr)) 196px;
+  grid-template-columns: var(--dg-staff-columns);
   align-items: stretch;
 }
 .dg-staff-directory-header {
@@ -1663,7 +1663,7 @@ button.dg-cc-sg-main {
 /* The People page's counts: a few cards whose rows each narrow the list. */
 .dg-stat-cards {
   gap: 12px;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 2fr) minmax(0, 1.35fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.9fr) minmax(0, 1.35fr) minmax(0, 1.25fr);
 }
 /* Without every card (no certifications set up, or account state hidden) the rest share the row. */
 .dg-stat-cards:not(:has(> :nth-child(4))) {
@@ -1723,6 +1723,9 @@ button.dg-cc-sg-main {
   font-weight: 500;
   text-align: left;
 }
+.dg-stat-row + .dg-stat-row {
+  margin-top: 4px;
+}
 .dg-stat-row--zero {
   color: var(--dg-color-text-muted);
 }
@@ -1780,11 +1783,13 @@ button.dg-cc-sg-main {
 }
 .dg-stat-certifications {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: 16px;
+  /* Three columns at most, and fewer before "Not certified" would be cut off. */
+  grid-template-columns: repeat(auto-fill, minmax(max(132px, (100% - 40px) / 3), 1fr));
+  /* A row's highlight reaches 8px past it on each side, so this leaves 4px between two. */
+  gap: 4px 20px;
 }
-.dg-stat-row--wide {
-  grid-column: span 2;
+.dg-stat-certifications .dg-stat-row {
+  margin-top: 0;
 }
 @media (max-width: 1099px) {
   .dg-stat-cards {
@@ -1818,9 +1823,6 @@ button.dg-cc-sg-main {
   }
   .dg-stat-certifications {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .dg-stat-row--wide {
-    grid-column: auto;
   }
   .dg-stat-row {
     min-height: 36px;
@@ -2197,6 +2199,9 @@ button.dg-cc-sg-main {
   .dg-edit-list-narrow {
     display: block;
   }
+  .dg-edit-list-code {
+    flex-basis: 64px;
+  }
 }
 /* Settings > Schedule Rules: what a rule does at the left, its control at the
    right. */
@@ -2257,6 +2262,10 @@ button.dg-cc-sg-main {
   background: var(--dg-color-surface);
   overflow-wrap: anywhere;
 }
+.dg-coverage-table tbody th {
+  color: var(--dg-color-text-primary);
+  font-weight: 600;
+}
 .dg-coverage-table thead th {
   border-top: 0;
   color: var(--dg-type-table-heading-color);
@@ -2301,26 +2310,32 @@ button.dg-cc-sg-main {
   font-size: var(--dg-fs-caption);
   font-weight: 400;
 }
-.dg-coverage-fieldset {
+.dg-coverage-options {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
+  margin-bottom: 12px;
 }
-.dg-coverage-fieldset + .dg-coverage-fieldset {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--dg-color-border-light);
+.dg-coverage-days-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
 }
-.dg-coverage-fieldset > legend {
-  float: left;
-  padding: 0;
+.dg-coverage-days-table :is(th, td) {
+  padding: 6px 0;
   color: var(--dg-color-text-primary);
-  font-size: var(--dg-fs-body-sm);
-  font-weight: 600;
+  font-size: var(--dg-fs-label);
+  font-weight: 400;
+}
+.dg-coverage-days-table :is(th, td) + :is(th, td) {
+  width: 124px;
+  padding-left: 12px;
+}
+.dg-coverage-days-table thead th {
+  color: var(--dg-type-table-heading-color);
+  font-size: var(--dg-type-table-heading-size);
+  font-weight: var(--dg-type-table-heading-weight);
+  white-space: nowrap;
 }
 .dg-coverage-check {
   display: flex;
@@ -2330,13 +2345,10 @@ button.dg-cc-sg-main {
   font-size: var(--dg-fs-label);
   cursor: pointer;
 }
-.dg-coverage-day {
+.dg-shift-hours {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  color: var(--dg-color-text-primary);
-  font-size: var(--dg-fs-label);
+  flex-wrap: wrap;
+  gap: 12px 20px;
 }
 /* Settings > Departments: a department's schedule areas, inside its editor. */
 .dg-area-box {
@@ -2445,7 +2457,7 @@ button.dg-cc-sg-main {
 .dg-card-header-bar.dg-job-card-head {
   padding-inline: 16px;
 }
-.dg-job-card > :last-child > .dg-edit-list-row,
+.dg-job-card > :last-child > .dg-job-open,
 .dg-job-card > :last-child > .dg-row-editor-slot {
   border-bottom: none;
 }
@@ -2455,33 +2467,44 @@ button.dg-cc-sg-main {
   color: var(--dg-color-text-muted);
   font-size: var(--dg-fs-caption);
 }
-.dg-job-summary {
-  flex: 1 1 0;
-  min-width: 0;
+/* The whole row opens the job, so nothing in it stands apart as a button. */
+.dg-job-open {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 12px 16px;
+  border: none;
+  border-bottom: 1px solid var(--dg-color-border-light);
+  background: transparent;
+  color: var(--dg-color-text-primary);
+  text-align: left;
+  white-space: normal;
 }
-.dg-job-facts {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  gap: 2px 12px;
-  margin: 2px 0 0;
-  font-size: var(--dg-fs-caption);
+.dg-job-open:hover {
+  background: var(--dg-color-bg-secondary);
 }
-.dg-job-facts dt {
-  color: var(--dg-color-text-muted);
+.dg-job-open:focus-visible {
+  outline-offset: -2px;
 }
-.dg-job-facts dd {
-  min-width: 0;
-  margin: 0;
-  color: var(--dg-color-text-secondary);
+.dg-job-open-name {
+  display: block;
+  font-size: var(--dg-fs-body);
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
-.dg-job-previews {
-  display: flex;
-  flex: 0 1 auto;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px;
-  max-width: 45%;
+.dg-job-open-line {
+  display: block;
+  margin-top: 2px;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-caption);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.dg-job-open-icon {
+  flex: none;
+  color: var(--dg-color-text-muted);
 }
 /* A day's pill on the schedule: 74 by 43 in two weeks, wider in one. */
 .dg-job-pill {
@@ -2600,6 +2623,7 @@ button.dg-cc-sg-main {
   gap: 8px;
 }
 .dg-job-shifts {
+  container: job-shifts / inline-size;
   border: 1px solid var(--dg-color-border);
   border-radius: var(--dg-radius-md);
 }
@@ -2647,7 +2671,7 @@ button.dg-cc-sg-main {
   font-size: var(--dg-fs-caption);
 }
 .dg-job-shift-time {
-  flex: 0 1 300px;
+  flex: 0 1 476px;
   min-width: 0;
 }
 .dg-job-shift-off {
@@ -2668,6 +2692,27 @@ button.dg-cc-sg-main {
 }
 .dg-job-shifts--names .dg-job-shift-preview {
   width: 120px;
+}
+/* Beside a name, a color and a preview the two times need this much room. With
+   less they go on a line of their own, under the shift they belong to. */
+@media (min-width: 768px) {
+  @container job-shifts (max-width: 979px) {
+    .dg-job-shift-row {
+      flex-wrap: wrap;
+      row-gap: 8px;
+    }
+    .dg-job-shift-time {
+      order: 1;
+      flex: 1 1 100%;
+      padding-left: 28px;
+    }
+    .dg-job-shift-off {
+      line-height: 1.4;
+    }
+    .dg-job-shift-headings .dg-job-shift-time {
+      display: none;
+    }
+  }
 }
 .dg-job-time-range {
   display: flex;
@@ -2732,41 +2777,12 @@ button.dg-cc-sg-main {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.dg-time-menu {
+.dg-time-input {
   display: flex;
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid var(--dg-color-border);
-  border-radius: var(--dg-radius-lg);
-  background: var(--dg-color-surface);
-  box-shadow: var(--shadow-menu);
-}
-.dg-time-menu-group {
-  display: grid;
-  grid-template-columns: repeat(3, 36px);
-  align-content: start;
+  flex: none;
+  align-items: center;
   gap: 4px;
-}
-.dg-time-menu-group:last-child {
-  grid-template-columns: 40px;
-}
-.dg-time-menu-choice {
-  height: 32px;
-  padding: 0;
-  border: none;
-  border-radius: var(--dg-radius-sm);
-  background: transparent;
-  color: var(--dg-color-text-primary);
-  font-family: inherit;
-  font-size: var(--dg-fs-label);
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-}
-.dg-time-menu-choice:hover {
-  background: var(--dg-color-border-light);
-}
-.dg-time-menu-choice[aria-pressed="true"] {
-  background: var(--dg-color-nav-active-bg);
+  color: var(--dg-color-text-muted);
   font-weight: 600;
 }
 .dg-job-who {
@@ -2822,11 +2838,9 @@ button.dg-cc-sg-main {
     padding-left: 28px;
     line-height: 1.4;
   }
-  /* Two columns under the two times: 36px between them, as "to" leaves there. */
+  /* The two times don't fit side by side, so the second goes under the first. */
   .dg-job-shift-time .dg-job-time-range {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr);
-    text-align: center;
+    flex-wrap: wrap;
   }
   .dg-job-shift-color,
   .dg-job-shift-preview,
@@ -2836,10 +2850,7 @@ button.dg-cc-sg-main {
     min-width: 0;
   }
   .dg-job-shift-color {
-    margin-right: 26px;
-  }
-  .dg-job-previews {
-    display: none;
+    flex: 1.4 1 0;
   }
   .dg-job-card .dg-row-editor-slot {
     padding-inline: 8px;
@@ -2865,9 +2876,6 @@ button.dg-cc-sg-main {
   }
   .dg-job-number {
     width: 88px;
-  }
-  .dg-time-menu-group {
-    grid-template-columns: repeat(3, 32px);
   }
 }
 .dg-settings-reorder-item,
@@ -5056,6 +5064,11 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   gap: 16px;
   padding: 16px 20px;
   border-bottom: 1px solid var(--dg-color-border-light);
+}
+@media (max-width: 767px) {
+  .dg-card-header-bar {
+    padding-inline: 16px;
+  }
 }
 /* Plain words after a status card's name, so they read as part of it. */
 .dg-status-card-note {

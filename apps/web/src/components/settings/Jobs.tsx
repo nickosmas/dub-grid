@@ -12,12 +12,13 @@ import type {
 } from "@/types";
 import { EmptyState } from "@/components/EmptyState";
 import { Banner } from "@/components/ui/Banner";
+import { useUnsavedChangesPrompt } from "@/components/ui/use-unsaved-changes-prompt";
 import { compareJobsByQualificationSeniority } from "@/lib/assignable-shifts";
 import { isDefaultShiftSystemJob, isRegularStaffSystemJob } from "@/lib/system-jobs";
 import { AddRowButton } from "./EditableList";
 import { DefaultShiftCard, DefaultShiftToggle } from "./jobs/DefaultShift";
 import { JobCard } from "./jobs/JobCard";
-import { JobRow } from "./jobs/JobRow";
+import { JobRow, type OpenJobRow } from "./jobs/JobRow";
 import {
   getJobSection,
   newGeneralJob,
@@ -160,8 +161,33 @@ export default function JobsSettings({
     [onChange],
   );
 
+  // One job is open at a time. Opening another leaves the first, which asks
+  // about any edit in it.
+  const [openRow, setOpenRow] = useState<OpenJobRow | null>(null);
+  const afterLeaving = useRef<() => void>(() => {});
+  const handleOpenRow = useCallback((id: number, row: OpenJobRow | null) => {
+    setOpenRow((current) => (row || current?.id === id ? row : current));
+  }, []);
+  const { requestClose, unsavedChangesDialog } = useUnsavedChangesPrompt({
+    hasUnsavedChanges: openRow?.isDirty ?? false,
+    onDiscard: () => {
+      openRow?.close();
+      afterLeaving.current();
+    },
+    onSave: openRow?.save,
+    onSaved: () => afterLeaving.current(),
+  });
+  const leaveOpenRow = (then: () => void) => {
+    afterLeaving.current = then;
+    if (!requestClose()) return;
+    openRow?.close();
+    then();
+  };
+
   const addJob = (create: typeof newScheduledJob) =>
-    setLocal((previous) => [...previous, create(nextTmpId.current--, orgId, local.length)]);
+    leaveOpenRow(() =>
+      setLocal((previous) => [...previous, create(nextTmpId.current--, orgId, previous.length)]),
+    );
 
   const handleSaved = useCallback(
     (saved: JobDefinition, previousId: number) => {
@@ -205,6 +231,8 @@ export default function JobsSettings({
         canManageScheduleDefinitions={canManageScheduleDefinitions}
         allJobs={visibleRows}
         shiftDisplayMode={organization?.shiftDisplayMode ?? "code"}
+        onOpenRow={handleOpenRow}
+        leaveOpenRow={leaveOpenRow}
       />
     ));
 
@@ -260,6 +288,7 @@ export default function JobsSettings({
         canAdd: canManageScheduleDefinitions,
         onAdd: () => addJob(newGeneralJob),
       })}
+      {unsavedChangesDialog}
     </div>
   );
 }

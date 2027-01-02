@@ -17,33 +17,50 @@ import { isRegularStaffSystemJob } from "@/lib/system-jobs";
 
 export type CoverageDraft = {
   everyDay: boolean;
+  /** One number for every day, or one per day with Sunday first. */
   values: number[];
-  /** The most Auto-build schedules on any day; null for no limit. */
-  maxStaff: number | null;
+  /** The most Auto-build schedules, lined up with `values`; null for no limit. */
+  maximums: (number | null)[];
 };
 
-export function largestMinimum(draft: CoverageDraft): number {
-  return Math.max(0, ...draft.values);
+export function hasMaximum(draft: CoverageDraft): boolean {
+  return draft.maximums.some((maximum) => maximum != null);
 }
 
 /**
- * The maximum follows the minimum up, and goes when nothing is required,
- * so a draft never holds a maximum below its minimum or one nothing saves.
+ * A maximum follows its day's minimum up, and goes on a day that requires
+ * nobody, so a draft never holds one below its minimum or one nothing saves.
  */
-export function withConsistentMaximum(draft: CoverageDraft): CoverageDraft {
-  if (draft.maxStaff == null) return draft;
-  const minimum = largestMinimum(draft);
-  if (minimum <= 0) return { ...draft, maxStaff: null };
-  return draft.maxStaff < minimum ? { ...draft, maxStaff: minimum } : draft;
+export function withConsistentMaximums(draft: CoverageDraft): CoverageDraft {
+  return {
+    ...draft,
+    maximums: draft.values.map((value, index) => {
+      const maximum = draft.maximums[index] ?? null;
+      return maximum == null || value <= 0 ? null : Math.max(maximum, value);
+    }),
+  };
 }
 
 /** Turns "Same every day" on or off. Going back to one number keeps Monday's. */
 export function setSameEveryDay(draft: CoverageDraft, same: boolean): CoverageDraft {
   if (same === draft.everyDay) return draft;
-  const values = same
-    ? [draft.values[1] ?? draft.values[0] ?? 0]
-    : Array.from({ length: 7 }, () => draft.values[0] ?? 0);
-  return withConsistentMaximum({ ...draft, everyDay: same, values });
+  const spread = <T>(list: T[], missing: T): T[] =>
+    same ? [list[1] ?? list[0] ?? missing] : Array.from({ length: 7 }, () => list[0] ?? missing);
+  return withConsistentMaximums({
+    everyDay: same,
+    values: spread(draft.values, 0),
+    maximums: spread<number | null>(draft.maximums, null),
+  });
+}
+
+/** One minimum for the whole week. Maximums that differ by day stay. */
+export function setMinimumAllWeek(draft: CoverageDraft, minimum: number): CoverageDraft {
+  const isOneMaximum = draft.maximums.every((maximum) => maximum === draft.maximums[0]);
+  return withConsistentMaximums(
+    draft.everyDay || isOneMaximum
+      ? { everyDay: true, values: [minimum], maximums: [draft.maximums[0] ?? null] }
+      : { ...draft, values: draft.values.map(() => minimum) },
+  );
 }
 
 /** The days as a person reads a week, Monday first. `index` is the stored day. */
@@ -57,23 +74,33 @@ export const WEEK_DAYS = [
   { index: 0, name: "Sunday", short: "Sun" },
 ] as const;
 
-/** Whether one number covers the whole week, so a cell can show just that. */
+/** Whether one minimum covers the whole week, so a cell can show just that. */
 export function isSameAllWeek(draft: CoverageDraft): boolean {
   return draft.everyDay || draft.values.every((value) => value === draft.values[0]);
 }
 
 /** A week that varies, with equal days in a row joined: "Mon - Fri: 4", "Sat - Sun: 2". */
-export function summarizeDays(values: number[]): string[] {
-  const runs: { first: string; last: string; value: number }[] = [];
+export function summarizeDays(values: (number | null)[]): string[] {
+  const runs: { first: string; last: string; value: number | null }[] = [];
   for (const day of WEEK_DAYS) {
-    const value = values[day.index] ?? 0;
+    const value = values[day.index] ?? null;
     const run = runs.at(-1);
     if (run && run.value === value) run.last = day.short;
     else runs.push({ first: day.short, last: day.short, value });
   }
-  return runs.map(
-    ({ first, last, value }) => `${first === last ? first : `${first} - ${last}`}: ${value}`,
-  );
+  return runs
+    .filter((run) => run.value !== null)
+    .map(({ first, last, value }) => `${first === last ? first : `${first} - ${last}`}: ${value}`);
+}
+
+/** "Maximum 6", or the days that have one: "Maximum Mon - Fri: 6, Sat: 3". Null with none. */
+export function summarizeMaximums(draft: CoverageDraft): string | null {
+  if (!hasMaximum(draft)) return null;
+  // A day that needs nobody can't have one, so it doesn't make the rest differ.
+  const required = draft.maximums.filter((_, index) => (draft.values[index] ?? 0) > 0);
+  return required.every((maximum) => maximum === required[0])
+    ? `Maximum ${required[0]}`
+    : `Maximum ${summarizeDays(draft.maximums).join(", ")}`;
 }
 
 export function requirementKey(
@@ -103,49 +130,36 @@ export function buildDraft(
       requirement.focusAreaId === focusAreaId && requirementMatchesOption(requirement, option),
   );
 
-  if (matching.length === 0) {
-    return {
-      everyDay: true,
-      values: [0],
-      maxStaff: null,
-    };
-  }
-
-  // Every row of a requirement carries the same maximum.
-  const maxStaff = matching[0].maxStaff ?? null;
   const everyDay = matching.find((requirement) => requirement.dayOfWeek == null);
-  if (everyDay) {
-    return {
+  if (everyDay || matching.length === 0) {
+    return withConsistentMaximums({
       everyDay: true,
-      values: [everyDay.minStaff],
-      maxStaff,
-    };
+      values: [everyDay?.minStaff ?? 0],
+      maximums: [everyDay?.maxStaff ?? null],
+    });
   }
 
-  return {
+  const byDay = Array.from({ length: 7 }, (_, index) =>
+    matching.find((requirement) => requirement.dayOfWeek === index),
+  );
+  return withConsistentMaximums({
     everyDay: false,
-    values: Array.from(
-      { length: 7 },
-      (_, index) => matching.find((requirement) => requirement.dayOfWeek === index)?.minStaff ?? 0,
-    ),
-    maxStaff,
-  };
+    values: byDay.map((requirement) => requirement?.minStaff ?? 0),
+    maximums: byDay.map((requirement) => requirement?.maxStaff ?? null),
+  });
 }
 
 export function serializeDraft(draft: CoverageDraft): string {
-  return JSON.stringify({
-    everyDay: draft.everyDay,
-    values: draft.values,
-    maxStaff: draft.maxStaff,
-  });
+  return JSON.stringify([draft.everyDay, draft.values, draft.maximums]);
 }
 
 /** What a save sends for one job on one shift. */
 export function draftRequirements(draft: CoverageDraft) {
-  const { maxStaff } = draft;
-  return draft.everyDay
-    ? [{ dayOfWeek: null, minStaff: draft.values[0] ?? 0, maxStaff }]
-    : draft.values.map((value, index) => ({ dayOfWeek: index, minStaff: value, maxStaff }));
+  return draft.values.map((minStaff, index) => ({
+    dayOfWeek: draft.everyDay ? null : index,
+    minStaff,
+    maxStaff: draft.maximums[index] ?? null,
+  }));
 }
 
 export function isCoverageTargetOption(option: AssignableShiftOption): boolean {

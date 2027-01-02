@@ -193,11 +193,18 @@ export default function OrganizationLabels({
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
         <div
-          style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 16 }}
+          style={{
+            display: "grid",
+            gridTemplateColumns: isMobile ? "1fr" : "repeat(3, minmax(0, 1fr))",
+            gap: 16,
+          }}
         >
           <div>
-            <label style={labelStyle}>Schedule areas label</label>
+            <label htmlFor="organization-focusAreaLabel" style={labelStyle}>
+              Schedule areas label
+            </label>
             <input
+              id="organization-focusAreaLabel"
               value={form.focusAreaLabel}
               onChange={(e) => setForm((p) => ({ ...p, focusAreaLabel: e.target.value }))}
               placeholder={DEFAULT_ORGANIZATION_LABELS.focusArea}
@@ -231,8 +238,11 @@ export default function OrganizationLabels({
             </p>
           </div>
           <div>
-            <label style={labelStyle}>Certifications label</label>
+            <label htmlFor="organization-certificationLabel" style={labelStyle}>
+              Certifications label
+            </label>
             <input
+              id="organization-certificationLabel"
               value={form.certificationLabel}
               onChange={(e) => setForm((p) => ({ ...p, certificationLabel: e.target.value }))}
               placeholder={DEFAULT_ORGANIZATION_LABELS.certification}
@@ -268,8 +278,11 @@ export default function OrganizationLabels({
             </p>
           </div>
           <div>
-            <label style={labelStyle}>Roles label</label>
+            <label htmlFor="organization-roleLabel" style={labelStyle}>
+              Roles label
+            </label>
             <input
+              id="organization-roleLabel"
               value={form.roleLabel}
               onChange={(e) => setForm((p) => ({ ...p, roleLabel: e.target.value }))}
               placeholder={DEFAULT_ORGANIZATION_LABELS.role}

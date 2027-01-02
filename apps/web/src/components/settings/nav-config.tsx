@@ -165,12 +165,14 @@ export function buildNavGroups(
         id: "org-general",
         label: "Organization Details",
         Icon: BuildingIcon,
+        description: "Your organization's name, phone, address and time zone.",
       });
     if (perms.isSuperAdmin || perms.canManageOrgLabels || perms.canViewOrgLabels)
       generalItems.push({
         id: "org-labels",
         label: "Labels",
         Icon: LabelsIcon,
+        description: "Your own words for schedule areas, certifications and roles.",
       });
     if (generalItems.length > 0)
       groups.push({ id: "general", label: "General", items: generalItems });
@@ -218,6 +220,7 @@ export function buildNavGroups(
         id: "org-display",
         label: "Schedule Display",
         Icon: DisplayIcon,
+        description: "How the schedule looks, and what staff see on it.",
       });
     if (perms.isSuperAdmin)
       schedItems.push({
@@ -231,6 +234,7 @@ export function buildNavGroups(
         id: "schedule-shifts",
         label: "Shifts",
         Icon: ShiftsIcon,
+        description: "The shifts each schedule area works, with their hours and colors.",
       });
     if (perms.canManageScheduleDefinitions || perms.canViewScheduleDefinitions)
       schedItems.push({
@@ -274,6 +278,7 @@ export function buildNavGroups(
           id: "org-billing",
           label: "Subscription",
           Icon: BillingIcon,
+          description: "Your plan, seats and payments.",
         },
       ],
     });
@@ -289,6 +294,7 @@ export function buildNavGroups(
           id: "org-activity",
           label: "Activity Log",
           Icon: ActivityIcon,
+          description: "What changed in your organization, and who changed it.",
         },
       ],
     });
@@ -304,6 +310,7 @@ export function buildNavGroups(
           id: "org-danger",
           label: "Delete Organization",
           Icon: DangerIcon,
+          description: "Close your organization and delete its data.",
         },
       ],
     });

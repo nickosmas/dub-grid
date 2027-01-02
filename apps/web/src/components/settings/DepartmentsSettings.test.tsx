@@ -216,23 +216,31 @@ describe("department editors", () => {
     );
   });
 
-  it("saves a new order at once and shows it", async () => {
+  it("shows a new order at once and saves it only on Save order", async () => {
     const user = userEvent.setup();
     render(<Harness />);
 
     screen.getByRole("button", { name: /reorder kitchen/i }).focus();
     await user.keyboard("{ArrowUp}");
-    await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith("Order saved", expect.anything()),
-    );
+    const first = () => screen.getAllByRole("button", { name: /^Edit / })[0];
+    expect(first()).toHaveAccessibleName("Edit Kitchen");
+    expect(saveDepartments).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(first()).toHaveAccessibleName("Edit Nursing");
+    expect(screen.queryByRole("button", { name: "Save order" })).not.toBeInTheDocument();
+
+    screen.getByRole("button", { name: /reorder kitchen/i }).focus();
+    await user.keyboard("{ArrowUp}");
+    await user.click(screen.getByRole("button", { name: "Save order" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Order saved"));
     expect(sentDepartments()).toEqual([
       [3, "HR"],
       [2, "Kitchen"],
       [1, "Nursing"],
     ]);
-    expect(screen.getAllByRole("button", { name: /^Edit / })[0]).toHaveAccessibleName(
-      "Edit Kitchen",
-    );
+    expect(first()).toHaveAccessibleName("Edit Kitchen");
+    expect(screen.queryByRole("button", { name: "Save order" })).not.toBeInTheDocument();
   });
 });
 

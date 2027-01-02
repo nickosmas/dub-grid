@@ -20,6 +20,56 @@ export function withArticle(noun: string): string {
   return `${/^[aeiou]/i.test(noun) ? "an" : "a"} ${noun}`;
 }
 
+/** "No wings", the name when there is one, "All wings", or "2 wings". */
+function countPlaces(chosen: readonly Named[], all: readonly Named[], plural: string): string {
+  const names = uniqueNames(chosen);
+  if (names.length === 0) return `No ${plural}`;
+  if (names.length === 1) return names[0];
+  return chosen.length === all.length ? `All ${plural}` : `${names.length} ${plural}`;
+}
+
+/**
+ * "Nursing · 2 wings · All shifts". A department with one area is that area, so
+ * it isn't said twice. The line stops at the first thing missing ("Nursing · No
+ * wings").
+ */
+export function describePlacement({
+  departments,
+  areas,
+  shifts,
+  chosen,
+  nouns,
+}: {
+  departments: readonly Named[];
+  areas: readonly (Named & { departmentId?: number | null })[];
+  /** The shifts in the chosen areas. */
+  shifts: readonly Named[];
+  chosen: {
+    departmentIds: readonly number[];
+    focusAreaIds: readonly number[];
+    applicableShiftIds: readonly number[];
+  };
+  nouns: { departments: string; areas: string };
+}): string {
+  const inDepartments = departments.filter((item) => chosen.departmentIds.includes(item.id));
+  if (inDepartments.length === 0) return "Not set up yet";
+  const parts = [countPlaces(inDepartments, departments, nouns.departments)];
+  const onOffer = areas.filter(
+    (area) => area.departmentId != null && chosen.departmentIds.includes(area.departmentId),
+  );
+  const inAreas = onOffer.filter((area) => chosen.focusAreaIds.includes(area.id));
+  const isOnlyArea = (area: (typeof areas)[number]) =>
+    areas.filter((other) => other.departmentId === area.departmentId).length === 1;
+  if (inAreas.length === 0 || !inAreas.every(isOnlyArea)) {
+    parts.push(countPlaces(inAreas, onOffer, nouns.areas));
+  }
+  if (inAreas.length > 0) {
+    const onShifts = shifts.filter((shift) => chosen.applicableShiftIds.includes(shift.id));
+    parts.push(countPlaces(onShifts, shifts, "shifts"));
+  }
+  return parts.join(" · ");
+}
+
 function joinWithOr(names: readonly string[]): string {
   return names.length < 2
     ? (names[0] ?? "")

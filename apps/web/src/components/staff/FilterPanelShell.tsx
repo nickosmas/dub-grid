@@ -88,7 +88,7 @@ export function FilterPanelShell({
         <PopoverPrimitive.Positioner
           anchor={anchorRef}
           side="bottom"
-          align="end"
+          align="start"
           sideOffset={6}
           collisionPadding={COLLISION_PADDING}
           collisionAvoidance={{ side: "flip", align: "shift", fallbackAxisSide: "none" }}

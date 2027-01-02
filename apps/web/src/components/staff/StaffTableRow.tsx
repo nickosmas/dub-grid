@@ -25,7 +25,9 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { StatusMarkIcon } from "@/components/staff-detail/StatusMarkIcon";
 import { MaybeHint } from "@/components/ui/hint";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AccessRoleCell } from "./AccessRoleCell";
+import { InlineRoleSelect } from "./InlineRoleSelect";
+import { JoinedText } from "./JoinedText";
+import { OneLineNames } from "./OneLineNames";
 import { AccessInsignia } from "./AccessInsignia";
 import { getAvatarTypography, getAvatarTone, resolveAvatarSeed } from "@dubgrid/design-tokens";
 import { getStaffAccountState } from "./staff-account-state";
@@ -83,17 +85,7 @@ interface StaffRowCellsProps extends StaffRowSharedProps {
 }
 
 const CELL_TEXT =
-  "min-w-0 text-[length:var(--dg-fs-label)] leading-normal text-[var(--dg-color-text-primary)] [overflow-wrap:anywhere]";
-
-/** A longer name can't hold one line in its column, and would break inside a word. */
-const UNBROKEN_NAME_LENGTH = 18;
-
-/** Names in a row that wraps between them, and inside one only when it is long. */
-export function joinUnbrokenNames(names: readonly string[]): string {
-  return names
-    .map((name) => (name.length > UNBROKEN_NAME_LENGTH ? name : name.replaceAll(" ", "\u00a0")))
-    .join(", ");
-}
+  "min-w-0 text-[length:var(--dg-fs-label)] leading-normal text-[var(--dg-color-text-primary)] whitespace-nowrap";
 
 function StaffCell({
   variant,
@@ -171,7 +163,7 @@ function StaffRowCells({
   const areaNames = focusAreas
     .filter((area) => emp.focusAreaIds.includes(area.id))
     .map((area) => area.name);
-  const roleNames = getRoleAbbrs(emp.roleIds, roles, false).join(", ");
+  const isAccountLoading = directoryLoading || (!invitationStateReady && !emp.userId);
 
   return (
     <>
@@ -299,28 +291,25 @@ function StaffRowCells({
           tableClassName="py-2.5"
           gridClassName="dg-staff-directory-cell flex py-2.5"
         >
-          <span className={`${CELL_TEXT} whitespace-nowrap`}>{employmentLabel}</span>
+          <span className={CELL_TEXT}>{employmentLabel}</span>
         </StaffCell>
       )}
 
-      {/* Every area by name, wrapping between names and never inside one. */}
       <StaffCell
         variant={variant}
-        tableClassName="py-2.5 whitespace-normal"
+        tableClassName="py-2.5"
         gridClassName="dg-staff-directory-cell flex py-2.5"
       >
-        <span className={CELL_TEXT}>
-          {areaNames.length > 0 ? joinUnbrokenNames(areaNames) : "-"}
-        </span>
+        <OneLineNames names={areaNames} />
       </StaffCell>
 
       <StaffCell
         variant={variant}
-        tableClassName="py-2.5 whitespace-normal"
+        tableClassName="py-2.5"
         gridClassName="dg-staff-directory-cell flex py-2.5"
       >
         <MaybeHint content={getCertName(emp.certificationId, certifications)}>
-          <span className={CELL_TEXT}>
+          <span className={`${CELL_TEXT} block truncate`}>
             {getCertAbbr(emp.certificationId, certifications, useCompactRoleCertificationLabels) ||
               "-"}
           </span>
@@ -329,34 +318,44 @@ function StaffRowCells({
 
       <StaffCell
         variant={variant}
-        tableClassName="py-2.5 whitespace-normal"
+        tableClassName="py-2.5"
         gridClassName="dg-staff-directory-cell flex py-2.5"
       >
-        <MaybeHint content={roleNames || null}>
-          <span className={CELL_TEXT}>
-            {emp.roleIds.length > 0
-              ? joinUnbrokenNames(
-                  getRoleAbbrs(emp.roleIds, roles, useCompactRoleCertificationLabels),
-                )
-              : "-"}
-          </span>
-        </MaybeHint>
+        <OneLineNames
+          names={getRoleAbbrs(emp.roleIds, roles, useCompactRoleCertificationLabels)}
+          fullNames={getRoleAbbrs(emp.roleIds, roles, false)}
+        />
       </StaffCell>
 
       {canViewEmployeeDetails && (
         <StaffCell
           variant={variant}
-          tableClassName="py-2.5 pr-4"
-          gridClassName="dg-staff-directory-cell dg-staff-directory-cell--access flex py-2.5 pr-4"
+          tableClassName="py-2.5"
+          gridClassName="dg-staff-directory-cell flex py-2.5"
         >
-          {directoryLoading || (!invitationStateReady && !emp.userId) ? (
+          {isAccountLoading ? (
             <Skeleton className="h-8 w-[132px]" />
           ) : (
-            <AccessRoleCell
+            <InlineRoleSelect
               orgRole={orgRole}
               onChange={onRoleChange}
               isSelf={isYou}
               pendingInvitationEmail={pendingInviteByEmployeeId.get(emp.id)?.email}
+            />
+          )}
+        </StaffCell>
+      )}
+
+      {canViewEmployeeDetails && (
+        <StaffCell
+          variant={variant}
+          tableClassName="py-2.5 pr-4"
+          gridClassName="dg-staff-directory-cell dg-staff-directory-cell--joined flex py-2.5 pr-4"
+        >
+          {isAccountLoading ? (
+            <Skeleton className="h-3 w-20" />
+          ) : (
+            <JoinedText
               accountState={getStaffAccountState(emp, pendingInviteByEmployeeId.has(emp.id))}
               joinedAt={emp.joinedAt}
             />
