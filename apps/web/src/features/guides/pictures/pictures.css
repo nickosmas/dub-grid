@@ -387,11 +387,11 @@
   clip-path: inset(0px 0px 41px 0px);
 }
 .dg-picture__p39 {
-  background-image: linear-gradient(rgb(255, 158, 123) 0%, rgb(227, 104, 58) 100%);
+  background-image: linear-gradient(rgb(158, 111, 198) 0%, rgb(126, 59, 174) 100%);
   border-radius: 50%;
 }
 .dark .dg-picture__p39 {
-  background-image: linear-gradient(rgb(119, 211, 239) 0%, rgb(0, 173, 209) 100%);
+  background-image: linear-gradient(rgb(255, 165, 198) 0%, rgb(225, 112, 158) 100%);
   border-radius: 50%;
 }
 .dg-picture__p40 {
