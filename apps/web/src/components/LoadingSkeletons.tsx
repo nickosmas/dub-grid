@@ -189,6 +189,18 @@ export function PersonPageSkeleton({
           </div>
         </div>
 
+        {variant === "staff" ? (
+          <div className="grid dg-stat-cards">
+            {[0, 1, 2].map((card) => (
+              <div key={card} className="dg-stat-card flex flex-col gap-3">
+                <Skeleton className="h-3 w-20" />
+                <Skeleton className="h-6 w-32 max-w-full" />
+                <Skeleton className="h-3 w-full" />
+              </div>
+            ))}
+          </div>
+        ) : null}
+
         <div className="flex min-w-0 flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Skeleton

@@ -673,19 +673,31 @@ one it names.
 - A settings list shows each row's values with an Edit button, and a row opens
   an editor of its own: Archive at the left, Close or Discard and Save at the
   right. One row opens at a time and saves by itself. Handles to reorder always
-  show, and dropping a row saves the order. The setup wizard keeps one save a
-  step.
+  show; dropping a row only moves it, and Save order saves it (owner,
+  2027-01-01). The setup wizard keeps one save a step.
+- A closed job is its name over one line, "Nursing · 2 wings · All shifts",
+  counting wings rather than naming them, and the whole row opens it: no Edit
+  button, pills or who can work it (owner, 2027-01-01).
 - A choice among a few places, such as wings, is a pill whose circle fills when
   it's chosen (`SelectableTag`). Every choice shows; none hides behind a menu.
 - A department with one schedule area never spells that area out, in
   Departments or Jobs. Choosing the department chooses it.
 - Jobs keeps every option on screen and says what a reset goes back to. A new
   job starts at a role or a certification.
+- A time is set with separate hour, minute and AM or PM menus, never one popup
+  (owner, 2027-01-01). One not set yet reads "--".
+- A coverage requirement has no maximum until someone sets one, and a maximum can
+  differ by day, as the minimum does (owner, 2027-01-01).
+- In the People tables every row is one line, with "+1" for what doesn't fit, the
+  columns are evenly spaced, and Access role and Joined are columns of their own.
+  Things chosen side by side never touch (owner, 2027-01-01).
 - Cards at the top of a People page answer a question and do something: a count
   filters the list, a name opens that person. None repeats what the list says.
   The directory has Can be scheduled, Certifications, Away and App access; a
   person's page has Next shift, the month's hours and the month's absences. On a
-  phone they are one row to swipe. The side panel has none.
+  phone they are one row to swipe. The side panel has none. They stay short and
+  together span the table's width: a list in one shows a few rows, only what
+  someone holds, and counts the rest (owner, 2027-01-01).
 - The side panel stays an editor, the faster way to edit someone.
 - Design: "Settings and People redesign" canvas
   (https://claude.ai/artifact/2UNc728mVGQ1xXVYy3XKZ5).

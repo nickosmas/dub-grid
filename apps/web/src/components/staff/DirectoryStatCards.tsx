@@ -19,6 +19,9 @@ import { STAFF_ACCOUNT_STATE_LABELS, type StaffAccountState } from "./staff-acco
 import type { CertificationChoice, EmploymentType } from "./useStaffFilters";
 
 const MAX_AWAY_PEOPLE = 3;
+/** Two columns of three, so the card stays as short as the ones beside it. */
+const MAX_CERTIFICATION_ROWS = 6;
+const MAX_TEAM_ROWS = 4;
 
 /** Steps through the staff palette far enough that neighbors never look alike. */
 function certificationColor(index: number): string {
@@ -84,7 +87,6 @@ function StatRow({
   isPressed,
   isDisabled = false,
   onClick,
-  className = "",
 }: {
   label: string;
   count: number;
@@ -93,7 +95,6 @@ function StatRow({
   isPressed: boolean;
   isDisabled?: boolean;
   onClick: () => void;
-  className?: string;
 }) {
   return (
     <MaybeHint content={fullName && fullName !== label ? fullName : null}>
@@ -103,7 +104,7 @@ function StatRow({
         aria-pressed={isPressed}
         disabled={isDisabled}
         onClick={onClick}
-        className={`dg-stat-row ${count === 0 ? "dg-stat-row--zero" : ""} ${className}`}
+        className={`dg-stat-row ${count === 0 ? "dg-stat-row--zero" : ""}`}
       >
         {color ? (
           <span aria-hidden="true" className="dg-stat-dot" style={{ background: color }} />
@@ -112,6 +113,20 @@ function StatRow({
         <span className="dg-tabular-nums ml-auto pl-2">{count}</span>
       </Button>
     </MaybeHint>
+  );
+}
+
+/** Opens the filters, where every choice is. */
+function MoreRow({ count, onClick }: { count: number; onClick: () => void }) {
+  return (
+    <Button
+      type="button"
+      aria-label={`${count} more in Filter`}
+      onClick={onClick}
+      className="dg-stat-row dg-stat-row--more dg-tabular-nums"
+    >
+      {count} more
+    </Button>
   );
 }
 
@@ -207,6 +222,7 @@ export interface ScheduleStatCardsProps {
   isAwayPressed: boolean;
   onToggleAway: () => void;
   onOpenPerson: (employeeId: string) => void;
+  onShowFilters: () => void;
 }
 
 /** The On the schedule tab's counts. Every one narrows the list under it. */
@@ -225,6 +241,7 @@ export function ScheduleStatCards({
   isAwayPressed,
   onToggleAway,
   onOpenPerson,
+  onShowFilters,
 }: ScheduleStatCardsProps) {
   const certificationRows = stats.certifications.map(({ certificationId, count }, index) => {
     const certification = certifications.find(({ id }) => id === certificationId);
@@ -239,6 +256,13 @@ export function ScheduleStatCards({
         certification?.name ?? `Holders of an archived ${certificationLabel.toLowerCase()} entry`,
     };
   });
+  // Only what someone holds; "Not certified" and "N more" keep a place each.
+  const heldRows = certificationRows.filter(({ count }) => count > 0);
+  const shownRows =
+    heldRows.length < MAX_CERTIFICATION_ROWS
+      ? heldRows
+      : heldRows.slice(0, MAX_CERTIFICATION_ROWS - 2);
+  const hiddenCertifications = heldRows.length - shownRows.length;
   const awayPhrase = stats.awayPlanned > 0 ? `away now, ${stats.awayPlanned} planned` : "away now";
   const hiddenAway = stats.away.length - MAX_AWAY_PEOPLE;
 
@@ -288,7 +312,7 @@ export function ScheduleStatCards({
             </div>
           )}
           <div className="dg-stat-certifications">
-            {certificationRows.map((row) => {
+            {shownRows.map((row) => {
               const choice = row.id;
               return (
                 <StatRow
@@ -311,8 +335,10 @@ export function ScheduleStatCards({
               color="var(--dg-color-border-strong)"
               isPressed={isCertificationPressed("none")}
               onClick={() => onToggleCertification("none")}
-              className="dg-stat-row--wide"
             />
+            {hiddenCertifications > 0 && (
+              <MoreRow count={hiddenCertifications} onClick={onShowFilters} />
+            )}
           </div>
         </StatCard>
       )}
@@ -379,6 +405,10 @@ export function TeamStatCards({
   isAccessPressed,
   onToggleAccess,
 }: TeamStatCardsProps) {
+  const staffedTeams = stats.teams.filter(({ count }) => count > 0);
+  const shownTeams =
+    staffedTeams.length <= MAX_TEAM_ROWS ? staffedTeams : staffedTeams.slice(0, MAX_TEAM_ROWS - 1);
+  const hiddenTeams = staffedTeams.length - shownTeams.length;
   const superAdmins = stats.roles.find(({ role }) => role === "super_admin")?.count ?? 0;
   return (
     <div className="grid dg-stat-cards dg-stat-cards--teams" data-testid="directory-stat-cards">
@@ -391,7 +421,7 @@ export function TeamStatCards({
           />
         }
       >
-        {stats.teams.map((team) => (
+        {shownTeams.map((team) => (
           <StatRow
             key={team.id}
             label={team.name}
@@ -400,6 +430,10 @@ export function TeamStatCards({
             onClick={() => onToggleTeam(team.id)}
           />
         ))}
+        {/* Every team is a tab right above the table. */}
+        {hiddenTeams > 0 && (
+          <p className="dg-stat-note dg-tabular-nums">{hiddenTeams} more above the list</p>
+        )}
       </StatCard>
 
       <StatCard

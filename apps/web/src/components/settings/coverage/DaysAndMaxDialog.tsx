@@ -6,17 +6,17 @@ import Modal from "@/components/Modal";
 import { NumberField } from "@/components/ui/number-field";
 import { useUnsavedChangesPrompt } from "@/components/ui/use-unsaved-changes-prompt";
 import {
-  largestMinimum,
+  hasMaximum,
   serializeDraft,
   setSameEveryDay,
   WEEK_DAYS,
-  withConsistentMaximum,
+  withConsistentMaximums,
   type CoverageDraft,
 } from "./coverage-table";
 
 /**
- * One job on one shift: a minimum for each day, and the most Auto-build may
- * schedule. Done puts it in the page, whose Save saves it.
+ * One job on one shift: for each day, the fewest staff and, only when asked for,
+ * the most Auto-build may schedule. Done puts it in the page, whose Save saves it.
  */
 export function DaysAndMaxDialog({
   title,
@@ -33,8 +33,21 @@ export function DaysAndMaxDialog({
 }) {
   const id = useId();
   const [draft, setDraft] = useState(savedDraft);
-  const minimum = largestMinimum(draft);
-  const change = (next: CoverageDraft) => setDraft(withConsistentMaximum(next));
+  const [limited, setLimited] = useState(() => hasMaximum(savedDraft));
+  const isRequired = draft.values.some((value) => value > 0);
+  const showMaximum = limited && isRequired;
+  const change = (next: CoverageDraft) => setDraft(withConsistentMaximums(next));
+  const changeDay = (index: number, day: { minimum?: number; maximum?: number | null }) => {
+    const values = [...draft.values];
+    const maximums = [...draft.maximums];
+    if (day.minimum !== undefined) {
+      // A day that starts needing someone takes the limit the other days have.
+      if (showMaximum && !values[index] && day.minimum > 0) maximums[index] = day.minimum;
+      values[index] = day.minimum;
+    }
+    if (day.maximum !== undefined) maximums[index] = day.maximum;
+    change({ ...draft, values, maximums });
+  };
   const { requestClose, unsavedChangesDialog } = useUnsavedChangesPrompt({
     hasUnsavedChanges: serializeDraft(draft) !== serializeDraft(savedDraft),
     onDiscard: onClose,
@@ -67,8 +80,7 @@ export function DaysAndMaxDialog({
           </div>
         }
       >
-        <fieldset className="dg-coverage-fieldset">
-          <legend>Minimum staff</legend>
+        <div className="dg-coverage-options">
           <label className="dg-coverage-check">
             <input
               type="checkbox"
@@ -78,63 +90,74 @@ export function DaysAndMaxDialog({
             />
             Same every day
           </label>
-          {days.map((day) => (
-            <div key={day.name} className="dg-coverage-day">
-              <label htmlFor={`${id}-${day.index}`}>{day.name}</label>
-              <NumberField
-                id={`${id}-${day.index}`}
-                aria-label={`Minimum staff, ${day.name}`}
-                className="dg-coverage-stepper"
-                min={0}
-                max={999}
-                emptyValue={0}
-                value={draft.values[day.index] ?? 0}
-                onChange={(value) => {
-                  const values = [...draft.values];
-                  values[day.index] = value;
-                  change({ ...draft, values });
-                }}
-              />
-            </div>
-          ))}
-        </fieldset>
-        <fieldset className="dg-coverage-fieldset" aria-describedby={`${id}-max-help`}>
-          <legend>Maximum staff</legend>
-          {minimum > 0 ? (
-            <>
-              <label className="dg-coverage-check">
-                <input
-                  type="checkbox"
-                  className="dg-checkbox"
-                  checked={draft.maxStaff != null}
-                  onChange={(event) =>
-                    change({ ...draft, maxStaff: event.target.checked ? minimum : null })
-                  }
-                />
-                Set a maximum
-              </label>
-              {draft.maxStaff != null ? (
-                <div className="dg-coverage-day">
-                  <label htmlFor={`${id}-max`}>Every day</label>
-                  <NumberField
-                    id={`${id}-max`}
-                    aria-label="Maximum staff, Every day"
-                    className="dg-coverage-stepper"
-                    min={minimum}
-                    max={999}
-                    value={draft.maxStaff}
-                    onChange={(maxStaff) => change({ ...draft, maxStaff })}
-                  />
-                </div>
-              ) : null}
-            </>
-          ) : null}
+          <label className="dg-coverage-check">
+            <input
+              type="checkbox"
+              className="dg-checkbox"
+              checked={showMaximum}
+              disabled={!isRequired}
+              aria-describedby={`${id}-max-help`}
+              onChange={(event) => {
+                setLimited(event.target.checked);
+                change({
+                  ...draft,
+                  maximums: event.target.checked ? [...draft.values] : draft.values.map(() => null),
+                });
+              }}
+            />
+            Set a maximum
+          </label>
           <p id={`${id}-max-help`} className="dg-coverage-note">
-            {minimum > 0
-              ? "Auto-build stops at this number. You can still add more people by hand."
-              : "Available once a day needs at least 1."}
+            {isRequired
+              ? "Auto-build stops at the maximum. You can still add more people by hand."
+              : "A maximum is available once a day needs at least 1."}
           </p>
-        </fieldset>
+        </div>
+        <table className="dg-coverage-days-table" data-has-maximum={showMaximum || undefined}>
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
+              <th scope="col">Minimum staff</th>
+              {showMaximum ? <th scope="col">Maximum staff</th> : null}
+            </tr>
+          </thead>
+          <tbody>
+            {days.map(({ index, name }) => {
+              const minimum = draft.values[index] ?? 0;
+              return (
+                <tr key={name}>
+                  <th scope="row">{name}</th>
+                  <td>
+                    <NumberField
+                      aria-label={`Minimum staff, ${name}`}
+                      className="dg-coverage-stepper"
+                      min={0}
+                      max={999}
+                      emptyValue={0}
+                      value={minimum}
+                      onChange={(value) => changeDay(index, { minimum: value })}
+                    />
+                  </td>
+                  {showMaximum ? (
+                    <td>
+                      <NumberField
+                        nullable
+                        aria-label={`Maximum staff, ${name}`}
+                        className="dg-coverage-stepper"
+                        min={Math.max(1, minimum)}
+                        max={999}
+                        disabled={minimum <= 0}
+                        placeholder="No limit"
+                        value={draft.maximums[index] ?? null}
+                        onChange={(value) => changeDay(index, { maximum: value })}
+                      />
+                    </td>
+                  ) : null}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </Modal>
       {unsavedChangesDialog}
     </>

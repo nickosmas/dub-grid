@@ -366,7 +366,7 @@ describe("StaffTableRow column gating", () => {
     expect(queryByText(/^(Joined|Invited|Not invited|No email)/)).toBeNull();
   });
 
-  it("names every schedule area, breaking only between names", () => {
+  it("names every schedule area on one line", () => {
     const { container } = render(
       <table>
         <tbody>
@@ -422,8 +422,8 @@ describe("StaffTableRow column gating", () => {
     );
 
     const cell = container.querySelectorAll("td")[3];
-    expect(cell.textContent).toBe("Skilled\u00a0Nursing, Memory\u00a0Care, Rehabilitation");
-    expect(cell.className).toContain("whitespace-normal");
+    expect(cell.textContent).toBe("Skilled Nursing, Memory Care, Rehabilitation");
+    expect(cell.className).toContain("whitespace-nowrap");
   });
 
   it("says where someone's account stands in place of a role they don't have", () => {
@@ -503,7 +503,7 @@ describe("StaffReorderListRow date joined", () => {
         onRowClick={vi.fn()}
       />,
     );
-    return container.querySelector(".dg-staff-directory-cell--access")?.textContent;
+    return container.querySelector(".dg-staff-directory-cell--joined")?.textContent;
   }
 
   function shortDate(iso: string) {
@@ -517,7 +517,7 @@ describe("StaffReorderListRow date joined", () => {
   it("shows when the person accepted, not when their record was added", () => {
     const cell = dateCell(makeEmployee({ userId: "user-1", createdAt: ADDED, joinedAt: JOINED }));
 
-    expect(cell).toContain(`Joined ${shortDate(JOINED)}`);
+    expect(cell).toBe(shortDate(JOINED));
     expect(cell).not.toContain(shortDate(ADDED));
   });
 

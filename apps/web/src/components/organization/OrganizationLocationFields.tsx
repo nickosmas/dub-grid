@@ -44,6 +44,8 @@ interface OrganizationLocationFieldsProps {
   employeeCountLoading?: boolean;
   showEmployeeCount?: boolean;
   gridTemplateColumns?: string;
+  /** Fields that come first, beside the phone number. */
+  children?: ReactNode;
 }
 
 function HighlightedGoogleText({ value }: { value: GoogleFormattableText | undefined }) {
@@ -468,11 +470,13 @@ export default function OrganizationLocationFields({
   employeeCountLoading,
   showEmployeeCount = true,
   gridTemplateColumns = "1fr 1fr",
+  children,
 }: OrganizationLocationFieldsProps) {
   const idBase = useId();
 
   return (
     <div style={{ display: "grid", gridTemplateColumns, gap: 16 }}>
+      {children}
       <div>
         <label htmlFor={`${idBase}-phone`} style={labelStyle}>
           Phone
@@ -500,33 +504,9 @@ export default function OrganizationLocationFields({
           </p>
         ) : null}
       </div>
-      {showEmployeeCount && (
-        <div>
-          <div style={labelStyle}>Employees</div>
-          <output
-            aria-label="Employees"
-            style={{
-              minHeight: 36,
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              color: "var(--dg-color-text-secondary)",
-              fontSize: "var(--dg-fs-label)",
-              fontWeight: 700,
-            }}
-          >
-            {employeeCountLoading ? "Loading" : String(employeeCount ?? 0)}
-            {!employeeCountLoading ? (
-              <span style={{ color: "var(--dg-color-text-muted)", fontWeight: 500 }}>
-                Managed in People
-              </span>
-            ) : null}
-          </output>
-        </div>
-      )}
       <div style={{ gridColumn: "1 / -1" }}>
         <label htmlFor={`${idBase}-address-line-1`} style={labelStyle}>
-          Address Line 1
+          Address line 1
         </label>
         <AddressLine1Input
           id={`${idBase}-address-line-1`}
@@ -537,7 +517,7 @@ export default function OrganizationLocationFields({
       </div>
       <div style={{ gridColumn: "1 / -1" }}>
         <label htmlFor={`${idBase}-address-line-2`} style={labelStyle}>
-          Address Line 2
+          Address line 2
         </label>
         <input
           id={`${idBase}-address-line-2`}
@@ -564,7 +544,7 @@ export default function OrganizationLocationFields({
       </div>
       <div>
         <label htmlFor={`${idBase}-state`} style={labelStyle}>
-          State / Province
+          State or province
         </label>
         <input
           id={`${idBase}-state`}
@@ -577,7 +557,7 @@ export default function OrganizationLocationFields({
       </div>
       <div>
         <label htmlFor={`${idBase}-postal-code`} style={labelStyle}>
-          Postal Code
+          Postal code
         </label>
         <input
           id={`${idBase}-postal-code`}
@@ -601,9 +581,9 @@ export default function OrganizationLocationFields({
           maxLength={80}
         />
       </div>
-      <div style={{ gridColumn: "1 / -1" }}>
+      <div style={showEmployeeCount ? undefined : { gridColumn: "1 / -1" }}>
         <label htmlFor={`${idBase}-timezone`} style={labelStyle}>
-          Time Zone
+          Time zone
         </label>
         <TimezoneSelect
           id={`${idBase}-timezone`}
@@ -612,6 +592,27 @@ export default function OrganizationLocationFields({
           style={{ width: "100%" }}
         />
       </div>
+      {showEmployeeCount && (
+        <div>
+          <div style={labelStyle}>Employees</div>
+          <output
+            aria-label="Employees"
+            style={{
+              minHeight: 36,
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              color: "var(--dg-color-text-primary)",
+              fontSize: "var(--dg-fs-label)",
+            }}
+          >
+            {employeeCountLoading ? "Loading" : String(employeeCount ?? 0)}
+            {!employeeCountLoading ? (
+              <span style={{ color: "var(--dg-color-text-muted)" }}>in People</span>
+            ) : null}
+          </output>
+        </div>
+      )}
     </div>
   );
 }
