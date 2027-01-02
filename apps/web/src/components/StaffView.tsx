@@ -38,7 +38,8 @@ import type {
 import type { InviteOnSaveChoice } from "@/features/employees/client/invite-on-save";
 import type { StepUpRun } from "@/hooks/useStepUpAction";
 import { MembersSection } from "@/components/staff/MembersSection";
-import { ProfileChangeRequestQueue } from "@/components/staff/ProfileChangeRequestQueue";
+import { AccountRequestsButton } from "@/components/people-requests/AccountRequestsButton";
+import { AccountRequestsPanel } from "@/components/people-requests/AccountRequestsPanel";
 import { RecurringScheduleSection } from "@/components/staff/RecurringScheduleSection";
 import { DEFAULT_ORGANIZATION_LABELS, ADMINISTRATIVE_TEAM_LABELS } from "@dubgrid/domain";
 
@@ -62,24 +63,6 @@ const MEMBERS_ICON = (
   </svg>
 );
 
-const REQUESTS_ICON = (
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-    <path d="M14 2v6h6" />
-    <path d="M9 15h6" />
-    <path d="M9 11h2" />
-  </svg>
-);
-
 const CALENDAR_ICON = (
   <svg
     width="14"
@@ -98,7 +81,7 @@ const CALENDAR_ICON = (
   </svg>
 );
 
-type StaffSection = "directory" | "requests" | "access" | "recurring-schedule";
+type StaffSection = "directory" | "access" | "recurring-schedule";
 
 interface StaffViewProps {
   employees: Employee[];
@@ -231,7 +214,6 @@ export default function StaffView({
 
   const allowedSections: StaffSection[] = [
     "directory",
-    ...(canAccessPeopleAdminSurfaces ? ["requests" as const] : []),
     ...(canAccessPeopleRecurring ? ["recurring-schedule" as const] : []),
   ];
   const sectionParam = searchParams.get("section") as StaffSection | null;
@@ -244,12 +226,16 @@ export default function StaffView({
   const activeSection: StaffSection =
     resolvedSection && allowedSections.includes(resolvedSection) ? resolvedSection : "directory";
 
+  // Alerts, Home and older links open the requests over the directory by this address.
+  const requestsOrgId = canAccessPeopleAdminSurfaces ? orgId : undefined;
+  const isRequestsOpen = searchParams.get("section") === "requests";
+  // The same page either way, so the address changes with no trip to the server.
+  const showRequests = (isOpen: boolean) =>
+    window.history.replaceState(null, "", isOpen ? "/people?section=requests" : "/people");
+
   const links: { id: StaffSection; label: string; icon: ReactNode }[] = useMemo(
     () => [
       { id: "directory", label: "Directory", icon: MEMBERS_ICON },
-      ...(canAccessPeopleAdminSurfaces
-        ? [{ id: "requests" as StaffSection, label: "Account requests", icon: REQUESTS_ICON }]
-        : []),
       ...(canAccessPeopleRecurring
         ? [
             {
@@ -260,7 +246,7 @@ export default function StaffView({
           ]
         : []),
     ],
-    [canAccessPeopleAdminSurfaces, canAccessPeopleRecurring],
+    [canAccessPeopleRecurring],
   );
 
   const [sidebarOpen, setSidebarOpen] = useState(() => {
@@ -410,27 +396,33 @@ export default function StaffView({
             departments={departmentsProp}
             departmentLabel={scheduledDepartmentLabel}
             managementDepartmentLabel={managementDepartmentLabel}
+            headerAction={
+              requestsOrgId ? (
+                <AccountRequestsButton orgId={requestsOrgId} onClick={() => showRequests(true)} />
+              ) : null
+            }
           />
         )}
 
+        {requestsOrgId && isRequestsOpen ? (
+          <AccountRequestsPanel
+            orgId={requestsOrgId}
+            employees={[...employees, ...inactiveEmployees, ...removedEmployees]}
+            timeZone={timeZone}
+            viewer={{
+              canManageEmployees: Boolean(canManageEmployees),
+              isSuperAdmin: isSuperAdmin || isGridmaster,
+            }}
+            focusAreas={focusAreas}
+            certifications={certifications}
+            roles={roles}
+            departments={departmentsProp}
+            onClose={() => showRequests(false)}
+          />
+        ) : null}
+
         {activeSection !== "directory" && (
           <div className="px-[var(--dg-page-gutter)] py-4 md:py-6 lg:py-8">
-            {activeSection === "requests" && canAccessPeopleAdminSurfaces && orgId && (
-              <ProfileChangeRequestQueue
-                orgId={orgId}
-                employees={[...employees, ...inactiveEmployees, ...removedEmployees]}
-                timeZone={timeZone}
-                viewer={{
-                  canManageEmployees: Boolean(canManageEmployees),
-                  isSuperAdmin: isSuperAdmin || isGridmaster,
-                }}
-                focusAreas={focusAreas}
-                certifications={certifications}
-                roles={roles}
-                departments={departmentsProp}
-              />
-            )}
-
             {activeSection === "recurring-schedule" && orgId && canAccessPeopleRecurring && (
               <RecurringScheduleSection
                 employees={employees}

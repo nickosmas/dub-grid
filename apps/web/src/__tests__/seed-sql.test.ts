@@ -14,41 +14,31 @@ function resolveSeedPath(fileName: string) {
 }
 
 describe("seed schedule definition contracts", () => {
-  it.each(["seed_arden_wood.sql", "seed_calm_haven.sql"])(
-    "uses the hidden default shift job instead of generic Nurse or Staff jobs in %s",
-    (fileName) => {
-      const sql = readFileSync(resolveSeedPath(fileName), "utf8");
+  it("uses the hidden default shift job instead of generic Nurse or Staff jobs", () => {
+    const sql = readFileSync(resolveSeedPath("seed_calm_haven.sql"), "utf8");
 
-      expect(sql).toContain("'Default shift job', 'SHIFT', false, 'with_shift'");
-      expect(sql).toContain("'default_shift_job'");
-      expect(sql).not.toContain("'Nurse', 'Nurse', true, 'with_shift'");
-      expect(sql).not.toContain("'Staff', 'Staff', true, 'with_shift'");
-      expect(sql).not.toContain("'Staff', 'STA'");
-      expect(sql).not.toContain("'Christian Science Nurse', 'CN', true, 'with_shift'");
-    },
-  );
+    expect(sql).toContain("'Default shift job', 'SHIFT', false, 'with_shift'");
+    expect(sql).toContain("'default_shift_job'");
+    expect(sql).not.toContain("'Nurse', 'Nurse', true, 'with_shift'");
+    expect(sql).not.toContain("'Staff', 'Staff', true, 'with_shift'");
+    expect(sql).not.toContain("'Staff', 'STA'");
+    expect(sql).not.toContain("'Christian Science Nurse', 'CN', true, 'with_shift'");
+  });
 
-  // Both tenant SQL files write every shift as
+  // The tenant SQL file writes every shift as
   // `<target anchor> + (dt - schedule_source_start)`, so the target anchor is the
   // one absolute date in the file. It used to be a hardcoded '2026-08-02', which
-  // the seed's regex date-shifter then moved again, landing Calm Haven and Arden
-  // Wood four weeks past the current week, so "this week" was empty for every
-  // user in those two orgs.
-  it.each([
-    ["seed_arden_wood.sql", "schedule_start"],
-    ["seed_calm_haven.sql", "schedule_target_start"],
-  ])(
-    "derives the schedule anchor in %s from the current date, not a literal",
-    (fileName, anchor) => {
-      const sql = readFileSync(resolveSeedPath(fileName), "utf8");
+  // the seed's regex date-shifter then moved again, landing Calm Haven four
+  // weeks past the current week, so "this week" was empty for everyone in it.
+  it("derives the schedule anchor from the current date, not a literal", () => {
+    const sql = readFileSync(resolveSeedPath("seed_calm_haven.sql"), "utf8");
 
-      const declaration = sql.match(new RegExp(`^\\s*${anchor}\\s+date\\s*:=.*$`, "m"))?.[0];
+    const declaration = sql.match(/^\s*schedule_target_start\s+date\s*:=.*$/m)?.[0];
 
-      expect(declaration).toBeDefined();
-      expect(declaration).toContain("CURRENT_DATE");
-      expect(declaration).not.toMatch(/DATE\s*'\d{4}-\d{2}-\d{2}'/);
-    },
-  );
+    expect(declaration).toBeDefined();
+    expect(declaration).toContain("CURRENT_DATE");
+    expect(declaration).not.toMatch(/DATE\s*'\d{4}-\d{2}-\d{2}'/);
+  });
 
   it("uses standard seed colors for focus areas, shifts, and jobs", () => {
     const calmHavenSql = readFileSync(resolveSeedPath("seed_calm_haven.sql"), "utf8");

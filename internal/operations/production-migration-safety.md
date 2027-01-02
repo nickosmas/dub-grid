@@ -133,7 +133,7 @@ runs, for review or a manual rehearsal:
    into a scratch directory. Give it a new `project_id`, shift every port
    (5432x to 5532x, for example), and disable studio, inbucket and analytics.
    Keep `[db.seed].sql_paths` empty and never run `seed.ts` or any seed file
-   against it: Arden Wood is a real client and the rehearsal needs no data.
+   against it: the rehearsal needs no data.
 2. Move the pending migrations out of the scratch `migrations/` folder so it
    holds exactly the versions production already has.
 3. Start it: `npx supabase start --workdir <scratch>` from the repository, not

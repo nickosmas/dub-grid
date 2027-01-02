@@ -1,5 +1,6 @@
 import type { Department, FocusArea, ShiftCategory } from "@/types";
 import { capitalizeFirst, pluralLabelNoun, singularLabelNoun } from "@dubgrid/domain";
+import { withArticle } from "@/lib/organization-words";
 import { SelectableTag } from "@/components/ui/selectable-tag";
 import { describePlaces } from "../job-placement-summary";
 import { EditorSection, SelectAllButton } from "./EditorSection";
@@ -124,7 +125,7 @@ export function WhereSection({
         )}
         {departments.length === 0 ? null : form.departmentIds.length === 0 ? (
           <p className="dg-job-note">
-            {`Choose a ${singularLabelNoun(departmentLabel)} to see its ${areaNouns}.`}
+            {`Choose ${withArticle(singularLabelNoun(departmentLabel))} to see its ${areaNouns}.`}
           </p>
         ) : areasInReach.length === 0 ? (
           <p className="dg-job-note">

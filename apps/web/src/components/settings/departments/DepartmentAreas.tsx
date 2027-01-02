@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, type CSSProperties, type KeyboardEvent } from "react";
 import { capitalizeFirst } from "@dubgrid/domain";
+import { withArticle } from "@/lib/organization-words";
 import { Button } from "@/components/Button";
 import { useSmoothReorder } from "@/hooks/useSmoothReorder";
 import { ReorderHandle } from "../EditableList";
@@ -89,7 +90,9 @@ export function DepartmentAreas({
       </div>
       <div className="dg-area-box-rows">
         {areas.length === 0 ? (
-          <p className="dg-area-box-note">Add a {noun} so shifts can be scheduled here.</p>
+          <p className="dg-area-box-note">
+            Add {withArticle(noun)} so shifts can be scheduled here.
+          </p>
         ) : null}
         {areas.map((area, index) => {
           const motion = reorder.getItemMotion(area);

@@ -22,7 +22,7 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
+import type { DragCancelEvent, DragEndEvent, DragOverEvent, DragStartEvent } from "@dnd-kit/core";
 import {
   ChevronDown,
   ChevronLeft,
@@ -99,6 +99,12 @@ import {
   ShiftJobSegment,
   ScheduleNoteShift,
 } from "@/types";
+import {
+  CannotTakeContext,
+  DraggedShift,
+  DropPreviewContext,
+  StaffRow,
+} from "./schedule-grid/drag-fit";
 import { buildScheduleGridModel } from "./schedule-grid/model";
 import { ShiftDetailHoverCard, type ShiftDetailEntry } from "./schedule-grid/ShiftDetailHoverCard";
 import { orderAwayAllPeriod } from "./schedule-grid/awayAllPeriod";
@@ -113,6 +119,7 @@ import type {
   ScheduleGridHandlers,
   ScheduleGridInteractionState,
   ScheduleGridModel,
+  ScheduleGridDropPreview,
 } from "./schedule-grid/model";
 import {
   getCertAbbr,
@@ -552,6 +559,8 @@ interface ActiveOutlineRect {
 
 /** Away days already draw as a bar in the row, so the row header marks only a suspension. */
 const GRID_STATUS_MARKS: readonly StatusMarkKind[] = ["suspended"];
+/** How a shift that can't be dropped returns to its day. */
+const GLIDE_BACK = { duration: 320, easing: "cubic-bezier(0.2, 0.9, 0.3, 1)", sideEffects: null };
 const ActiveCellContext = React.createContext<GridCellId | null>(null);
 
 /**
@@ -1485,7 +1494,7 @@ const SectionBlock = memo(function SectionBlock({
         >
           {sectionName}
         </div>
-        <EmptyState size="inline" title="No staff assigned to this schedule area" />
+        <EmptyState size="inline" title="No staff assigned here" />
       </div>
     );
   }
@@ -2519,8 +2528,8 @@ const SectionBlock = memo(function SectionBlock({
               return (
                 <Fragment key={emp.id}>
                   {ri === firstAwayAllPeriodIndex && awayAllPeriodGroupRow}
-                  <div
-                    role="row"
+                  <StaffRow
+                    empId={emp.id}
                     className="dg-row-enter"
                     data-tour={isCurrentUser ? "schedule-row my-row" : "schedule-row"}
                     data-tour-filled={rowShiftLabels.some(Boolean) || undefined}
@@ -2573,7 +2582,9 @@ const SectionBlock = memo(function SectionBlock({
                         ),
                       }}
                     >
-                      <PersonAvatar person={emp} name={getEmployeeDisplayName(emp)} size={24} />
+                      <span className="dg-staff-row__avatar">
+                        <PersonAvatar person={emp} name={getEmployeeDisplayName(emp)} size={24} />
+                      </span>
                       <div
                         style={{
                           flex: 1,
@@ -2588,6 +2599,7 @@ const SectionBlock = memo(function SectionBlock({
                         <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
                           <MaybeHint content={getEmployeeDisplayName(emp)} side="top">
                             <span
+                              className="dg-staff-row__name"
                               style={{
                                 fontSize: "var(--dg-fs-body-sm)",
                                 fontWeight: 600,
@@ -5437,7 +5449,7 @@ const SectionBlock = memo(function SectionBlock({
                         );
                       });
                     })()}
-                  </div>
+                  </StaffRow>
                 </Fragment>
               );
             })}
@@ -6215,6 +6227,8 @@ const ScheduleGrid = memo(function ScheduleGrid({
   );
   const [activeDrag, setActiveDrag] = useState<ShiftDragData | null>(null);
   const activeDragModeRef = useRef<"move" | "copy">("move");
+  const [dropPreview, setDropPreview] = useState<ScheduleGridDropPreview | null>(null);
+  const [glidesBack, setGlidesBack] = useState(false);
   const focusedCellIdRef = useRef<GridCellId | null>(null);
   const hoveredCellIdRef = useRef<GridCellId | null>(null);
 
@@ -6332,142 +6346,188 @@ const ScheduleGrid = memo(function ScheduleGrid({
     const wantsCopy =
       (activatorEvent instanceof MouseEvent || activatorEvent instanceof KeyboardEvent) &&
       activatorEvent.shiftKey;
+    setGlidesBack(false);
     setActiveDrag(data);
     activeDragModeRef.current = wantsCopy ? "copy" : "move";
     document.documentElement.dataset.dragging = "true";
   }, []);
 
-  const handleDragEnd = useCallback(
-    (event: DragEndEvent) => {
-      setActiveDrag(null);
-      delete document.documentElement.dataset.dragging;
-      const dragMode = activeDragModeRef.current;
-      activeDragModeRef.current = "move";
-
+  const describeDrop = handlers.describeDrop;
+  const handleDragOver = useCallback(
+    (event: DragOverEvent) => {
       const dragData = event.active.data.current as ShiftDragData | undefined;
       const dropData = event.over?.data.current as CellDropData | undefined;
-      if (!dragData || !dropData) return;
-      if (
-        dragData.cellId.empId === dropData.cellId.empId &&
-        dragData.cellId.dateKey === dropData.cellId.dateKey &&
-        dragData.cellId.sectionId === dropData.cellId.sectionId
-      ) {
-        return;
-      }
-
-      handlers.onMoveEntry?.({
-        sourceCellId: dragData.cellId,
-        targetCellId: dropData.cellId,
-        payload: dragData.payload,
-        mode: dragMode,
-      });
+      const onItsOwnDay =
+        dragData?.cellId.empId === dropData?.cellId.empId &&
+        dragData?.cellId.dateKey === dropData?.cellId.dateKey;
+      setDropPreview(
+        dragData && dropData && !onItsOwnDay
+          ? (describeDrop?.(dropData.cellId, dragData.payload) ?? null)
+          : null,
+      );
     },
-    [handlers],
+    [describeDrop],
   );
 
+  // A shift that landed nowhere glides back to its day, unless the grid has
+  // scrolled that day out of sight.
+  const finishDrag = useCallback((landed: boolean, source: GridCellId | undefined) => {
+    const cell =
+      source &&
+      document.querySelector(
+        `[data-slot="cell"][data-emp-id="${source.empId}"][data-date-key="${source.dateKey}"][data-section-id="${source.sectionId}"]`,
+      );
+    const rect = cell?.getBoundingClientRect();
+    const inSight =
+      !!rect &&
+      rect.top >= 0 &&
+      rect.left >= 0 &&
+      rect.bottom <= window.innerHeight &&
+      rect.right <= window.innerWidth;
+    setGlidesBack(
+      !landed && inSight && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
+    );
+    setActiveDrag(null);
+    setDropPreview(null);
+    activeDragModeRef.current = "move";
+    delete document.documentElement.dataset.dragging;
+  }, []);
+
+  const handleDragCancel = useCallback(
+    (event: DragCancelEvent) =>
+      finishDrag(false, (event.active.data.current as ShiftDragData | undefined)?.cellId),
+    [finishDrag],
+  );
+
+  const handleDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      const mode = activeDragModeRef.current;
+      const dragData = event.active.data.current as ShiftDragData | undefined;
+      const dropData = event.over?.data.current as CellDropData | undefined;
+      const landed =
+        !!dragData &&
+        !!dropData &&
+        (dragData.cellId.empId !== dropData.cellId.empId ||
+          dragData.cellId.dateKey !== dropData.cellId.dateKey ||
+          dragData.cellId.sectionId !== dropData.cellId.sectionId) &&
+        !!handlers.onMoveEntry?.({
+          sourceCellId: dragData.cellId,
+          targetCellId: dropData.cellId,
+          payload: dragData.payload,
+          mode,
+        });
+      finishDrag(landed, dragData?.cellId);
+    },
+    [handlers, finishDrag],
+  );
+
+  const canTakeEntry = handlers.canTakeEntry;
+  const entryToPlace = activeDrag?.payload ?? interactionState.copiedEntry ?? null;
+  const cannotTake = useMemo(() => {
+    if (!entryToPlace || !canTakeEntry) return null;
+    return new Set(
+      model.filteredEmployees
+        .filter((employee) => !canTakeEntry(employee.id, entryToPlace))
+        .map((employee) => employee.id),
+    );
+  }, [entryToPlace, canTakeEntry, model.filteredEmployees]);
+
   return (
-    <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+    <DndContext
+      sensors={sensors}
+      onDragStart={handleDragStart}
+      onDragOver={handleDragOver}
+      onDragCancel={handleDragCancel}
+      onDragEnd={handleDragEnd}
+    >
       <ActiveCellContext.Provider value={activeCellId}>
-        <LegacyScheduleGrid
-          expectedWidth={expectedWidth}
-          filteredEmployees={model.filteredEmployees}
-          allEmployees={model.allEmployees}
-          week1={model.week1}
-          week2={model.week2}
-          spanWeeks={model.spanWeeks}
-          shiftForKey={model.accessors.shiftForKey}
-          assignmentIdsForKey={model.accessors.assignmentIdsForKey}
-          segmentsForKey={model.accessors.segmentsForKey}
-          publishedSegmentsForKey={model.accessors.publishedSegmentsForKey}
-          getShiftStyle={model.accessors.getShiftStyle}
-          handleCellClick={handleLegacyCellClick}
-          todayKey={model.todayKey}
-          timeZone={model.timeZone}
-          awayRanges={model.awayRanges}
-          corrections={model.corrections}
-          dayOffAbsenceTypeId={model.dayOffAbsenceTypeId}
-          highlightEmpIds={model.options.highlightEmpIds}
-          highlightScrollKey={model.options.highlightScrollKey}
-          changesScrollKey={model.options.changesScrollKey}
-          focusAreas={model.focusAreas}
-          departments={model.departmentList}
-          assignments={model.assignments}
-          historicalAssignments={model.historicalAssignments}
-          shiftCategories={model.shiftCategories}
-          jobs={model.jobs}
-          indicatorTypes={model.indicatorTypes}
-          isCellInteractive={model.options.isCellInteractive}
-          canDragShifts={bulkDeleteMode ? false : model.options.canDragShifts}
-          noteMarksForKey={model.accessors.noteMarksForKey}
-          activeFocusArea={model.activeFocusArea}
-          certifications={model.certifications}
-          orgRoles={model.orgRoles}
-          useCompactRoleCertificationLabels={model.useCompactRoleCertificationLabels}
-          getCustomShiftTimes={model.accessors.getCustomShiftTimes}
-          getPublishedCustomShiftTimes={model.accessors.getPublishedCustomShiftTimes}
-          draftKindForKey={model.accessors.draftKindForKey}
-          showPublishDiffOverlay={model.options.showPublishDiffOverlay}
-          unpublishedDateKeys={model.options.unpublishedDateKeys}
-          publishStateRuns={model.options.publishStateRuns}
-          publishedLabelForKey={model.accessors.publishedLabelForKey}
-          publishedAssignmentIdsForKey={model.accessors.publishedAssignmentIdsForKey}
-          publishedAbsenceTypeIdForKey={model.accessors.publishedAbsenceTypeIdForKey}
-          publishedCellStateForKey={model.accessors.publishedCellStateForKey}
-          restOfDayAbsenceTypeIdForKey={model.accessors.restOfDayAbsenceTypeIdForKey}
-          restOfDayAbsenceLayoutForKey={model.accessors.restOfDayAbsenceLayoutForKey}
-          publishedRestOfDayAbsenceTypeIdForKey={
-            model.accessors.publishedRestOfDayAbsenceTypeIdForKey
-          }
-          publishDiffForKey={model.accessors.publishDiffForKey}
-          publishedMetadataForKey={model.accessors.publishedMetadataForKey}
-          requestResultForShift={model.accessors.requestResultForShift}
-          departedShiftsFor={model.accessors.departedShiftsFor}
-          firstPublishedForKey={model.accessors.firstPublishedForKey}
-          cellEditors={model.cellEditors}
-          avatarColorByUserId={model.avatarColorByUserId}
-          createdByNameForKey={model.accessors.createdByNameForKey}
-          onCellHover={handleCellHover}
-          onCellContextMenu={handleLegacyContextMenu}
-          onCellFocus={handleCellFocus}
-          coverageRequirements={model.coverageRequirements}
-          absenceTypeMap={model.absenceTypeMap}
-          absenceTypeIdForKey={model.accessors.absenceTypeIdForKey}
-          activeRequestForKey={model.accessors.activeRequestForKey}
-          canOpenCell={model.accessors.canOpenCell}
-          shiftDisplayMode={model.options.shiftDisplayMode}
-          showShiftDetailHoverCards={model.options.showShiftDetailHoverCards}
-          resolvePublisherName={model.resolvePublisherName}
-          openShifts={model.openShifts}
-          onClaimOpenShift={handlers.onClaimOpenShift ? handleClaimOpenShift : undefined}
-          onAddOpenShift={handlers.onAddOpenShift ? handleAddOpenShift : undefined}
-          bulkDeleteMode={bulkDeleteMode}
-          bulkSelectedCellKeys={interactionState.bulkSelectedCellKeys}
-          bulkSelectableCellKeys={interactionState.bulkSelectableCellKeys}
-          onToggleBulkDeleteCell={
-            handlers.onToggleBulkDeleteCell ? handleToggleBulkDeleteCell : undefined
-          }
-        />
+        <CannotTakeContext.Provider value={cannotTake}>
+          <LegacyScheduleGrid
+            expectedWidth={expectedWidth}
+            filteredEmployees={model.filteredEmployees}
+            allEmployees={model.allEmployees}
+            week1={model.week1}
+            week2={model.week2}
+            spanWeeks={model.spanWeeks}
+            shiftForKey={model.accessors.shiftForKey}
+            assignmentIdsForKey={model.accessors.assignmentIdsForKey}
+            segmentsForKey={model.accessors.segmentsForKey}
+            publishedSegmentsForKey={model.accessors.publishedSegmentsForKey}
+            getShiftStyle={model.accessors.getShiftStyle}
+            handleCellClick={handleLegacyCellClick}
+            todayKey={model.todayKey}
+            timeZone={model.timeZone}
+            awayRanges={model.awayRanges}
+            corrections={model.corrections}
+            dayOffAbsenceTypeId={model.dayOffAbsenceTypeId}
+            highlightEmpIds={model.options.highlightEmpIds}
+            highlightScrollKey={model.options.highlightScrollKey}
+            changesScrollKey={model.options.changesScrollKey}
+            focusAreas={model.focusAreas}
+            departments={model.departmentList}
+            assignments={model.assignments}
+            historicalAssignments={model.historicalAssignments}
+            shiftCategories={model.shiftCategories}
+            jobs={model.jobs}
+            indicatorTypes={model.indicatorTypes}
+            isCellInteractive={model.options.isCellInteractive}
+            canDragShifts={bulkDeleteMode ? false : model.options.canDragShifts}
+            noteMarksForKey={model.accessors.noteMarksForKey}
+            activeFocusArea={model.activeFocusArea}
+            certifications={model.certifications}
+            orgRoles={model.orgRoles}
+            useCompactRoleCertificationLabels={model.useCompactRoleCertificationLabels}
+            getCustomShiftTimes={model.accessors.getCustomShiftTimes}
+            getPublishedCustomShiftTimes={model.accessors.getPublishedCustomShiftTimes}
+            draftKindForKey={model.accessors.draftKindForKey}
+            showPublishDiffOverlay={model.options.showPublishDiffOverlay}
+            unpublishedDateKeys={model.options.unpublishedDateKeys}
+            publishStateRuns={model.options.publishStateRuns}
+            publishedLabelForKey={model.accessors.publishedLabelForKey}
+            publishedAssignmentIdsForKey={model.accessors.publishedAssignmentIdsForKey}
+            publishedAbsenceTypeIdForKey={model.accessors.publishedAbsenceTypeIdForKey}
+            publishedCellStateForKey={model.accessors.publishedCellStateForKey}
+            restOfDayAbsenceTypeIdForKey={model.accessors.restOfDayAbsenceTypeIdForKey}
+            restOfDayAbsenceLayoutForKey={model.accessors.restOfDayAbsenceLayoutForKey}
+            publishedRestOfDayAbsenceTypeIdForKey={
+              model.accessors.publishedRestOfDayAbsenceTypeIdForKey
+            }
+            publishDiffForKey={model.accessors.publishDiffForKey}
+            publishedMetadataForKey={model.accessors.publishedMetadataForKey}
+            requestResultForShift={model.accessors.requestResultForShift}
+            departedShiftsFor={model.accessors.departedShiftsFor}
+            firstPublishedForKey={model.accessors.firstPublishedForKey}
+            cellEditors={model.cellEditors}
+            avatarColorByUserId={model.avatarColorByUserId}
+            createdByNameForKey={model.accessors.createdByNameForKey}
+            onCellHover={handleCellHover}
+            onCellContextMenu={handleLegacyContextMenu}
+            onCellFocus={handleCellFocus}
+            coverageRequirements={model.coverageRequirements}
+            absenceTypeMap={model.absenceTypeMap}
+            absenceTypeIdForKey={model.accessors.absenceTypeIdForKey}
+            activeRequestForKey={model.accessors.activeRequestForKey}
+            canOpenCell={model.accessors.canOpenCell}
+            shiftDisplayMode={model.options.shiftDisplayMode}
+            showShiftDetailHoverCards={model.options.showShiftDetailHoverCards}
+            resolvePublisherName={model.resolvePublisherName}
+            openShifts={model.openShifts}
+            onClaimOpenShift={handlers.onClaimOpenShift ? handleClaimOpenShift : undefined}
+            onAddOpenShift={handlers.onAddOpenShift ? handleAddOpenShift : undefined}
+            bulkDeleteMode={bulkDeleteMode}
+            bulkSelectedCellKeys={interactionState.bulkSelectedCellKeys}
+            bulkSelectableCellKeys={interactionState.bulkSelectableCellKeys}
+            onToggleBulkDeleteCell={
+              handlers.onToggleBulkDeleteCell ? handleToggleBulkDeleteCell : undefined
+            }
+          />
+        </CannotTakeContext.Provider>
       </ActiveCellContext.Provider>
-      <DragOverlay dropAnimation={null}>
-        {activeDrag && (
-          <div
-            style={{
-              background: activeDrag.pillColor,
-              color: activeDrag.pillText,
-              border: `1px solid ${activeDrag.pillText}20`,
-              borderRadius: "var(--dg-radius-md)",
-              padding: "6px 16px",
-              fontSize: "var(--dg-fs-title)",
-              fontWeight: 600,
-              boxShadow: "var(--shadow-drag)",
-              cursor: "grabbing",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {activeDrag.label}
-          </div>
-        )}
-      </DragOverlay>
+      <DropPreviewContext.Provider value={dropPreview}>
+        <DragOverlay dropAnimation={glidesBack ? GLIDE_BACK : null}>
+          {activeDrag && <DraggedShift drag={activeDrag} />}
+        </DragOverlay>
+      </DropPreviewContext.Provider>
     </DndContext>
   );
 });

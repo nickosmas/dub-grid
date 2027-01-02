@@ -5,6 +5,7 @@ import {
   pluralLabelNoun,
   singularLabelNoun,
 } from "@dubgrid/domain";
+import { withArticle } from "@/lib/organization-words";
 import type { AdminPermissions, AssignableOrganizationRole, Employee } from "@/types";
 
 /** One person being entered in the Add staff popup. */
@@ -74,7 +75,6 @@ export function newPersonErrors(person: NewPerson, areaNoun: string): NewPersonE
 }
 
 // "an area" but "a unit", one of the names an organization can give its areas.
-const withArticle = (noun: string) => `${/^(?!uni)[aeiou]/i.test(noun) ? "an" : "a"} ${noun}`;
 
 const listed = (parts: string[]) =>
   parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;

@@ -141,7 +141,8 @@ export function flatten([X, Y, W, H], rootSelector) {
       ...(style.fontVariantNumeric === "normal" ? [] : ["font-variant-numeric:tabular-nums"]),
       ...(isNone(drawn) ? [] : [`text-decoration:${drawn}`]),
       ...(isCut && style.textOverflow === "ellipsis"
-        ? ["overflow:hidden", "text-overflow:ellipsis"]
+        ? // Sideways only, or a short line would lose the tail of a "g".
+          ["min-width:0", "overflow-x:clip", "text-overflow:ellipsis"]
         : []),
       ...fade,
     ];

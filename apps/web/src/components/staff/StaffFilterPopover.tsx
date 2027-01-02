@@ -1,5 +1,6 @@
 "use client";
 
+import { certificationHolderWords } from "@/lib/organization-words";
 import { ORG_ROLE_LABELS, ORG_ROLE_PRIVILEGE_ORDER } from "@dubgrid/domain";
 import { CheckboxChoices, type CheckboxChoice } from "@/components/ui/checkbox-choices";
 import type { Department, FocusArea, NamedItem, OrganizationRole } from "@/types";
@@ -112,11 +113,12 @@ export function StaffFilterPopover({
   hasActiveFilters,
   showAdministrativeFilters = true,
 }: StaffFilterPopoverProps) {
+  const holderWords = certificationHolderWords(certificationLabel);
   // The two presence cases match the People page's certified and not
   // certified counts.
   const certificationItems: CheckboxChoice<CertificationChoice>[] = [
-    { value: "any", label: "Certified staff" },
-    { value: "none", label: "Not certified" },
+    { value: "any", label: holderWords.any },
+    { value: "none", label: holderWords.none },
     ...certifications.map((certification) => ({
       value: certification.id,
       label: certification.name,

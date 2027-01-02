@@ -187,6 +187,14 @@ export interface ScheduleGridInteractionState {
   bulkDeleteMode?: boolean;
   bulkSelectedCellKeys?: Set<string>;
   bulkSelectableCellKeys?: Set<string>;
+  /** Work just copied: everyone who can't take it fades until the copy is done with. */
+  copiedEntry?: ScheduleCellInput | null;
+}
+
+/** What a drop on a day would do, in a few words beside the pointer. */
+export interface ScheduleGridDropPreview {
+  lines: string[];
+  blocked: boolean;
 }
 
 export interface ScheduleGridActivateArgs {
@@ -215,7 +223,11 @@ export interface ScheduleGridMoveEntryArgs {
 export interface ScheduleGridHandlers {
   onActivateCell: (args: ScheduleGridActivateArgs) => void;
   onOpenCellMenu?: (args: ScheduleGridOpenMenuArgs) => void;
-  onMoveEntry?: (args: ScheduleGridMoveEntryArgs) => void;
+  /** False when the drop is refused, so the shift glides back. */
+  onMoveEntry?: (args: ScheduleGridMoveEntryArgs) => boolean;
+  /** Whether someone can take this work; those who can't fade while it's dragged or copied. */
+  canTakeEntry?: (empId: string, payload: ScheduleCellInput) => boolean;
+  describeDrop?: (cellId: GridCellId, payload: ScheduleCellInput) => ScheduleGridDropPreview;
   onCopyCell?: (cellId: GridCellId) => void;
   onPasteCell?: (cellId: GridCellId) => void;
   onClearCell?: (cellId: GridCellId) => void;

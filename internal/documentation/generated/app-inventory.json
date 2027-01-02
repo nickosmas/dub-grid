@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:7f79e770f9aa8ee8477b201252ead745b61a0202b307c4f16bd5b8f01a1b0f55",
+  "sourceDigest": "sha256:949569ac6b54db1718fea32e59ea3dafc413a13d17fbfcd83a1dd769138667d9",
   "webRoutes": [
     {
       "id": "web:/",
@@ -8249,6 +8249,9 @@
           "path": "e2e/day-add-open-shifts.spec.ts"
         },
         {
+          "path": "e2e/drag-who-can-take.spec.ts"
+        },
+        {
           "path": "e2e/helpers/local-auth-state.ts"
         },
         {
@@ -8259,6 +8262,9 @@
         },
         {
           "path": "e2e/live-updates.spec.ts"
+        },
+        {
+          "path": "e2e/paste-waits-for-save.spec.ts"
         },
         {
           "path": "e2e/platform-switches.spec.ts"

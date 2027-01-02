@@ -279,8 +279,17 @@ one it names.
   preference, one warning banner under the shift, never a block ("Day Shift is
   outside Aisha's preference." then "Shift preference: Only Evening Shift").
   Absences and shiftless work never warn. Anyone who can edit shifts sees
-  them. Not on the grid, the open-shift picker or the Staffing check
+  them. Not on the grid at rest, the open-shift picker or the Staffing check
   (2026-11-15). Design: "Shift preferences in the picker" canvas.
+- Dragging or copying a shift shows who can take it (owner, 2027-01-02): everyone
+  not qualified fades, only a day it can go to lights up, in blue, and a label by
+  the pointer says what a drop would do. A refused drop glides back, and a toast
+  says "Jane isn't qualified for the Supervising job." then what the job requires,
+  naming the job as a job since an organization may call it anything. An Only
+  preference or a work limit never blocks: the shift goes through with one amber
+  toast. So a preference now shows on the grid too, but only while dragging or
+  right after a drop or a paste. Design: board 7 on the "When someone can't take
+  a shift" canvas (https://claude.ai/artifact/JrvpA9mftjnjoTEbXH2y3P).
 
 ### Web Home (item 61)
 
@@ -857,6 +866,9 @@ one it names.
   of People in the app (three rows, the longest waiting first), and a row with a
   filled amber clock under the contact buttons on the person's page there. The
   app's Home still lists no requests.
+- On the web, requests open over the People directory in the same panel as Shift
+  requests, from an Account requests button across from the title with how many
+  wait. It has no page or side menu entry of its own (owner, 2027-01-01).
 - Past ones stay a tap away: History on the web, and in the app the Past requests
   pill at the foot of the Account requests page, or of People while nothing waits.
   With no request ever made, nothing shows.
