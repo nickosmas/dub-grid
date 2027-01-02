@@ -135,7 +135,7 @@
     }
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@snaplet/copycat": "^6.0.0",
     "@supabase/supabase-js": "2.120.0",
     "@tailwindcss/postcss": "^4",
@@ -151,7 +151,7 @@
     "@vitest/coverage-v8": "^4.1.12",
     "cli-spinners": "^3.4.0",
     "eslint": "^9",
-    "eslint-config-next": "^16.5.1",
+    "eslint-config-next": "^16.5.3",
     "eslint-config-prettier": "^10",
     "fast-check": "^4.11.0",
     "jsdom": "^31.0.1",
