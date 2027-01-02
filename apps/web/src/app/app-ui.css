@@ -12,16 +12,13 @@
 .dg-pill-action {
   max-inline-size: 100%;
   min-inline-size: 0;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.dg-pill-action {
   align-items: center;
   gap: 8px;
   min-height: 34px;
   padding: 5px 14px 5px 9px;
   border: 1px solid var(--dg-color-border);
-  border-radius: 999px;
+  /* Half its height on one line, so a name of two lines keeps the same corners. */
+  border-radius: 17px;
   background: var(--dg-color-surface);
   color: var(--dg-color-text-primary);
   font-family: inherit;
@@ -55,12 +52,12 @@
   background: var(--dg-color-brand);
   color: var(--dg-color-text-inverse);
 }
+/* Names that differ only at the end have to show it, so a long one wraps. */
 .dg-pill-action-label {
   display: block;
   min-inline-size: 0;
-  overflow-x: clip;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .dg-tabular-nums {
   font-variant-numeric: tabular-nums;

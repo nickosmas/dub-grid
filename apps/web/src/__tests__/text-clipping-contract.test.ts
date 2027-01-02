@@ -37,7 +37,7 @@ describe("text that truncates", () => {
     const css = ["app/app-ui.css", "app/globals.css"]
       .map((file) => readFileSync(path.join(src, file), "utf8"))
       .join("\n");
-    for (const label of ["dg-span-tab-label", "dg-pill-action-label", "dg-menu-item-label"]) {
+    for (const label of ["dg-span-tab-label", "dg-menu-item-label"]) {
       const rule = css.match(new RegExp(`\\n\\.${label} \\{([^}]*)\\}`))?.[1];
       expect(rule, label).toContain("overflow-x: clip");
       expect(rule, label).not.toMatch(CUTS_BOTH_WAYS);

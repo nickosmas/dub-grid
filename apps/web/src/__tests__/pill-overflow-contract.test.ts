@@ -13,12 +13,12 @@ describe("pill overflow contract", () => {
     );
   });
 
-  it("keeps interactive pill labels on one truncated line", () => {
+  it("wraps a long interactive pill label, so names that differ at the end can be told apart", () => {
     expect(css).toMatch(
-      /\.dg-pill-action\s*\{[^}]*max-inline-size:\s*100%[^}]*min-inline-size:\s*0[^}]*overflow:\s*hidden[^}]*white-space:\s*nowrap/,
+      /\.dg-pill-action\s*\{[^}]*max-inline-size:\s*100%[^}]*min-inline-size:\s*0/,
     );
     expect(css).toMatch(
-      /\.dg-pill-action-label\s*\{[^}]*min-inline-size:\s*0[^}]*overflow-x:\s*clip[^}]*text-overflow:\s*ellipsis[^}]*white-space:\s*nowrap/,
+      /\.dg-pill-action-label\s*\{[^}]*min-inline-size:\s*0[^}]*overflow-wrap:\s*anywhere[^}]*white-space:\s*normal/,
     );
   });
 });
