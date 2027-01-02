@@ -128,15 +128,6 @@ test.describe("platform switches", () => {
       });
     }
 
-    await test.step("Schedule Printing", async () => {
-      const flags = async () =>
-        (await customer.request.get(`${QA_CALM_HAVEN_ORIGIN}/api/feature-flags`)).json();
-      await turn(page, "Schedule Printing", "off");
-      expect(await flags()).toMatchObject({ printing: false });
-      await turn(page, "Schedule Printing", "on");
-      expect(await flags()).toMatchObject({ printing: true });
-    });
-
     await test.step("Mobile App", async () => {
       const askPhoneServer = () =>
         customer.request.get(`${QA_CALM_HAVEN_ORIGIN}/api/mobile/v1/org-status`);

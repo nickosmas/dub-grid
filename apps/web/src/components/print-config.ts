@@ -40,11 +40,15 @@ export function startingPrintConfig({
   const chosen =
     choices.find((choice) => choice.starts.join() === last?.starts.join()) ??
     defaultPrintChoice(choices, spanWeeks, todayKey);
+  // Areas renamed or archived since would print nothing.
+  const lastAreas = last?.selectedFocusAreas.filter((name) =>
+    focusAreas.some((area) => area.name === name),
+  );
   return {
     fontSize:
       last?.fontSize ??
       (PRINT_FONT_SIZES.find((size) => size.key === "medium") ?? PRINT_FONT_SIZES[0]).value,
-    selectedFocusAreas: last?.selectedFocusAreas ?? focusAreas.map((area) => area.name),
+    selectedFocusAreas: lastAreas?.length ? lastAreas : focusAreas.map((area) => area.name),
     spanWeeks,
     starts: chosen.starts,
     paper: last?.paper ?? "letter",

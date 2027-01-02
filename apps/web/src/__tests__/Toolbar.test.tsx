@@ -521,7 +521,7 @@ describe("Toolbar - someone who can't edit shifts", () => {
     expect(onPrintOpen).toHaveBeenCalledOnce();
   });
 
-  it("leaves Print off when the organization has printing turned off", () => {
+  it("has no Print where the page offers none", () => {
     render(<Toolbar {...defaultProps} onRequestsToggle={vi.fn()} />);
 
     expect(screen.getByRole("button", { name: /Shift requests/ })).toBeInTheDocument();

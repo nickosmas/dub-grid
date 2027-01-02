@@ -456,7 +456,12 @@ export function PrintSection({
     const cellCodeIds = assignmentIdsForKey?.(empId, date) ?? [];
     const segments = segmentsForKey?.(empId, date) ?? [];
     // "/" joins the segments of a worked cell, so it is what splits it into pills.
-    const labels = assignment.split("/");
+    // A label can hold a slash of its own, so the ids say how many there are.
+    const split = assignment.split("/");
+    const labels =
+      cellCodeIds.length > 0 && split.length !== cellCodeIds.length
+        ? cellCodeIds.map((id) => assignmentById.get(id)?.label ?? assignment)
+        : split;
     const spans: { start?: string | null; end?: string | null }[] = [];
     const workedPills: CellPill[] = labels.map((label, li) => {
       const codeId = cellCodeIds[li];

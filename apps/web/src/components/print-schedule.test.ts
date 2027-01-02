@@ -10,6 +10,7 @@ const base = {
   draftDays: new Set<string>(),
   publishedDays: new Set(dateKeys),
   isPractice: false,
+  isCurrent: true,
 };
 
 describe("printNotices", () => {
@@ -31,6 +32,14 @@ describe("printNotices", () => {
       "Not published yet: Oct 19 - 20.",
     ]);
     expect(printNotices({ ...base, publishedDays: null })).toEqual([]);
+  });
+
+  it("warns on a copy drawn before the schedule has loaded", () => {
+    for (const isEditor of [true, false]) {
+      expect(printNotices({ ...base, isEditor, isCurrent: false })).toEqual([
+        "May be out of date. Print again once the schedule has loaded.",
+      ]);
+    }
   });
 
   it("marks a practice copy", () => {
