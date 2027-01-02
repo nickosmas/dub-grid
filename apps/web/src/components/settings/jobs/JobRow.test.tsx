@@ -128,12 +128,12 @@ describe("a job in Settings", () => {
     expect(screen.queryByText(/^Choose at least one (?!shift)/)).not.toBeInTheDocument();
   });
 
-  it("names every area it is worked in while closed", () => {
+  it("says where it is worked in one line while closed", () => {
     renderJobs();
 
     // Two areas each have their own Day Shift.
     expect(screen.getByRole("button", { name: "Edit Shift Lead" })).toHaveAccessibleDescription(
-      "Nursing · North, South · Day Shift",
+      "Nursing · All schedule areas · Day Shift",
     );
   });
 

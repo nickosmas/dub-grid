@@ -675,8 +675,8 @@ one it names.
   right. One row opens at a time and saves by itself. Handles to reorder always
   show; dropping a row only moves it, and Save order saves it (owner,
   2027-01-01). The setup wizard keeps one save a step.
-- A closed job is its name over one line, "Nursing · Skilled Nursing, Night
-  Shift · All shifts", naming every wing, and the whole row opens it: no Edit
+- A closed job is its name over one line, "Nursing · 2 wings · All shifts",
+  counting wings rather than naming them, and the whole row opens it: no Edit
   button, pills or who can work it (owner, 2027-01-01).
 - A choice among a few places, such as wings, is a pill whose circle fills when
   it's chosen (`SelectableTag`). Every choice shows; none hides behind a menu.

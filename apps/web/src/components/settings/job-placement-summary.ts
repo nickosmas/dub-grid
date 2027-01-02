@@ -20,10 +20,18 @@ export function withArticle(noun: string): string {
   return `${/^[aeiou]/i.test(noun) ? "an" : "a"} ${noun}`;
 }
 
+/** "No wings", the name when there is one, "All wings", or "2 wings". */
+function countPlaces(chosen: readonly Named[], all: readonly Named[], plural: string): string {
+  const names = uniqueNames(chosen);
+  if (names.length === 0) return `No ${plural}`;
+  if (names.length === 1) return names[0];
+  return chosen.length === all.length ? `All ${plural}` : `${names.length} ${plural}`;
+}
+
 /**
- * "Nursing · Skilled Nursing, Night Shift · All shifts": every area by name. A
- * department with one area is that area, so it isn't said twice. The line stops
- * at the first thing missing ("Nursing · No wings").
+ * "Nursing · 2 wings · All shifts". A department with one area is that area, so
+ * it isn't said twice. The line stops at the first thing missing ("Nursing · No
+ * wings").
  */
 export function describePlacement({
   departments,
@@ -45,25 +53,20 @@ export function describePlacement({
 }): string {
   const inDepartments = departments.filter((item) => chosen.departmentIds.includes(item.id));
   if (inDepartments.length === 0) return "Not set up yet";
-  const parts = [
-    departments.length > 1 && inDepartments.length === departments.length
-      ? `All ${nouns.departments}`
-      : describePlaces(inDepartments),
-  ];
-  const inAreas = areas.filter((area) => chosen.focusAreaIds.includes(area.id));
-  if (inAreas.length === 0) return [...parts, `No ${nouns.areas}`].join(" · ");
-  const named = inAreas.filter(
-    (area) => areas.filter((other) => other.departmentId === area.departmentId).length > 1,
+  const parts = [countPlaces(inDepartments, departments, nouns.departments)];
+  const onOffer = areas.filter(
+    (area) => area.departmentId != null && chosen.departmentIds.includes(area.departmentId),
   );
-  if (named.length > 0) parts.push(describePlaces(named));
-  const onShifts = shifts.filter((shift) => chosen.applicableShiftIds.includes(shift.id));
-  parts.push(
-    onShifts.length === 0
-      ? "No shifts"
-      : onShifts.length === shifts.length && uniqueNames(shifts).length > 1
-        ? "All shifts"
-        : describePlaces(onShifts),
-  );
+  const inAreas = onOffer.filter((area) => chosen.focusAreaIds.includes(area.id));
+  const isOnlyArea = (area: (typeof areas)[number]) =>
+    areas.filter((other) => other.departmentId === area.departmentId).length === 1;
+  if (inAreas.length === 0 || !inAreas.every(isOnlyArea)) {
+    parts.push(countPlaces(inAreas, onOffer, nouns.areas));
+  }
+  if (inAreas.length > 0) {
+    const onShifts = shifts.filter((shift) => chosen.applicableShiftIds.includes(shift.id));
+    parts.push(countPlaces(onShifts, shifts, "shifts"));
+  }
   return parts.join(" · ");
 }
 

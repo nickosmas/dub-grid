@@ -103,15 +103,15 @@ describe("describePlacement", () => {
       nouns: { departments: "departments", areas: "wings" },
     });
 
-  it("names every area, and every shift unless it is all of them", () => {
-    expect(line([1], [1, 2], [10, 11, 12])).toBe("Nursing · North, South · All shifts");
-    expect(line([1], [1, 2], [10, 12])).toBe("Nursing · North, South · Day Shift");
+  it("names one of a thing, and counts more", () => {
+    expect(line([1], [1, 2], [10, 11, 12])).toBe("Nursing · All wings · All shifts");
+    expect(line([1], [1, 2], [10, 12])).toBe("Nursing · All wings · Day Shift");
     expect(line([1], [1], [10], [shifts[0]])).toBe("Nursing · North · Day Shift");
+    expect(line([1, 2], [1, 3], [10, 11])).toBe("All departments · 2 wings · 2 shifts");
   });
 
   it("doesn't repeat a department as its only area", () => {
     expect(line([2], [3], [10], [shifts[0]])).toBe("Visiting · Day Shift");
-    expect(line([1, 2], [1, 3], [10, 11, 12])).toBe("All departments · North · All shifts");
   });
 
   it("stops at what is missing", () => {
