@@ -126,7 +126,7 @@ export const SECTION_PICTURES: Record<string, Record<string, Option[]>> = {
   },
   "staff/roster": {
     "the-directory": DIRECTORY,
-    "add-staff-members/Select the add": show("addStaff"),
+    "add-staff/Select the add": show("addStaff"),
     "importing-a-list/Import adds": show("importStaff"),
     "changing-someones-access": show("access"),
     "change-someones-status/Read what": show("status"),

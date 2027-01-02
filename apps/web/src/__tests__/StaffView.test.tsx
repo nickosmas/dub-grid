@@ -486,7 +486,7 @@ describe("StaffView", () => {
       expect(screen.queryByRole("button", { name: "Import" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Add/ })).not.toBeInTheDocument();
       // The administrative teams are anyone's to see, read-only.
-      expect(screen.getByRole("button", { name: /On Schedule/i })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: /^On the schedule/ })).toBeInTheDocument();
       expect(screen.queryByText("Recurring schedules")).not.toBeInTheDocument();
       expect(screen.queryByRole("gridcell")).not.toBeInTheDocument();
       expect(vi.mocked(fetchOrganizationInvitations)).not.toHaveBeenCalled();
@@ -537,12 +537,7 @@ describe("StaffView", () => {
       expect(screen.getByText("Casey Clark")).toBeInTheDocument();
       // Headcount and credential totals are management reading; a regular
       // user's directory is the list itself.
-      expect(screen.queryByLabelText("On schedule staff count")).not.toBeInTheDocument();
-      expect(screen.queryByLabelText("Full-time staff count")).not.toBeInTheDocument();
-      expect(screen.queryByLabelText("Part-time staff count")).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: /^Certified staff count/ }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByTestId("directory-stat-cards")).not.toBeInTheDocument();
     });
 
     it("shows regular users only qualification filters", async () => {
@@ -598,7 +593,7 @@ describe("StaffView", () => {
   });
 
   describe("Employee count", () => {
-    it("shows only on-schedule and employment-type summary cards", () => {
+    it("counts only active staff as schedulable, split by employment", () => {
       renderWithProviders(
         <StaffView
           {...defaultProps}
@@ -627,18 +622,10 @@ describe("StaffView", () => {
         />,
       );
 
-      expect(
-        within(screen.getByLabelText("On schedule staff count")).getByText("2"),
-      ).toBeInTheDocument();
-      expect(
-        within(screen.getByLabelText("Full-time staff count")).getByText("1"),
-      ).toBeInTheDocument();
-      expect(
-        within(screen.getByLabelText("Part-time staff count")).getByText("1"),
-      ).toBeInTheDocument();
-      expect(screen.queryByLabelText("Management staff count")).not.toBeInTheDocument();
-      expect(screen.queryByLabelText("Benched staff count")).not.toBeInTheDocument();
-      expect(screen.queryByLabelText("Terminated staff count")).not.toBeInTheDocument();
+      const card = within(screen.getByRole("region", { name: "Can be scheduled" }));
+      expect(card.getByText("2")).toBeInTheDocument();
+      expect(card.getByRole("button", { name: "Full-time, 1 person" })).toBeInTheDocument();
+      expect(card.getByRole("button", { name: "Part-time, 1 person" })).toBeInTheDocument();
     });
 
     it("renders both employees in the list", () => {
@@ -692,7 +679,7 @@ describe("StaffView", () => {
         />,
       );
 
-      const search = screen.getByPlaceholderText("Search by name or qualification...");
+      const search = screen.getByPlaceholderText("Search by name or qualification");
       await user.type(search, "casey@example.com");
       expect(screen.queryByText("Casey Clark")).not.toBeInTheDocument();
 
@@ -764,15 +751,15 @@ describe("StaffView", () => {
       const user = userEvent.setup();
       renderWithProviders(<StaffView {...defaultProps} employees={filterEmployees} />);
 
-      await user.type(screen.getByPlaceholderText("Search by name, email, or phone..."), "Alice");
+      await user.type(screen.getByPlaceholderText("Search by name, email or phone"), "Alice");
       await user.click(screen.getByRole("button", { name: "Filter" }));
-      await pickFilterOption(user, "Account", "Linked");
+      await pickFilterOption(user, "Account", "Joined");
       await pickFilterOption(user, "Phone", "Has phone");
 
       expect(screen.getByRole("link", { name: "Alice Alpha" })).toBeInTheDocument();
       expect(screen.queryByRole("link", { name: "Bob Beta" })).not.toBeInTheDocument();
       expect(screen.queryByRole("link", { name: "Casey Clark" })).not.toBeInTheDocument();
-      expect(screen.getByText("Account: Linked")).toBeInTheDocument();
+      expect(screen.getByText("Account: Joined")).toBeInTheDocument();
       expect(screen.getByText("Phone: Has phone")).toBeInTheDocument();
     });
 
@@ -784,11 +771,11 @@ describe("StaffView", () => {
       await pickFilterOption(user, "Account", "No email");
       expect(screen.queryByRole("link", { name: "Alice Alpha" })).not.toBeInTheDocument();
 
-      await pickFilterOption(user, "Account", "Linked");
+      await pickFilterOption(user, "Account", "Joined");
 
       expect(screen.getByRole("link", { name: "Alice Alpha" })).toBeInTheDocument();
       expect(screen.getByRole("link", { name: "Bob Beta" })).toBeInTheDocument();
-      expect(screen.getByText("Account: Linked, No email")).toBeInTheDocument();
+      expect(screen.getByText("Account: Joined, No email")).toBeInTheDocument();
     });
 
     it("finds people with no email, then clears the filters", async () => {
@@ -1083,8 +1070,8 @@ describe("Property-based tests", () => {
 
         // Each row's first <td> contains a seniority number in a <span>
         const seniorityValues = rows.map((row) => {
-          const firstCell = row.querySelector("td") as HTMLElement;
-          const span = firstCell.querySelector("span") as HTMLElement;
+          const idCell = row.querySelector("td") as HTMLElement;
+          const span = idCell.querySelector("span") as HTMLElement;
           return parseInt(span?.textContent ?? "0", 10);
         });
 
@@ -1136,17 +1123,18 @@ describe("Property-based tests", () => {
         const tableContainer = container.querySelector(
           '[data-testid="staff-table"]',
         ) as HTMLElement;
-        const nameHeader = tableContainer.querySelector("th:nth-child(2)") as HTMLElement;
-        await userEvent.click(nameHeader);
+        await userEvent.click(
+          within(tableContainer).getByRole("button", { name: "Name, sort by name" }),
+        );
 
         // Table uses <table> with <tbody>; each row is a <tr>
         const tbody = tableContainer.querySelector("tbody") as HTMLElement;
         const rows = Array.from(tbody.querySelectorAll("tr"));
 
-        // Each row's second <td> contains the name cell
+        // Each row's third <td>, after the checkbox and ID, is the name cell
         // Inside: <div> > <Avatar/> + <div> > <div> > <a>Name</a>
         const names = rows.map((row) => {
-          const nameCell = row.querySelectorAll("td")[1] as HTMLElement;
+          const nameCell = row.querySelectorAll("td")[2] as HTMLElement;
           const link = nameCell.querySelector("a") as HTMLElement;
           return link?.textContent ?? "";
         });

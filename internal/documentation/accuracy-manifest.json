@@ -99,7 +99,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:93a65a05ef3d6978e4ee099466095986931f022798fd71224a7218a691cfc6cf"
+      "evidenceFingerprint": "sha256:be94a3d0e74d9fcf60bb6c90307e36682f0e25e481a6c0d4cdc79580c5daa1b8"
     },
     {
       "id": "introduction",
@@ -187,7 +187,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:1c27a1073071c45cab8046eb8589d9bf5f5d2500763466abf1522ccb41aef0e2"
+      "evidenceFingerprint": "sha256:979ee539de86db5bb9688c1ec798fa4c504497cd4bdcddcb35a733376bc35a27"
     },
     {
       "id": "quickstart",
@@ -264,7 +264,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:e299f3d629b28237a7fca533ce96cbe7c6fbf3f53e394666b5b377fb0e4cc25b"
+      "evidenceFingerprint": "sha256:e73f71644116a0499fcb6d0b748990e217c0da61d1b0c3a5e76ac9c0bc3934e2"
     },
     {
       "id": "onboarding",
@@ -813,11 +813,11 @@
         {
           "id": "people",
           "claims": [
-            "directory for everyone; manager columns, status tabs, schedule and management switch, filters, sort, reorder",
-            "account column values",
-            "Add menu and Add Staff Members fields",
+            "directory for everyone; On the schedule and Administrative teams tabs, manager cards whose counts filter the list, status tabs, filters, sorting by column heading, reorder",
+            "account state under each access role: Joined, Invited, Not invited, No email",
+            "Add menu and Add staff fields",
             "CSV import columns, 500-row limit, duplicate blocking and warnings; import may be unavailable",
-            "Super Admin access dropdown, not for yourself; pending invitation access change reissues",
+            "Super Admin sets the access role in the Access role column, not for yourself; pending invitation access change reissues",
             "active, inactive and removed meanings; deactivate and remove actions and effects; self and sole Super Admin guards",
             "permission table; export may be unavailable",
             "mobile People tab capabilities"
@@ -843,7 +843,12 @@
             "supabase/migrations/067_inactive_staff_unschedulable.sql",
             "supabase/migrations/114_leaving_grid_publishes_removals.sql",
             "supabase/migrations/037_mfa_enrolled_claim.sql",
-            "apps/mobile/src/features/people/screens/PeopleScreen.tsx"
+            "apps/mobile/src/features/people/screens/PeopleScreen.tsx",
+            "apps/web/src/components/staff/DirectoryStatCards.tsx",
+            "apps/web/src/components/staff/AccessRoleCell.tsx",
+            "apps/web/src/components/staff/staff-account-state.ts",
+            "apps/web/src/components/staff/NewPersonForm.tsx",
+            "apps/web/src/components/staff/new-staff-people.ts"
           ],
           "testFiles": [
             "apps/web/src/__tests__/StaffView.test.tsx",
@@ -858,7 +863,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:16eb0e29c4de380ed2e879253fd7a3c45f32b4dc89b49ed00a2521060d5c1480"
+      "evidenceFingerprint": "sha256:0dbf335ce5f61033cb8756c680ca2bab5b44a95486f6aff72afb1701a9d2a4d8"
     },
     {
       "id": "person-detail",
@@ -889,8 +894,8 @@
           "id": "person",
           "claims": [
             "person page needs view-details permission; one page with Back to People",
-            "header contents: name, access star, status icon, roles, schedule areas and employment, email and phone, Send invitation, Add to schedule or management, Edit details; previous and next person in the People list's order",
-            "status card under the header; Overview About: Work, Access and Record cards; Edit details in the header edits the details, Change access and the management Edit sit on the Access card; account states, last active, and the Record card",
+            "header contents: name, access star, status icon, roles, schedule areas and employment, email and phone, Add to schedule; previous and next person in the People list order",
+            "status card under the header; next shift, current month and absences cards above the tabs; Account tab: Personal details and Work share one Save, Access and Record cards; Change access and the teams Edit sit on the Access card; account states, last active, and the Record card",
             "Send invitation, Add to schedule or management, Activate or Deactivate; invitation banner Reinvite and Revoke",
             "edit fields; schedule area rule for scheduled and management people",
             "login email rules: required with an account, step-up, sign-out and notices to both addresses, unique, pending invite reissue",
@@ -931,7 +936,8 @@
             "apps/web/src/components/staff/ProfileChangeRequestQueue.tsx",
             "apps/mobile/src/features/people/screens/PeopleRequestsScreen.tsx",
             "apps/web/src/components/staff/PendingInvitationBanner.tsx",
-            "apps/mobile/src/features/people/screens/PersonDetailScreen.tsx"
+            "apps/mobile/src/features/people/screens/PersonDetailScreen.tsx",
+            "apps/web/src/components/staff-detail/PersonStatCards.tsx"
           ],
           "testFiles": [
             "apps/web/src/components/staff-detail/StaffDetailPage.test.tsx",
@@ -942,7 +948,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b51c4045172da40f0c70c8fdce995317d64b761113005373da03b7d44ca19970"
+      "evidenceFingerprint": "sha256:6101345316f9b32b4e3b96ef89f751e3ad50b0080804401ef7de1338e76a9073"
     },
     {
       "id": "invitations",
@@ -1005,7 +1011,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:adc9d1f549ffe6f6b0c24ff68a12fcbb7bcce05728648850a29d2dcae0b27047"
+      "evidenceFingerprint": "sha256:49ef70aa670dd6e832938640bda72f0139ef2dde8595441ce99e365f7f8907ac"
     },
     {
       "id": "organization",
@@ -1061,7 +1067,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:662c46f0b6f2ea230adc2ebf7b492a7b3d7c067d8b5ffa274dce20ad1dddef0a"
+      "evidenceFingerprint": "sha256:6e3d4f4574c40aa18bb5c78a942dda5b41baee83a17b2e98e01a3442024e58bb"
     },
     {
       "id": "coverage",
@@ -1085,8 +1091,8 @@
         {
           "id": "coverage",
           "claims": [
-            "requirements per schedule area and shift or job option, grouped by shift plus general jobs",
-            "same every day or per day; 0 to 999; 0 means no requirement and removes it; shifts unaffected",
+            "requirements per schedule area in a table, a row per job and a column per shift; general jobs are not listed",
+            "one number for every day, or per day in Days and max; maximum; 0 to 999; 0 means no requirement and removes it; shifts unaffected",
             "mentored credit lives in Schedule Rules",
             "where coverage shows on the schedule and dashboard",
             "who can view and change"
@@ -1103,7 +1109,9 @@
             "apps/web/src/components/Toolbar.tsx",
             "apps/web/src/components/ScheduleGrid.tsx",
             "apps/web/src/components/dashboard/team/CoverageByAreaCard.tsx",
-            "apps/web/src/components/settings/ScheduleRules.tsx"
+            "apps/web/src/components/settings/ScheduleRules.tsx",
+            "apps/web/src/components/settings/coverage/coverage-table.ts",
+            "apps/web/src/components/settings/coverage/DaysAndMaxDialog.tsx"
           ],
           "testFiles": [
             "apps/web/src/components/settings/__tests__/nav-config.test.tsx",
@@ -1114,7 +1122,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:80b1487cf630c35dacc41aa75229f70dfd0b25e0704199c9c898ebe001ace780"
+      "evidenceFingerprint": "sha256:36a63eddf5a6eaf6d9c1bf17e10e77432f6e94886232c91e0ed5f5ba3146b24b"
     },
     {
       "id": "terminology",
@@ -1164,7 +1172,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:f6a792c77c183ac0c81dab435a18cea1c0f4158820c06ce633c16fd2e0044149"
+      "evidenceFingerprint": "sha256:9a4f524729c6abfc7614c04058155e4b9603c07a396e8dff8e58d7c3239326c1"
     },
     {
       "id": "roles",
@@ -1218,7 +1226,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:e558e6babbbf1fac5fd4fef9c692ddb5e46cfe88bb6318e6e90d8e8786dbad87"
+      "evidenceFingerprint": "sha256:3b03853c33eaa63ea0edf909cd9ee01921de7333fc48ebda7f377831c4c1d095"
     },
     {
       "id": "admin-permissions",
@@ -1262,7 +1270,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:3ecb3f3d157eb92ef9b0ab6ec233ec15420dc18d097357bca71165950a76cb4d"
+      "evidenceFingerprint": "sha256:bbe14169cb8274ae84d47c71cbc0d73331b331ea830e3ce22ade557269b00689"
     },
     {
       "id": "billing",
@@ -1332,7 +1340,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:44551082b1342af9b614c9cd9b3089daf1d83b1cb8fbbaeb4e9b3c4fe67a68f7"
+      "evidenceFingerprint": "sha256:b39e3a66b1d74bc6f43436ad49efd18ca3a07e23a8efa9077f6f027d92931b09"
     },
     {
       "id": "mobile-navigation",
@@ -1645,7 +1653,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b2a25f84b3ff36b1d09eb9f985e60b6f816572f68b61d2ce242204c6374f02af"
+      "evidenceFingerprint": "sha256:3bc1bf2650ec5611f550fdaae6620b1cc09b8c94387c5a8d7b6c08ba261a6410"
     },
     {
       "id": "security-sessions",
@@ -1846,7 +1854,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:d343070fca4ef34965d8d40698e6a5205f7d6eec47c007c4d537a1be4d69af52"
+      "evidenceFingerprint": "sha256:e02861c6d687a4b5d01c01b911b15493bfc84045ea6ee09fa5b49fe5c3a67ae7"
     },
     {
       "id": "roles-certifications-indicators",
@@ -1872,7 +1880,7 @@
         {
           "id": "staff-configuration",
           "claims": [
-            "roles are tags; name, job eligibility, department scope, required certifications; compact labels",
+            "roles are tags; each row has its own Edit and Save; name, abbreviation, certification needed, can limit jobs; dragging saves the order",
             "certifications show on the grid and can limit roles and jobs; same editing as roles",
             "schedule notes: purpose, add with name and color",
             "archive when in use, rename instead for roles, archived notes stay but cannot be added; delete when unused",
@@ -1886,7 +1894,9 @@
             "apps/web/src/lib/permission-labels.ts",
             "apps/web/src/components/settings/StringListSettings.tsx",
             "apps/web/src/components/settings/Indicators.tsx",
-            "apps/web/src/components/settings/Jobs.tsx"
+            "apps/web/src/components/settings/Jobs.tsx",
+            "apps/web/src/components/settings/EditableList.tsx",
+            "apps/web/src/components/settings/useArchiveRow.tsx"
           ],
           "testFiles": [
             "apps/web/src/components/settings/__tests__/nav-config.test.tsx",
@@ -1900,7 +1910,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:1baa9e1d150b489093e3d2cb6be3bb980613ab9947b8772615687125bc26df1d"
+      "evidenceFingerprint": "sha256:9d8cdc3826c7003ddcf6115ce4af35552621793b9b58a7dcf4a63d23166c41b7"
     },
     {
       "id": "organization-activity-controls",
@@ -1966,7 +1976,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:ce1d5b91e65f4299b2a657690a79729f1eb01b3e05c6d4b6d3982d8b25b666aa"
+      "evidenceFingerprint": "sha256:42c0423591653290d31132f776c5ed862a72f1e8e92f8957b5e8df83e4442699"
     },
     {
       "id": "departments-focus-areas",
@@ -1991,7 +2001,7 @@
           "id": "departments",
           "claims": [
             "departments with schedule areas; administrative teams for unscheduled people",
-            "Edit to add departments and schedule areas; name limits and uniqueness; split into schedule areas; drag to reorder",
+            "Add department, Add team and Edit on each row; schedule areas inside a department; name limits and uniqueness; split into schedule areas; drag to reorder",
             "empty department hint",
             "archive with Rename Instead when in use; delete when unused",
             "grid grouping; a person in several schedule areas appears in each; toolbar filter",
@@ -2005,7 +2015,9 @@
             "apps/web/src/lib/permission-labels.ts",
             "apps/web/src/components/settings/DepartmentsSettings.tsx",
             "apps/web/src/components/Toolbar.tsx",
-            "apps/web/src/components/ScheduleGrid.tsx"
+            "apps/web/src/components/ScheduleGrid.tsx",
+            "apps/web/src/components/settings/departments/DepartmentSection.tsx",
+            "apps/web/src/components/settings/departments/DepartmentAreas.tsx"
           ],
           "testFiles": [
             "apps/web/src/components/settings/__tests__/nav-config.test.tsx",
@@ -2019,7 +2031,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:bf573420ac522b3bd0076370b3a8e2077eb77e00dbfa80f2f8a5f7177886d8f7"
+      "evidenceFingerprint": "sha256:bbc85cfa4f0c0b9f037dc66f512d33a28dc479d7e21b2e0ba00aaa590c14efce"
     },
     {
       "id": "shifts-jobs-absences",
@@ -2048,7 +2060,7 @@
             "no built-in shifts, jobs or absences; setup needs one shift and one job",
             "shift fields and limits per schedule area; code made from name, hidden in full-name mode",
             "job groups; shift-only assignments and the default shift job",
-            "job fields; placement; per-shift settings; eligibility matching; ordering",
+            "job fields; where it is worked; which shifts, with their own time or color; who can work it; ordering",
             "absence fields and limits",
             "archive when in use, delete when unused",
             "who can view and change"
@@ -2063,7 +2075,12 @@
             "apps/web/src/components/settings/Jobs.tsx",
             "apps/web/src/components/settings/AbsenceTypes.tsx",
             "supabase/migrations/001_schema.sql",
-            "apps/web/src/components/onboarding/steps/ScheduleStep.tsx"
+            "apps/web/src/components/onboarding/steps/ScheduleStep.tsx",
+            "apps/web/src/components/settings/jobs/JobRow.tsx",
+            "apps/web/src/components/settings/jobs/job-form.ts",
+            "apps/web/src/components/settings/jobs/ShiftsSection.tsx",
+            "apps/web/src/components/settings/jobs/WhoSection.tsx",
+            "apps/web/src/components/settings/jobs/GeneralJobFields.tsx"
           ],
           "testFiles": [
             "apps/web/src/components/settings/__tests__/nav-config.test.tsx",
@@ -2077,7 +2094,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:5b3f2f7d68f234b7643de8c22335716d5ac836a8b9b14805f16f8a69d0b11045"
+      "evidenceFingerprint": "sha256:74436f078c475b55ef2312eda7fd0cc90f881eb865a65474bd149866ece5f5a0"
     },
     {
       "id": "schedule-tools",
@@ -2180,7 +2197,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:a969a78441e4095b0429dca4bec20c41373c6aa09899f2458dd7aaa7960e247d"
+      "evidenceFingerprint": "sha256:6450eea8a4d0639723047ad8f5030d9a7d7facfa3cd14eb2a9cdf36284c9fb17"
     },
     {
       "id": "mobile-schedule",
@@ -2293,7 +2310,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:4bb8b49c4a0b8716fe4ba84277f9f48596e285ccdf06c5a602d7278afbd75bd2"
+      "evidenceFingerprint": "sha256:5b1bb31595bbc56fcaa34c1e6118e209722a5bd09a982932f36d84a7548139f8"
     }
   ],
   "surfaceExclusions": [

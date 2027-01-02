@@ -356,14 +356,27 @@ test("directory filter overlays preserve readable controls and viewport bounds",
   }
 });
 
-const principalRoutes = [
+const principalRoutes: {
+  path: string;
+  expectsPageTitle: boolean;
+  homeGreeting: boolean;
+  /** Muted text to compare the title with, when it isn't the line under it. */
+  secondaryText?: string;
+}[] = [
   // The Home's heading is the card's greeting (items 61a and 61d), not a page title.
   { path: "/dashboard", expectsPageTitle: true, homeGreeting: true },
   { path: "/schedule", expectsPageTitle: false, homeGreeting: false },
-  { path: "/people", expectsPageTitle: true, homeGreeting: false },
+  // No description under this title: its tabs or cards follow, so the title is
+  // read against the cards' muted words.
+  {
+    path: "/people",
+    expectsPageTitle: true,
+    homeGreeting: false,
+    secondaryText: ".dg-stat-phrase",
+  },
   { path: "/reports", expectsPageTitle: true, homeGreeting: false },
   { path: "/settings", expectsPageTitle: true, homeGreeting: false },
-] as const;
+];
 
 const viewports = [
   { name: "desktop", width: 1440, height: 900 },
@@ -396,6 +409,9 @@ test("productive typography keeps its hierarchy across routes, themes, widths, a
       await expect(
         page.locator("h1").filter({ hasNotText: AUTH_TRANSITION_TITLES }).first(),
       ).toBeVisible({ timeout: 15_000 });
+      if (route.secondaryText) {
+        await expect(page.locator(route.secondaryText).first()).toBeVisible({ timeout: 15_000 });
+      }
     } else {
       // On a desktop width search is a button that opens the field; a phone
       // shows the field itself.
@@ -429,9 +445,11 @@ test("productive typography keeps its hierarchy across routes, themes, widths, a
               ).toBeVisible();
             }
 
-            const hierarchy = await page.evaluate(() => {
+            const hierarchy = await page.evaluate((secondaryText) => {
               const title = document.querySelector("h1");
-              const description = title?.nextElementSibling;
+              const description = secondaryText
+                ? document.querySelector(secondaryText)
+                : title?.nextElementSibling;
               const titleStyle = title ? getComputedStyle(title) : null;
               const descriptionStyle = description ? getComputedStyle(description) : null;
               const viewportWidth = document.documentElement.clientWidth;
@@ -468,7 +486,7 @@ test("productive typography keeps its hierarchy across routes, themes, widths, a
                     viewportWidth,
                   })),
               };
-            });
+            }, route.secondaryText);
 
             if (route.homeGreeting) {
               // The floating card's greeting; below 1024px the card is a band (61e).
@@ -484,6 +502,7 @@ test("productive typography keeps its hierarchy across routes, themes, widths, a
             } else if (route.expectsPageTitle) {
               expect(hierarchy.titleFontSize).toBe(effectiveWidth <= 767 ? "24px" : "28px");
               expect(hierarchy.titleWeight).toBe("700");
+              if (route.secondaryText) expect(hierarchy.descriptionColor).toBeTruthy();
               expect(hierarchy.titleColor).not.toBe(hierarchy.descriptionColor);
             } else {
               const searchField = page.getByRole("textbox", { name: "Search staff", exact: true });

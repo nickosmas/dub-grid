@@ -266,20 +266,17 @@ export function SettingsPageSkeleton({ withSidebar }: { withSidebar: boolean }) 
 
 /**
  * The People directory before its roster loads: the sub-navigation, title,
- * summary cards, toolbar and table rows, at the loaded page's sizes.
+ * tabs, count cards, toolbar and table rows, at the loaded page's sizes.
  */
 export function PeopleDirectorySkeleton({
   withSidebar,
   sidebarCollapsed,
   showSummaries,
   showDirectory = true,
-  certificationCards = 6,
 }: {
   withSidebar: boolean;
   sidebarCollapsed: boolean;
   showSummaries: boolean;
-  /** One per certification plus Certified staff and Not certified, once known. */
-  certificationCards?: number;
   /** False on the Requests and Recurring sections, which keep only the navigation. */
   showDirectory?: boolean;
 }) {
@@ -292,67 +289,44 @@ export function PeopleDirectorySkeleton({
           className="min-w-0 flex-1 px-[var(--dg-page-gutter)] py-4 md:py-6 lg:py-8"
           aria-label="Loading the directory"
         >
-          <div className="space-y-8">
+          <div className="space-y-4">
             <div>
               <h1 className="text-[length:var(--dg-type-page-title-size)] font-bold tracking-tight text-[var(--dg-color-text-primary)]">
                 Directory
               </h1>
-              {/* The description's own color, so the heading reads over it as
-                  it will once the real line lands. */}
-              <div className="mt-2.5 text-[var(--dg-color-text-muted)]">
-                <Skeleton className="h-3.5 w-72 max-w-full" />
+              <div className="mt-2 flex h-11 items-center gap-7 border-b border-[var(--dg-color-border)]">
+                <Skeleton className="h-3.5 w-32" />
+                <Skeleton className="h-3.5 w-40" />
               </div>
             </div>
 
             {showSummaries ? (
-              <>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  {[0, 1, 2].map((card) => (
-                    <div
-                      key={card}
-                      className="dg-card flex h-[78px] items-center justify-between px-3"
-                    >
-                      <div className="flex flex-col gap-2.5">
-                        <Skeleton className="h-3 w-24" />
-                        <Skeleton className="h-6 w-10" />
-                      </div>
-                      <Skeleton className="h-10 w-10 dg-skeleton--round" />
-                    </div>
-                  ))}
-                </div>
-                <div className="flex flex-wrap gap-2.5">
-                  {Array.from({ length: certificationCards }, (_, card) => (
-                    <div
-                      key={card}
-                      className="dg-card flex h-[78px] w-[133px] flex-col justify-center gap-2.5 px-3"
-                    >
-                      <Skeleton className="h-3 w-20" />
-                      <Skeleton className="h-6 w-8" />
-                    </div>
-                  ))}
-                </div>
-              </>
+              <div className="grid dg-stat-cards">
+                {[2, 4, 3, 3].map((rows, card) => (
+                  <div key={card} className="dg-stat-card min-h-[152px]">
+                    <Skeleton className="h-3 w-24" />
+                    <Skeleton className="mt-2.5 h-6 w-32 max-w-full" />
+                    {Array.from({ length: rows }, (_, row) => (
+                      <Skeleton key={row} className="mt-3.5 h-3 w-full" />
+                    ))}
+                  </div>
+                ))}
+              </div>
             ) : null}
 
-            <div className="flex flex-col gap-2">
-              <div className="flex flex-wrap items-center gap-3">
-                <Skeleton className="h-[38px] w-40 dg-skeleton--control" />
-                <Skeleton className="h-[38px] w-36 dg-skeleton--control" />
-                <Skeleton className="h-[38px] w-[400px] max-w-full dg-skeleton--control" />
-                <Skeleton className="h-[38px] w-[90px] dg-skeleton--control" />
-                <Skeleton className="h-[38px] w-[108px] dg-skeleton--control" />
-              </div>
-              <Skeleton className="h-[38px] w-[380px] max-w-full dg-skeleton--control" />
+            <div className="flex flex-wrap items-center gap-2">
+              <Skeleton className="h-[38px] min-w-0 flex-[1_1_160px] dg-skeleton--control max-md:basis-full" />
+              <Skeleton className="h-[38px] w-[70px] dg-skeleton--control" />
               {showSummaries ? (
-                <div className="flex justify-end gap-2">
-                  <Skeleton className="h-[38px] w-[100px] dg-skeleton--control" />
-                  <Skeleton className="h-[38px] w-[100px] dg-skeleton--control" />
-                  <Skeleton className="h-[38px] w-[103px] dg-skeleton--control" />
-                </div>
+                <>
+                  <Skeleton className="h-[38px] w-[340px] max-w-full dg-skeleton--control" />
+                  <Skeleton className="h-[38px] w-[84px] dg-skeleton--control" />
+                  <Skeleton className="h-[38px] w-[76px] dg-skeleton--control" />
+                  <Skeleton className="h-[38px] w-[76px] dg-skeleton--control" />
+                  <Skeleton className="h-[38px] w-[80px] dg-skeleton--control" />
+                </>
               ) : null}
             </div>
-            {/* Stands in for the folded bulk-action bar, which still takes its gap. */}
-            <div aria-hidden className="max-h-0 overflow-hidden" />
 
             <div className="overflow-hidden rounded-[var(--dg-radius-md)] border border-[var(--dg-color-border-light)] bg-[var(--dg-color-surface)]">
               <div className="flex h-10 items-center gap-6 border-b border-[var(--dg-color-border-light)] bg-[var(--dg-color-bg)] px-6">

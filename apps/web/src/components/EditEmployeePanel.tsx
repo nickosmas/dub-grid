@@ -140,7 +140,7 @@ export interface EditEmployeePanelProps {
   hideActions?: boolean;
   /** Persistent page editors have no meaningful pristine Close action. */
   persistent?: boolean;
-  /** Draws Personal details and Work as the page's own cards, each saved on its own. */
+  /** Draws Personal details and Work as the page's own cards, saved together by one bar. */
   sectioned?: boolean;
   /** Drops the editor's own side padding so an embedding card owns the inner
    *  padding and the fields line up with that card's heading. */
@@ -170,8 +170,11 @@ type EditForm = {
 
 type EditField = keyof EditForm;
 
-const PERSONAL_FIELDS: readonly EditField[] = ["firstName", "lastName", "phone", "email"];
-const WORK_FIELDS: readonly EditField[] = [
+const ALL_FIELDS: readonly EditField[] = [
+  "firstName",
+  "lastName",
+  "phone",
+  "email",
   "employmentType",
   "certificationId",
   "focusAreaIds",
@@ -180,10 +183,6 @@ const WORK_FIELDS: readonly EditField[] = [
   "contactNotes",
   "firstDay",
 ];
-const ALL_FIELDS: readonly EditField[] = [...PERSONAL_FIELDS, ...WORK_FIELDS];
-
-/** A card of the in-place editor, saved on its own. */
-type EditorSection = "personal" | "work";
 
 function sameFieldValue(a: EditForm[EditField], b: EditForm[EditField]): boolean {
   if (Array.isArray(a) && Array.isArray(b)) {
@@ -210,6 +209,17 @@ function buildEditForm(employee: Employee): EditForm {
     contactNotes: employee.contactNotes || "",
     firstDay: employee.firstDay ?? "",
   };
+}
+
+/** Sectioned, both cards share one scope, so one bar floats over them and closes off the last. */
+function EditorSections({ bar, children }: { bar: ReactNode; children: ReactNode }) {
+  if (!bar) return <div>{children}</div>;
+  return (
+    <UnsavedChangesScope>
+      {children}
+      {bar}
+    </UnsavedChangesScope>
+  );
 }
 
 const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelProps>(
@@ -262,7 +272,7 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
     // handleSave built, so onConfirm/onCancel don't need to redo validation.
     const [form, setForm] = useState<EditForm>(() => buildEditForm(employee));
     const [hasStarted, setHasStarted] = useState<boolean | null>(null);
-    const [savingSection, setSavingSection] = useState<EditorSection | null>(null);
+    const [saving, setSaving] = useState(false);
 
     const [touched, setTouched] = useState<Record<string, boolean>>({});
     const [emailConflict, setEmailConflict] = useState(false);
@@ -385,28 +395,27 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
     // Editing in place outlives a background refetch, which hands back the same
     // record as a new object: only a real change replaces what's being typed.
     // A new version of the same record keeps every field still being edited, so
-    // saving one card, here or elsewhere on the page, leaves the other's draft.
+    // a change made elsewhere on the page leaves the draft alone.
     const loadedEmployeeRef = useRef(employee);
-    // The fields a save from this editor just wrote, which take the saved values.
-    const savedFieldsRef = useRef<readonly EditField[] | null>(null);
+    // Set while a save from this editor is on its way: every field takes the saved values.
+    const savedHereRef = useRef(false);
     useEffect(() => {
       const previous = loadedEmployeeRef.current;
       loadedEmployeeRef.current = employee;
       const sameRecord = previous.id === employee.id;
       if (persistent && sameRecord && previous.version === employee.version) return;
-      const savedFields = savedFieldsRef.current;
-      savedFieldsRef.current = null;
-      if (persistent && sameRecord) {
+      const savedHere = savedHereRef.current;
+      savedHereRef.current = false;
+      if (persistent && sameRecord && !savedHere) {
         const before = buildEditForm(previous);
         const after = buildEditForm(employee);
-        setForm((current) => {
-          const kept = ALL_FIELDS.filter(
-            (field) =>
-              !savedFields?.includes(field) && !sameFieldValue(current[field], before[field]),
-          );
-          return { ...after, ...pickFields(current, kept) };
-        });
-        if (savedFields?.includes("email")) resetInviteChoice();
+        setForm((current) => ({
+          ...after,
+          ...pickFields(
+            current,
+            ALL_FIELDS.filter((field) => !sameFieldValue(current[field], before[field])),
+          ),
+        }));
         return;
       }
       setForm(buildEditForm(employee));
@@ -433,8 +442,6 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
         cancelled = true;
       };
     }, [mayStillStart, orgId, employee.id]);
-
-    const savedForm = useMemo(() => buildEditForm(employee), [employee]);
 
     const isModified = useMemo(() => {
       return (
@@ -523,21 +530,17 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
     );
 
     const submitEmployee = useCallback(
-      async (
-        nextEmployee: Employee,
-        invite: InviteOnSaveChoice | null,
-        fields: readonly EditField[],
-      ): Promise<boolean> => {
-        savedFieldsRef.current = fields;
+      async (nextEmployee: Employee, invite: InviteOnSaveChoice | null): Promise<boolean> => {
+        savedHereRef.current = true;
         try {
           const saved =
             (await (invite && inviteOnSave
               ? inviteOnSave.onSaveAndInvite(nextEmployee, invite, stepUpRef.current.run)
               : onSave(nextEmployee))) !== false;
-          if (!saved) savedFieldsRef.current = null;
+          if (!saved) savedHereRef.current = false;
           return saved;
         } catch (err) {
-          savedFieldsRef.current = null;
+          savedHereRef.current = false;
           throw err;
         }
       },
@@ -558,11 +561,7 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
         const completed = await stepUpRef.current.run(async (accessToken) => {
           await requireCredentialAssurance(accessToken);
           if (otherFieldsChanged) {
-            const saved = await submitEmployee(
-              { ...nextEmployee, email: employee.email },
-              null,
-              ALL_FIELDS,
-            );
+            const saved = await submitEmployee({ ...nextEmployee, email: employee.email }, null);
             if (!saved) return;
             otherFieldsSaved = true;
           }
@@ -650,7 +649,7 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
 
       const invite = buildInvite();
 
-      const saved = await submitEmployee(nextEmployee, invite, ALL_FIELDS);
+      const saved = await submitEmployee(nextEmployee, invite);
       if (!saved) return false;
       onSaveCompleted?.();
       return true;
@@ -668,16 +667,20 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
       submitEmployee,
     ]);
 
+    const discardDraft = useCallback(() => {
+      setForm(buildEditForm(employee));
+      setTouched({});
+      resetInviteChoice();
+    }, [employee, resetInviteChoice]);
+
     const handleDismiss = useCallback(() => {
       if (isModified) {
-        setForm(buildEditForm(employee));
-        setTouched({});
-        resetInviteChoice();
+        discardDraft();
         return;
       }
 
       onCancel();
-    }, [employee, isModified, onCancel, resetInviteChoice]);
+    }, [discardDraft, isModified, onCancel]);
 
     useImperativeHandle(
       ref,
@@ -751,7 +754,7 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
       letterSpacing: "var(--dg-type-field-title-letter-spacing)",
       lineHeight: "var(--dg-type-field-title-line-height)",
       display: "block",
-      marginBottom: 4,
+      marginBottom: 6,
     };
 
     const canEdit = employee.status === "active" || employee.status === "inactive";
@@ -760,145 +763,70 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
     // Flush inside a card's side padding, the footer reaches out to the card's edges.
     const footerSidePadding = flushHorizontal ? "var(--dg-card-padding-x)" : sidePadding;
 
-    // Sectioned, employment and notes are work facts and sit under Work, so the
-    // first section holds only their personal details.
-    const workHoldsProfileFields = sectioned && showScheduleAssignments;
+    // Employment and notes are work facts and sit under Work. With no Work section,
+    // or embedded in a Work card of its own (your profile), they stay up top.
+    const workHoldsProfileFields = showScheduleAssignments && !hideIdentityFields;
 
-    // In place, Personal details and Work are cards saved on their own. With no
-    // Work card, Personal details holds every field.
-    const sectionFields = (section: EditorSection): readonly EditField[] =>
-      !workHoldsProfileFields ? ALL_FIELDS : section === "personal" ? PERSONAL_FIELDS : WORK_FIELDS;
-    const sectionDirty = (section: EditorSection) =>
-      sectionFields(section).some((field) => !sameFieldValue(form[field], savedForm[field])) ||
-      (section === "personal" && sendingInvite);
-    const sectionBlocked = (section: EditorSection): boolean => {
-      if (!workHoldsProfileFields) return isSaveBlocked;
-      if (section === "work") {
-        return Boolean(
-          (form.focusAreaIds.length === 0 && !isManagementUser) || validateNotes(form.contactNotes),
-        );
-      }
-      return Boolean(
-        !form.firstName.trim() ||
-        !form.lastName.trim() ||
-        validateRequired(form.firstName, "First name") ||
-        validateRequired(form.lastName, "Last name") ||
-        validateStaffEmail(form.email) ||
-        validatePhone(form.phone) ||
-        emailConflict ||
-        phoneConflict,
-      );
-    };
-
-    const saveSection = async (section: EditorSection) => {
-      setSavingSection(section);
+    const saveSections = async () => {
+      setSaving(true);
       try {
-        if (!workHoldsProfileFields) {
-          await handleSave();
-          return;
-        }
-        const fields = sectionFields(section);
-        if (sectionBlocked(section)) {
-          setTouched((prev) => ({ ...prev, ...Object.fromEntries(fields.map((f) => [f, true])) }));
-          return;
-        }
-        const nextEmployee: Employee =
-          section === "personal"
-            ? {
-                ...employee,
-                firstName: normalizeStaffName(form.firstName),
-                lastName: normalizeStaffName(form.lastName),
-                phone: normalizeOptionalUsPhone(form.phone),
-                email: normalizeOptionalStaffEmail(form.email),
-              }
-            : {
-                ...employee,
-                employmentType: form.employmentType,
-                certificationId: form.certificationId,
-                focusAreaIds: form.focusAreaIds,
-                roleIds: form.roleIds,
-                departmentIds: form.departmentIds,
-                contactNotes: normalizeStaffNotes(form.contactNotes),
-                firstDay: form.firstDay || null,
-              };
-        await submitEmployee(nextEmployee, section === "personal" ? buildInvite() : null, fields);
+        await handleSave();
       } finally {
-        setSavingSection(null);
+        setSaving(false);
       }
     };
 
-    const dismissSection = (section: EditorSection) => {
-      const fields = sectionFields(section);
-      setForm((prev) => ({ ...prev, ...pickFields(savedForm, fields) }));
-      setTouched((prev) =>
-        Object.fromEntries(
-          Object.entries(prev).filter(([field]) => !fields.includes(field as EditField)),
-        ),
-      );
-      if (fields.includes("email")) resetInviteChoice();
+    const pairGrid: React.CSSProperties = {
+      display: "grid",
+      gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
+      gap: sectioned ? 16 : 12,
+      alignItems: "start",
     };
+    const pillGroup: React.CSSProperties = { display: "flex", flexWrap: "wrap", gap: 8 };
 
-    const renderSection = (section: EditorSection, card: ReactNode) =>
-      sectioned ? (
-        <UnsavedChangesScope>
-          {card}
-          <UnsavedChangesBar
-            dirty={sectionDirty(section)}
-            saveDisabled={sectionBlocked(section)}
-            saving={savingSection === section}
-            saveLabel={section === "personal" ? saveLabel : undefined}
-            onDiscard={() => dismissSection(section)}
-            onSave={() => void saveSection(section)}
-          />
-        </UnsavedChangesScope>
-      ) : (
-        card
-      );
-    const employmentFields = showScheduleAssignments ? (
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
-          gap: 10,
-          alignItems: "start",
-        }}
-      >
-        <div>
-          <label style={fieldLabel}>Employment</label>
-          <CustomSelect
-            value={form.employmentType}
-            options={[
-              { value: "full_time", label: "Full-time" },
-              { value: "part_time", label: "Part-time" },
-            ]}
-            onChange={(v) =>
-              setForm((p) => ({
-                ...p,
-                employmentType: v === "part_time" ? "part_time" : "full_time",
-              }))
-            }
-            disabled={readOnly}
-            style={{ width: "100%" }}
-          />
-        </div>
-        {/* Here only while it's ahead, or for someone who hasn't worked a shift yet. */}
-        {upcomingFirstDay(employee, formatDateKey(new Date())) ||
-        (mayStillStart && hasStarted === false && !readOnly) ? (
-          <FirstDayField
-            value={form.firstDay}
-            onChange={(firstDay) => setForm((p) => ({ ...p, firstDay }))}
-            labelStyle={fieldLabel}
-            labelGap={4}
-            disabled={readOnly}
-            placeholder="Set first day"
-          />
-        ) : null}
+    const employmentField = (
+      <div style={{ minWidth: 0 }}>
+        <label htmlFor={`${identityFieldIdPrefix}-employment`} style={fieldLabel}>
+          Employment
+        </label>
+        <CustomSelect
+          id={`${identityFieldIdPrefix}-employment`}
+          ariaLabel={`Employment, ${form.employmentType === "part_time" ? "Part-time" : "Full-time"}`}
+          value={form.employmentType}
+          options={[
+            { value: "full_time", label: "Full-time" },
+            { value: "part_time", label: "Part-time" },
+          ]}
+          onChange={(v) =>
+            setForm((p) => ({
+              ...p,
+              employmentType: v === "part_time" ? "part_time" : "full_time",
+            }))
+          }
+          disabled={readOnly}
+          style={{ width: "100%" }}
+        />
       </div>
-    ) : null;
+    );
+    // Here only while it's ahead, or for someone who hasn't worked a shift yet.
+    const firstDayField =
+      upcomingFirstDay(employee, formatDateKey(new Date())) ||
+      (mayStillStart && hasStarted === false && !readOnly) ? (
+        <FirstDayField
+          value={form.firstDay}
+          onChange={(firstDay) => setForm((p) => ({ ...p, firstDay }))}
+          labelStyle={fieldLabel}
+          disabled={readOnly}
+          placeholder="Set first day"
+        />
+      ) : null;
     const notesField = (
       <div>
-        <label style={fieldLabel}>Internal notes</label>
+        <label htmlFor={`${identityFieldIdPrefix}-notes`} style={fieldLabel}>
+          Internal notes
+        </label>
         <textarea
+          id={`${identityFieldIdPrefix}-notes`}
           className="dg-input"
           value={form.contactNotes}
           onChange={(e) => setForm((p) => ({ ...p, contactNotes: e.target.value }))}
@@ -925,6 +853,125 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
         )}
       </div>
     );
+    const profileFields = (
+      <>
+        {showScheduleAssignments ? (
+          <div style={pairGrid}>
+            {employmentField}
+            {firstDayField}
+          </div>
+        ) : null}
+        {notesField}
+      </>
+    );
+
+    const certificationName =
+      certifications.find((item) => item.id === form.certificationId)?.name ?? "None";
+    const certificationField = (
+      <div style={{ minWidth: 0 }}>
+        <label htmlFor={`${identityFieldIdPrefix}-certification`} style={fieldLabel}>
+          {certificationLabel}
+        </label>
+        <CustomSelect
+          id={`${identityFieldIdPrefix}-certification`}
+          ariaLabel={`${certificationLabel}, ${certificationName}`}
+          value={form.certificationId != null ? String(form.certificationId) : ""}
+          options={[
+            { value: "", label: "None" },
+            ...certifications.map((d) => ({
+              value: String(d.id),
+              label: d.name,
+            })),
+          ]}
+          onChange={(v) =>
+            setForm((p) => ({
+              ...p,
+              certificationId: v ? Number(v) : null,
+            }))
+          }
+          disabled={readOnly}
+          style={{ width: "100%" }}
+        />
+      </div>
+    );
+    const focusAreasField = (
+      <div>
+        <span style={fieldLabel}>
+          {focusAreaLabel}
+          {!isManagementUser && <span style={{ color: "var(--dg-color-danger-text)" }}> *</span>}
+        </span>
+        <div role="group" aria-label={focusAreaLabel} style={pillGroup}>
+          {focusAreas.map((focusArea) => (
+            <SelectableTag
+              key={focusArea.id}
+              selected={form.focusAreaIds.includes(focusArea.id)}
+              onClick={() => {
+                toggleFocusArea(focusArea.id);
+                markTouched("focusAreaIds");
+              }}
+              disabled={readOnly}
+            >
+              {focusArea.name}
+            </SelectableTag>
+          ))}
+        </div>
+        {fieldErrors.focusAreaIds && (
+          <div
+            style={{
+              fontSize: "var(--dg-fs-footnote)",
+              color: "var(--dg-color-danger-text)",
+              marginTop: 4,
+            }}
+            role="alert"
+          >
+            {fieldErrors.focusAreaIds}
+          </div>
+        )}
+      </div>
+    );
+    const rolesField = (
+      <div>
+        <span style={fieldLabel}>{roleLabel}</span>
+        <div role="group" aria-label={roleLabel} style={pillGroup}>
+          {roles
+            .filter((role) => form.roleIds.includes(role.id) || !isRoleBlocked(role.id))
+            .map((role) => (
+              <SelectableTag
+                key={role.id}
+                selected={form.roleIds.includes(role.id)}
+                onClick={() => toggleRole(role.id)}
+                disabled={readOnly}
+              >
+                {role.name}
+              </SelectableTag>
+            ))}
+        </div>
+      </div>
+    );
+
+    const workFields = (
+      <>
+        <SectionNotice messages={assignmentNotices} />
+        {focusAreasField}
+        {sectioned ? (
+          <>
+            {rolesField}
+            <div style={pairGrid}>
+              {certificationField}
+              {employmentField}
+              {firstDayField}
+            </div>
+            {notesField}
+          </>
+        ) : (
+          <>
+            {certificationField}
+            {rolesField}
+            {workHoldsProfileFields ? profileFields : null}
+          </>
+        )}
+      </>
+    );
 
     return (
       <>
@@ -937,369 +984,73 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
               below already carries its own `readOnly`/`disabled`, so dimming the
               whole card only made the record look broken and blocked selecting
               text out of it. */}
-          {/* Sectioned, each section is its own card, saved on its own. */}
-          <div
-            style={{ display: "flex", flexDirection: "column", gap: sectioned ? 16 : undefined }}
+          <EditorSections
+            bar={
+              sectioned ? (
+                <UnsavedChangesBar
+                  dirty={hasSomethingToSave}
+                  saveDisabled={isSaveBlocked}
+                  saving={saving}
+                  saveLabel={saveLabel}
+                  onDiscard={discardDraft}
+                  onSave={() => void saveSections()}
+                />
+              ) : null
+            }
           >
-            {/* ── Details section ── */}
-            {renderSection(
-              "personal",
-              <div
-                className={sectioned ? "dg-card" : undefined}
-                style={
-                  sectioned
-                    ? undefined
-                    : { paddingTop: hideIdentityFields ? 0 : 20, paddingBottom: 20 }
-                }
-              >
-                {sectioned ? (
-                  <div className="dg-card-header">
-                    <div className="dg-card-title">Personal details</div>
-                  </div>
-                ) : hideIdentityFields ? null : (
-                  <div className="dg-type-content-group-heading" style={{ marginBottom: 8 }}>
-                    Details
-                  </div>
-                )}
-                <div
-                  className={sectioned ? "dg-card-body" : undefined}
-                  style={{ display: "flex", flexDirection: "column", gap: 14 }}
-                >
-                  {!hideIdentityFields && (
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
-                        gap: 10,
-                      }}
-                    >
-                      <div>
-                        <label htmlFor={`${identityFieldIdPrefix}-first-name`} style={fieldLabel}>
-                          First name <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
-                        </label>
-                        <input
-                          id={`${identityFieldIdPrefix}-first-name`}
-                          name="staff-first-name"
-                          autoComplete="section-staff-editor given-name"
-                          className="dg-input"
-                          value={form.firstName}
-                          onChange={(e) => setForm((p) => ({ ...p, firstName: e.target.value }))}
-                          onBlur={() => markTouched("firstName")}
-                          placeholder="e.g. Maria"
-                          readOnly={readOnly}
-                          style={
-                            fieldErrors.firstName
-                              ? { borderColor: "var(--dg-color-danger)" }
-                              : undefined
-                          }
-                        />
-                        {fieldErrors.firstName && (
-                          <div
-                            style={{
-                              fontSize: "var(--dg-fs-footnote)",
-                              color: "var(--dg-color-danger-text)",
-                              marginTop: 4,
-                            }}
-                            role="alert"
-                          >
-                            {fieldErrors.firstName}
-                          </div>
-                        )}
-                      </div>
-                      <div>
-                        <label htmlFor={`${identityFieldIdPrefix}-last-name`} style={fieldLabel}>
-                          Last name <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
-                        </label>
-                        <input
-                          id={`${identityFieldIdPrefix}-last-name`}
-                          name="staff-last-name"
-                          autoComplete="section-staff-editor family-name"
-                          className="dg-input"
-                          value={form.lastName}
-                          onChange={(e) => setForm((p) => ({ ...p, lastName: e.target.value }))}
-                          onBlur={() => markTouched("lastName")}
-                          placeholder="e.g. Garcia"
-                          readOnly={readOnly}
-                          style={
-                            fieldErrors.lastName
-                              ? { borderColor: "var(--dg-color-danger)" }
-                              : undefined
-                          }
-                        />
-                        {fieldErrors.lastName && (
-                          <div
-                            style={{
-                              fontSize: "var(--dg-fs-footnote)",
-                              color: "var(--dg-color-danger-text)",
-                              marginTop: 4,
-                            }}
-                            role="alert"
-                          >
-                            {fieldErrors.lastName}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {!workHoldsProfileFields && employmentFields}
-
-                  {!hideIdentityFields && (
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
-                        gap: 10,
-                      }}
-                    >
-                      <div>
-                        <label htmlFor={`${identityFieldIdPrefix}-phone`} style={fieldLabel}>
-                          Phone
-                        </label>
-                        <input
-                          id={`${identityFieldIdPrefix}-phone`}
-                          name="staff-phone"
-                          autoComplete="section-staff-editor tel"
-                          className="dg-input"
-                          type="tel"
-                          value={form.phone}
-                          onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
-                          onBlur={() => markTouched("phone")}
-                          onBlurCapture={() => {
-                            if (!validatePhone(form.phone)) {
-                              setForm((p) => ({
-                                ...p,
-                                phone: normalizeOptionalUsPhone(p.phone),
-                              }));
-                            }
-                          }}
-                          placeholder="(415) 555-0100"
-                          readOnly={readOnly}
-                          style={
-                            fieldErrors.phone
-                              ? { borderColor: "var(--dg-color-danger)" }
-                              : undefined
-                          }
-                        />
-                        {fieldErrors.phone && (
-                          <div
-                            style={{
-                              fontSize: "var(--dg-fs-footnote)",
-                              color: "var(--dg-color-danger-text)",
-                              marginTop: 4,
-                            }}
-                            role="alert"
-                          >
-                            {fieldErrors.phone}
-                          </div>
-                        )}
-                        {!fieldErrors.phone && phoneConflict && (
-                          <div
-                            style={{
-                              fontSize: "var(--dg-fs-footnote)",
-                              color: "var(--dg-color-danger-text)",
-                              marginTop: 4,
-                            }}
-                            role="alert"
-                          >
-                            {PHONE_BELONGS_TO_SOMEONE_ELSE}
-                          </div>
-                        )}
-                      </div>
-                      <div>
-                        <label htmlFor={`${identityFieldIdPrefix}-email`} style={fieldLabel}>
-                          Email
-                        </label>
-                        {emailLocked && !readOnly ? (
-                          <button
-                            type="button"
-                            id={`${identityFieldIdPrefix}-email`}
-                            aria-label={`Email, ${form.email}, locked`}
-                            aria-haspopup="dialog"
-                            onClick={onLockedEmailPress}
-                            className="dg-input flex cursor-pointer items-center justify-between gap-2 text-left hover:border-[var(--dg-color-border-strong)]"
-                          >
-                            <span className="min-w-0 truncate text-[var(--dg-color-text-muted)]">
-                              {form.email}
-                            </span>
-                            <Lock
-                              size={15}
-                              aria-hidden="true"
-                              className="shrink-0 text-[var(--dg-color-text-subtle)]"
-                            />
-                          </button>
-                        ) : (
-                          <input
-                            ref={emailInputRef}
-                            id={`${identityFieldIdPrefix}-email`}
-                            name="staff-email"
-                            autoComplete="section-staff-editor email"
-                            className="dg-input"
-                            type="email"
-                            value={form.email}
-                            onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-                            onBlur={() => markTouched("email")}
-                            placeholder="name@example.com"
-                            readOnly={readOnly || emailHeldInSandbox}
-                            style={
-                              fieldErrors.email
-                                ? { borderColor: "var(--dg-color-danger)" }
-                                : undefined
-                            }
-                          />
-                        )}
-                        {emailHeldInSandbox && !readOnly && (
-                          <p className="dg-card-description mt-1">
-                            Exit Practice Mode to change this.
-                          </p>
-                        )}
-                        {fieldErrors.email && (
-                          <div
-                            style={{
-                              fontSize: "var(--dg-fs-footnote)",
-                              color: "var(--dg-color-danger-text)",
-                              marginTop: 4,
-                            }}
-                            role="alert"
-                          >
-                            {fieldErrors.email}
-                          </div>
-                        )}
-                        {!fieldErrors.email && emailConflict && (
-                          <div
-                            style={{
-                              fontSize: "var(--dg-fs-footnote)",
-                              color: "var(--dg-color-danger-text)",
-                              marginTop: 4,
-                            }}
-                            role="alert"
-                          >
-                            {EMAIL_BELONGS_TO_SOMEONE_ELSE}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {inviteOption && inviteOnSave ? (
-                    <InviteOptionBox
-                      label={INVITE_ON_SAVE_LABELS[inviteOption.kind]}
-                      checked={sendingInvite}
-                      onCheckedChange={setInviteTicked}
-                      role={
-                        inviteOption.kind === "invite"
-                          ? {
-                              value: inviteRole,
-                              options: inviteOnSave.roleOptions,
-                              onChange: setInviteRole,
-                            }
-                          : undefined
-                      }
-                      permissions={
-                        inviteOption.kind === "invite" &&
-                        inviteOnSave.canSetAdminPermissions &&
-                        inviteRole === "admin"
-                          ? { value: invitePermissions, onChange: setInvitePermissions }
-                          : undefined
-                      }
-                      note={
-                        canSendEmail
-                          ? describeInviteOnSaveNote(
-                              inviteOption.kind,
-                              sendingInvite,
-                              pendingInvitation?.email ?? "",
-                            )
-                          : OUTAGE_REASONS.sendInvitation
-                      }
-                      disabled={readOnly || !canSendEmail}
-                    />
-                  ) : null}
-
-                  {!workHoldsProfileFields && notesField}
+            <div
+              className={sectioned ? "dg-card" : undefined}
+              style={
+                sectioned
+                  ? undefined
+                  : {
+                      paddingTop: hideIdentityFields ? 0 : 20,
+                      paddingBottom: workHoldsProfileFields ? 24 : 20,
+                    }
+              }
+            >
+              {sectioned ? (
+                <div className="dg-card-header">
+                  <div className="dg-card-title">Personal details</div>
                 </div>
-              </div>,
-            )}
-
-            {showScheduleAssignments &&
-              renderSection(
-                "work",
-                <div
-                  className={sectioned ? "dg-card" : undefined}
-                  style={
-                    sectioned
-                      ? undefined
-                      : {
-                          borderTop: "1px solid var(--dg-color-border-light)",
-                          paddingTop: 20,
-                          paddingBottom: 20,
-                        }
-                  }
-                >
-                  {sectioned ? (
-                    <div className="dg-card-header">
-                      <div className="dg-card-title">Work</div>
-                    </div>
-                  ) : hideIdentityFields ? null : (
-                    <div className="dg-type-content-group-heading" style={{ marginBottom: 8 }}>
-                      Assignments
-                    </div>
-                  )}
+              ) : hideIdentityFields ? null : (
+                <div className="dg-type-content-group-heading" style={{ marginBottom: 8 }}>
+                  Details
+                </div>
+              )}
+              <div
+                className={sectioned ? "dg-card-body" : undefined}
+                style={{ display: "flex", flexDirection: "column", gap: 16 }}
+              >
+                {!hideIdentityFields && (
                   <div
-                    className={sectioned ? "dg-card-body" : undefined}
-                    style={{ display: "flex", flexDirection: "column", gap: 16 }}
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
+                      gap: sectioned ? 16 : 12,
+                    }}
                   >
-                    {workHoldsProfileFields && employmentFields}
-                    {workHoldsProfileFields && notesField}
-                    <SectionNotice messages={assignmentNotices} />
                     <div>
-                      <label style={fieldLabel}>{certificationLabel}</label>
-                      <CustomSelect
-                        value={form.certificationId != null ? String(form.certificationId) : ""}
-                        options={[
-                          { value: "", label: "None" },
-                          ...certifications.map((d) => ({
-                            value: String(d.id),
-                            label: d.name,
-                          })),
-                        ]}
-                        onChange={(v) =>
-                          setForm((p) => ({
-                            ...p,
-                            certificationId: v ? Number(v) : null,
-                          }))
-                        }
-                        disabled={readOnly}
-                        style={{ width: "100%" }}
-                      />
-                    </div>
-
-                    <div>
-                      <label style={fieldLabel}>
-                        {focusAreaLabel}
-                        {!isManagementUser && (
-                          <span style={{ color: "var(--dg-color-danger-text)" }}> *</span>
-                        )}
+                      <label htmlFor={`${identityFieldIdPrefix}-first-name`} style={fieldLabel}>
+                        First name <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
                       </label>
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                        {focusAreas.map((focusArea) => {
-                          const active = form.focusAreaIds.includes(focusArea.id);
-                          return (
-                            <SelectableTag
-                              key={focusArea.id}
-                              selected={active}
-                              onClick={() => {
-                                toggleFocusArea(focusArea.id);
-                                markTouched("focusAreaIds");
-                              }}
-                              disabled={readOnly}
-                              padding="5px 12px"
-                            >
-                              {focusArea.name}
-                            </SelectableTag>
-                          );
-                        })}
-                      </div>
-                      {fieldErrors.focusAreaIds && (
+                      <input
+                        id={`${identityFieldIdPrefix}-first-name`}
+                        name="staff-first-name"
+                        autoComplete="section-staff-editor given-name"
+                        className="dg-input"
+                        value={form.firstName}
+                        onChange={(e) => setForm((p) => ({ ...p, firstName: e.target.value }))}
+                        onBlur={() => markTouched("firstName")}
+                        placeholder="e.g. Maria"
+                        readOnly={readOnly}
+                        style={
+                          fieldErrors.firstName
+                            ? { borderColor: "var(--dg-color-danger)" }
+                            : undefined
+                        }
+                      />
+                      {fieldErrors.firstName && (
                         <div
                           style={{
                             fontSize: "var(--dg-fs-footnote)",
@@ -1308,38 +1059,252 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
                           }}
                           role="alert"
                         >
-                          {fieldErrors.focusAreaIds}
+                          {fieldErrors.firstName}
                         </div>
                       )}
                     </div>
-
                     <div>
-                      <label style={fieldLabel}>{roleLabel}</label>
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                        {roles
-                          .filter(
-                            (role) => form.roleIds.includes(role.id) || !isRoleBlocked(role.id),
-                          )
-                          .map((role) => {
-                            const active = form.roleIds.includes(role.id);
-                            return (
-                              <SelectableTag
-                                key={role.id}
-                                selected={active}
-                                onClick={() => toggleRole(role.id)}
-                                disabled={readOnly}
-                                padding="5px 12px"
-                              >
-                                {role.name}
-                              </SelectableTag>
-                            );
-                          })}
-                      </div>
+                      <label htmlFor={`${identityFieldIdPrefix}-last-name`} style={fieldLabel}>
+                        Last name <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
+                      </label>
+                      <input
+                        id={`${identityFieldIdPrefix}-last-name`}
+                        name="staff-last-name"
+                        autoComplete="section-staff-editor family-name"
+                        className="dg-input"
+                        value={form.lastName}
+                        onChange={(e) => setForm((p) => ({ ...p, lastName: e.target.value }))}
+                        onBlur={() => markTouched("lastName")}
+                        placeholder="e.g. Garcia"
+                        readOnly={readOnly}
+                        style={
+                          fieldErrors.lastName
+                            ? { borderColor: "var(--dg-color-danger)" }
+                            : undefined
+                        }
+                      />
+                      {fieldErrors.lastName && (
+                        <div
+                          style={{
+                            fontSize: "var(--dg-fs-footnote)",
+                            color: "var(--dg-color-danger-text)",
+                            marginTop: 4,
+                          }}
+                          role="alert"
+                        >
+                          {fieldErrors.lastName}
+                        </div>
+                      )}
                     </div>
                   </div>
-                </div>,
-              )}
-          </div>
+                )}
+
+                {!hideIdentityFields && (
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
+                      gap: sectioned ? 16 : 12,
+                    }}
+                  >
+                    <div>
+                      <label htmlFor={`${identityFieldIdPrefix}-phone`} style={fieldLabel}>
+                        Phone
+                      </label>
+                      <input
+                        id={`${identityFieldIdPrefix}-phone`}
+                        name="staff-phone"
+                        autoComplete="section-staff-editor tel"
+                        className="dg-input"
+                        type="tel"
+                        value={form.phone}
+                        onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
+                        onBlur={() => markTouched("phone")}
+                        onBlurCapture={() => {
+                          if (!validatePhone(form.phone)) {
+                            setForm((p) => ({
+                              ...p,
+                              phone: normalizeOptionalUsPhone(p.phone),
+                            }));
+                          }
+                        }}
+                        placeholder="(415) 555-0100"
+                        readOnly={readOnly}
+                        style={
+                          fieldErrors.phone ? { borderColor: "var(--dg-color-danger)" } : undefined
+                        }
+                      />
+                      {fieldErrors.phone && (
+                        <div
+                          style={{
+                            fontSize: "var(--dg-fs-footnote)",
+                            color: "var(--dg-color-danger-text)",
+                            marginTop: 4,
+                          }}
+                          role="alert"
+                        >
+                          {fieldErrors.phone}
+                        </div>
+                      )}
+                      {!fieldErrors.phone && phoneConflict && (
+                        <div
+                          style={{
+                            fontSize: "var(--dg-fs-footnote)",
+                            color: "var(--dg-color-danger-text)",
+                            marginTop: 4,
+                          }}
+                          role="alert"
+                        >
+                          {PHONE_BELONGS_TO_SOMEONE_ELSE}
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <label htmlFor={`${identityFieldIdPrefix}-email`} style={fieldLabel}>
+                        Email
+                      </label>
+                      {emailLocked && !readOnly ? (
+                        <button
+                          type="button"
+                          id={`${identityFieldIdPrefix}-email`}
+                          aria-label={`Email, ${form.email}, locked`}
+                          aria-haspopup="dialog"
+                          onClick={onLockedEmailPress}
+                          className="dg-input flex cursor-pointer items-center justify-between gap-2 text-left hover:border-[var(--dg-color-border-strong)]"
+                        >
+                          <span className="min-w-0 truncate text-[var(--dg-color-text-muted)]">
+                            {form.email}
+                          </span>
+                          <Lock
+                            size={15}
+                            aria-hidden="true"
+                            className="shrink-0 text-[var(--dg-color-text-subtle)]"
+                          />
+                        </button>
+                      ) : (
+                        <input
+                          ref={emailInputRef}
+                          id={`${identityFieldIdPrefix}-email`}
+                          name="staff-email"
+                          autoComplete="section-staff-editor email"
+                          className="dg-input"
+                          type="email"
+                          value={form.email}
+                          onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
+                          onBlur={() => markTouched("email")}
+                          placeholder="name@example.com"
+                          readOnly={readOnly || emailHeldInSandbox}
+                          style={
+                            fieldErrors.email
+                              ? { borderColor: "var(--dg-color-danger)" }
+                              : undefined
+                          }
+                        />
+                      )}
+                      {emailHeldInSandbox && !readOnly && (
+                        <p className="dg-card-description mt-1">
+                          Exit Practice Mode to change this.
+                        </p>
+                      )}
+                      {fieldErrors.email && (
+                        <div
+                          style={{
+                            fontSize: "var(--dg-fs-footnote)",
+                            color: "var(--dg-color-danger-text)",
+                            marginTop: 4,
+                          }}
+                          role="alert"
+                        >
+                          {fieldErrors.email}
+                        </div>
+                      )}
+                      {!fieldErrors.email && emailConflict && (
+                        <div
+                          style={{
+                            fontSize: "var(--dg-fs-footnote)",
+                            color: "var(--dg-color-danger-text)",
+                            marginTop: 4,
+                          }}
+                          role="alert"
+                        >
+                          {EMAIL_BELONGS_TO_SOMEONE_ELSE}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {inviteOption && inviteOnSave ? (
+                  <InviteOptionBox
+                    label={INVITE_ON_SAVE_LABELS[inviteOption.kind]}
+                    checked={sendingInvite}
+                    onCheckedChange={setInviteTicked}
+                    role={
+                      inviteOption.kind === "invite"
+                        ? {
+                            value: inviteRole,
+                            options: inviteOnSave.roleOptions,
+                            onChange: setInviteRole,
+                          }
+                        : undefined
+                    }
+                    permissions={
+                      inviteOption.kind === "invite" &&
+                      inviteOnSave.canSetAdminPermissions &&
+                      inviteRole === "admin"
+                        ? { value: invitePermissions, onChange: setInvitePermissions }
+                        : undefined
+                    }
+                    note={
+                      canSendEmail
+                        ? describeInviteOnSaveNote(
+                            inviteOption.kind,
+                            sendingInvite,
+                            pendingInvitation?.email ?? "",
+                          )
+                        : OUTAGE_REASONS.sendInvitation
+                    }
+                    disabled={readOnly || !canSendEmail}
+                  />
+                ) : null}
+
+                {!workHoldsProfileFields && profileFields}
+              </div>
+            </div>
+
+            {showScheduleAssignments && (
+              <div
+                className={sectioned ? "dg-card" : undefined}
+                style={
+                  sectioned
+                    ? undefined
+                    : {
+                        borderTop: hideIdentityFields
+                          ? "1px solid var(--dg-color-border-light)"
+                          : undefined,
+                        paddingTop: hideIdentityFields ? 20 : 0,
+                        paddingBottom: 20,
+                      }
+                }
+              >
+                {sectioned ? (
+                  <div className="dg-card-header">
+                    <div className="dg-card-title">Work</div>
+                  </div>
+                ) : hideIdentityFields ? null : (
+                  <div className="dg-type-content-group-heading" style={{ marginBottom: 8 }}>
+                    Work
+                  </div>
+                )}
+                <div
+                  className={sectioned ? "dg-card-body" : undefined}
+                  style={{ display: "flex", flexDirection: "column", gap: 16 }}
+                >
+                  {workFields}
+                </div>
+              </div>
+            )}
+          </EditorSections>
 
           {/* ── Invite status ── */}
           {canEdit &&

@@ -22,7 +22,7 @@ const ROLE_NAMES: Record<OrganizationRole, string> = {
 };
 
 const ACCOUNT_LABELS: Record<PersonAccountState["kind"], string> = {
-  linked: "Linked account",
+  linked: "Joined",
   pending: "Invitation pending",
   expired: "Invitation expired",
   "not-invited": "Not invited",
@@ -42,6 +42,18 @@ export function InfoField({ label, children }: { label: string; children: ReactN
   );
 }
 
+/** One fact to a line, its name in a column of its own. */
+function InfoRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-11 items-center gap-4 border-b border-[var(--dg-color-border-light)] px-4 py-2 last:border-b-0">
+      <dt className="dg-type-field-title w-[150px] shrink-0">{label}</dt>
+      <dd className="m-0 min-w-0 flex-1 text-[14px] leading-[1.45] text-[var(--dg-color-text-primary)] [overflow-wrap:anywhere]">
+        {children}
+      </dd>
+    </div>
+  );
+}
+
 function Missing({ children }: { children: ReactNode }) {
   return <span className="text-[var(--dg-color-text-faint)]">{children}</span>;
 }
@@ -50,21 +62,24 @@ function AboutCard({
   title,
   action,
   tourTarget,
+  rows = false,
   children,
 }: {
   title: string;
+  /** Holds full-width rows that bring their own padding, and shares its line with another card. */
+  rows?: boolean;
   /** Names the card for a guide to point at. */
   tourTarget?: string;
   action?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section className="dg-card" data-tour={tourTarget}>
+    <section className={`dg-card${rows ? " min-w-0 flex-[1_1_340px]" : ""}`} data-tour={tourTarget}>
       <div className="dg-card-header">
         <div className="dg-card-title">{title}</div>
         {action}
       </div>
-      <div className="dg-card-body">{children}</div>
+      <div className={rows ? "py-1" : "dg-card-body"}>{children}</div>
     </section>
   );
 }
@@ -131,7 +146,7 @@ interface AccessCardProps {
   /** True while an invitation is out and not yet accepted. */
   invited: boolean;
   adminPermissions?: AdminPermissions | null;
-  /** The departments they manage, or null when management doesn't apply. */
+  /** The teams they are on, or null when they aren't on any. */
   managedDepartments: string[] | null;
   accountState: PersonAccountState | null;
   lastSignInAt?: string | null;
@@ -175,53 +190,59 @@ export function AccessCard({
   ) : null;
 
   return (
-    <AboutCard title="Access" action={action} tourTarget="person-access">
-      <dl className="m-0 grid gap-x-6 gap-y-4 sm:grid-cols-2">
-        <InfoField label="Access role">{access}</InfoField>
+    <AboutCard title="Access" action={action} tourTarget="person-access" rows>
+      <dl className="m-0">
+        <InfoRow label="Access role">{access}</InfoRow>
         {orgRole === "admin" && permissionCount ? (
-          <InfoField label="Permissions">
+          <InfoRow label="Permissions">
             <span className="dg-tabular-nums">
               {permissionCount.enabled} of {permissionCount.total}
             </span>
-          </InfoField>
+          </InfoRow>
         ) : null}
-        {managedDepartments ? (
-          <InfoField label={ADMINISTRATIVE_TEAM_LABELS.plural}>
+        {managedDepartments || onEditManagement ? (
+          <InfoRow label={ADMINISTRATIVE_TEAM_LABELS.plural}>
             <span className="inline-flex flex-wrap items-baseline gap-x-2">
-              {managedDepartments.length > 0 ? (
-                managedDepartments.join(", ")
-              ) : (
-                <Missing>Nobody</Missing>
-              )}
+              {managedDepartments?.length ? managedDepartments.join(", ") : <Missing>None</Missing>}
               {onEditManagement ? (
                 <button
                   type="button"
                   onClick={onEditManagement}
-                  className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold text-[var(--dg-color-link)] hover:underline"
-                  aria-label="Edit administrative teams"
+                  className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-medium text-[var(--dg-color-link)] hover:underline"
+                  aria-label={
+                    managedDepartments
+                      ? "Edit administrative teams"
+                      : "Add to an administrative team"
+                  }
                 >
-                  Edit
+                  {managedDepartments ? "Edit" : "Add to a team"}
                 </button>
               ) : null}
             </span>
-          </InfoField>
+          </InfoRow>
         ) : null}
         {accountState && !roleSaysAccount ? (
-          <InfoField label="Account">{ACCOUNT_LABELS[accountState.kind]}</InfoField>
+          <InfoRow label="Account">{ACCOUNT_LABELS[accountState.kind]}</InfoRow>
         ) : null}
         {lastSignInAt ? (
-          <InfoField label="Last active">
+          <InfoRow label="Last active">
             <MaybeHint content={formatDateTimeLabel(lastSignInAt)}>
               <span className="dg-tabular-nums">{formatRelativeTime(lastSignInAt)}</span>
             </MaybeHint>
-          </InfoField>
+          </InfoRow>
         ) : null}
       </dl>
     </AboutCard>
   );
 }
 
-function RecordFields({ employee }: { employee: Employee }) {
+function RecordFields({
+  employee,
+  Field = InfoField,
+}: {
+  employee: Employee;
+  Field?: typeof InfoField;
+}) {
   const planned =
     (employee.status === "active" || plannedReturn(employee)) &&
     describePlannedChangeInFull(employee);
@@ -230,32 +251,32 @@ function RecordFields({ employee }: { employee: Employee }) {
 
   return (
     <>
-      <InfoField label="Employee ID">
+      <Field label="Employee ID">
         {employee.employeeNumber != null ? (
           <span className="dg-tabular-nums">#{employee.employeeNumber}</span>
         ) : (
           <Missing>None</Missing>
         )}
-      </InfoField>
-      <InfoField label="Added">
+      </Field>
+      <Field label="Added">
         <span className="dg-tabular-nums">{day(employee.createdAt)}</span>
-      </InfoField>
+      </Field>
       {employee.joinedAt !== undefined ? (
-        <InfoField label="Joined">
+        <Field label="Joined">
           <span className="dg-tabular-nums">
             {employee.joinedAt ? day(employee.joinedAt) : <Missing>Not joined</Missing>}
           </span>
-        </InfoField>
+        </Field>
       ) : null}
       {employee.firstDay ? (
-        <InfoField label="First day">
+        <Field label="First day">
           <span className="dg-tabular-nums">{formatFirstDay(employee.firstDay)}</span>
-        </InfoField>
+        </Field>
       ) : null}
-      <InfoField label="Status changed">
+      <Field label="Status changed">
         <span className="dg-tabular-nums">{day(employee.statusChangedAt)}</span>
-      </InfoField>
-      {planned ? <InfoField label="Planned">{planned}</InfoField> : null}
+      </Field>
+      {planned ? <Field label="Planned">{planned}</Field> : null}
     </>
   );
 }
@@ -274,11 +295,15 @@ function StatusNote({ employee }: { employee: Employee }) {
 /** The facts of their record: who they are on file and when things happened. */
 export function RecordCard({ employee }: { employee: Employee }) {
   return (
-    <AboutCard title="Record">
-      <dl data-testid="person-record" className="m-0 grid gap-x-6 gap-y-4 sm:grid-cols-2">
-        <RecordFields employee={employee} />
+    <AboutCard title="Record" rows>
+      <dl data-testid="person-record" className="m-0">
+        <RecordFields employee={employee} Field={InfoRow} />
+        {employee.statusNote ? (
+          <InfoRow label="Status note">
+            <span className="whitespace-pre-wrap">{employee.statusNote}</span>
+          </InfoRow>
+        ) : null}
       </dl>
-      <StatusNote employee={employee} />
     </AboutCard>
   );
 }

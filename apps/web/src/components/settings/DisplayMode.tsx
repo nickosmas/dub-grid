@@ -1,7 +1,8 @@
 "use client";
 
 import { changeFailedMessage } from "@/lib/organization-view-cookie";
-import { TruncationHint } from "@/components/ui/truncation-hint";
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import { SamplePill } from "@/components/schedule-grid/SamplePill";
 import React, { useEffect, useState, useCallback } from "react";
 import { JobDefinition, Organization, ShiftCategory, ShiftDisplayMode } from "@/types";
 import { Button } from "@/components/Button";
@@ -11,9 +12,9 @@ import { toast } from "sonner";
 import * as Sentry from "@/lib/sentry";
 import { UnsavedChangesBar, UnsavedChangesScope } from "@/components/ui/UnsavedChangesBar";
 import { buildShiftDisplayParts } from "@/lib/assignable-shifts";
-import { resolveJobColorsForShift } from "@/lib/job-placement";
+import { resolveJobColorsForShift, shouldShowJobOnGrid } from "@/lib/job-placement";
 import { useTheme } from "next-themes";
-import { FILLED_PILL_BORDER, resolveShiftPillColors } from "@/lib/colors";
+import { resolveShiftPillColors } from "@/lib/colors";
 import { Switch } from "@/components/ui/switch";
 import { changedElsewhereMessage } from "@dubgrid/domain";
 
@@ -22,6 +23,22 @@ const PREVIEW_DAYS = [
   { shortLabel: "Tue", dateNumber: "22" },
   { shortLabel: "Wed", dateNumber: "23" },
 ];
+
+/** Each day is an index into the three sample shifts; null is a day with nothing. */
+const PREVIEW_STAFF: { id: string; name: string; avatarColor: number; days: (number | null)[] }[] =
+  [
+    { id: "sample-1", name: "J. Smith", avatarColor: 0, days: [0, 1, 2] },
+    { id: "sample-2", name: "S. Lee", avatarColor: 9, days: [1, null, 0] },
+  ];
+
+/** The line under the schedule's own day headings. */
+const HEADER_DIVIDER = {
+  backgroundImage:
+    "linear-gradient(var(--dg-color-grid-divider-strong), var(--dg-color-grid-divider-strong))",
+  backgroundPosition: "0 100%",
+  backgroundRepeat: "no-repeat",
+  backgroundSize: "100% 1px",
+} as const;
 
 const SAMPLE_SHIFT_CATEGORIES: ShiftCategory[] = [
   {
@@ -84,9 +101,20 @@ function getPreviewShifts(args: {
   const activeShifts = shiftCategories
     .filter((shiftCategory) => !shiftCategory.archivedAt)
     .sort((left, right) => left.sortOrder - right.sortOrder);
-  const previewShifts = [...activeShifts, ...SAMPLE_SHIFT_CATEGORIES].slice(0, 3);
+  const scheduledJobs = jobs.filter(
+    (job) =>
+      !job.archivedAt && job.systemKey !== "regular_staff" && job.assignmentMode !== "shiftless",
+  );
+  // A job the grid names, so the sample shows how a job reads beside its shift.
   const previewJob =
-    jobs.find((job) => !job.archivedAt && job.systemKey !== "regular_staff") ?? SAMPLE_JOBS[0]!;
+    scheduledJobs.find((job) => shouldShowJobOnGrid(job)) ?? scheduledJobs[0] ?? SAMPLE_JOBS[0]!;
+  const jobShiftIds = previewJob.applicableShiftIds ?? [];
+  const jobShifts = activeShifts.filter((shift) => jobShiftIds.includes(shift.id));
+  // Areas often share a shift's name, and three of one shift would show nothing.
+  const seen = new Set<string>();
+  const previewShifts = [...jobShifts, ...activeShifts, ...SAMPLE_SHIFT_CATEGORIES]
+    .filter((shift) => !seen.has(shift.name) && seen.add(shift.name))
+    .slice(0, 3);
 
   return previewShifts.map((shift) => {
     const displayParts = buildShiftDisplayParts({
@@ -114,7 +142,6 @@ function DisplayModePreviewPill({
   mode: ShiftDisplayMode;
   sample: PreviewShift;
 }) {
-  const showSecondaryLine = !!sample.secondaryLabel;
   const { resolvedTheme } = useTheme();
   const resolved = resolveShiftPillColors(
     { color: sample.color, text: sample.text, border: sample.border },
@@ -122,77 +149,14 @@ function DisplayModePreviewPill({
   );
 
   return (
-    <div
-      data-shift-pill="single"
-      style={{
-        background: resolved.color,
-        border: FILLED_PILL_BORDER,
-        borderRadius: "var(--dg-radius-md)",
-        color: resolved.text,
-        display: "flex",
-        flex: 1,
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: showSecondaryLine ? 1 : 0,
-        minWidth: 0,
-        overflow: "hidden",
-        padding: mode === "name" ? "2px 6px" : "2px 3px",
-        textAlign: "center",
-      }}
-    >
-      <TruncationHint content={sample.primaryLabel}>
-        <span
-          style={
-            mode === "name"
-              ? {
-                  fontSize: "var(--dg-fs-caption)",
-                  fontWeight: 600,
-                  lineHeight: 1.2,
-                  paddingTop: "0.1em",
-                  marginTop: "-0.1em",
-                  maxWidth: "100%",
-                  overflow: "hidden",
-                  overflowWrap: "break-word" as const,
-                  display: "-webkit-box",
-                  WebkitBoxOrient: "vertical" as const,
-                  WebkitLineClamp: showSecondaryLine ? 1 : 2,
-                }
-              : {
-                  fontSize: "var(--dg-fs-title)",
-                  fontWeight: 600,
-                  lineHeight: 1.2,
-                  maxWidth: "100%",
-                  minWidth: 0,
-                  overflowX: "clip",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                }
-          }
-        >
-          {sample.primaryLabel}
-        </span>
-      </TruncationHint>
-      {showSecondaryLine ? (
-        <TruncationHint content={sample.secondaryLabel}>
-          <span
-            style={{
-              fontSize: "var(--dg-fs-footnote)",
-              fontWeight: 700,
-              lineHeight: 1.3,
-              maxWidth: "100%",
-              minWidth: 0,
-              overflowX: "clip",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-              opacity: 0.78,
-            }}
-          >
-            {sample.secondaryLabel}
-          </span>
-        </TruncationHint>
-      ) : null}
-    </div>
+    <SamplePill
+      primary={sample.primaryLabel}
+      secondary={sample.secondaryLabel}
+      background={resolved.color}
+      color={resolved.text}
+      mode={mode}
+      style={{ flex: 1 }}
+    />
   );
 }
 
@@ -214,6 +178,7 @@ export function DisplayModeSample({
   return (
     <div
       data-display-mode-sample={mode}
+      className="dg-display-sample"
       aria-hidden="true"
       style={{
         width: "100%",
@@ -223,26 +188,20 @@ export function DisplayModeSample({
         overflow: "hidden",
       }}
     >
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "minmax(96px, 1.05fr) repeat(3, minmax(0, 1fr))",
-          minWidth: 0,
-        }}
-      >
+      <div className="dg-display-sample__grid">
         <div
           data-display-mode-sample-staff-header="true"
           style={{
             position: "relative",
             zIndex: 2,
-            background: "var(--dg-color-bg)",
+            backgroundColor: "var(--dg-color-bg)",
             padding: "10px var(--dg-space-md)",
             fontSize: "var(--dg-fs-footnote)",
             fontWeight: 600,
             color: "var(--dg-color-text-subtle)",
             letterSpacing: "0.04em",
-            boxShadow:
-              "1px 0 0 0 var(--dg-color-border-light), 0 1px 0 0 var(--dg-color-dark), 2px 0 4px rgba(0,0,0,0.02)",
+            ...HEADER_DIVIDER,
+            boxShadow: "1px 0 0 0 var(--dg-color-border-light), 2px 0 4px rgba(0,0,0,0.02)",
           }}
         >
           Staff
@@ -250,13 +209,14 @@ export function DisplayModeSample({
         {PREVIEW_DAYS.map((day, index) => (
           <div
             key={day.shortLabel}
+            data-sample-day={index}
             className="dg-grid-slot dg-grid-slot--header"
-            data-leading-divider={index === 0 ? "split" : "light"}
+            data-leading-divider={index === 0 ? "none" : "light"}
             style={{
               position: "relative",
               textAlign: "center",
               padding: "8px 0",
-              boxShadow: "0 1px 0 0 var(--dg-color-dark)",
+              ...HEADER_DIVIDER,
             }}
           >
             <div className="dg-grid-slot__chrome" aria-hidden="true" />
@@ -284,56 +244,62 @@ export function DisplayModeSample({
           </div>
         ))}
 
-        <div
-          style={{
-            background: "var(--dg-color-surface)",
-            padding: "7px var(--dg-space-md)",
-            display: "flex",
-            alignItems: "center",
-            minWidth: 0,
-            boxShadow: "1px 0 0 0 var(--dg-color-border-light), 2px 0 4px rgba(0,0,0,0.02)",
-          }}
-        >
-          <span
-            style={{
-              fontSize: "var(--dg-fs-label)",
-              fontWeight: 600,
-              color: "var(--dg-color-text-secondary)",
-              lineHeight: "var(--dg-lh-tight)",
-              whiteSpace: "nowrap",
-              minWidth: 0,
-              overflowX: "clip",
-              textOverflow: "ellipsis",
-            }}
-          >
-            J. Smith
-          </span>
-        </div>
-        {samples.map((sample, index) => (
-          <div
-            key={sample.id}
-            className="dg-grid-cell"
-            data-leading-divider={index === 0 ? "split" : "light"}
-            data-top-divider="dark"
-            data-interactive="false"
-            style={{
-              height: "var(--dg-grid-cell-height)",
-              background: "var(--dg-color-surface)",
-            }}
-          >
-            <div className="dg-grid-cell__chrome" aria-hidden="true" />
+        {PREVIEW_STAFF.map((person, row) => (
+          <React.Fragment key={person.id}>
             <div
-              className="dg-grid-cell__content"
               style={{
-                paddingTop: 4,
-                paddingRight: 4,
-                paddingBottom: 4,
-                paddingLeft: index === 0 ? 4 : 5,
+                background: "var(--dg-color-surface)",
+                padding: "7px var(--dg-space-md)",
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                minWidth: 0,
+                borderTop: row > 0 ? "1px solid var(--dg-color-border-light)" : undefined,
+                boxShadow: "1px 0 0 0 var(--dg-color-border-light), 2px 0 4px rgba(0,0,0,0.02)",
               }}
             >
-              <DisplayModePreviewPill mode={mode} sample={sample} />
+              <PersonAvatar person={person} name={person.name} size={24} />
+              <span
+                style={{
+                  fontSize: "var(--dg-fs-body-sm)",
+                  fontWeight: 600,
+                  color: "var(--dg-color-text-secondary)",
+                  lineHeight: "var(--dg-lh-tight)",
+                  whiteSpace: "nowrap",
+                  minWidth: 0,
+                  overflowX: "clip",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                {person.name}
+              </span>
             </div>
-          </div>
+            {person.days.map((shiftIndex, index) => {
+              const sample = shiftIndex == null ? null : samples[shiftIndex];
+              return (
+                <div
+                  key={PREVIEW_DAYS[index]!.shortLabel}
+                  data-sample-day={index}
+                  className="dg-grid-cell"
+                  data-leading-divider={index === 0 ? "none" : "light"}
+                  data-top-divider={row > 0 ? "light" : undefined}
+                  data-interactive="false"
+                  style={{
+                    height: "var(--dg-grid-cell-height)",
+                    background: "var(--dg-color-surface)",
+                  }}
+                >
+                  <div className="dg-grid-cell__chrome" aria-hidden="true" />
+                  <div
+                    className="dg-grid-cell__content"
+                    style={{ padding: index === 0 ? 4 : "4px 4px 4px 5px" }}
+                  >
+                    {sample ? <DisplayModePreviewPill mode={mode} sample={sample} /> : null}
+                  </div>
+                </div>
+              );
+            })}
+          </React.Fragment>
         ))}
       </div>
     </div>
@@ -417,7 +383,7 @@ export default function DisplayMode({
       });
       onSave(result.organization);
       if (result.status === "saved") {
-        toast.success("Display mode updated");
+        toast.success("Schedule display saved");
         return true;
       } else {
         setSelected(result.organization.shiftDisplayMode);
@@ -478,7 +444,7 @@ export default function DisplayMode({
         style={{
           borderRadius: "var(--dg-radius-lg)",
           border: "1px solid var(--dg-color-border)",
-          background: "var(--dg-color-bg)",
+          background: "var(--dg-color-surface)",
           overflow: "hidden",
         }}
       >

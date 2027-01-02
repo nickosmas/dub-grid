@@ -9,7 +9,7 @@ import { AccessInsignia } from "@/components/staff/AccessInsignia";
 import { useAvatarTone } from "@/hooks/useAvatarTone";
 import { getEmployeeDisplayName, getInitials } from "@/lib/utils";
 import type { Employee, OrganizationRole } from "@/types";
-import { ContactLine, WorkCard, type PersonHeaderWork } from "./PersonHeaderDetails";
+import { ContactLine, WorkLine, type PersonHeaderWork } from "./PersonHeaderDetails";
 import { StatusMarkIcon } from "./StatusMarkIcon";
 
 interface StaffPageHeaderProps {
@@ -23,7 +23,7 @@ interface StaffPageHeaderProps {
   actions?: ReactNode;
 }
 
-/** Who this is and how to reach them, their work in one card, and the page's actions. */
+/** Who this is and how to reach them, their work in one line, and the page's actions. */
 export function StaffPageHeader({ employee, orgRole, work, pager, actions }: StaffPageHeaderProps) {
   const name = getEmployeeDisplayName(employee);
   const avatarTone = useAvatarTone(resolveAvatarSeed(employee), employee.avatarColor);
@@ -64,14 +64,13 @@ export function StaffPageHeader({ employee, orgRole, work, pager, actions }: Sta
               <AccessInsignia orgRole={orgRole} size="lg" />
               <StatusMarkIcon person={employee} size={20} />
             </div>
+            {work ? <WorkLine work={work} employmentType={employee.employmentType} /> : null}
             <ContactLine email={employee.email} phone={employee.phone} />
           </div>
         </div>
 
         {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
       </div>
-
-      {work ? <WorkCard work={work} employmentType={employee.employmentType} /> : null}
     </header>
   );
 }

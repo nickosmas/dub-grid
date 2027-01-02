@@ -153,6 +153,7 @@ export function buildNavGroups(
   const focusArea = singularLabelNoun(
     overrides?.focusAreaLabel ?? DEFAULT_ORGANIZATION_LABELS.focusArea,
   );
+  const role = singularLabelNoun(overrides?.roleLabel ?? "Roles");
   const roles = pluralLabelNoun(overrides?.roleLabel ?? "Roles");
   const certifications = pluralLabelNoun(overrides?.certificationLabel ?? "Certifications");
 
@@ -190,6 +191,7 @@ export function buildNavGroups(
         id: "staff-departments",
         label: "Departments",
         Icon: DepartmentsIcon,
+        description: "Where your staff work, and the teams that help run it.",
       });
     if (perms.canManageOrgLabels || perms.canViewOrgLabels)
       staffItems.push({
@@ -203,7 +205,7 @@ export function buildNavGroups(
         id: "staff-certifications",
         label: overrides?.certificationLabel ?? "Certifications",
         Icon: AwardIcon,
-        description: `Shown beside names on the schedule. They can limit who gets a job.`,
+        description: `Shown beside names on the schedule. They can limit who gets a ${role} or a job.`,
       });
     if (staffItems.length > 0) groups.push({ id: "staff", label: "Staff", items: staffItems });
   }
@@ -222,6 +224,7 @@ export function buildNavGroups(
         id: "schedule-rules",
         label: "Schedule Rules",
         Icon: ShieldIcon,
+        description: "How shifts are scheduled, picked up and swapped.",
       });
     if (perms.canManageScheduleDefinitions || perms.canViewScheduleDefinitions)
       schedItems.push({
@@ -234,6 +237,7 @@ export function buildNavGroups(
         id: "schedule-jobs",
         label: "Jobs",
         Icon: JobsIcon,
+        description: "The work staff can be scheduled for, and who can do it.",
       });
     if (perms.canManageScheduleDefinitions || perms.canViewScheduleDefinitions)
       schedItems.push({
@@ -247,13 +251,14 @@ export function buildNavGroups(
         id: "schedule-coverage",
         label: "Coverage",
         Icon: CoverageIcon,
-        description: `How many people each shift needs.`,
+        description: "The fewest staff each shift needs. 0 means no requirement.",
       });
     if (perms.canManageIndicatorTypes || perms.canViewIndicatorTypes)
       schedItems.push({
         id: "staff-indicators",
-        label: "Schedule notes",
+        label: "Schedule Notes",
         Icon: IndicatorIcon,
+        description: "Details you can add to a shift, like readings or a shower.",
       });
     if (schedItems.length > 0)
       groups.push({ id: "scheduling", label: "Scheduling", items: schedItems });
@@ -315,13 +320,5 @@ export function getDefaultSection(perms: NavPermissions): SectionId {
 
 /** Get max content width for a section. Dense tables may use the wider canvas. */
 export function getMaxWidth(section: SectionId): number {
-  if (
-    section === "staff-roles" ||
-    section === "staff-certifications" ||
-    section === "org-activity"
-  ) {
-    return 1280;
-  }
-
-  return 1120;
+  return section === "org-activity" ? 1280 : 1120;
 }

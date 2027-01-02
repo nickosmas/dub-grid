@@ -11,6 +11,7 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
 import PermissionsEditor, { type PermissionEditorLabels } from "@/components/PermissionsEditor";
 import { buildAdminPermissionChanges } from "@/lib/access-management";
+import { StaffPanelLinkButton } from "./StaffPanelParts";
 
 const ROLE_LABELS: Record<OrganizationRole, string> = {
   super_admin: "Super Admin",
@@ -47,7 +48,7 @@ export function MemberAccessControls({
   labels,
   showRole = true,
   showPermissionControl = true,
-  permissionActionClassName,
+  permissionsAsLink = false,
 }: {
   orgRole: OrganizationRole | null | undefined;
   adminPermissions?: AdminPermissions | null;
@@ -61,8 +62,8 @@ export function MemberAccessControls({
   /** Lets a panel place the role selector in its header and permissions in its body. */
   showRole?: boolean;
   showPermissionControl?: boolean;
-  /** Lets a panel place the access action in its shared action row. */
-  permissionActionClassName?: string;
+  /** Draws the launcher as an "Edit" link, for a row that already names the permissions. */
+  permissionsAsLink?: boolean;
 }) {
   const [pendingRole, setPendingRole] = useState<OrganizationRole | null>(null);
   const [changingRole, setChangingRole] = useState(false);
@@ -176,14 +177,23 @@ export function MemberAccessControls({
         </div>
       )}
       {showPermissionControl && onPermissionsChange && orgRole === "admin" && (
-        <div className={permissionActionClassName}>
-          <Button
-            type="button"
-            className={`dg-btn dg-btn-secondary${permissionActionClassName ? " w-full" : " dg-btn-sm"}`}
-            onClick={() => setShowPermissions(true)}
-          >
-            Edit permissions
-          </Button>
+        <div>
+          {permissionsAsLink ? (
+            <StaffPanelLinkButton
+              onClick={() => setShowPermissions(true)}
+              aria-label="Edit permissions"
+            >
+              Edit
+            </StaffPanelLinkButton>
+          ) : (
+            <Button
+              type="button"
+              className="dg-btn dg-btn-secondary dg-btn-sm"
+              onClick={() => setShowPermissions(true)}
+            >
+              Edit permissions
+            </Button>
+          )}
           {showPermissions && (
             <PermissionsEditor
               title="Edit permissions"

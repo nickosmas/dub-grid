@@ -126,22 +126,23 @@ describe("settings help cleanup", () => {
     expect(screen.queryByRole("button", { name: "Help" })).not.toBeInTheDocument();
   });
 
-  it("names what the role checkbox does once, in the column heading", () => {
+  it("names a role's switch once, and says what it does", () => {
     render(
       <StringListSettings
         label="Roles"
-        items={[scheduleRole, { ...scheduleRole, id: 32, name: "Lead", abbr: "LEAD" }] as never}
+        items={[scheduleRole] as never}
         onSave={vi.fn().mockResolvedValue(undefined)}
         placeholder="e.g. Charge Nurse"
-        initialEditing
         showScheduleRoleToggle
       />,
     );
 
-    const editRow = screen.getByDisplayValue("Supervisor").closest(".dg-settings-reorder-item");
-    expect(screen.getAllByText("Can limit jobs", { ignore: ".sr-only" })).toHaveLength(1);
-    expect(editRow).toHaveStyle({ alignItems: "start" });
-    expect(editRow?.querySelector('input[type="checkbox"]')).toHaveClass("dg-checkbox");
+    fireEvent.click(screen.getByRole("button", { name: "Edit Supervisor" }));
+
+    expect(screen.getAllByRole("switch", { name: "Can limit jobs" })).toHaveLength(1);
+    expect(
+      screen.getByText("You can choose this role under Who can work it in Jobs."),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Help" })).not.toBeInTheDocument();
   });
 
@@ -185,13 +186,11 @@ describe("settings help cleanup", () => {
       />,
     );
 
-    fireEvent.click(screen.getByText("Office"));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Office" }));
 
     expect(screen.queryByText("Job logic")).not.toBeInTheDocument();
     expect(screen.getByText("Work outside a shift, like Office.")).toBeInTheDocument();
-    expect(
-      screen.getAllByText("Who can work this job. Choose nothing to allow anyone.").length,
-    ).toBeGreaterThan(0);
+    expect(screen.getByText("Check nothing to let anyone work it.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Help" })).not.toBeInTheDocument();
   });
 

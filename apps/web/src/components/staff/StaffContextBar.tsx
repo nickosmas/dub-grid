@@ -12,10 +12,9 @@ import {
 import { GripVertical } from "lucide-react";
 import { Department, Employee, FocusArea, NamedItem, Invitation } from "@/types";
 import { Button } from "@/components/Button";
-import { CloseButton } from "@/components/ui/CloseButton";
 import { getEditorDismissLabel } from "@/components/ui/editor-action-labels";
-import { ClearFiltersButton } from "@/components/ClearFiltersButton";
 import { useIsInSandbox } from "@/hooks";
+import { FilterChips, type FilterChip } from "./FilterChips";
 import { STAFF_ACCOUNT_STATE_LABELS } from "./staff-account-state";
 import type {
   AccountStateFilter,
@@ -80,8 +79,9 @@ interface StaffContextBarProps {
 }
 
 const MODE_BAR_CLASS =
-  "flex items-center flex-wrap gap-x-3 gap-y-2 px-4 py-2.5 rounded-[var(--dg-btn-radius)] border border-[var(--dg-color-control-active-border)] bg-[var(--dg-color-control-active-bg)]";
-const MODE_BAR_TITLE_CLASS = "text-[13px] font-semibold text-[var(--dg-color-control-active-text)]";
+  "flex items-center flex-wrap gap-x-3 gap-y-2 px-4 py-2.5 rounded-[var(--dg-btn-radius)] border border-[var(--dg-color-border)] bg-[var(--dg-color-surface-footer)]";
+const MODE_BAR_TITLE_CLASS =
+  "text-[length:var(--dg-fs-label)] font-semibold text-[var(--dg-color-text-primary)]";
 
 export function StaffContextBar({
   filterEmploymentType,
@@ -156,16 +156,18 @@ export function StaffContextBar({
   const phonePresenceLabel = joinNames(
     filterPhonePresence.map((presence) => (presence === "present" ? "Has phone" : "Missing phone")),
   );
-  const activeFilterCount = [
-    employmentTypeLabel,
-    departmentName,
-    focusAreaName,
-    certificationName,
-    roleName,
-    accountLabel,
-    orgRoleLabel,
-    phonePresenceLabel,
-  ].filter(Boolean).length;
+  const chips = [
+    { name: "Employment", value: employmentTypeLabel, onClear: onClearEmploymentType },
+    { name: departmentLabel, value: departmentName, onClear: onClearDepartment },
+    { name: focusAreaLabel, value: focusAreaName, onClear: onClearFocusArea },
+    { name: certificationLabel, value: certificationName, onClear: onClearCertification },
+    { name: roleLabel, value: roleName, onClear: onClearRole },
+    { name: "Account", value: accountLabel, onClear: onClearAccount },
+    { name: "Access role", value: orgRoleLabel, onClear: onClearOrgRole },
+    { name: "Phone", value: phonePresenceLabel, onClear: onClearPhonePresence },
+  ].flatMap(({ name, value, onClear }): FilterChip[] =>
+    value ? [{ label: `${name}: ${value}`, onClear }] : [],
+  );
 
   // Bulk action helpers
   const selectedEmployees = showBulk ? displayList.filter((e) => selectedIds.has(e.id)) : [];
@@ -188,49 +190,11 @@ export function StaffContextBar({
     statusPlans.some((plan) => plan.action === action),
   );
 
+  if (!isVisible) return null;
+
   return (
-    <div
-      className={`overflow-hidden transition-all duration-150 ease-out ${
-        isVisible ? "max-h-40 opacity-100" : "max-h-0 opacity-0 !mb-0"
-      }`}
-    >
-      {/* Filter pills */}
-      {showFilters && (
-        <div className="flex items-center gap-2 flex-wrap px-4 py-2 border-b border-[var(--dg-color-border-light)] bg-[var(--dg-color-bg)]">
-          {employmentTypeLabel && (
-            <FilterPill
-              label={`Employment: ${employmentTypeLabel}`}
-              onClear={onClearEmploymentType}
-            />
-          )}
-          {departmentName && (
-            <FilterPill
-              label={`${departmentLabel}: ${departmentName}`}
-              onClear={onClearDepartment}
-            />
-          )}
-          {focusAreaName && (
-            <FilterPill label={`${focusAreaLabel}: ${focusAreaName}`} onClear={onClearFocusArea} />
-          )}
-          {certificationName && (
-            <FilterPill
-              label={`${certificationLabel}: ${certificationName}`}
-              onClear={onClearCertification}
-            />
-          )}
-          {roleName && <FilterPill label={`${roleLabel}: ${roleName}`} onClear={onClearRole} />}
-          {accountLabel && (
-            <FilterPill label={`Account: ${accountLabel}`} onClear={onClearAccount} />
-          )}
-          {orgRoleLabel && (
-            <FilterPill label={`Access role: ${orgRoleLabel}`} onClear={onClearOrgRole} />
-          )}
-          {phonePresenceLabel && (
-            <FilterPill label={`Phone: ${phonePresenceLabel}`} onClear={onClearPhonePresence} />
-          )}
-          <ClearFiltersButton activeFilterCount={activeFilterCount} onClear={onClearAll} small />
-        </div>
-      )}
+    <div>
+      {showFilters && <FilterChips chips={chips} onClearAll={onClearAll} />}
 
       {/* Bulk action bar */}
       {showBulk && (
@@ -308,14 +272,4 @@ export function StaffContextBar({
 function joinNames(names: readonly (string | undefined)[]): string | null {
   const known = names.filter((name): name is string => Boolean(name));
   return known.length > 0 ? known.join(", ") : null;
-}
-
-// Applied-filter chip: matches <StatusPill>'s neutral tone + adds a close affordance.
-function FilterPill({ label, onClear }: { label: string; onClear: () => void }) {
-  return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-[var(--dg-color-border-light)] bg-[var(--dg-color-bg-secondary)] px-2 py-0.5 text-[length:var(--dg-type-badge-size)] font-medium text-[var(--dg-color-text-secondary)]">
-      {label}
-      <CloseButton size="xs" onClick={onClear} aria-label={`Clear ${label}`} className="ml-0.5" />
-    </span>
-  );
 }

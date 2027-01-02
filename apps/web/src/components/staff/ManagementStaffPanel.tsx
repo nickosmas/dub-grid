@@ -1,16 +1,13 @@
 "use client";
-import { ChevronRight, Clock } from "lucide-react";
 
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useId, useRef, useCallback, useMemo } from "react";
 import { useSlideoverClose, useSlideoverEscape } from "@/hooks/useSlideoverClose";
 import { useInvitationActionConfirm } from "./useInvitationActionConfirm";
 import { singularLabelNoun } from "@dubgrid/domain";
 import { Button } from "@/components/Button";
-import { useTheme } from "next-themes";
 import { createPortal } from "react-dom";
-import Link from "next/link";
 import { AdminPermissions, DirectoryPerson, NamedItem, OrganizationRole } from "@/types";
-import { getInitials, formatRelativeTime, getDirectoryPersonAvatarSeed } from "@/lib/utils";
+import { formatRelativeTime, getDirectoryPersonAvatarSeed } from "@/lib/utils";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { validatePhone, validateRequired } from "@/components/FormField";
 import {
@@ -19,7 +16,7 @@ import {
   normalizeOptionalUsPhone,
   normalizeStaffName,
 } from "@dubgrid/contracts";
-import { CloseButton } from "@/components/ui/CloseButton";
+import { StatusCard } from "@/components/ui/StatusCard";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import { EDITOR_ACTION_LABELS, getEditorDismissLabel } from "@/components/ui/editor-action-labels";
 import { EditorActionRow } from "@/components/ui/editor-action-row";
@@ -30,23 +27,17 @@ import { MemberAccessControls } from "./MemberAccessControls";
 import { InlineRoleSelect } from "./InlineRoleSelect";
 import { AccessInsignia } from "./AccessInsignia";
 import { StaffPanelFooter } from "./StaffPanelFooter";
-import { getAvatarTypography, getAvatarTone } from "@dubgrid/design-tokens";
+import {
+  PermissionCount,
+  StaffPanelHeader,
+  StaffPanelLinkButton,
+  StaffPanelRow,
+  StaffPanelRows,
+} from "./StaffPanelParts";
 import { hasSavedScheduleAssignment } from "./capability-state";
 import { formatDateTimeLabel } from "@/lib/client-facing";
 import { OUTAGE_REASONS } from "@/lib/feature-outage";
 import { useClientFeatureFlags } from "@/hooks/useClientFeatureFlags";
-
-const ROLE_LABELS: Record<string, string> = {
-  super_admin: "Super Admin",
-  admin: "Admin",
-  user: "User",
-};
-
-const ROLE_COLORS: Record<string, { bg: string; text: string }> = {
-  super_admin: { bg: "var(--dg-color-brand-bg)", text: "var(--dg-color-brand)" },
-  admin: { bg: "var(--dg-color-brand-bg)", text: "var(--dg-color-brand)" },
-  user: { bg: "var(--dg-color-border-light)", text: "var(--dg-color-text-muted)" },
-};
 
 interface ManagementStaffDraft {
   firstName: string;
@@ -129,8 +120,8 @@ export function ManagementStaffPanel({
   onAddToSchedule,
   isSelf = false,
 }: ManagementStaffPanelProps) {
-  const { resolvedTheme } = useTheme();
   const { closing, close: closePanel, panelProps } = useSlideoverClose(onClose, { escape: false });
+  const fieldId = useId();
   // The panel asks before revoking or reissuing, so its buttons show a spinner
   // only once the action is confirmed and actually running.
   const { askToConfirm, confirmDialog } = useInvitationActionConfirm();
@@ -288,8 +279,6 @@ export function ManagementStaffPanel({
   const showRevokeInvitationAction = Boolean(
     canManageManagementAccess && isPending && onRevokeInvitation,
   );
-  const showPersonActionFooter =
-    showAddToScheduleAction || showResendInvitationAction || showRevokeInvitationAction;
   const fieldErrors = useMemo(
     () => ({
       firstName:
@@ -415,31 +404,7 @@ export function ManagementStaffPanel({
     person.firstName || person.lastName
       ? `${person.firstName} ${person.lastName}`.trim()
       : person.email;
-  const initials = getInitials(displayName);
-  const avatarTone = getAvatarTone(
-    getDirectoryPersonAvatarSeed(person),
-    resolvedTheme === "dark",
-    person.avatarColor,
-  );
-
-  // Only the invitation states earn a pill. Active/Inactive read as noise on a
-  // page about one person, but an invitation nobody has accepted (or one that
-  // has expired) is not something the rest of the panel says anywhere.
-  const statusConfig = !isPending
-    ? null
-    : isExpired
-      ? {
-          bg: "var(--dg-color-danger-bg)",
-          text: "var(--dg-color-danger-text)",
-          dot: "var(--dg-color-danger)",
-          label: "Expired",
-        }
-      : {
-          bg: "var(--dg-color-warning-bg)",
-          text: "var(--dg-color-warning-text)",
-          dot: "var(--dg-color-warning)",
-          label: "Pending",
-        };
+  const showPermissions = Boolean(onPermissionsChange && person.orgRole === "admin");
 
   const labelStyle: React.CSSProperties = {
     display: "block",
@@ -451,33 +416,31 @@ export function ManagementStaffPanel({
     marginBottom: 6,
   };
 
-  const inputStyle: React.CSSProperties = {
-    width: "100%",
-    padding: "10px 12px",
-    borderWidth: 1,
-    borderStyle: "solid",
-    borderColor: "var(--dg-color-border)",
-    borderRadius: "var(--dg-btn-radius)",
-    fontSize: "var(--dg-fs-body-sm)",
-    color: "var(--dg-color-text-primary)",
-    background: "var(--dg-color-field)",
-    outline: "none",
-  };
+  const errorText = (message: string | null) =>
+    message ? (
+      <div
+        className="mt-1 text-[length:var(--dg-fs-footnote)] text-[var(--dg-color-danger-text)]"
+        role="alert"
+      >
+        {message}
+      </div>
+    ) : null;
+  const inputClass = (error: string | null) =>
+    `dg-input w-full${error ? " !border-[var(--dg-color-danger)]" : ""}`;
 
-  // Role + permission controls, the same ones StaffDetailPanel renders for
-  // on-schedule staff. Self-gates on the callbacks, which the parent passes
-  // only to managers.
-  const showBodyAccessControl = Boolean(onPermissionsChange && person.orgRole === "admin");
-  const accessControls = (
-    <MemberAccessControls
-      orgRole={person.orgRole}
-      adminPermissions={person.adminPermissions}
-      onPermissionsChange={onPermissionsChange}
-      labelStyle={labelStyle}
-      isSelf={isSelf}
-      showRole={false}
-    />
-  );
+  const lastActive =
+    showLastActive && !isPending ? (
+      <StaffPanelRow label="Last active">
+        <MaybeHint
+          content={person.lastSignInAt ? formatDateTimeLabel(person.lastSignInAt) : undefined}
+          side="bottom"
+        >
+          <span>
+            {person.lastSignInAt ? formatRelativeTime(person.lastSignInAt) : "Never signed in"}
+          </span>
+        </MaybeHint>
+      </StaffPanelRow>
+    ) : null;
 
   return createPortal(
     <>
@@ -487,663 +450,287 @@ export function ManagementStaffPanel({
       />
       <div
         {...panelProps}
-        className={`dg-panel dg-panel--x-wide${closing ? " closing" : ""}`}
+        className={`dg-panel${closing ? " closing" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-label="Administrative team member detail"
       >
-        {/* Header */}
-        <div className="staff-detail-header">
-          <CloseButton
-            size="lg"
-            className="staff-detail-header__close"
-            onClick={handleRequestClose}
-            aria-label="Close"
-          />
-
-          {/* Profile card */}
-          <div className="staff-detail-header__profile">
-            <div
-              style={{
-                ...getAvatarTypography(44),
-                width: 44,
-                height: 44,
-                borderRadius: "50%",
-                background: isPending ? "var(--dg-color-surface)" : avatarTone.background,
-                color: isPending ? "var(--dg-color-text-muted)" : avatarTone.textColor,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-                border: isPending ? "1px solid var(--dg-color-border-light)" : undefined,
-              }}
-            >
-              {initials}
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span className="dg-overlay-title staff-detail-header__name">{displayName}</span>
-                <AccessInsignia orgRole={person.orgRole} size="lg" />
-                <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
-                  {isOnSchedule && (
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 4,
-                        padding: "2px 8px",
-                        borderRadius: 20,
-                        fontSize: "var(--dg-fs-footnote)",
-                        fontWeight: 600,
-                        background: "var(--dg-color-today-bg)",
-                        color: "var(--dg-color-today-text)",
-                      }}
-                    >
-                      On Schedule
-                    </span>
-                  )}
-                  {statusConfig && (
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 4,
-                        padding: "2px 8px",
-                        borderRadius: 20,
-                        fontSize: "var(--dg-fs-footnote)",
-                        fontWeight: 600,
-                        background: statusConfig.bg,
-                        color: statusConfig.text,
-                      }}
-                    >
-                      <span
-                        style={{
-                          width: 5,
-                          height: 5,
-                          borderRadius: "50%",
-                          background: statusConfig.dot,
-                          flexShrink: 0,
-                        }}
-                      />
-                      {statusConfig.label}
-                    </span>
-                  )}
-                </div>
-              </div>
-              <div
-                style={{
-                  fontSize: "var(--dg-fs-body-sm)",
-                  color: "var(--dg-color-text-muted)",
-                  marginTop: 4,
-                  overflowWrap: "anywhere",
-                }}
-              >
-                {person.email}
-              </div>
-              {profileHref && (
-                <Link
-                  href={profileHref}
-                  onClick={(event) => {
-                    // Close the panel as part of this click instead of
-                    // leaving it for the route swap to yank away — same
-                    // unsaved-changes guard as the X button/Escape.
-                    if (hasChanges) {
-                      event.preventDefault();
-                      handleRequestClose();
-                      return;
-                    }
-                    closePanel();
-                  }}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 4,
-                    marginTop: 4,
-                    fontSize: "var(--dg-fs-footnote)",
-                    fontWeight: 600,
-                    color: "var(--dg-color-link)",
-                    textDecoration: "none",
-                  }}
-                >
-                  View full profile
-                  <ChevronRight size={10} strokeWidth={2.5} />
-                </Link>
-              )}
-            </div>
-            {onRoleChange && person.orgRole ? (
-              <div data-slot="management-header-access" style={{ flexShrink: 0 }}>
-                <InlineRoleSelect
-                  orgRole={person.orgRole}
-                  onChange={onRoleChange}
-                  isSelf={isSelf}
-                  pendingInvitationEmail={isPending ? effectiveEmail : undefined}
-                />
-              </div>
-            ) : null}
-          </div>
-        </div>
-
-        {/* Scrollable body */}
-        <div
-          style={{
-            flex: 1,
-            minHeight: 0,
-            overflowY: "auto",
-            padding: "16px 20px",
-            display: "flex",
-            flexDirection: "column",
-            gap: 16,
+        <StaffPanelHeader
+          name={displayName}
+          avatarSeed={getDirectoryPersonAvatarSeed(person)}
+          avatarColor={person.avatarColor}
+          plainAvatar={isPending}
+          marks={<AccessInsignia orgRole={person.orgRole} size="lg" />}
+          profileHref={profileHref}
+          onProfileClick={(event) => {
+            // Closes with this click, behind the same unsaved-changes guard as
+            // the X, rather than leaving it for the route swap to yank away.
+            if (hasChanges) {
+              event.preventDefault();
+              handleRequestClose();
+              return;
+            }
+            closePanel();
           }}
+          onClose={handleRequestClose}
+          closeLabel="Close"
+        />
+
+        <div
+          style={{ flex: 1, minHeight: 0, overflowY: "auto" }}
+          className="flex flex-col gap-4 px-5 pb-5"
         >
+          <div>
+            {isPending ? (
+              <StatusCard
+                aria-label="Invitation"
+                icon={isExpired ? "mailExpired" : "mail"}
+                title={isExpired ? "Invite expired" : "Invited, hasn't joined"}
+                detail={person.email || null}
+                action={
+                  showResendInvitationAction || showRevokeInvitationAction ? (
+                    <div className="flex shrink-0 items-center gap-1">
+                      {showResendInvitationAction ? (
+                        <MaybeHint content={canSendEmail ? null : OUTAGE_REASONS.sendInvitation}>
+                          <Button
+                            onClick={handleResend}
+                            aria-label="Resend invitation"
+                            disabled={resending || !canSendEmail}
+                            className="dg-btn dg-btn-sm dg-btn-secondary"
+                          >
+                            <ButtonLoading loading={resending} spinnerSize={14}>
+                              Resend
+                            </ButtonLoading>
+                          </Button>
+                        </MaybeHint>
+                      ) : null}
+                      {showRevokeInvitationAction ? (
+                        <Button
+                          onClick={handleRevoke}
+                          aria-label="Revoke invitation"
+                          disabled={revoking}
+                          className="dg-btn dg-btn-sm dg-btn-danger"
+                        >
+                          <ButtonLoading loading={revoking} spinnerSize={14}>
+                            Revoke
+                          </ButtonLoading>
+                        </Button>
+                      ) : null}
+                    </div>
+                  ) : null
+                }
+              />
+            ) : null}
+            <StaffPanelRows>
+              {person.orgRole && (onRoleChange || !canManageManagementAccess) ? (
+                <StaffPanelRow label="Access role" slot="management-access-role">
+                  <InlineRoleSelect
+                    orgRole={person.orgRole}
+                    onChange={onRoleChange}
+                    isSelf={isSelf && Boolean(onRoleChange)}
+                    pendingInvitationEmail={isPending ? effectiveEmail : undefined}
+                  />
+                </StaffPanelRow>
+              ) : null}
+              {showPermissions ? (
+                <StaffPanelRow label="Permissions" slot="management-permissions">
+                  <PermissionCount permissions={person.adminPermissions} />
+                  <MemberAccessControls
+                    orgRole={person.orgRole}
+                    adminPermissions={person.adminPermissions}
+                    onPermissionsChange={onPermissionsChange}
+                    isSelf={isSelf}
+                    showRole={false}
+                    permissionsAsLink
+                  />
+                </StaffPanelRow>
+              ) : null}
+              {!canManageManagementAccess && personDepts.length > 0 ? (
+                <StaffPanelRow label={departmentLabel}>
+                  {personDepts.map((department) => department.name).join(", ")}
+                </StaffPanelRow>
+              ) : null}
+              {showAddToScheduleAction && onAddToSchedule ? (
+                <StaffPanelRow label="Schedule" slot="management-schedule">
+                  <span className="text-[var(--dg-color-text-muted)]">Not on the schedule</span>
+                  <StaffPanelLinkButton onClick={() => onAddToSchedule(person)}>
+                    Add to schedule
+                  </StaffPanelLinkButton>
+                </StaffPanelRow>
+              ) : null}
+              {!canManageManagementAccess ? (
+                <>
+                  {lastActive}
+                  {person.email ? (
+                    <StaffPanelRow label="Email">
+                      <a
+                        href={`mailto:${person.email}`}
+                        className="text-[var(--dg-color-link)] no-underline hover:underline"
+                      >
+                        {person.email}
+                      </a>
+                    </StaffPanelRow>
+                  ) : null}
+                  {person.phone ? (
+                    <StaffPanelRow label="Phone">
+                      <a
+                        href={`tel:${person.phone}`}
+                        className="text-[var(--dg-color-link)] no-underline hover:underline"
+                      >
+                        {person.phone}
+                      </a>
+                    </StaffPanelRow>
+                  ) : null}
+                </>
+              ) : null}
+            </StaffPanelRows>
+          </div>
+
           {/* On-schedule people never reach this panel: MembersSection routes
               them to StaffDetailPanel/StaffReadOnlyDetailPanel instead, so
               every field is editable from whichever list they're opened
               from. This panel only ever handles management-only members and
               pending invites. */}
           {canManageManagementAccess && (
-            <>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: 12,
-                }}
-              >
+            <section className="flex flex-col gap-3" aria-labelledby={`${fieldId}-details`}>
+              <h3 id={`${fieldId}-details`} className="dg-type-content-group-heading m-0">
+                Details
+              </h3>
+              <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
                 <div>
-                  <label style={labelStyle}>
-                    First name <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
+                  <label htmlFor={`${fieldId}-first`} style={labelStyle}>
+                    First name <span className="text-[var(--dg-color-danger-text)]">*</span>
                   </label>
                   <input
+                    id={`${fieldId}-first`}
+                    className={inputClass(fieldErrors.firstName)}
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
                     onBlur={() => markTouched("firstName")}
-                    style={
-                      fieldErrors.firstName
-                        ? { ...inputStyle, borderColor: "var(--dg-color-danger)" }
-                        : inputStyle
-                    }
                   />
-                  {fieldErrors.firstName && (
-                    <div
-                      style={{
-                        fontSize: "var(--dg-fs-footnote)",
-                        color: "var(--dg-color-danger-text)",
-                        marginTop: 4,
-                      }}
-                      role="alert"
-                    >
-                      {fieldErrors.firstName}
-                    </div>
-                  )}
+                  {errorText(fieldErrors.firstName)}
                 </div>
                 <div>
-                  <label style={labelStyle}>
-                    Last name <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
+                  <label htmlFor={`${fieldId}-last`} style={labelStyle}>
+                    Last name <span className="text-[var(--dg-color-danger-text)]">*</span>
                   </label>
                   <input
+                    id={`${fieldId}-last`}
+                    className={inputClass(fieldErrors.lastName)}
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
                     onBlur={() => markTouched("lastName")}
-                    style={
-                      fieldErrors.lastName
-                        ? { ...inputStyle, borderColor: "var(--dg-color-danger)" }
-                        : inputStyle
-                    }
                   />
-                  {fieldErrors.lastName && (
-                    <div
-                      style={{
-                        fontSize: "var(--dg-fs-footnote)",
-                        color: "var(--dg-color-danger-text)",
-                        marginTop: 4,
-                      }}
-                      role="alert"
-                    >
-                      {fieldErrors.lastName}
+                  {errorText(fieldErrors.lastName)}
+                </div>
+                <div>
+                  <label htmlFor={`${fieldId}-phone`} style={labelStyle}>
+                    Phone
+                  </label>
+                  <input
+                    id={`${fieldId}-phone`}
+                    className={inputClass(fieldErrors.phone)}
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    onBlur={() => {
+                      markTouched("phone");
+                      if (!validatePhone(phone)) {
+                        setPhone(normalizeOptionalUsPhone(phone));
+                      }
+                    }}
+                    placeholder="Optional"
+                  />
+                  {errorText(fieldErrors.phone)}
+                </div>
+                <div>
+                  <label htmlFor={`${fieldId}-email`} style={labelStyle}>
+                    Email
+                  </label>
+                  <input
+                    id={`${fieldId}-email`}
+                    className={inputClass(fieldErrors.email)}
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    onBlur={() => markTouched("email")}
+                    placeholder="Optional"
+                    disabled={emailReadOnly}
+                  />
+                  {emailReadOnly && (
+                    <div className="mt-1 text-[length:var(--dg-fs-footnote)] text-[var(--dg-color-text-muted)]">
+                      Edit in Staff details.
                     </div>
                   )}
+                  {errorText(fieldErrors.email)}
                 </div>
-              </div>
-
-              <div>
-                <label style={labelStyle}>
-                  Email{" "}
-                  <span style={{ fontWeight: 400, color: "var(--dg-color-text-muted)" }}>
-                    (optional)
-                  </span>
-                </label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  onBlur={() => markTouched("email")}
-                  placeholder="name@example.com"
-                  disabled={emailReadOnly}
-                  style={
-                    fieldErrors.email
-                      ? { ...inputStyle, borderColor: "var(--dg-color-danger)" }
-                      : inputStyle
-                  }
-                />
-                {emailReadOnly && (
-                  <div
-                    style={{
-                      marginTop: 4,
-                      fontSize: "var(--dg-fs-footnote)",
-                      color: "var(--dg-color-text-muted)",
-                    }}
-                  >
-                    Edit in Staff details.
-                  </div>
-                )}
-                {fieldErrors.email && (
-                  <div
-                    style={{
-                      color: "var(--dg-color-danger-text)",
-                      fontSize: "var(--dg-fs-footnote)",
-                      marginTop: 4,
-                    }}
-                    role="alert"
-                  >
-                    {fieldErrors.email}
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <label style={labelStyle}>Phone</label>
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  onBlur={() => {
-                    markTouched("phone");
-                    if (!validatePhone(phone)) {
-                      setPhone(normalizeOptionalUsPhone(phone));
-                    }
-                  }}
-                  placeholder="Optional"
-                  style={
-                    fieldErrors.phone
-                      ? { ...inputStyle, borderColor: "var(--dg-color-danger)" }
-                      : inputStyle
-                  }
-                />
-                {fieldErrors.phone && (
-                  <div
-                    style={{
-                      color: "var(--dg-color-danger-text)",
-                      fontSize: "var(--dg-fs-footnote)",
-                      marginTop: 4,
-                    }}
-                    role="alert"
-                  >
-                    {fieldErrors.phone}
-                  </div>
-                )}
               </div>
 
               {departments.length > 0 && (
                 <div>
-                  <label style={labelStyle}>{departmentLabel}</label>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  <span style={labelStyle}>{departmentLabel}</span>
+                  <div role="group" aria-label={departmentLabel} className="flex flex-wrap gap-2">
                     {departments.map((department) => (
                       <SelectableTag
                         key={department.id}
                         selected={deptIds.includes(department.id)}
                         onClick={() => toggleDepartment(department.id)}
-                        padding="5px 12px"
                       >
                         {department.name}
                       </SelectableTag>
                     ))}
                   </div>
-                  {fieldErrors.managementDepartmentIds && (
-                    <div
-                      style={{
-                        fontSize: "var(--dg-fs-footnote)",
-                        color: "var(--dg-color-danger-text)",
-                        marginTop: 4,
-                      }}
-                      role="alert"
-                    >
-                      {fieldErrors.managementDepartmentIds}
-                    </div>
-                  )}
+                  {errorText(fieldErrors.managementDepartmentIds)}
                 </div>
               )}
-
-              {showBodyAccessControl && (
-                <div data-slot="management-body-access">{accessControls}</div>
-              )}
-            </>
-          )}
-
-          {/* Read-only for non-admins */}
-          {!canManageManagementAccess && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-              {/* Contact section */}
-              <div>
-                <div className="dg-type-content-group-heading" style={{ marginBottom: 8 }}>
-                  Contact
-                </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  <a
-                    href={`mailto:${person.email}`}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 10,
-                      padding: "10px 14px",
-                      background: "var(--dg-color-bg-secondary)",
-                      borderRadius: "var(--dg-radius-sm)",
-                      textDecoration: "none",
-                      color: "var(--dg-color-text-secondary)",
-                      fontSize: "var(--dg-fs-body-sm)",
-                    }}
-                  >
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      style={{
-                        color: "var(--dg-color-text-secondary)",
-                        flexShrink: 0,
-                      }}
-                    >
-                      <rect x="2" y="4" width="20" height="16" rx="2" />
-                      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                    </svg>
-                    {person.email}
-                  </a>
-                  {person.phone && (
-                    <a
-                      href={`tel:${person.phone}`}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 10,
-                        padding: "10px 14px",
-                        background: "var(--dg-color-bg-secondary)",
-                        borderRadius: "var(--dg-radius-sm)",
-                        textDecoration: "none",
-                        color: "var(--dg-color-text-secondary)",
-                        fontSize: "var(--dg-fs-body-sm)",
-                      }}
-                    >
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        style={{
-                          color: "var(--dg-color-text-secondary)",
-                          flexShrink: 0,
-                        }}
-                      >
-                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
-                      </svg>
-                      {person.phone}
-                    </a>
-                  )}
-                </div>
-              </div>
-
-              {/* Details section */}
-              {(person.orgRole ||
-                personDepts.length > 0 ||
-                (showLastActive && !isPending && person.lastSignInAt !== null)) && (
-                <div>
-                  <div className="dg-type-content-group-heading" style={{ marginBottom: 10 }}>
-                    Details
-                  </div>
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 14,
-                    }}
-                  >
-                    {person.orgRole && (
-                      <div>
-                        <div
-                          style={{
-                            fontSize: "var(--dg-type-field-title-size)",
-                            fontWeight: "var(--dg-type-field-title-weight)",
-                            color: "var(--dg-type-field-title-color)",
-                            letterSpacing: "var(--dg-type-field-title-letter-spacing)",
-                            lineHeight: "var(--dg-type-field-title-line-height)",
-                            marginBottom: 4,
-                          }}
-                        >
-                          Access role
-                        </div>
-                        <span
-                          style={{
-                            display: "inline-flex",
-                            padding: "3px 10px",
-                            borderRadius: 999,
-                            fontSize: "var(--dg-fs-caption)",
-                            fontWeight: 600,
-                            background:
-                              ROLE_COLORS[person.orgRole]?.bg ?? "var(--dg-color-border-light)",
-                            color:
-                              ROLE_COLORS[person.orgRole]?.text ?? "var(--dg-color-text-muted)",
-                          }}
-                        >
-                          {ROLE_LABELS[person.orgRole] ?? person.orgRole}
-                        </span>
-                      </div>
-                    )}
-
-                    {personDepts.length > 0 && (
-                      <div>
-                        <div
-                          style={{
-                            fontSize: "var(--dg-type-field-title-size)",
-                            fontWeight: "var(--dg-type-field-title-weight)",
-                            color: "var(--dg-type-field-title-color)",
-                            letterSpacing: "var(--dg-type-field-title-letter-spacing)",
-                            lineHeight: "var(--dg-type-field-title-line-height)",
-                            marginBottom: 4,
-                          }}
-                        >
-                          {departmentLabel}
-                        </div>
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                          {personDepts.map((d) => (
-                            <span
-                              key={d.id}
-                              style={{
-                                padding: "4px 10px",
-                                borderRadius: 999,
-                                background: "var(--dg-color-bg-secondary)",
-                                fontSize: "var(--dg-fs-caption)",
-                                fontWeight: 500,
-                                color: "var(--dg-color-text-secondary)",
-                              }}
-                            >
-                              {d.name}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {showLastActive && !isPending && (
-                      <div>
-                        <div
-                          style={{
-                            fontSize: "var(--dg-type-field-title-size)",
-                            fontWeight: "var(--dg-type-field-title-weight)",
-                            color: "var(--dg-type-field-title-color)",
-                            textTransform: "none" as const,
-                            letterSpacing: "var(--dg-type-field-title-letter-spacing)",
-                            marginBottom: 4,
-                          }}
-                        >
-                          Last active
-                        </div>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 6,
-                            fontSize: "var(--dg-fs-body-sm)",
-                            color: "var(--dg-color-text-secondary)",
-                          }}
-                        >
-                          <Clock
-                            size={14}
-                            style={{
-                              color: "var(--dg-color-text-faint)",
-                              flexShrink: 0,
-                            }}
-                          />
-                          <MaybeHint
-                            content={
-                              person.lastSignInAt
-                                ? formatDateTimeLabel(person.lastSignInAt)
-                                : undefined
-                            }
-                            side="bottom"
-                          >
-                            <span>
-                              {person.lastSignInAt
-                                ? formatRelativeTime(person.lastSignInAt)
-                                : "Never signed in"}
-                            </span>
-                          </MaybeHint>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
+            </section>
           )}
         </div>
 
-        <StaffPanelFooter
-          actions={
-            showPersonActionFooter ? (
-              <div className="flex flex-col gap-2.5">
-                {/* Add to schedule — show for any linked management user who
-                    isn't already on the schedule grid. The old `source ===
-                    "user_only"` check fell apart once every member got an
-                    employees row (Flow B + seed backfill); now we gate on the
-                    same "appears on schedule" signal used everywhere else
-                    (focusAreaIds). */}
-                {showAddToScheduleAction && onAddToSchedule && (
+        {canManageManagementAccess ? (
+          <StaffPanelFooter>
+            <EditorActionRow
+              secondaryAction={
+                <Button
+                  onClick={handleDismissClick}
+                  disabled={saving}
+                  className="dg-btn dg-btn-secondary"
+                >
+                  {dismissLabel}
+                </Button>
+              }
+              primaryAction={
+                <MaybeHint
+                  content={
+                    saving
+                      ? null
+                      : !currentDraft.firstName || !currentDraft.lastName
+                        ? "Enter a first and last name"
+                        : currentDraft.managementDepartmentIds.length === 0
+                          ? `Pick a ${singularLabelNoun(departmentLabel)}`
+                          : null
+                  }
+                >
                   <Button
-                    onClick={() => onAddToSchedule(person)}
-                    className="dg-btn dg-btn-secondary"
-                    style={{ width: "100%" }}
+                    onClick={handleSave}
+                    disabled={
+                      saving ||
+                      !hasChanges ||
+                      !currentDraft.firstName ||
+                      !currentDraft.lastName ||
+                      currentDraft.managementDepartmentIds.length === 0
+                    }
+                    className="dg-btn dg-btn-primary"
                   >
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="mr-2"
-                    >
-                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                      <line x1="16" y1="2" x2="16" y2="6" />
-                      <line x1="8" y1="2" x2="8" y2="6" />
-                      <line x1="3" y1="10" x2="21" y2="10" />
-                    </svg>
-                    Add to schedule
-                  </Button>
-                )}
-
-                {showResendInvitationAction && (
-                  <MaybeHint content={canSendEmail ? null : OUTAGE_REASONS.sendInvitation}>
-                    <Button
-                      onClick={handleResend}
-                      disabled={resending || !canSendEmail}
-                      className="dg-btn dg-btn-secondary"
-                      style={{ width: "100%" }}
-                    >
-                      <ButtonLoading loading={resending} spinnerSize={14}>
-                        Resend Invitation
-                      </ButtonLoading>
-                    </Button>
-                  </MaybeHint>
-                )}
-
-                {showRevokeInvitationAction && (
-                  <Button
-                    onClick={handleRevoke}
-                    disabled={revoking}
-                    className="dg-btn dg-btn-danger"
-                    style={{ width: "100%", color: "var(--dg-color-danger-text)" }}
-                  >
-                    <ButtonLoading loading={revoking} spinnerSize={14}>
-                      Revoke invitation
+                    <ButtonLoading loading={saving} spinnerSize={16}>
+                      {EDITOR_ACTION_LABELS.save}
                     </ButtonLoading>
                   </Button>
-                )}
-              </div>
-            ) : undefined
-          }
-          editorActions={
-            canManageManagementAccess ? (
-              <EditorActionRow
-                secondaryAction={
-                  <Button
-                    onClick={handleDismissClick}
-                    disabled={saving}
-                    className="dg-btn dg-btn-secondary"
-                  >
-                    {dismissLabel}
-                  </Button>
-                }
-                primaryAction={
-                  <MaybeHint
-                    content={
-                      saving
-                        ? null
-                        : !currentDraft.firstName || !currentDraft.lastName
-                          ? "Enter a first and last name"
-                          : currentDraft.managementDepartmentIds.length === 0
-                            ? `Pick a ${singularLabelNoun(departmentLabel)}`
-                            : null
-                    }
-                  >
-                    <Button
-                      onClick={handleSave}
-                      disabled={
-                        saving ||
-                        !hasChanges ||
-                        !currentDraft.firstName ||
-                        !currentDraft.lastName ||
-                        currentDraft.managementDepartmentIds.length === 0
-                      }
-                      className="dg-btn dg-btn-primary"
-                    >
-                      <ButtonLoading loading={saving} spinnerSize={16}>
-                        {EDITOR_ACTION_LABELS.save}
-                      </ButtonLoading>
-                    </Button>
-                  </MaybeHint>
-                }
-              />
-            ) : undefined
-          }
-        />
+                </MaybeHint>
+              }
+            />
+          </StaffPanelFooter>
+        ) : null}
 
         {unsavedChangesDialog}
         {confirmDialog}

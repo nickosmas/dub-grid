@@ -304,7 +304,59 @@ describe("StaffDetailPage", () => {
 
     const record = await screen.findByTestId("person-record");
     expect(within(record).getByText("Joined").nextElementSibling).toHaveTextContent(JOINED_DAY);
-    expect(accountFieldShowing("Linked account")).toBeDefined();
+    expect(accountFieldShowing("Joined")).toBeDefined();
+  });
+
+  it("shows the three figures on every tab", async () => {
+    for (const tab of ["account", "schedule", "activity"]) {
+      searchParams.set("tab", tab);
+      const { unmount } = renderPage();
+      const cards = await screen.findByTestId("person-stat-cards");
+      expect(await within(cards).findByRole("heading", { name: "Next shift" })).toBeInTheDocument();
+      expect(within(cards).getByText("No shifts in the next 90 days.")).toBeInTheDocument();
+      expect(within(cards).getByRole("heading", { name: /^Absences in / })).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("leaves the figures out for someone who is never scheduled", async () => {
+    vi.mocked(fetchEmployeeById).mockResolvedValue({ ...employee, focusAreaIds: [] } as never);
+    vi.mocked(useDirectory).mockReturnValue({
+      directory: [{ employeeId: "emp-2", isManagementUser: true, managementDepartmentIds: [3] }],
+      refresh: vi.fn(),
+    } as never);
+    renderPage();
+    await findPage();
+
+    expect(screen.queryByTestId("person-stat-cards")).not.toBeInTheDocument();
+    expect(fetchEmployeeShifts).not.toHaveBeenCalled();
+  });
+
+  it("says when the figures couldn't load, and loads them again on Try again", async () => {
+    vi.mocked(fetchEmployeeShifts).mockRejectedValueOnce(new Error("offline"));
+    renderPage();
+
+    const failed = await screen.findByRole("region", { name: "Shifts and absences" });
+    expect(failed).toHaveTextContent("We couldn't load their shifts and absences.");
+    fireEvent.click(within(failed).getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("No shifts in the next 90 days.")).toBeInTheDocument();
+  });
+
+  it("never shows details as saved until they are, so a failed save keeps what was typed", async () => {
+    let fail: (reason: Error) => void = () => undefined;
+    vi.mocked(updateEmployee).mockReturnValue(
+      new Promise((_resolve, reject) => {
+        fail = reject;
+      }) as never,
+    );
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Save details" }));
+    await waitFor(() => expect(updateEmployee).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole("heading", { level: 1, name: "Ada Lovelace" })).toBeInTheDocument();
+    fail(new Error("offline"));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(screen.getByRole("heading", { level: 1, name: "Ada Lovelace" })).toBeInTheDocument();
   });
 
   it("keeps the joined date on screen after a save whose response carries none", async () => {

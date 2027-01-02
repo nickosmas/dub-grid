@@ -1,8 +1,8 @@
 "use client";
 
-import { changeFailedMessage } from "@/lib/organization-view-cookie";
-import { ChevronDown } from "lucide-react";
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { DEFAULT_ORGANIZATION_LABELS, pluralLabelNoun } from "@dubgrid/domain";
+import { toast } from "sonner";
 import type {
   AssignableShiftOption,
   CoverageRequirement,
@@ -10,755 +10,130 @@ import type {
   JobDefinition,
   NamedItem,
   ShiftCategory,
-  ShiftDisplayMode,
 } from "@/types";
-import { saveCoverageRequirementsBatch } from "@/features/settings/client";
 import { Button } from "@/components/Button";
-import { buildShiftDisplayParts, getQualificationSeniorityRank } from "@/lib/assignable-shifts";
-import {
-  getJobPlacementShiftPool,
-  resolveJobColorsForShift,
-  resolveJobTimesForShift,
-} from "@/lib/job-placement";
-import { isRegularStaffSystemJob } from "@/lib/system-jobs";
-import { toast } from "sonner";
-import * as Sentry from "@/lib/sentry";
 import { EmptyState } from "@/components/EmptyState";
-import { useNavigationGuard } from "@/components/NavigationGuardProvider";
-import { EditorActionRow } from "@/components/ui/editor-action-row";
-import { EDITOR_ACTION_LABELS } from "@/components/ui/editor-action-labels";
 import { NumberField } from "@/components/ui/number-field";
-import { ButtonLoading } from "@/components/ButtonSpinner";
-import { pluralLabelNoun, DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
-import { useMediaQuery, MOBILE } from "@/hooks";
+import { UnsavedChangesBar, UnsavedChangesScope } from "@/components/ui/UnsavedChangesBar";
+import { saveCoverageRequirementsBatch } from "@/features/settings/client";
+import { changeFailedMessage } from "@/lib/organization-view-cookie";
+import * as Sentry from "@/lib/sentry";
+import { DaysAndMaxDialog } from "./coverage/DaysAndMaxDialog";
+import {
+  buildCoverageOptions,
+  buildCoverageTable,
+  buildDraft,
+  draftRequirements,
+  isCoverageTargetOption,
+  isSameAllWeek,
+  requirementKey,
+  requirementMatchesOption,
+  serializeDraft,
+  summarizeDays,
+  withConsistentMaximum,
+  type CoverageDraft,
+  type CoverageTable,
+} from "./coverage/coverage-table";
+import { SectionCard } from "./shared";
 
-const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-const FIELD_TITLE_STYLE: React.CSSProperties = {
-  fontSize: "var(--dg-type-field-title-size)",
-  fontWeight: "var(--dg-type-field-title-weight)",
-  color: "var(--dg-type-field-title-color)",
-  letterSpacing: "var(--dg-type-field-title-letter-spacing)",
-  lineHeight: "var(--dg-type-field-title-line-height)",
-};
-
-const CHECKBOX_LABEL_STYLE: React.CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: 8,
-  fontSize: "var(--dg-fs-label)",
-  color: "var(--dg-color-text-secondary)",
-};
-
-const FIELD_ROW_STYLE: React.CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "112px 120px",
-  alignItems: "center",
-  gap: 10,
-};
-
-type CoverageDraft = {
-  everyDay: boolean;
-  values: number[];
-  /** The most Auto-build schedules on any day; null for no limit. */
-  maxStaff: number | null;
-};
-
-function largestMinimum(draft: CoverageDraft): number {
-  return Math.max(0, ...draft.values);
-}
-
-/**
- * The maximum follows the minimum up, and goes when nothing is required,
- * so a draft never holds a maximum below its minimum or one nothing saves.
- */
-function withConsistentMaximum(draft: CoverageDraft): CoverageDraft {
-  if (draft.maxStaff == null) return draft;
-  const minimum = largestMinimum(draft);
-  if (minimum <= 0) return { ...draft, maxStaff: null };
-  return draft.maxStaff < minimum ? { ...draft, maxStaff: minimum } : draft;
-}
-
-type CoverageOptionSection = {
+/** One job on one shift in one schedule area. */
+interface CoverageCell {
   key: string;
-  title: string;
-  options: AssignableShiftOption[];
-  sortOrder: number;
-  isShiftless: boolean;
-};
-
-function requirementKey(
-  focusAreaId: number,
-  option: Pick<AssignableShiftOption, "jobId" | "shiftId">,
-): string {
-  return `${focusAreaId}:${option.jobId}:${option.shiftId ?? "null"}`;
-}
-
-function requirementMatchesOption(
-  requirement: CoverageRequirement,
-  option: Pick<AssignableShiftOption, "jobId" | "shiftId">,
-): boolean {
-  return (
-    requirement.jobId === option.jobId &&
-    (requirement.preferredShiftId ?? null) === (option.shiftId ?? null)
-  );
-}
-
-function buildDraft(
-  requirements: CoverageRequirement[],
-  focusAreaId: number,
-  option: Pick<AssignableShiftOption, "jobId" | "shiftId">,
-): CoverageDraft {
-  const matching = requirements.filter(
-    (requirement) =>
-      requirement.focusAreaId === focusAreaId && requirementMatchesOption(requirement, option),
-  );
-
-  if (matching.length === 0) {
-    return {
-      everyDay: true,
-      values: [0],
-      maxStaff: null,
-    };
-  }
-
-  // Every row of a requirement carries the same maximum.
-  const maxStaff = matching[0].maxStaff ?? null;
-  const everyDay = matching.find((requirement) => requirement.dayOfWeek == null);
-  if (everyDay) {
-    return {
-      everyDay: true,
-      values: [everyDay.minStaff],
-      maxStaff,
-    };
-  }
-
-  return {
-    everyDay: false,
-    values: Array.from(
-      { length: 7 },
-      (_, index) => matching.find((requirement) => requirement.dayOfWeek === index)?.minStaff ?? 0,
-    ),
-    maxStaff,
-  };
-}
-
-function serializeDraft(draft: CoverageDraft): string {
-  return JSON.stringify({
-    everyDay: draft.everyDay,
-    values: draft.values,
-    maxStaff: draft.maxStaff,
-  });
-}
-
-function serializeDrafts(drafts: Record<string, CoverageDraft>): string {
-  return Object.keys(drafts)
-    .sort()
-    .map((key) => `${key}=${serializeDraft(drafts[key])}`)
-    .join("|");
-}
-
-function CoveragePreview({ draft }: { draft: CoverageDraft }) {
-  const numberStyle: React.CSSProperties = {
-    color: "var(--dg-color-text-primary)",
-    fontWeight: 700,
-    fontSize: "var(--dg-fs-body-sm)",
-    fontVariantNumeric: "tabular-nums",
-    lineHeight: 1,
-  };
-  const labelStyle: React.CSSProperties = {
-    color: "var(--dg-type-field-title-color)",
-    fontSize: "var(--dg-type-field-title-size)",
-    letterSpacing: "var(--dg-type-field-title-letter-spacing)",
-    lineHeight: "var(--dg-type-field-title-line-height)",
-    fontWeight: "var(--dg-type-field-title-weight)",
-  };
-  const emptyStyle: React.CSSProperties = {
-    color: "var(--dg-color-text-faint)",
-    fontStyle: "italic",
-    fontSize: "var(--dg-fs-caption)",
-  };
-
-  const maximum =
-    draft.maxStaff != null ? (
-      <span style={{ display: "inline-flex", alignItems: "baseline", gap: 6 }}>
-        <span style={labelStyle}>Max</span>
-        <span style={numberStyle}>{draft.maxStaff}</span>
-      </span>
-    ) : null;
-
-  if (draft.everyDay) {
-    const value = draft.values[0] ?? 0;
-    if (value <= 0) return <span style={emptyStyle}>No requirement</span>;
-    return (
-      <span
-        style={{
-          display: "inline-flex",
-          flexWrap: "wrap",
-          gap: "4px 12px",
-          alignItems: "baseline",
-        }}
-      >
-        <span style={{ display: "inline-flex", alignItems: "baseline", gap: 6 }}>
-          <span style={labelStyle}>Every day</span>
-          <span style={numberStyle}>{value}</span>
-        </span>
-        {maximum}
-      </span>
-    );
-  }
-
-  const activeDays = draft.values
-    .map((value, index) => ({ value, index }))
-    .filter((entry) => entry.value > 0);
-
-  if (activeDays.length === 0) return <span style={emptyStyle}>No requirement</span>;
-
-  return (
-    <span
-      style={{ display: "inline-flex", flexWrap: "wrap", gap: "4px 12px", alignItems: "baseline" }}
-    >
-      {activeDays.map((entry) => (
-        <span key={entry.index} style={{ display: "inline-flex", alignItems: "baseline", gap: 4 }}>
-          <span style={labelStyle}>{DAY_NAMES[entry.index]}</span>
-          <span style={numberStyle}>{entry.value}</span>
-        </span>
-      ))}
-      {maximum}
-    </span>
-  );
-}
-
-function getCoverageSectionKey(option: AssignableShiftOption): string {
-  return option.shiftId != null ? `shift:${option.shiftId}` : "shiftless";
-}
-
-function getCoverageSectionTitle(option: AssignableShiftOption): string {
-  if (option.shiftId != null) {
-    return option.shiftName ?? option.groupLabel;
-  }
-
-  return "General jobs";
-}
-
-function getCoverageRowTitle(option: AssignableShiftOption): string {
-  if (option.isShiftOnly) {
-    return option.shiftName ?? option.groupLabel;
-  }
-
-  return option.jobName;
-}
-
-function isCoverageTargetOption(option: AssignableShiftOption): boolean {
-  return !option.isShiftless && (option.showJobOnGrid || option.isShiftOnly);
-}
-
-function buildCoverageOptions(args: {
-  focusAreas: FocusArea[];
-  shiftCategories: ShiftCategory[];
-  jobs: JobDefinition[];
-  orgRoles: NamedItem[];
-  certifications: NamedItem[];
-  shiftDisplayMode: ShiftDisplayMode;
-}): AssignableShiftOption[] {
-  const { focusAreas, shiftCategories, jobs, orgRoles, certifications, shiftDisplayMode } = args;
-  const activeFocusAreas = focusAreas.filter((focusArea) => !focusArea.archivedAt);
-  const activeShifts = shiftCategories.filter((shift) => !shift.archivedAt);
-  const activeJobs = jobs.filter((job) => !job.archivedAt && !isRegularStaffSystemJob(job));
-  const focusAreaNameById = new Map(
-    activeFocusAreas.map((focusArea) => [focusArea.id, focusArea.name]),
-  );
-  const options: AssignableShiftOption[] = [];
-
-  for (const job of activeJobs) {
-    const assignmentMode = job.assignmentMode ?? "with_shift";
-
-    if (assignmentMode !== "shiftless") {
-      for (const shift of getJobPlacementShiftPool(job, activeShifts, activeFocusAreas)) {
-        const colors = resolveJobColorsForShift(job, shift);
-        const times = resolveJobTimesForShift(job, shift);
-        const displayParts = buildShiftDisplayParts({
-          shift,
-          job,
-          shiftDisplayMode,
-        });
-
-        options.push({
-          id: `assignment:${shift.id}:${job.id}`,
-          assignmentId: 0,
-          shiftId: shift.id,
-          jobId: job.id,
-          focusAreaId: shift.focusAreaId ?? null,
-          focusAreaName:
-            shift.focusAreaId != null ? (focusAreaNameById.get(shift.focusAreaId) ?? null) : null,
-          shiftName: shift.name,
-          shiftAbbr: shift.abbr ?? null,
-          jobName: job.name,
-          jobAbbr: job.abbr,
-          showJobOnGrid: displayParts.showJobOnGrid,
-          isShiftless: displayParts.isShiftless,
-          isShiftOnly: displayParts.isShiftOnly,
-          primaryLabel: displayParts.primaryLabel,
-          secondaryLabel: displayParts.secondaryLabel,
-          groupLabel: shift.name,
-          groupSortOrder: shift.sortOrder,
-          sortOrder: shift.sortOrder * 1000 + job.sortOrder,
-          qualificationRank: getQualificationSeniorityRank({ job, orgRoles, certifications }),
-          color: colors.color,
-          border: colors.border,
-          text: colors.text,
-          startTime: times.startTime,
-          endTime: times.endTime,
-        });
-      }
-    }
-
-    if (assignmentMode !== "with_shift") {
-      const colors = resolveJobColorsForShift(job, null);
-      const times = resolveJobTimesForShift(job, null);
-      const displayParts = buildShiftDisplayParts({
-        shift: null,
-        job,
-        shiftDisplayMode,
-      });
-
-      options.push({
-        id: `assignment:shiftless:${job.id}`,
-        assignmentId: 0,
-        shiftId: null,
-        jobId: job.id,
-        focusAreaId: null,
-        focusAreaName: null,
-        shiftName: null,
-        shiftAbbr: null,
-        jobName: job.name,
-        jobAbbr: job.abbr,
-        showJobOnGrid: displayParts.showJobOnGrid,
-        isShiftless: displayParts.isShiftless,
-        isShiftOnly: displayParts.isShiftOnly,
-        primaryLabel: displayParts.primaryLabel,
-        secondaryLabel: displayParts.secondaryLabel,
-        groupLabel: "General",
-        groupSortOrder: 1_000_000,
-        sortOrder: 1_000_000 + job.sortOrder,
-        qualificationRank: getQualificationSeniorityRank({ job, orgRoles, certifications }),
-        color: colors.color,
-        border: colors.border,
-        text: colors.text,
-        startTime: times.startTime,
-        endTime: times.endTime,
-      });
-    }
-  }
-
-  return options.sort((left, right) => {
-    const leftFocusArea = left.focusAreaName ?? "";
-    const rightFocusArea = right.focusAreaName ?? "";
-    if (leftFocusArea !== rightFocusArea) {
-      return leftFocusArea.localeCompare(rightFocusArea);
-    }
-    if (left.groupSortOrder !== right.groupSortOrder) {
-      return left.groupSortOrder - right.groupSortOrder;
-    }
-    if (left.groupLabel !== right.groupLabel) {
-      return left.groupLabel.localeCompare(right.groupLabel);
-    }
-    if (left.sortOrder !== right.sortOrder) {
-      return left.sortOrder - right.sortOrder;
-    }
-    return left.primaryLabel.localeCompare(right.primaryLabel);
-  });
-}
-
-function compareCoverageOptionsByQualificationSeniority(
-  left: AssignableShiftOption,
-  right: AssignableShiftOption,
-): number {
-  const leftRanked = left.qualificationRank != null;
-  const rightRanked = right.qualificationRank != null;
-
-  if (leftRanked !== rightRanked) {
-    return leftRanked ? -1 : 1;
-  }
-  if (
-    left.qualificationRank != null &&
-    right.qualificationRank != null &&
-    left.qualificationRank !== right.qualificationRank
-  ) {
-    return left.qualificationRank - right.qualificationRank;
-  }
-  if (left.sortOrder !== right.sortOrder) {
-    return left.sortOrder - right.sortOrder;
-  }
-  return left.jobName.localeCompare(right.jobName);
-}
-
-function CoverageOptionRow({
-  option,
-  draft,
-  onDraftChange,
-  canEdit,
-  isLast,
-  paused,
-}: {
-  option: AssignableShiftOption;
-  draft: CoverageDraft;
-  onDraftChange: (draft: CoverageDraft) => void;
-  canEdit: boolean;
-  isLast?: boolean;
-  /** A shift without a job while they're turned off: it counts, and nobody new is scheduled on it. */
-  paused?: boolean;
-}) {
-  const [expanded, setExpanded] = useState(false);
-  const panelId = React.useId();
-  const isMobile = useMediaQuery(MOBILE);
-  const minimum = largestMinimum(draft);
-  const change = (next: CoverageDraft) => onDraftChange(withConsistentMaximum(next));
-
-  return (
-    <div
-      className="dg-list-row"
-      style={{
-        borderBottom: expanded || isLast ? "none" : "1px solid var(--dg-color-border-light)",
-      }}
-    >
-      <Button
-        type="button"
-        className="dg-hover-row"
-        aria-expanded={expanded}
-        aria-controls={panelId}
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          padding: "10px 8px",
-          borderRadius: "var(--dg-radius-md)",
-          cursor: "pointer",
-          transition: "background 0.15s",
-          width: "100%",
-          textAlign: "left",
-          background: "transparent",
-          border: "none",
-        }}
-        onClick={() => setExpanded((previous) => !previous)}
-      >
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div
-            style={{
-              fontSize: "var(--dg-fs-label)",
-              fontWeight: 700,
-              color: "var(--dg-color-text-primary)",
-            }}
-          >
-            {getCoverageRowTitle(option)}
-          </div>
-          <div style={{ marginTop: 4 }}>
-            <CoveragePreview draft={draft} />
-          </div>
-          {paused && (
-            <div className="dg-type-metadata" style={{ marginTop: 4 }}>
-              Auto-build won&apos;t fill this while shifts need a job. It still counts toward
-              coverage.
-            </div>
-          )}
-        </div>
-        <ChevronDown
-          size={16}
-          aria-hidden
-          style={{
-            flexShrink: 0,
-            color: "var(--dg-color-text-faint)",
-            transform: expanded ? "rotate(180deg)" : "none",
-            transition: "transform var(--dg-duration-fast) ease",
-          }}
-        />
-      </Button>
-
-      {expanded && (
-        <div
-          id={panelId}
-          style={{
-            background: "var(--dg-color-surface-editor)",
-            borderRadius: "var(--dg-radius-lg)",
-            border: "1px solid var(--dg-color-border-light)",
-            margin: "0 0 8px",
-            padding: "14px 16px",
-            display: "flex",
-            flexDirection: "column",
-            gap: 14,
-          }}
-          onClick={(event) => event.stopPropagation()}
-        >
-          <label style={CHECKBOX_LABEL_STYLE}>
-            <input
-              type="checkbox"
-              checked={draft.everyDay}
-              onChange={(event) => {
-                if (event.target.checked) {
-                  change({
-                    ...draft,
-                    everyDay: true,
-                    values: [
-                      draft.everyDay
-                        ? (draft.values[0] ?? 0)
-                        : (draft.values[1] ?? draft.values[0] ?? 0),
-                    ],
-                  });
-                  return;
-                }
-                change({
-                  ...draft,
-                  everyDay: false,
-                  values: Array.from({ length: 7 }, () => draft.values[0] ?? 0),
-                });
-              }}
-              disabled={!canEdit}
-            />
-            Same every day
-          </label>
-
-          {draft.everyDay ? (
-            <div style={FIELD_ROW_STYLE}>
-              <label htmlFor={`${panelId}-min-staff`} style={FIELD_TITLE_STYLE}>
-                Minimum Staff
-              </label>
-              <NumberField
-                id={`${panelId}-min-staff`}
-                min={0}
-                max={999}
-                emptyValue={0}
-                value={draft.values[0] ?? 0}
-                onChange={(value) => change({ ...draft, values: [value] })}
-                disabled={!canEdit}
-              />
-            </div>
-          ) : (
-            <fieldset style={{ border: "none", margin: 0, padding: 0, minWidth: 0 }}>
-              <legend style={{ ...FIELD_TITLE_STYLE, padding: 0, marginBottom: 8 }}>
-                Minimum Staff
-              </legend>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: isMobile
-                    ? "repeat(2, minmax(0, 1fr))"
-                    : "repeat(7, minmax(0, 1fr))",
-                  gap: 8,
-                }}
-              >
-                {DAY_NAMES.map((day, index) => (
-                  <label
-                    key={`${option.id}-${day}`}
-                    style={{ display: "flex", flexDirection: "column", gap: 6 }}
-                  >
-                    <span style={FIELD_TITLE_STYLE}>{day}</span>
-                    <NumberField
-                      min={0}
-                      max={999}
-                      emptyValue={0}
-                      value={draft.values[index] ?? 0}
-                      onChange={(value) => {
-                        const nextValues = [...draft.values];
-                        nextValues[index] = value;
-                        change({ ...draft, values: nextValues });
-                      }}
-                      disabled={!canEdit}
-                    />
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          )}
-
-          {minimum > 0 && (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 12,
-              }}
-            >
-              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                <label style={CHECKBOX_LABEL_STYLE}>
-                  <input
-                    type="checkbox"
-                    checked={draft.maxStaff != null}
-                    onChange={(event) =>
-                      change({ ...draft, maxStaff: event.target.checked ? minimum : null })
-                    }
-                    aria-describedby={`${panelId}-max-help`}
-                    disabled={!canEdit}
-                  />
-                  Set a maximum
-                </label>
-                <div
-                  id={`${panelId}-max-help`}
-                  style={{
-                    paddingLeft: 24,
-                    fontSize: "var(--dg-fs-caption)",
-                    color: "var(--dg-color-text-secondary)",
-                  }}
-                >
-                  Limits Auto-build only.
-                </div>
-              </div>
-              {draft.maxStaff != null && (
-                <div style={FIELD_ROW_STYLE}>
-                  <label htmlFor={`${panelId}-max-staff`} style={FIELD_TITLE_STYLE}>
-                    Maximum Staff
-                  </label>
-                  <NumberField
-                    id={`${panelId}-max-staff`}
-                    min={minimum}
-                    max={999}
-                    value={draft.maxStaff}
-                    onChange={(value) => change({ ...draft, maxStaff: value })}
-                    disabled={!canEdit}
-                  />
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function FocusAreaCoverageCard({
-  orgId,
-  focusArea,
-  sections,
-  requirements,
-  canEdit,
-  onBatchSaved,
-  shiftsWithoutJobOff,
-}: {
-  orgId: string;
   focusArea: FocusArea;
-  sections: CoverageOptionSection[];
-  requirements: CoverageRequirement[];
+  jobId: number;
+  shiftId: number | null;
+  /** "Supervisor, Day Shift" */
+  label: string;
+  saved: CoverageDraft;
+}
+
+/** An unsaved change, and the saved requirement it was made over. */
+interface CoverageEdit {
+  draft: CoverageDraft;
+  over: string;
+}
+
+function CoverageCellContent({
+  cell,
+  draft,
+  canEdit,
+  onChange,
+  onOpenDays,
+}: {
+  cell: CoverageCell;
+  draft: CoverageDraft;
   canEdit: boolean;
-  onBatchSaved: (requirements: CoverageRequirement[]) => void;
-  shiftsWithoutJobOff: boolean;
+  onChange: (draft: CoverageDraft) => void;
+  onOpenDays: () => void;
 }) {
-  const [saving, setSaving] = useState(false);
-  // Edits whose save failed, kept through the resync that the saved ones cause.
-  const [unsavedDrafts, setUnsavedDrafts] = useState<Record<string, CoverageDraft>>({});
-
-  const initialDrafts = useMemo(() => {
-    const map: Record<string, CoverageDraft> = {};
-    for (const section of sections) {
-      for (const option of section.options) {
-        map[requirementKey(focusArea.id, option)] = buildDraft(requirements, focusArea.id, option);
-      }
-    }
-    return map;
-  }, [sections, requirements, focusArea.id]);
-  const initialKey = useMemo(() => serializeDrafts(initialDrafts), [initialDrafts]);
-
-  const [drafts, setDrafts] = useState<Record<string, CoverageDraft>>(initialDrafts);
-  const [baselineKey, setBaselineKey] = useState(initialKey);
-
-  // Sync drafts to the saved baseline when it changes (after a save, or an
-  // external update). Render-time adjustment per React guidance, not an effect.
-  if (initialKey !== baselineKey) {
-    setDrafts({ ...initialDrafts, ...unsavedDrafts });
-    setBaselineKey(initialKey);
-    setUnsavedDrafts({});
-  }
-
-  const isDirty = serializeDrafts(drafts) !== initialKey;
-
-  // The sidebar is one click away and this panel is a route away from being
-  // unmounted, so navigating is the way these edits get lost.
-  useNavigationGuard(`coverage:${focusArea.id}`, { isDirty: () => isDirty });
-
-  const draftFor = (option: AssignableShiftOption): CoverageDraft =>
-    drafts[requirementKey(focusArea.id, option)] ??
-    initialDrafts[requirementKey(focusArea.id, option)];
-
-  const handleDiscard = () => setDrafts(initialDrafts);
-
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      const allOptions = sections.flatMap((section) => section.options);
-      const dirtyOptions = allOptions.filter((option) => {
-        const key = requirementKey(focusArea.id, option);
-        return serializeDraft(draftFor(option)) !== serializeDraft(initialDrafts[key]);
-      });
-
-      if (dirtyOptions.length === 0) return;
-
-      const { items, results } = await saveCoverageRequirementsBatch(
-        orgId,
-        dirtyOptions.map((option) => {
-          const draft = draftFor(option);
-          const { maxStaff } = draft;
-          return {
-            focusAreaId: focusArea.id,
-            jobId: option.jobId,
-            preferredShiftId: option.shiftId ?? null,
-            requirements: draft.everyDay
-              ? [{ dayOfWeek: null, minStaff: draft.values[0] ?? 0, maxStaff }]
-              : draft.values.map((value, index) => ({
-                  dayOfWeek: index,
-                  minStaff: value,
-                  maxStaff,
-                })),
-          };
-        }),
-      );
-
-      const failedOptions = dirtyOptions.filter((_, index) => !results[index]?.ok);
-      setUnsavedDrafts(
-        Object.fromEntries(
-          failedOptions.map((option) => [requirementKey(focusArea.id, option), draftFor(option)]),
-        ),
-      );
-      onBatchSaved(items);
-      if (failedOptions.length > 0) {
-        toast.error(
-          changeFailedMessage(
-            `Couldn't save ${failedOptions.length} of ${dirtyOptions.length} coverage requirements. Try again.`,
-          ),
-        );
-        return;
-      }
-      toast.success(
-        dirtyOptions.length > 1 ? "Coverage requirements saved" : "Coverage requirement saved",
-      );
-    } catch (error) {
-      Sentry.captureException(error);
-      toast.error(changeFailedMessage("Couldn't save the coverage requirements. Try again."));
-    } finally {
-      setSaving(false);
-    }
-  };
-
+  const sameAllWeek = isSameAllWeek(draft);
   return (
-    <div
-      style={{
-        background: "var(--dg-color-surface)",
-        borderRadius: "var(--dg-radius-md)",
-        border: "1px solid var(--dg-color-border)",
-        overflow: "hidden",
-      }}
-    >
-      <div
-        style={{
-          padding: "12px 16px",
-          borderBottom: "1px solid var(--dg-color-border-light)",
-          fontWeight: 700,
-          fontSize: "var(--dg-fs-label)",
-          color: "var(--dg-color-text-secondary)",
-        }}
-      >
-        {focusArea.name}
+    <>
+      <div className="dg-coverage-cell">
+        {sameAllWeek && canEdit ? (
+          <NumberField
+            aria-label={`Minimum staff, ${cell.label}`}
+            className="dg-coverage-stepper"
+            min={0}
+            max={999}
+            emptyValue={0}
+            value={draft.values[0] ?? 0}
+            onChange={(value) =>
+              onChange(withConsistentMaximum({ ...draft, everyDay: true, values: [value] }))
+            }
+          />
+        ) : (
+          <div className="dg-coverage-days dg-tabular-nums">
+            {(sameAllWeek ? [String(draft.values[0] ?? 0)] : summarizeDays(draft.values)).map(
+              (line) => (
+                <div key={line}>{line}</div>
+              ),
+            )}
+          </div>
+        )}
+        {canEdit ? (
+          <Button
+            type="button"
+            className="dg-coverage-link"
+            aria-label={`Days and max, ${cell.label}`}
+            onClick={onOpenDays}
+          >
+            Days and max
+          </Button>
+        ) : null}
       </div>
+      {draft.maxStaff != null ? (
+        <div className="dg-coverage-note dg-tabular-nums">Maximum {draft.maxStaff}</div>
+      ) : null}
+    </>
+  );
+}
 
-      {sections.length === 0 ? (
+function CoverageAreaCard({
+  focusArea,
+  table,
+  cellFor,
+  draftFor,
+  canEdit,
+  shiftsWithoutJobOff,
+  onChange,
+  onOpenDays,
+}: {
+  focusArea: FocusArea;
+  table: CoverageTable;
+  cellFor: (option: AssignableShiftOption) => CoverageCell;
+  draftFor: (cell: CoverageCell) => CoverageDraft;
+  canEdit: boolean;
+  shiftsWithoutJobOff: boolean;
+  onChange: (cell: CoverageCell, draft: CoverageDraft) => void;
+  onOpenDays: (cell: CoverageCell) => void;
+}) {
+  return (
+    <SectionCard noPadding>
+      <div className="dg-card-header-bar">
+        <h2 className="dg-card-title">{focusArea.name}</h2>
+      </div>
+      {table.rows.length === 0 ? (
         <EmptyState
           size="compact"
           title="No coverage targets yet"
@@ -766,74 +141,53 @@ function FocusAreaCoverageCard({
           style={{ margin: "12px 16px" }}
         />
       ) : (
-        <>
-          <div style={{ padding: "12px 16px", display: "flex", flexDirection: "column", gap: 12 }}>
-            {sections.map((section) => (
-              <div
-                key={`${focusArea.id}-${section.key}`}
-                style={{
-                  border: "1px solid var(--dg-color-border-light)",
-                  borderRadius: "var(--dg-radius-lg)",
-                  overflow: "hidden",
-                }}
-              >
-                <div
-                  style={{
-                    padding: "10px 12px",
-                    borderBottom: "1px solid var(--dg-color-border-light)",
-                  }}
-                >
-                  <div className="dg-type-content-group-heading">{section.title}</div>
-                </div>
-                <div style={{ padding: "0 12px" }}>
-                  {section.options.map((option, optionIndex) => (
-                    <CoverageOptionRow
-                      key={`${focusArea.id}-${requirementKey(focusArea.id, option)}`}
-                      option={option}
-                      draft={draftFor(option)}
-                      onDraftChange={(next) =>
-                        setDrafts((previous) => ({
-                          ...previous,
-                          [requirementKey(focusArea.id, option)]: next,
-                        }))
-                      }
-                      canEdit={canEdit}
-                      isLast={optionIndex === section.options.length - 1}
-                      paused={shiftsWithoutJobOff && option.isShiftOnly}
-                    />
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <EditorActionRow
-            className="dg-footer-bar [--dg-footer-bar-px:16px]"
-            floating={isDirty || saving}
-            secondaryAction={
-              isDirty ? (
-                <Button
-                  onClick={handleDiscard}
-                  disabled={saving}
-                  className="dg-btn dg-btn-secondary dg-btn-sm"
-                >
-                  {EDITOR_ACTION_LABELS.discard}
-                </Button>
-              ) : null
-            }
-            primaryAction={
-              <Button
-                onClick={handleSave}
-                disabled={saving || !canEdit || !isDirty}
-                className="dg-btn dg-btn-primary dg-btn-sm"
-              >
-                <ButtonLoading loading={saving}>{EDITOR_ACTION_LABELS.save}</ButtonLoading>
-              </Button>
-            }
-          />
-        </>
+        <div className="dg-coverage-scroll">
+          <table className="dg-coverage-table">
+            <thead>
+              <tr>
+                <th scope="col">Job</th>
+                {table.shifts.map((shift) => (
+                  <th key={shift.id} scope="col">
+                    {shift.name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {table.rows.map((row) => (
+                <tr key={row.jobId}>
+                  <th scope="row">
+                    <span className="dg-type-content-group-heading">{row.name}</span>
+                    {shiftsWithoutJobOff && row.isShiftOnly ? (
+                      <span className="dg-coverage-note">
+                        Auto-build won&apos;t fill this while shifts need a job. It still counts
+                        toward coverage.
+                      </span>
+                    ) : null}
+                  </th>
+                  {table.shifts.map((shift) => {
+                    const option = row.options.get(shift.id);
+                    if (!option) return <td key={shift.id} />;
+                    const cell = cellFor(option);
+                    return (
+                      <td key={shift.id}>
+                        <CoverageCellContent
+                          cell={cell}
+                          draft={draftFor(cell)}
+                          canEdit={canEdit}
+                          onChange={(draft) => onChange(cell, draft)}
+                          onOpenDays={() => onOpenDays(cell)}
+                        />
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
-    </div>
+    </SectionCard>
   );
 }
 
@@ -863,7 +217,6 @@ export default function CoverageRequirementsSettings({
   focusAreaLabel?: string;
 }) {
   const focusAreasTerm = pluralLabelNoun(focusAreaLabel);
-  const activeFocusAreas = focusAreas.filter((focusArea) => !focusArea.archivedAt);
   const assignableOptions = useMemo(
     () =>
       buildCoverageOptions({
@@ -894,64 +247,116 @@ export default function CoverageRequirementsSettings({
     [assignableOptions, coverageRequirements, defaultShiftEnabled],
   );
 
-  const sectionsByFocusArea = useMemo(() => {
-    return new Map(
-      activeFocusAreas.map((focusArea) => {
-        const localOptions = coverageOptions.filter(
-          (option) => option.focusAreaId === focusArea.id,
+  const areas = useMemo(
+    () =>
+      focusAreas
+        .filter((focusArea) => !focusArea.archivedAt)
+        .map((focusArea) => ({
+          focusArea,
+          table: buildCoverageTable(
+            coverageOptions.filter((option) => option.focusAreaId === focusArea.id),
+          ),
+        })),
+    [coverageOptions, focusAreas],
+  );
+
+  const cells = useMemo(() => {
+    const byKey = new Map<string, CoverageCell>();
+    for (const { focusArea, table } of areas) {
+      for (const row of table.rows) {
+        for (const option of row.options.values()) {
+          const key = requirementKey(focusArea.id, option);
+          byKey.set(key, {
+            key,
+            focusArea,
+            jobId: option.jobId,
+            shiftId: option.shiftId ?? null,
+            label: `${row.name}, ${option.shiftName ?? option.groupLabel}`,
+            saved: buildDraft(coverageRequirements, focusArea.id, option),
+          });
+        }
+      }
+    }
+    return byKey;
+  }, [areas, coverageRequirements]);
+
+  const [edits, setEdits] = useState<Record<string, CoverageEdit>>({});
+  const [saving, setSaving] = useState(false);
+  const [openCell, setOpenCell] = useState<CoverageCell | null>(null);
+
+  // A requirement someone else changed in the meantime drops the edit made
+  // over the old one; every other edit stays.
+  const draftFor = (cell: CoverageCell): CoverageDraft => {
+    const edit = edits[cell.key];
+    return edit && edit.over === serializeDraft(cell.saved) ? edit.draft : cell.saved;
+  };
+  const changed = [...cells.values()].filter(
+    (cell) => serializeDraft(draftFor(cell)) !== serializeDraft(cell.saved),
+  );
+
+  const handleChange = (cell: CoverageCell, draft: CoverageDraft) =>
+    setEdits((previous) => ({
+      ...previous,
+      [cell.key]: { draft, over: serializeDraft(cell.saved) },
+    }));
+
+  const handleSave = async (): Promise<boolean> => {
+    const sent = changed.map((cell) => ({ cell, draft: draftFor(cell) }));
+    if (sent.length === 0) return true;
+    setSaving(true);
+    try {
+      const { items, results } = await saveCoverageRequirementsBatch(
+        orgId,
+        sent.map(({ cell, draft }) => ({
+          focusAreaId: cell.focusArea.id,
+          jobId: cell.jobId,
+          preferredShiftId: cell.shiftId,
+          requirements: draftRequirements(draft),
+        })),
+      );
+      const failed = sent.filter((_, index) => !results[index]?.ok);
+      setEdits((previous) => {
+        const next = { ...previous };
+        sent.forEach(({ cell, draft }, index) => {
+          const edit = next[cell.key];
+          // What was typed while the save ran is still unsaved.
+          if (results[index]?.ok && edit?.draft === draft) {
+            delete next[cell.key];
+            return;
+          }
+          if (!edit) return;
+          const saved = buildDraft(items, cell.focusArea.id, cell);
+          next[cell.key] = { ...edit, over: serializeDraft(saved) };
+        });
+        return next;
+      });
+      onCoverageRequirementsChange(items);
+      if (failed.length > 0) {
+        toast.error(
+          changeFailedMessage(
+            `Couldn't save ${failed.length} of ${sent.length} coverage requirements. Try again.`,
+          ),
         );
-        const sections = localOptions.reduce<Map<string, CoverageOptionSection>>(
-          (accumulator, option) => {
-            const key = getCoverageSectionKey(option);
-            const existing = accumulator.get(key);
-            if (existing) {
-              existing.options.push(option);
-              return accumulator;
-            }
-
-            accumulator.set(key, {
-              key,
-              title: getCoverageSectionTitle(option),
-              options: [option],
-              sortOrder: option.groupSortOrder,
-              isShiftless: option.isShiftless,
-            });
-            return accumulator;
-          },
-          new Map(),
-        );
-
-        return [
-          focusArea.id,
-          Array.from(sections.values())
-            .map((section) => ({
-              ...section,
-              options: [...section.options].sort(compareCoverageOptionsByQualificationSeniority),
-            }))
-            .sort((left, right) => {
-              if (left.sortOrder !== right.sortOrder) {
-                return left.sortOrder - right.sortOrder;
-              }
-              return left.title.localeCompare(right.title);
-            }),
-        ];
-      }),
-    );
-  }, [activeFocusAreas, coverageOptions]);
-
-  const handleBatchSaved = (requirements: CoverageRequirement[]) => {
-    onCoverageRequirementsChange(requirements);
+        return false;
+      }
+      toast.success(sent.length > 1 ? "Coverage requirements saved" : "Coverage requirement saved");
+      return true;
+    } catch (error) {
+      Sentry.captureException(error);
+      toast.error(changeFailedMessage("Couldn't save the coverage requirements. Try again."));
+      return false;
+    } finally {
+      setSaving(false);
+    }
   };
 
-  if (activeFocusAreas.length === 0 || coverageOptions.length === 0) {
+  if (areas.length === 0 || coverageOptions.length === 0) {
     return (
       <EmptyState
         size="compact"
-        title={
-          activeFocusAreas.length === 0 ? `No ${focusAreasTerm} yet` : "No coverage targets yet"
-        }
+        title={areas.length === 0 ? `No ${focusAreasTerm} yet` : "No coverage targets yet"}
         description={
-          activeFocusAreas.length === 0
+          areas.length === 0
             ? `Create ${focusAreasTerm} first, then set coverage for each.`
             : "Create shifts or scheduled jobs first, then set how many people each needs."
         }
@@ -960,19 +365,41 @@ export default function CoverageRequirementsSettings({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      {activeFocusAreas.map((focusArea) => (
-        <FocusAreaCoverageCard
+    <UnsavedChangesScope>
+      {areas.map(({ focusArea, table }) => (
+        <CoverageAreaCard
           key={focusArea.id}
-          orgId={orgId}
           focusArea={focusArea}
-          sections={sectionsByFocusArea.get(focusArea.id) ?? []}
-          requirements={coverageRequirements}
+          table={table}
+          cellFor={(option) => cells.get(requirementKey(focusArea.id, option))!}
+          draftFor={draftFor}
           canEdit={canEdit}
-          onBatchSaved={handleBatchSaved}
           shiftsWithoutJobOff={!defaultShiftEnabled}
+          onChange={handleChange}
+          onOpenDays={setOpenCell}
         />
       ))}
-    </div>
+      {canEdit ? (
+        <UnsavedChangesBar
+          dirty={changed.length > 0}
+          saving={saving}
+          onDiscard={() => setEdits({})}
+          onSave={() => void handleSave()}
+          leaveSave={handleSave}
+        />
+      ) : null}
+      {openCell ? (
+        <DaysAndMaxDialog
+          title={openCell.label}
+          areaName={openCell.focusArea.name}
+          draft={draftFor(cells.get(openCell.key) ?? openCell)}
+          onDone={(draft) => {
+            handleChange(cells.get(openCell.key) ?? openCell, draft);
+            setOpenCell(null);
+          }}
+          onClose={() => setOpenCell(null)}
+        />
+      ) : null}
+    </UnsavedChangesScope>
   );
 }

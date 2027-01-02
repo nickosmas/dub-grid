@@ -227,8 +227,7 @@ async function openPeople(page: Page, search: string): Promise<void> {
 
 async function openManagementView(page: Page, search: string): Promise<void> {
   await openPeople(page, search);
-  await page.getByRole("button", { name: /^On Schedule/ }).click();
-  await page.getByRole("option", { name: /^Administrative Teams/ }).click();
+  await page.getByRole("tab", { name: /^Administrative teams/ }).click();
 }
 
 function rowFor(page: Page, name: string): Locator {

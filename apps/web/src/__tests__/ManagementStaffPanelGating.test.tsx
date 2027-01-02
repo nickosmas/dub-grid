@@ -75,7 +75,7 @@ describe("ManagementStaffPanel access gating", () => {
     expect(screen.getByRole("button", { name: "Edit permissions" })).toBeTruthy();
   });
 
-  it("shows the header access control for a super_admin without a role label or permission matrix", () => {
+  it("shows the access control for a super_admin without a permission matrix", () => {
     render(
       <ManagementStaffPanel
         {...baseProps}
@@ -85,10 +85,10 @@ describe("ManagementStaffPanel access gating", () => {
         onPermissionsChange={vi.fn(async () => {})}
       />,
     );
-    expect(document.querySelector('[data-slot="management-header-access"]')).toHaveTextContent(
+    expect(document.querySelector('[data-slot="management-access-role"]')).toHaveTextContent(
       "Super Admin",
     );
-    expect(screen.queryByText("Role")).toBeNull();
+    expect(document.querySelector('[data-slot="management-permissions"]')).toBeNull();
     expect(screen.queryByRole("button", { name: "Edit permissions" })).toBeNull();
   });
 

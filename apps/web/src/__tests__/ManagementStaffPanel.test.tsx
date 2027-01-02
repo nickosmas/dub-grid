@@ -272,34 +272,59 @@ describe("ManagementStaffPanel", () => {
     });
   });
 
-  it("keeps management actions outside the scroll region and above editor actions", () => {
+  it("offers Add to schedule beside the person's facts, above the one row of editor buttons", () => {
     renderPanel({}, undefined, null, { onAddToSchedule: vi.fn() });
 
-    const actionFooter = document.querySelector<HTMLElement>('[data-slot="staff-panel-actions"]');
-    const editorFooter = document.querySelector<HTMLElement>(
+    const footers = document.querySelectorAll<HTMLElement>(
       '[data-slot="staff-panel-editor-actions"]',
     );
-    const scrollRegion = Array.from(document.querySelectorAll<HTMLElement>("div")).find(
-      (element) => element.style.overflowY === "auto",
-    );
+    const add = screen.getByRole("button", { name: /add to schedule/i });
 
-    expect(screen.getByRole("button", { name: /add to schedule/i })).toBeInTheDocument();
-    expect(actionFooter).not.toBeNull();
-    expect(editorFooter).not.toBeNull();
-    expect(scrollRegion).not.toContainElement(actionFooter);
-    expect(actionFooter?.nextElementSibling).toBe(editorFooter);
+    expect(footers).toHaveLength(1);
+    expect(footers[0]).not.toContainElement(add);
+    expect(document.querySelector('[data-slot="management-schedule"]')).toContainElement(add);
   });
 
-  it("places the authorized access dropdown in the management-only header", () => {
+  it("names the access role beside its dropdown, and leaves the header to who they are", () => {
     renderPanel({}, undefined, null, { onRoleChange: vi.fn().mockResolvedValue(undefined) });
 
-    const headerAccess = document.querySelector<HTMLElement>(
-      '[data-slot="management-header-access"]',
+    const row = document.querySelector<HTMLElement>('[data-slot="management-access-role"]');
+    expect(row).toHaveTextContent("Access role");
+    expect(row).toContainElement(screen.getByText("Admin"));
+    expect(document.querySelector(".staff-detail-header")).not.toHaveTextContent("Admin");
+  });
+
+  it("links every field to its label", () => {
+    renderPanel();
+
+    expect(screen.getByLabelText(/^First name/)).toHaveValue("Jordan");
+    expect(screen.getByLabelText(/^Last name/)).toHaveValue("Lee");
+    expect(screen.getByLabelText("Phone")).toHaveValue("(415) 425-3334");
+    expect(screen.getByLabelText("Email")).toHaveValue("jordan@example.com");
+  });
+
+  it("says where a pending invitation stands, with no buttons for a viewer who can't manage access", () => {
+    renderPanel(
+      {
+        personId: "inv:invite-1",
+        source: "pending_invite",
+        userId: null,
+        hasAppAccess: false,
+        lastSignInAt: null,
+        invitationStatus: "expired",
+      },
+      undefined,
+      null,
+      {
+        canManageManagementAccess: false,
+        onRevokeInvitation: vi.fn(),
+        onResendInvitation: vi.fn(),
+      },
     );
 
-    expect(headerAccess).toContainElement(screen.getByText("Admin"));
-    expect(headerAccess).not.toHaveTextContent("Role");
-    expect(document.querySelector('[data-slot="management-body-access"]')).toBeNull();
+    const card = screen.getByRole("region", { name: "Invitation" });
+    expect(card).toHaveTextContent("Invite expired");
+    expect(within(card).queryByRole("button")).toBeNull();
   });
 
   describe("revoking a pending invitation", () => {
@@ -352,7 +377,7 @@ describe("ManagementStaffPanel", () => {
       const onResendInvitation = vi.fn().mockResolvedValue(undefined);
       renderPanel(pending, undefined, null, { onResendInvitation });
 
-      await user.click(screen.getByRole("button", { name: "Resend Invitation" }));
+      await user.click(screen.getByRole("button", { name: "Resend invitation" }));
       const dialog = await screen.findByRole("alertdialog", { name: /^Resend the invitation to / });
       expect(onResendInvitation).not.toHaveBeenCalled();
 

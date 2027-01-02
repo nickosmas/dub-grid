@@ -7,11 +7,11 @@ import type { WorkMixEntry } from "@/lib/staff-detail-stats";
 // Categorical slots in fixed order, validated for color-vision deficiency on
 // each theme's surface. Light-mode aqua, yellow and pink sit under 3:1 against
 // white, so every segment is also named in its row.
-const SLOT_COLORS = {
+export const WORK_MIX_COLORS = {
   light: ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6"],
   dark: ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#008300", "#9085e9"],
 };
-const OTHER_COLOR = "var(--dg-color-text-faint)";
+export const OTHER_WORK_COLOR = "var(--dg-color-text-faint)";
 
 interface WorkMixBreakdownProps {
   mix: WorkMixEntry[];
@@ -40,14 +40,14 @@ export function WorkMixBreakdown({
   // A pair keeps its color however the counts move: slots follow the pairs'
   // own order (shift, then job), never their rank.
   const colorByKey = useMemo(() => {
-    const palette = SLOT_COLORS[resolvedTheme === "dark" ? "dark" : "light"];
+    const palette = WORK_MIX_COLORS[resolvedTheme === "dark" ? "dark" : "light"];
     const keys = mix
       .map((item) => item.key)
       .filter((key) => key !== "other")
       .sort();
     return new Map<string, string>([
       ...keys.map((key, index) => [key, palette[index % palette.length]] as [string, string]),
-      ["other", OTHER_COLOR],
+      ["other", OTHER_WORK_COLOR],
     ]);
   }, [mix, resolvedTheme]);
 

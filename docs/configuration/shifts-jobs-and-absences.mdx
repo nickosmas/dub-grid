@@ -29,30 +29,36 @@ Shifts are set for each schedule area. In **Settings > Shifts**, select **Add Sh
 
 **Settings > Jobs** has three parts:
 
-- **Allow shifts without a job** lets you schedule someone with just a shift, like Day Shift. While it's on, its **Shift only** row sets where those shifts go, who qualifies, and their times and colors.
-- **Scheduled Jobs** are worked on a shift. Each needs a department with a schedule area and a shift.
-- **General Jobs** are worked without a shift. Each needs fixed default times or a default length. Fixed times win if you set both.
+- **Allow shifts without a job** lets you schedule someone with just a shift, like Day Shift. Its **Shift only** row sets where they go, who can work them, and their times and colors.
+- **Scheduled Jobs** are worked on a shift. Each needs a schedule area and a shift.
+- **General Jobs** are worked without a shift. Each needs a length, or a start and end time.
+
+Select **Add scheduled job** or **Add general job**, or **Edit** on a job to change or remove it. Each job has its own **Save**.
 
 Jobs that need the most qualification are listed first.
 
 ### What each job sets
 
-| Setting                      | Notes                                                                         |
-| ---------------------------- | ----------------------------------------------------------------------------- |
-| **Job name**                 | Up to 50 characters, and unique.                                              |
-| **Grid abbreviation**        | Up to 6 characters, and unique. Required when the schedule shows short codes. |
-| **Color preset**             | The job's color.                                                              |
-| **Placement**                | The departments, schedule areas and shifts it's worked in.                    |
-| **Color and times by shift** | A different color or times for particular shifts.                             |
-| **Eligibility**              | The roles and certifications that can work it.                                |
+| Setting                          | Used by        | Notes                                                                                     |
+| -------------------------------- | -------------- | ----------------------------------------------------------------------------------------- |
+| **Job name**                     | All jobs       | Up to 50 characters, and unique.                                                          |
+| **Grid abbreviation**            | All jobs       | Up to 6 characters, and unique. Only when the schedule shows short codes.                 |
+| **Where it is worked**           | Scheduled Jobs | The departments and schedule areas.                                                       |
+| **Which shifts it is worked on** | Scheduled Jobs | The shifts. The job uses each shift's time and color unless you change them for this job. |
+| **Hours**                        | General Jobs   | **Length**, or **Start and end**.                                                         |
+| **Color**                        | General Jobs   | The job's color.                                                                          |
+| **Who can work it**              | All jobs       | The roles and certifications that can work it.                                            |
 
 ### Who can work a job
 
-- **Require both** needs a matching role and a matching certification.
-- **Allow either** needs only one of them.
-- An empty list lets anyone through on that side.
+Check the roles and certifications that can work it. Check nothing to let anyone work it.
 
-Only roles set to count for job eligibility appear in the list.
+If you check both roles and certifications, choose what staff need:
+
+- **A role or a certification**: either one is enough.
+- **A role and a certification**: they need one of each.
+
+Only roles with **Can limit jobs** on appear in the list. See [Roles](/configuration/roles-certifications-and-indicators#roles).
 
 ### Turning off shifts without a job
 
@@ -68,11 +74,11 @@ Turning it back on picks everything up again.
 
 ## Absences
 
-**Settings > Absence Types** lists the absences and call-offs your schedulers use. Each has:
+**Settings > Absence Types** lists the absences and call-offs your schedulers use. Select **Add absence type**, or **Edit** on one to change or remove it. Each has:
 
-- **Code / label**: up to 6 characters, and unique, such as PTO. Required when the schedule shows short codes.
-- **Full name**: up to 50 characters.
-- **Color preset**: drawn as diagonal stripes on the web, so an absence stands apart from a shift. The DubGrid app shows it solid.
+- **Name**: up to 50 characters, and unique.
+- **Code**: up to 6 characters, and unique, such as PTO. Only when the schedule shows short codes.
+- **Color**: drawn as diagonal stripes on the web, so an absence stands apart from a shift. The DubGrid app shows it solid.
 
 ## Removing one
 

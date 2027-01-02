@@ -1,107 +1,75 @@
 import { describe, expect, it } from "vitest";
 import {
+  describePlaces,
+  describeWho,
   hasGeneralJobTiming,
   summarizeGeneralJobTiming,
-  summarizePlacement,
-  summarizeSelection,
+  withArticle,
 } from "./job-placement-summary";
 
-const wings = [
-  { id: 1, name: "East" },
-  { id: 2, name: "West" },
-  { id: 3, name: "North" },
-];
-
-const pick = (selectedIds: number[]) => ({ choices: wings, selectedIds, plural: "wings" });
-
-describe("summarizeSelection", () => {
-  it("says none in the organization's term when nothing is ticked", () => {
-    expect(summarizeSelection(pick([]))).toBe("No wings");
-  });
-
-  it("names a single choice", () => {
-    expect(summarizeSelection(pick([2]))).toBe("West");
-  });
-
-  it("names a single choice even when it is the only one", () => {
-    expect(
-      summarizeSelection({
-        choices: [{ id: 1, name: "Nursing" }],
-        selectedIds: [1],
-        plural: "departments",
-      }),
-    ).toBe("Nursing");
-  });
-
-  it("says all when every choice is ticked", () => {
-    expect(summarizeSelection(pick([3, 1, 2]))).toBe("All wings");
-  });
-
-  it("counts a partial selection", () => {
-    expect(summarizeSelection(pick([1, 3]))).toBe("2 wings");
-  });
-
-  it("ignores ids that are no longer choices", () => {
-    expect(summarizeSelection(pick([1, 99]))).toBe("East");
-    expect(summarizeSelection(pick([1, 2, 3, 99]))).toBe("All wings");
-  });
-
-  it("counts a name shared by several choices once", () => {
-    const shifts = [
-      { id: 10, name: "Day" },
-      { id: 11, name: "Day" },
-      { id: 12, name: "Night" },
-      { id: 13, name: "Evening" },
-    ];
-    const pickShifts = (selectedIds: number[]) => ({
-      choices: shifts,
-      selectedIds,
-      plural: "shifts",
-    });
-    expect(summarizeSelection(pickShifts([10, 11]))).toBe("Day");
-    expect(summarizeSelection(pickShifts([10, 11, 12]))).toBe("2 shifts");
-    expect(summarizeSelection(pickShifts([10, 11, 12, 13]))).toBe("All shifts");
+describe("describePlaces", () => {
+  it("lists names, each once", () => {
+    expect(describePlaces([{ name: "East" }, { name: "West" }, { name: "East" }])).toBe(
+      "East, West",
+    );
+    expect(describePlaces([])).toBe("");
   });
 });
 
-describe("summarizePlacement", () => {
-  const departments = { choices: [{ id: 1, name: "Nursing" }], plural: "departments" };
-  const shifts = {
-    choices: [
-      { id: 10, name: "Day" },
-      { id: 11, name: "Night" },
+describe("withArticle", () => {
+  it("fits the word after it", () => {
+    expect(withArticle("role")).toBe("a role");
+    expect(withArticle("area")).toBe("an area");
+  });
+});
+
+describe("describeWho", () => {
+  const org = {
+    roles: [
+      { id: 1, name: "Supervisor" },
+      { id: 2, name: "Mentor" },
+      { id: 3, name: "Charge Nurse" },
     ],
-    plural: "shifts",
+    certifications: [
+      { id: 7, name: "JLCSN" },
+      { id: 8, name: "CN III" },
+    ],
+    roleNoun: "role",
+    certificationNoun: "certification",
   };
+  const who = (
+    eligibleRoleIds: number[],
+    requiredCertificationIds: number[],
+    eligibilityMode: "and" | "or" = "or",
+  ) => describeWho({ eligibleRoleIds, requiredCertificationIds, eligibilityMode }, org);
 
-  it("joins every level when each has a choice", () => {
-    expect(
-      summarizePlacement([
-        { ...departments, selectedIds: [1] },
-        pick([1, 2]),
-        { ...shifts, selectedIds: [10, 11] },
-      ]),
-    ).toBe("Nursing · 2 wings · All shifts");
+  it("says anyone when neither list asks for something", () => {
+    expect(who([], [])).toBe("Anyone");
+    expect(who([], [], "and")).toBe("Anyone");
   });
 
-  it("stops at the first empty level", () => {
-    expect(
-      summarizePlacement([
-        { ...departments, selectedIds: [1] },
-        pick([]),
-        { ...shifts, selectedIds: [] },
-      ]),
-    ).toBe("Nursing · No wings");
+  it("names one list on its own, whichever rule is kept", () => {
+    expect(who([1, 2, 3], [], "and")).toBe("Supervisor, Mentor or Charge Nurse");
+    expect(who([], [7, 8], "and")).toBe("Anyone certified as JLCSN or CN III");
+    expect(who([], [7])).toBe("Anyone certified as JLCSN");
   });
 
-  it("says not placed when nothing is chosen", () => {
+  it("tells either list from both", () => {
+    expect(who([1], [7], "or")).toBe("Supervisor, or anyone certified as JLCSN");
+    expect(who([1], [7], "and")).toBe("Supervisor, and certified as JLCSN");
+  });
+
+  it("says certified only for an organization that calls them certifications", () => {
     expect(
-      summarizePlacement([
-        { ...departments, selectedIds: [] },
-        pick([]),
-        { ...shifts, selectedIds: [] },
-      ]),
-    ).toBe("Not placed yet");
+      describeWho(
+        { eligibleRoleIds: [], requiredCertificationIds: [7], eligibilityMode: "or" },
+        { ...org, certificationNoun: "license" },
+      ),
+    ).toBe("Anyone with JLCSN");
+  });
+
+  it("never says anyone for a job limited by something archived", () => {
+    expect(who([99], [])).toBe("A role that was archived");
   });
 });
 
@@ -128,10 +96,10 @@ describe("summarizeGeneralJobTiming", () => {
     expect(summarizeGeneralJobTiming({ ...none, defaultDurationMinutes: 45 })).toBe("45 min");
   });
 
-  it("says no set time when neither is set, or a time is half entered", () => {
-    expect(summarizeGeneralJobTiming(none)).toBe("No set time");
-    expect(summarizeGeneralJobTiming({ ...none, defaultStartTime: "09:00" })).toBe("No set time");
-    expect(summarizeGeneralJobTiming({ ...none, defaultDurationHours: 0 })).toBe("No set time");
+  it("says no set hours when neither is set, or a time is half entered", () => {
+    expect(summarizeGeneralJobTiming(none)).toBe("No set hours");
+    expect(summarizeGeneralJobTiming({ ...none, defaultStartTime: "09:00" })).toBe("No set hours");
+    expect(summarizeGeneralJobTiming({ ...none, defaultDurationHours: 0 })).toBe("No set hours");
   });
 });
 

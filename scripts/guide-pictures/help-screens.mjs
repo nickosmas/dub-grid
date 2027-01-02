@@ -22,7 +22,14 @@ const RECURRING_WIDTH = 980;
 const SIGN_IN_WIDTH = 560;
 const INVITED = "jamie@willowcreek.example";
 /** A section of Settings without the sidebar beside it. */
-async function takeSetting(page, origin, take, name, section, { height, open, ready } = {}) {
+async function takeSetting(
+  page,
+  origin,
+  take,
+  name,
+  section,
+  { height, open, ready, window } = {},
+) {
   await page.goto(`${origin}/settings?section=${section}`, { waitUntil: "domcontentloaded" });
   await page.locator(TITLE).waitFor();
   await page.waitForTimeout(1_500);
@@ -32,6 +39,7 @@ async function takeSetting(page, origin, take, name, section, { height, open, re
     await content.getByRole("button", { name: open }).first().click();
     await page.waitForTimeout(700);
   }
+  if (window) return takeWindow(page, take, name);
   await takeBelow(page, take, name, { from: TITLE, to: `${TITLE} ~ div`, height });
 }
 const TITLE = '[data-tour="settings-title"]';
@@ -159,14 +167,18 @@ export const HELP_SCREENS = {
       for (const [name, section, options] of [
         ["labels", "org-labels"],
         ["departments", "staff-departments", { open: "Edit" }],
-        ["roles", "staff-roles", { open: "Edit", height: 460 }],
+        ["roles", "staff-roles", { open: "Edit", height: 900 }],
         ["certifications", "staff-certifications"],
         ["display", "org-display"],
         ["rules", "schedule-rules"],
         ["shifts", "schedule-shifts", { open: "Edit", height: 640 }],
-        ["jobs", "schedule-jobs", { open: /Supervisor/, height: 960 }],
-        ["absences", "schedule-absence-types", { open: /Vacation/, height: 560 }],
-        ["coverage", "schedule-coverage", { open: /Day Shift/, height: 660 }],
+        ["jobs", "schedule-jobs", { open: /^Edit Supervisor$/, height: 1600 }],
+        ["absences", "schedule-absence-types", { open: /Vacation/, height: 900 }],
+        [
+          "coverage",
+          "schedule-coverage",
+          { open: "Days and max, Shift only, Day Shift", window: true },
+        ],
         ["notes", "staff-indicators", { open: /Training/ }],
       ]) {
         await takeSetting(page, origin, take, name, section, options);

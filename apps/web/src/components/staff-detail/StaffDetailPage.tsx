@@ -40,7 +40,6 @@ import {
   correctionReasonLabel,
   DEFAULT_ORGANIZATION_LABELS,
   isSelfAction,
-  removedFocusAreaIds,
   shiftDisplayNamesById,
   SELF_ACTION_FORBIDDEN_MESSAGE,
   SelfActionForbiddenError,
@@ -117,6 +116,7 @@ import { usePersonPeriod } from "@/hooks/usePersonPeriod";
 import { formatPersonPeriodPhrase } from "@/lib/person-period";
 import { PersonPeriodControl } from "./PersonPeriodControl";
 import type { PersonHeaderWork } from "./PersonHeaderDetails";
+import { PersonStatCards } from "./PersonStatCards";
 import { StaffPageHeader } from "./StaffPageHeader";
 import { PersonPager } from "./PersonPager";
 import { findNeighbors, readPeopleOrder } from "@/lib/people-order";
@@ -442,19 +442,12 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
     useFocusAreaShiftsQuestion();
 
   // The saved record; null when the save failed (already reported), false when
-  // the question about their shifts was closed, which leaves the form open.
+  // the question about their shifts was closed. Nothing shows as saved until it
+  // is, so either way the form keeps everything that was typed.
   const persistEmployee = useCallback(
     async (updatedEmployee: Employee): Promise<Employee | null | false> => {
       if (!orgId || !employee) return null;
       const previousEmployee = employee;
-      // A save that may ask about their shifts waits for the answer, so Cancel
-      // leaves the form as it was edited.
-      if (
-        removedFocusAreaIds(previousEmployee.focusAreaIds, updatedEmployee.focusAreaIds).length ===
-        0
-      ) {
-        setEmployee(updatedEmployee);
-      }
       try {
         const savedEmployee = await updateEmployee(
           updatedEmployee,
@@ -472,7 +465,6 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
           toast.error(changedElsewhereMessage("their details"));
           return null;
         }
-        setEmployee(previousEmployee);
         if (err instanceof FocusAreaShiftsCancelledError) return false;
         toast.error(
           err instanceof EmployeeContactConflictError
@@ -493,8 +485,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
           ? pendingInvite.email
           : null;
       const saved = await persistEmployee(updatedEmployee);
-      if (saved === false) return false;
-      if (!saved) return;
+      if (!saved) return false;
       toast.success(
         canceledInvitationEmail
           ? `Employee saved. Their invitation to ${canceledInvitationEmail} was canceled.`
@@ -512,8 +503,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
     async (updatedEmployee: Employee, invite: InviteOnSaveChoice, runStepUp: StepUpRun) => {
       if (!orgId) return;
       const saved = await persistEmployee(updatedEmployee);
-      if (saved === false) return false;
-      if (!saved) return;
+      if (!saved) return false;
 
       try {
         const completed = await runStepUp((accessToken) =>
@@ -1276,13 +1266,6 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
     !employee.userId &&
     employee.email,
   );
-  const canAddToManagement = Boolean(
-    employee &&
-    canManageManagementAccess &&
-    !directoryPerson?.isManagementUser &&
-    !hasPendingManagementInvite &&
-    employee.status !== "removed",
-  );
   const canAddToSchedule = Boolean(
     employee &&
     perms.canManageEmployees &&
@@ -1360,29 +1343,15 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
     ? namesOf(directoryPerson?.managementDepartmentIds ?? [], departments ?? [])
     : null;
 
-  const headerActions =
-    canAddToManagement || canAddToSchedule || canEditDetails ? (
-      <>
-        {canAddToManagement && (
-          <Button
-            type="button"
-            className="dg-btn dg-btn-secondary"
-            onClick={() => setIsEditingManagementAccess(true)}
-          >
-            Add to an administrative team
-          </Button>
-        )}
-        {canAddToSchedule && (
-          <Button
-            type="button"
-            className="dg-btn dg-btn-secondary"
-            onClick={() => setShowAddToScheduleModal(true)}
-          >
-            Add to schedule
-          </Button>
-        )}
-      </>
-    ) : null;
+  const headerActions = canAddToSchedule ? (
+    <Button
+      type="button"
+      className="dg-btn dg-btn-secondary"
+      onClick={() => setShowAddToScheduleModal(true)}
+    >
+      Add to schedule
+    </Button>
+  ) : null;
 
   const isLoading = loading || orgLoading || perms.isLoading;
   const showSkeleton = useSkeletonGate(!(employee && org) && !error);
@@ -1500,6 +1469,19 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
               />
             </div>
 
+            {showScheduleDetails ? (
+              <PersonStatCards
+                employee={employee}
+                orgId={orgId ?? org.id}
+                timeZone={org.timezone ?? null}
+                nowMs={nowMs}
+                lookups={shiftRecordLookups}
+                dayOffAbsenceTypeId={dayOffAbsenceTypeId}
+                assignmentLabelMap={assignmentLabelMap}
+                absenceTypeMap={absenceTypeMap}
+              />
+            ) : null}
+
             <div className="flex min-w-0 flex-col gap-5">
               <div className="dg-tab-row" data-tour="person-tabs">
                 <UnderlineTabs<StaffPageTab>
@@ -1554,25 +1536,27 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
                       showScheduleDetails={showScheduleDetails}
                     />
                   )}
-                  <AccessCard
-                    orgRole={effectiveOrgRole}
-                    invited={Boolean(pendingInvite)}
-                    adminPermissions={directoryPerson?.adminPermissions}
-                    managedDepartments={managedDepartments}
-                    accountState={accountState}
-                    lastSignInAt={directoryPerson?.lastSignInAt}
-                    onEditAccess={
-                      canManageManagementAccess && effectiveOrgRole
-                        ? () => setIsEditingAccess(true)
-                        : undefined
-                    }
-                    onEditManagement={
-                      canManageManagementAccess && employee.status !== "removed"
-                        ? () => setIsEditingManagementAccess(true)
-                        : undefined
-                    }
-                  />
-                  <RecordCard employee={employee} />
+                  <div className="flex flex-wrap items-stretch gap-4">
+                    <AccessCard
+                      orgRole={effectiveOrgRole}
+                      invited={Boolean(pendingInvite)}
+                      adminPermissions={directoryPerson?.adminPermissions}
+                      managedDepartments={managedDepartments}
+                      accountState={accountState}
+                      lastSignInAt={directoryPerson?.lastSignInAt}
+                      onEditAccess={
+                        canManageManagementAccess && effectiveOrgRole
+                          ? () => setIsEditingAccess(true)
+                          : undefined
+                      }
+                      onEditManagement={
+                        canManageManagementAccess && employee.status !== "removed"
+                          ? () => setIsEditingManagementAccess(true)
+                          : undefined
+                      }
+                    />
+                    <RecordCard employee={employee} />
+                  </div>
                   {orgId &&
                   canManageManagementAccess &&
                   employee.userId &&

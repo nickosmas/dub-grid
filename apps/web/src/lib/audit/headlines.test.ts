@@ -227,6 +227,19 @@ describe("access headlines", () => {
     expect(both(entry)).toEqual(["Changed Nico Kosmas's role to Admin", "Changed role to Admin"]);
     expect(describeAction({ ...nico, ...entry }, asNico)).toBe("Changed your role to Admin");
   });
+
+  it("still reads as a sentence on their own page, where their name is left out", () => {
+    const permissions = { action: "permissions.updated", details: {} };
+    expect(both(permissions)).toEqual([
+      "Changed what Nico Kosmas can do",
+      "Changed what they can do",
+    ]);
+    expect(describeAction({ ...nico, ...permissions }, asNico)).toBe("Changed what you can do");
+
+    const assigned = { action: "role.assigned", details: { toRole: "admin" } };
+    expect(both(assigned)).toEqual(["Gave Nico Kosmas the Admin role", "Gave them the Admin role"]);
+    expect(describeAction({ ...nico, ...assigned }, asNico)).toBe("Gave you the Admin role");
+  });
 });
 
 describe("request headlines name the request by who asked", () => {
