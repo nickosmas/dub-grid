@@ -67,7 +67,7 @@ function samplesOf(data: OrganizationBootstrap | undefined): Samples {
       color,
       text: getReadableTextColor(color),
     },
-    absence: { name: absence?.name ?? "Vacation", color: absence?.color ?? "#A5F3FC" },
+    absence: { name: absence?.name ?? "Vacation", color: absence?.color ?? "#9BEDF3" },
     area: data?.focusAreas.filter(isCurrent).at(-1)?.name ?? "Night Shift",
     noteTypes: data?.indicatorTypes.filter(isCurrent) ?? [],
   };

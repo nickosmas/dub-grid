@@ -4,6 +4,7 @@ import { Button } from "@/components/Button";
 import { getJobShiftColorOverride, getJobShiftTimeOverride } from "@/lib/job-placement";
 import { getPresetByBg } from "@/lib/colors";
 import { fmt12h } from "@/lib/utils";
+import type { ColorUse } from "../PresetSwatches";
 import { PresetColorPicker, PresetColorDot, TimeInput12h } from "../shared";
 import { EditorSection } from "./EditorSection";
 import { JobPreviewPill } from "./JobPreviewPill";
@@ -31,6 +32,7 @@ function ShiftRow({
   area,
   previewJob,
   shiftDisplayMode,
+  colorUses,
   disabled,
 }: {
   form: JobFormState;
@@ -40,6 +42,7 @@ function ShiftRow({
   area: string | null;
   previewJob: string | null;
   shiftDisplayMode: ShiftDisplayMode;
+  colorUses: ColorUse[];
   disabled: boolean;
 }) {
   const isChosen = form.applicableShiftIds.includes(shift.id);
@@ -107,6 +110,7 @@ function ShiftRow({
               field
               label={`Color for ${fullName}`}
               valueBg={color}
+              uses={colorUses}
               disabled={disabled}
               onChange={(preset) => onChange((prev) => withShiftColor(prev, shift, preset.bg))}
             />
@@ -155,6 +159,7 @@ export function ShiftsSection({
   sharedAreaByShiftId,
   previewJob,
   shiftDisplayMode,
+  colorUses,
   focusAreaLabel,
   disabled,
 }: {
@@ -165,6 +170,8 @@ export function ShiftsSection({
   sharedAreaByShiftId: ReadonlyMap<number, string | null>;
   previewJob: string | null;
   shiftDisplayMode: ShiftDisplayMode;
+  /** The colors of the shifts and the general jobs. */
+  colorUses: ColorUse[];
   focusAreaLabel: string;
   disabled: boolean;
 }) {
@@ -226,6 +233,7 @@ export function ShiftsSection({
               area={sharedAreaByShiftId.get(shift.id) ?? null}
               previewJob={previewJob}
               shiftDisplayMode={shiftDisplayMode}
+              colorUses={colorUses}
               disabled={disabled}
             />
           ))}

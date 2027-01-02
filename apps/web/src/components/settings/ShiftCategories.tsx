@@ -17,7 +17,6 @@ import {
   DEFAULT_PREDEFINED_COLOR_BG,
   FILLED_PILL_BORDER,
   PREDEFINED_COLORS,
-  PREDEFINED_COLOR_GROUPS,
   getPresetByBg,
   toDarkPillColors,
 } from "@/lib/colors";
@@ -30,8 +29,8 @@ import {
 } from "@/lib/form-validation";
 import * as Sentry from "@/lib/sentry";
 import { calcNetDuration, fmt12h } from "@/lib/utils";
-import { ColorSwatches } from "./ColorSwatches";
 import { AddRowButton, EditableRow, EditorField, RowEditor } from "./EditableList";
+import { PresetSwatches } from "./PresetSwatches";
 import { SectionCard, TimeInput12h } from "./shared";
 import {
   SHIFT_CODE_MAX_LENGTH,
@@ -102,8 +101,6 @@ export default function ShiftCategoriesSettings({
   const areaNoun = singularLabelNoun(focusAreaLabel);
   const areasNoun = pluralLabelNoun(focusAreaLabel);
   const isNameMode = shiftDisplayMode === "name";
-  const { resolvedTheme } = useTheme();
-  const isDarkTheme = resolvedTheme === "dark";
   const shifts = useRef(shiftCategories);
   shifts.current = shiftCategories;
 
@@ -304,17 +301,23 @@ export default function ShiftCategoriesSettings({
         </div>
         <div className="dg-editor-row">
           <span className="dg-editor-field-label">Color: {colorName}</span>
-          <ColorSwatches
+          <PresetSwatches
             label="Color"
-            groups={PREDEFINED_COLOR_GROUPS.map((group) => ({
-              label: group.label,
-              swatches: group.colors.map((color) => ({
-                name: color.name,
-                value: color.bg,
-                shown: isDarkTheme ? toDarkPillColors(color.bg).bg : color.bg,
-              })),
-            }))}
-            value={getPresetByBg(draft.color).bg}
+            value={draft.color}
+            uses={[
+              ...shiftCategories
+                .filter((other) => other.id !== shift?.id)
+                .map((other) => ({
+                  bg: other.color ?? DEFAULT_PREDEFINED_COLOR_BG,
+                  name: other.name,
+                  code: isNameMode ? null : shiftCode(other.abbr, other.name),
+                })),
+              {
+                bg: draft.color,
+                name: draft.name.trim() || "This shift",
+                code: isNameMode ? null : shiftCode(draft.code, draft.name),
+              },
+            ]}
             onChange={(color) => editor.edit({ color })}
           />
         </div>

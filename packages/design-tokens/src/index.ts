@@ -76,6 +76,8 @@ export {
   getReadableTextColor,
   borderColor,
   toDarkPillColors,
+  toDarkDotColor,
+  colorDistance,
   resolveShiftPillColors,
   visiblePillBorder,
   resolveAbsenceStripes,

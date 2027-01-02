@@ -1,19 +1,13 @@
 "use client";
 
 import { useId } from "react";
-import { useTheme } from "next-themes";
 import type { ShiftDisplayMode } from "@/types";
 import { NumberField } from "@/components/ui/number-field";
 import { SpanTabs } from "@/components/ui/span-tabs";
-import {
-  PREDEFINED_COLOR_GROUPS,
-  TRANSPARENT_BORDER,
-  getPresetByBg,
-  toDarkPillColors,
-} from "@/lib/colors";
+import { TRANSPARENT_BORDER, getPresetByBg } from "@/lib/colors";
 import { getShiftRangeMinutes } from "@dubgrid/schedule-core";
+import { PresetSwatches, type ColorUse } from "../PresetSwatches";
 import { TimeInput12h } from "../shared";
-import { ColorSwatches } from "../ColorSwatches";
 import { JobPreviewPill } from "./JobPreviewPill";
 import { getJobPreviewLabel, type JobFormState } from "./job-form";
 
@@ -45,15 +39,17 @@ export function GeneralJobFields({
   form,
   onChange,
   shiftDisplayMode,
+  colorUses,
   disabled,
 }: {
   form: JobFormState;
   onChange: (update: (form: JobFormState) => JobFormState) => void;
   shiftDisplayMode: ShiftDisplayMode;
+  /** The colors of the shifts and the other general jobs. */
+  colorUses: ColorUse[];
   disabled: boolean;
 }) {
   const hoursId = useId();
-  const { resolvedTheme } = useTheme();
   const mode: HoursMode =
     form.defaultStartTime != null || form.defaultEndTime != null ? "time" : "length";
   const setLength = (
@@ -141,17 +137,17 @@ export function GeneralJobFields({
           />
         </div>
         {disabled ? null : (
-          <ColorSwatches
+          <PresetSwatches
             label="Color"
-            groups={PREDEFINED_COLOR_GROUPS.map((group) => ({
-              label: group.label,
-              swatches: group.colors.map((color) => ({
-                name: color.name,
-                value: color.bg,
-                shown: resolvedTheme === "dark" ? toDarkPillColors(color.bg).bg : color.bg,
-              })),
-            }))}
-            value={getPresetByBg(form.color).bg}
+            value={form.color}
+            uses={[
+              ...colorUses,
+              {
+                bg: form.color,
+                name: form.name.trim() || "This job",
+                code: shiftDisplayMode === "name" ? null : form.abbr,
+              },
+            ]}
             onChange={(bg) =>
               onChange((prev) => ({
                 ...prev,

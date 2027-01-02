@@ -52,6 +52,8 @@ import {
 } from "../job-placement-summary";
 import { EditorField, RowEditor } from "../EditableList";
 import { useArchiveRow } from "../useArchiveRow";
+import { DEFAULT_PREDEFINED_COLOR_BG } from "@/lib/colors";
+import type { ColorUse } from "../PresetSwatches";
 import { GeneralJobFields } from "./GeneralJobFields";
 import { ShiftsSection } from "./ShiftsSection";
 import { WhereSection } from "./WhereSection";
@@ -245,6 +247,20 @@ export function JobRow({
         (others.some((other) => other.abbr.trim().toUpperCase() === abbrKey)
           ? "Another job already uses that abbreviation."
           : null));
+  const colorUses: ColorUse[] = [
+    ...shiftCategories.map((shift) => ({
+      bg: shift.color ?? DEFAULT_PREDEFINED_COLOR_BG,
+      name: shift.name,
+      code: isNameMode ? null : shift.abbr,
+    })),
+    ...allJobs
+      .filter((other) => other.id !== job.id && other.assignmentMode === "shiftless")
+      .map((other) => ({
+        bg: other.color,
+        name: other.name,
+        code: isNameMode ? null : other.abbr,
+      })),
+  ];
   const problem = isGeneral
     ? (timing.defaultStartTime == null) !== (timing.defaultEndTime == null)
       ? "Choose both a start and an end time, or set a length instead."
@@ -408,7 +424,7 @@ export function JobRow({
                 })}
           </span>
         </span>
-        <ChevronDown size={16} aria-hidden="true" />
+        <ChevronDown size={16} className="dg-job-open-icon" aria-hidden="true" />
       </Button>
     );
   };
@@ -468,6 +484,7 @@ export function JobRow({
               form={form}
               onChange={setForm}
               shiftDisplayMode={shiftDisplayMode}
+              colorUses={colorUses}
               disabled={!canManageScheduleDefinitions}
             />
           ) : (
@@ -489,6 +506,7 @@ export function JobRow({
                 sharedAreaByShiftId={sharedAreaByShiftId}
                 previewJob={ownLabel}
                 shiftDisplayMode={shiftDisplayMode}
+                colorUses={colorUses}
                 focusAreaLabel={focusAreaLabel}
                 disabled={placementDisabled}
               />

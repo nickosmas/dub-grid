@@ -1190,12 +1190,12 @@ describe("MembersSection — per-certification cards", () => {
     expect(screen.getByRole("button", { name: "LPN, 1 person" })).toBeInTheDocument();
   });
 
-  // A credential nobody holds is a staffing gap worth seeing, not noise.
-  it("shows a zero for a certification nobody holds", async () => {
+  // The card stays short; the filter still offers every certification.
+  it("leaves out a certification nobody holds", async () => {
     renderWithCertifications([makeEmployee({ id: "e1", certificationId: RN.id })]);
     await settleInvitations();
 
-    expect(screen.getByRole("button", { name: "LPN, 0 people" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^LPN, / })).not.toBeInTheDocument();
   });
 
   it("card counts sum to the certified staff total", async () => {
@@ -1283,7 +1283,7 @@ describe("MembersSection — per-certification cards", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Not certified, 1 person" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "RN, 1 person" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "LPN, 0 people" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^LPN, / })).not.toBeInTheDocument();
   });
 
   it("renders no cards when the org has no certifications configured", async () => {

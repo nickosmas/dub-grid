@@ -1,3 +1,4 @@
+import { DEFAULT_PREDEFINED_COLOR } from "@/lib/colors";
 /**
  * The made-up facility DubGrid's own team learns in. Every name is invented,
  * every email is at example.com and every phone number is in 555-0100 to
@@ -27,23 +28,23 @@ export const SAMPLE_AREAS = [
     name: "Memory Care",
     color: "#BFDBFE",
     shifts: [
-      { ...DAY, color: "#A5F3FC", minStaff: 3 },
-      { ...EVENING, color: "#FDE68A", minStaff: 2 },
-      { ...NIGHT, color: "#FECDD3", minStaff: 1 },
+      { ...DAY, color: "#9BEDF3", minStaff: 3 },
+      { ...EVENING, color: "#F9EE82", minStaff: 2 },
+      { ...NIGHT, color: "#FECFE3", minStaff: 1 },
     ],
   },
   {
     name: "Assisted Living",
     color: "#A7F3D0",
     shifts: [
-      { ...DAY, color: "#C7D2FE", minStaff: 3 },
-      { ...EVENING, color: "#FED7AA", minStaff: 2 },
+      { ...DAY, color: "#B9DAFF", minStaff: 3 },
+      { ...EVENING, color: "#F5D2B6", minStaff: 2 },
     ],
   },
   {
     name: "Respite Care",
     color: "#DDD6FE",
-    shifts: [{ ...DAY, color: "#BBF7D0", minStaff: 2 }],
+    shifts: [{ ...DAY, color: "#CAFADF", minStaff: 2 }],
   },
 ];
 
@@ -59,11 +60,16 @@ export const SAMPLE_ROLES = [
 ];
 
 export const SAMPLE_ABSENCES = [
-  { name: "Off", label: "X", color: "#E5E5E5", text_color: "#262626" },
-  { name: "Vacation", label: "V", color: "#A5F3FC", text_color: "#155E75" },
-  { name: "Sick", label: "S", color: "#FECDD3", text_color: "#9F1239" },
-  { name: "Paid Time Off", label: "PTO", color: "#FDE68A", text_color: "#92400E" },
-  { name: "Bereavement", label: "B", color: "#BAE6FD", text_color: "#075985" },
+  {
+    name: "Off",
+    label: "X",
+    color: DEFAULT_PREDEFINED_COLOR.bg,
+    text_color: DEFAULT_PREDEFINED_COLOR.text,
+  },
+  { name: "Vacation", label: "V", color: "#9BEDF3", text_color: "#0B565B" },
+  { name: "Sick", label: "S", color: "#FECFE3", text_color: "#64022C" },
+  { name: "Paid Time Off", label: "PTO", color: "#F9EE82", text_color: "#615905" },
+  { name: "Bereavement", label: "B", color: "#C9EFFF", text_color: "#004866" },
 ];
 
 export const SAMPLE_NOTES = [
