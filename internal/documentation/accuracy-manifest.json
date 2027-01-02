@@ -863,7 +863,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:0dbf335ce5f61033cb8756c680ca2bab5b44a95486f6aff72afb1701a9d2a4d8"
+      "evidenceFingerprint": "sha256:4b0ede42664e43c9209af74bebddf020e77879d5f4ab40955d029a61428d60ef"
     },
     {
       "id": "person-detail",
@@ -948,7 +948,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:6101345316f9b32b4e3b96ef89f751e3ad50b0080804401ef7de1338e76a9073"
+      "evidenceFingerprint": "sha256:000deea439d703e66d4fac96c7af509774b4ebaf7fed4d4e85597e4339eb32f0"
     },
     {
       "id": "invitations",

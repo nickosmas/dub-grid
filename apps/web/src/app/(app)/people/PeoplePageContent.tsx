@@ -219,7 +219,7 @@ function PeopleContent() {
 
   if (empLoadFailed) {
     return (
-      <main className="mx-auto w-full max-w-5xl px-4 py-8">
+      <main className="w-full px-[var(--dg-page-gutter)] py-4 md:py-6 lg:py-8">
         <EmptyState
           title="Couldn't load your staff"
           description="Check your connection and try again."
