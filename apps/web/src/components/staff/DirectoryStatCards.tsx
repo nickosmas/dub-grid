@@ -6,7 +6,9 @@ import {
   describeEmploymentStatus,
   describePlannedChangeInFull,
   formatReturnDate,
+  singularLabelNoun,
 } from "@dubgrid/domain";
+import { certificationHolderWords } from "@/lib/organization-words";
 import { AVATAR_PALETTE_SIZE, getAvatarTone } from "@dubgrid/design-tokens";
 import { Button } from "@/components/Button";
 import { MaybeHint } from "@/components/ui/hint";
@@ -243,6 +245,7 @@ export function ScheduleStatCards({
   onOpenPerson,
   onShowFilters,
 }: ScheduleStatCardsProps) {
+  const holderWords = certificationHolderWords(certificationLabel);
   const certificationRows = stats.certifications.map(({ certificationId, count }, index) => {
     const certification = certifications.find(({ id }) => id === certificationId);
     return {
@@ -253,7 +256,7 @@ export function ScheduleStatCards({
         ? getCertAbbr(certification.id, certifications, true) || certification.name
         : "Archived",
       fullName:
-        certification?.name ?? `Holders of an archived ${certificationLabel.toLowerCase()} entry`,
+        certification?.name ?? `Holders of an archived ${singularLabelNoun(certificationLabel)}`,
     };
   });
   // Only what someone holds; "Not certified" and "N more" keep a place each.
@@ -293,7 +296,7 @@ export function ScheduleStatCards({
           headline={
             <Headline
               count={stats.certified}
-              phrase={`of ${stats.total} ${stats.total === 1 ? "is" : "are"} certified`}
+              phrase={holderWords.countPhrase(stats.total)}
               isPressed={isCertificationPressed("any")}
               onClick={() => onToggleCertification("any")}
             />
@@ -330,7 +333,7 @@ export function ScheduleStatCards({
               );
             })}
             <StatRow
-              label="Not certified"
+              label={holderWords.none}
               count={stats.uncertified}
               color="var(--dg-color-border-strong)"
               isPressed={isCertificationPressed("none")}

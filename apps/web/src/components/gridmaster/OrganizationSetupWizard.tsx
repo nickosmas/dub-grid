@@ -43,6 +43,7 @@ import {
   singularLabel,
   singularLabelNoun,
 } from "@dubgrid/domain";
+import { withArticle } from "@/lib/organization-words";
 import { Hint, MaybeHint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
 
@@ -1641,7 +1642,7 @@ export default function OrganizationSetupWizard({
                       <MaybeHint
                         content={
                           selectedFocusAreaId === "__none__"
-                            ? `Pick a ${singularLabelNoun(focusAreaLabel)} first`
+                            ? `Pick ${withArticle(singularLabelNoun(focusAreaLabel))} first`
                             : null
                         }
                       >

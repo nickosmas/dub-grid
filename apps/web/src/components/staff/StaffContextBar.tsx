@@ -9,6 +9,7 @@ import {
   type BulkStatusAction,
   type BulkStatusPlan,
 } from "@dubgrid/domain";
+import { certificationHolderWords } from "@/lib/organization-words";
 import { GripVertical } from "lucide-react";
 import { Department, Employee, FocusArea, NamedItem, Invitation } from "@/types";
 import { Button } from "@/components/Button";
@@ -141,12 +142,13 @@ export function StaffContextBar({
   );
   const departmentName = namesOf(filterDepartment, departments);
   const focusAreaName = namesOf(filterFocusArea, focusAreas);
+  const holderWords = certificationHolderWords(certificationLabel);
   const certificationName = joinNames(
     filterCertification.map((choice) =>
       choice === "any"
-        ? "Certified staff"
+        ? holderWords.any
         : choice === "none"
-          ? "Not certified"
+          ? holderWords.none
           : certifications.find((certification) => certification.id === choice)?.name,
     ),
   );

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_ORGANIZATION_LABELS, pluralLabelNoun, singularLabelNoun } from "@dubgrid/domain";
+import { withArticle } from "@/lib/organization-words";
 import type {
   Department,
   FocusArea,
@@ -282,7 +283,7 @@ export default function JobsSettings({
         onAdd: () => addJob(newScheduledJob),
         note: canCreateScheduledJob
           ? undefined
-          : `Create at least one ${singularLabelNoun(departmentLabel)} with a ${singularLabelNoun(focusAreaLabel)} and shift before adding scheduled jobs.`,
+          : `Create at least one ${singularLabelNoun(departmentLabel)} with ${withArticle(singularLabelNoun(focusAreaLabel))} and shift before adding scheduled jobs.`,
       })}
       {renderSection("shiftless", {
         canAdd: canManageScheduleDefinitions,

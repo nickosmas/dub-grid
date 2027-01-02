@@ -4,6 +4,7 @@ import { useState, useEffect, useId, useRef, useCallback, useMemo } from "react"
 import { useSlideoverClose, useSlideoverEscape } from "@/hooks/useSlideoverClose";
 import { useInvitationActionConfirm } from "./useInvitationActionConfirm";
 import { singularLabelNoun } from "@dubgrid/domain";
+import { withArticle } from "@/lib/organization-words";
 import { Button } from "@/components/Button";
 import { createPortal } from "react-dom";
 import { AdminPermissions, DirectoryPerson, NamedItem, OrganizationRole } from "@/types";
@@ -707,7 +708,7 @@ export function ManagementStaffPanel({
                       : !currentDraft.firstName || !currentDraft.lastName
                         ? "Enter a first and last name"
                         : currentDraft.managementDepartmentIds.length === 0
-                          ? `Pick a ${singularLabelNoun(departmentLabel)}`
+                          ? `Pick ${withArticle(singularLabelNoun(departmentLabel))}`
                           : null
                   }
                 >

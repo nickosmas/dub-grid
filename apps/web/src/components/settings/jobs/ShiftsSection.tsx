@@ -1,5 +1,6 @@
 import type { ShiftCategory, ShiftDisplayMode } from "@/types";
 import { pluralLabelNoun, singularLabelNoun } from "@dubgrid/domain";
+import { withArticle } from "@/lib/organization-words";
 import { Button } from "@/components/Button";
 import { getJobShiftColorOverride, getJobShiftTimeOverride } from "@/lib/job-placement";
 import { getPresetByBg } from "@/lib/colors";
@@ -196,7 +197,7 @@ export function ShiftsSection({
       {shifts.length === 0 ? (
         <p className="dg-job-note">
           {form.focusAreaIds.length === 0
-            ? `Choose a ${singularLabelNoun(focusAreaLabel)} to see its shifts.`
+            ? `Choose ${withArticle(singularLabelNoun(focusAreaLabel))} to see its shifts.`
             : `No shifts exist in the chosen ${pluralLabelNoun(focusAreaLabel)} yet.`}
         </p>
       ) : (

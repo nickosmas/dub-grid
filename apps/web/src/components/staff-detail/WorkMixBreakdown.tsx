@@ -56,7 +56,7 @@ export function WorkMixBreakdown({
   const details = (item: WorkMixEntry) =>
     [item.jobName, showFocusArea ? item.focusAreaName : null].filter(Boolean).join(" · ");
   const describe = (item: WorkMixEntry) =>
-    `${item.shiftName}${item.jobName ? ` as ${item.jobName}` : ""}${showFocusArea && item.focusAreaName ? ` in ${item.focusAreaName}` : ""}: ${item.count} ${item.count === 1 ? "shift" : "shifts"}, ${item.share}%`;
+    `${item.shiftName}${item.jobName ? `, ${item.jobName}` : ""}${showFocusArea && item.focusAreaName ? ` in ${item.focusAreaName}` : ""}: ${item.count} ${item.count === 1 ? "shift" : "shifts"}, ${item.share}%`;
 
   return (
     <div className="flex flex-col gap-3" aria-label={`${title} ${periodPhrase}`} role="group">
