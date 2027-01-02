@@ -236,10 +236,7 @@ describe("a job in Settings", () => {
 
     expect(screen.getByLabelText("Job name")).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "North" }));
-    expect(screen.getByRole("button", { name: "North", pressed: true })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
+    expect(screen.getByRole("button", { name: "North", pressed: true })).toBeDisabled();
     expect(screen.getByRole("checkbox", { name: "Mentor" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: /^(Archive|Reset|Select all|Clear all)/ })).toBe(

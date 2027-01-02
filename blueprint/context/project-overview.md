@@ -680,6 +680,7 @@ one it names.
   button, pills or who can work it (owner, 2027-01-01).
 - A choice among a few places, such as wings, is a pill whose circle fills when
   it's chosen (`SelectableTag`). Every choice shows; none hides behind a menu.
+  A name too long for one line wraps inside its pill, never cut short.
 - A department with one schedule area never spells that area out, in
   Departments or Jobs. Choosing the department chooses it.
 - Jobs keeps every option on screen and says what a reset goes back to. A new

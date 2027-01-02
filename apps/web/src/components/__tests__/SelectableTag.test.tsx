@@ -35,7 +35,7 @@ describe("SelectableTag", () => {
     expect(button).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("truncates a long interactive label without changing its accessible name", () => {
+  it("names a long label whole", () => {
     render(<SelectableTag selected={false}>Journal Listed Christian Science Nurse</SelectableTag>);
 
     const button = screen.getByRole("button", {
