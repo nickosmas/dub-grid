@@ -87,6 +87,7 @@ import {
   getAvatarInitials,
   getDirectoryPersonAvatarSeed,
   getEmployeeDisplayName,
+  getCertAbbr,
   getRoleAbbrs,
 } from "@/lib/utils";
 import {
@@ -378,17 +379,28 @@ export function MembersSection({
   // viewers who can read the directory. Without both, the access filter and the
   // access sort would be acting on a column this viewer never sees.
   const showAccessControls = !regularUserMode && canViewEmployeeDetails && canSeeManagementUsers;
-  const usesCodes = { usesCodes: useCompactRoleCertificationLabels };
+  // Of everyone, not only who the filters leave, so filtering never moves a column.
+  const rosterNames = useMemo(
+    () => ({
+      certification: suppliedEmployees.map((employee) =>
+        getCertAbbr(employee.certificationId, certifications, useCompactRoleCertificationLabels),
+      ),
+      roles: suppliedEmployees.map((employee) =>
+        getRoleAbbrs(employee.roleIds, roles, useCompactRoleCertificationLabels).join(", "),
+      ),
+    }),
+    [suppliedEmployees, certifications, roles, useCompactRoleCertificationLabels],
+  );
   const areaColumns = ["areas", "certification", "roles"] as const;
   const detailColumns = ["id", "name", "employment", ...areaColumns, "access", "joined"] as const;
   const rosterLayout = getRosterLayout(
     canViewEmployeeDetails
       ? [...(canManageEmployees ? (["select"] as const) : []), ...detailColumns]
       : ["name", ...areaColumns],
-    usesCodes,
+    rosterNames,
   );
   // Reordering has no checkboxes.
-  const reorderLayout = getRosterLayout(detailColumns, usesCodes);
+  const reorderLayout = getRosterLayout(detailColumns, rosterNames);
   const teamsLayout = getRosterLayout(
     [
       ...(canViewEmployeeDetails ? (["id"] as const) : []),
@@ -400,7 +412,7 @@ export function MembersSection({
       "access",
       ...(showAccessControls ? (["joined"] as const) : []),
     ],
-    usesCodes,
+    rosterNames,
   );
   const [expandedEmpId, setExpandedEmpId] = useState<string | null>(null);
   const [lockedEmailEmpId, setLockedEmailEmpId] = useState<string | null>(null);

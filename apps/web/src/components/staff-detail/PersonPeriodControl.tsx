@@ -63,7 +63,8 @@ export function PersonPeriodControl({
           Today
         </Button>
       )}
-      <div className="flex items-center gap-1">
+      {/* On a phone one row can't hold everything, so the arrows take a second one whole. */}
+      <div className="flex items-center gap-1 max-sm:order-last max-sm:basis-full max-sm:justify-between">
         <Hint content={hint(`Previous ${noun}`)}>
           <Button
             type="button"
