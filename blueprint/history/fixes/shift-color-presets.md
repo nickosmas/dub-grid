@@ -6,7 +6,7 @@ Settings offered 40 preset colors, and several were all but the same, more so in
 the dark theme. The owner wanted them unique, still soft, and in two groups, with
 no custom color, since one would not fit the curated set (owner, 2027-01-01).
 
-- **Presets:** 18 Regular and 12 Lighter. The closest two are about six times
+- **Presets:** 18 Deeper and 12 Lighter. The closest two are about six times
   further apart than before, in light and dark.
 - **Dark theme:** a color keeps its hue and its lightness is spread out, on the
   web and the phone. Schedule note dots keep the old dimming.

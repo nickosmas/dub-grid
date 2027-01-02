@@ -7,7 +7,7 @@ import {
   toDarkPillColors,
 } from "./pill-colors";
 
-// The Settings color presets (apps/web/src/lib/colors.ts), Regular then Lighter.
+// The Settings color presets (apps/web/src/lib/colors.ts), Deeper then Lighter.
 const PRESETS = [
   "#E2E8F0",
   "#C9CBCD",
