@@ -58,7 +58,6 @@ export function ReorderHandle({
 export function EditableRow({
   name,
   onEdit,
-  editLabel = "Edit",
   handle,
   children,
   style,
@@ -66,8 +65,6 @@ export function EditableRow({
   /** Names the row for its Edit button's accessible label. */
   name: string;
   onEdit?: () => void;
-  /** What opening the row does, such as "View" when nothing in it can be changed. */
-  editLabel?: string;
   handle?: ReactNode;
   children: ReactNode;
   style?: CSSProperties;
@@ -80,10 +77,10 @@ export function EditableRow({
         <Button
           type="button"
           onClick={onEdit}
-          aria-label={`${editLabel} ${name}`}
+          aria-label={`Edit ${name}`}
           className="dg-btn dg-btn-secondary dg-btn-sm"
         >
-          {editLabel}
+          Edit
         </Button>
       ) : null}
     </div>

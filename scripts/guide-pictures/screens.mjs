@@ -318,14 +318,15 @@ async function takePeople(page, take) {
   await page.locator('[data-tour="staff-table"]').waitFor({ timeout: 60_000 });
   await page.waitForTimeout(1_500);
   // As wide as its first columns, so none of them is cut.
-  const [x, , width] = await boxOf(page, '[data-tour="staff-table"] th:has-text("Certifications")');
+  const [x, , width] = await boxOf(page, '[data-tour="staff-table"] th:text-is("Roles")');
   const pageWidth = Math.round(x + width) + PAGE_MARGIN;
-  await page.setViewportSize({ width: pageWidth, height: 900 });
+  await page.setViewportSize({ width: pageWidth, height: 1_200 });
   await page.waitForTimeout(800);
   const tabs = await boxOf(page, '[data-tour="people-tabs"]');
+  const [, searchTop] = await boxOf(page, 'main input[type="search"]');
   await take("people", {
-    // Without the sidebar beside it.
-    crop: [49, tabs[1] - TOOLBAR_GAP, pageWidth - 49, 620],
+    // Without the sidebar beside it, or the cards above the search.
+    crop: [49, searchTop - TOOLBAR_GAP, pageWidth - 49, 620],
     marks: {
       tabs,
       add: await boxOf(page, '[data-tour="people-add"]'),
@@ -464,7 +465,7 @@ async function takeManagedPages(page, origin, take) {
   await page.goto(`${origin}/settings?section=org-general`, { waitUntil: "domcontentloaded" });
   await page.locator('[data-tour="settings-title"]').waitFor({ timeout: 60_000 });
   await page.locator('[data-tour="settings-sidebar"] button').last().dispatchEvent("click");
-  await page.getByText("Managed in People").waitFor({ timeout: 60_000 });
+  await page.getByText("in People", { exact: true }).waitFor({ timeout: 60_000 });
   await page.waitForTimeout(1_500);
   await take("settings", {
     crop: [0, 57, WIDE_WIDTH, 620],

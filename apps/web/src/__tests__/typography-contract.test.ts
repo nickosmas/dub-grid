@@ -180,7 +180,6 @@ const documentedUppercaseStyleCounts = {
   "components/MobileDayView.tsx": 2,
   "components/PillTimeEditor.tsx": 2,
   "components/ShiftEditPanel.tsx": 1,
-  "components/settings/ShiftCategories.tsx": 1,
   "components/staff-detail/RecurringScheduleCard.tsx": 1,
 };
 

@@ -29,8 +29,9 @@ import {
   requirementKey,
   requirementMatchesOption,
   serializeDraft,
+  setMinimumAllWeek,
   summarizeDays,
-  withConsistentMaximum,
+  summarizeMaximums,
   type CoverageDraft,
   type CoverageTable,
 } from "./coverage/coverage-table";
@@ -67,6 +68,7 @@ function CoverageCellContent({
   onOpenDays: () => void;
 }) {
   const sameAllWeek = isSameAllWeek(draft);
+  const maximums = summarizeMaximums(draft);
   return (
     <>
       <div className="dg-coverage-cell">
@@ -78,9 +80,7 @@ function CoverageCellContent({
             max={999}
             emptyValue={0}
             value={draft.values[0] ?? 0}
-            onChange={(value) =>
-              onChange(withConsistentMaximum({ ...draft, everyDay: true, values: [value] }))
-            }
+            onChange={(value) => onChange(setMinimumAllWeek(draft, value))}
           />
         ) : (
           <div className="dg-coverage-days dg-tabular-nums">
@@ -102,9 +102,7 @@ function CoverageCellContent({
           </Button>
         ) : null}
       </div>
-      {draft.maxStaff != null ? (
-        <div className="dg-coverage-note dg-tabular-nums">Maximum {draft.maxStaff}</div>
-      ) : null}
+      {maximums ? <div className="dg-coverage-note dg-tabular-nums">{maximums}</div> : null}
     </>
   );
 }

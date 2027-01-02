@@ -36,6 +36,7 @@ describe("stat card stretch", () => {
         isAwayPressed={false}
         onToggleAway={() => {}}
         onOpenPerson={() => {}}
+        onShowFilters={() => {}}
       />,
     );
 

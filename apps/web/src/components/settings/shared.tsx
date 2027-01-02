@@ -292,66 +292,63 @@ export function PresetColorPicker({
 }
 
 // ── 12-hour time picker ───────────────────────────────────────────────────────
+const TIME_HOURS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
+const TIME_MINUTES = ["00", "05", "10", "15", "20", "25", "30", "35", "40", "45", "50", "55"];
+
+const timeOptions = (values: string[]) => values.map((value) => ({ value, label: value }));
+
+/** One time of day as an hour, its minutes and AM or PM. "--" is no time. */
 export function TimeInput12h({
+  label,
   value,
   onChange,
   disabled,
+  required = false,
 }: {
+  /** What the time is, such as "Day Shift starts". */
+  label: string;
   value: string | null | undefined;
   onChange: (v: string | null) => void;
   disabled?: boolean;
+  /** Whether a time that is set can't be cleared again. */
+  required?: boolean;
 }) {
   const { hour, minute, period } = parseTo12h(value);
-
-  const hourOptions = [
-    { value: "", label: "--" },
-    ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((h) => ({ value: String(h), label: String(h) })),
-  ];
-  const minuteOptions = [
-    "00",
-    "05",
-    "10",
-    "15",
-    "20",
-    "25",
-    "30",
-    "35",
-    "40",
-    "45",
-    "50",
-    "55",
-  ].map((m) => ({ value: m, label: m }));
-  const periodOptions = [
-    { value: "AM" as const, label: "AM" },
-    { value: "PM" as const, label: "PM" },
-  ];
+  const hours = timeOptions(TIME_HOURS);
+  const minutes = TIME_MINUTES.includes(minute) ? TIME_MINUTES : [...TIME_MINUTES, minute].sort();
 
   return (
-    <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
+    <div role="group" aria-label={label} className="dg-time-input">
       <CustomSelect
-        value={hour}
-        options={hourOptions}
-        onChange={(val) => onChange(to24h(val, minute, period))}
+        ariaLabel={`${label}, hour: ${value ? hour : "not set"}`}
+        value={value ? hour : ""}
+        options={required && value ? hours : [{ value: "", label: "--" }, ...hours]}
+        onChange={(next) => onChange(next ? to24h(next, minute, period) : null)}
         disabled={disabled}
         fontSize={13}
-        style={{ width: 72 }}
+        style={{ width: 66 }}
       />
-      <span style={{ fontWeight: 700, color: "var(--dg-color-text-muted)" }}>:</span>
+      <span aria-hidden="true">:</span>
       <CustomSelect
+        ariaLabel={`${label}, minutes: ${minute}`}
         value={minute}
-        options={minuteOptions}
-        onChange={(val) => onChange(to24h(hour, val, period))}
-        disabled={disabled}
+        options={timeOptions(minutes)}
+        onChange={(next) => onChange(to24h(hour, next, period))}
+        disabled={disabled || !value}
         fontSize={13}
-        style={{ width: 72 }}
+        style={{ width: 66 }}
       />
       <CustomSelect
+        ariaLabel={`${label}, AM or PM: ${period}`}
         value={period}
-        options={periodOptions}
-        onChange={(val) => onChange(to24h(hour, minute, val as "AM" | "PM"))}
-        disabled={disabled}
+        options={[
+          { value: "AM" as const, label: "AM" },
+          { value: "PM" as const, label: "PM" },
+        ]}
+        onChange={(next) => onChange(to24h(hour, minute, next))}
+        disabled={disabled || !value}
         fontSize={13}
-        style={{ width: 78 }}
+        style={{ width: 72 }}
       />
     </div>
   );

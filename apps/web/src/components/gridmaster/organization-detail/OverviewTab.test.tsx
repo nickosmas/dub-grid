@@ -88,11 +88,11 @@ describe("an organization's overview", () => {
     vi.mocked(fetchOrganizationEmployeeCount).mockResolvedValue({ employeeCount: 42 });
   });
 
-  it("offers Review & Save only once something differs", async () => {
+  it("offers Review and save only once something differs", async () => {
     const user = renderTab();
     await user.click(screen.getByRole("button", { name: /^edit$/i }));
 
-    const saveButton = screen.getByRole("button", { name: /review & save/i });
+    const saveButton = screen.getByRole("button", { name: /review and save/i });
     expect(screen.getByRole("button", { name: /^close$/i })).toBeInTheDocument();
     expect(saveButton).toBeDisabled();
 
@@ -114,7 +114,7 @@ describe("an organization's overview", () => {
     const nameInput = screen.getByDisplayValue("Acme Health");
     await user.clear(nameInput);
     await user.type(nameInput, "Acme Health 2");
-    await user.click(screen.getByRole("button", { name: /review & save/i }));
+    await user.click(screen.getByRole("button", { name: /review and save/i }));
 
     expect(screen.getByText(/save these changes/i)).toBeInTheDocument();
     expect(screen.getByText("Organization Name")).toBeInTheDocument();

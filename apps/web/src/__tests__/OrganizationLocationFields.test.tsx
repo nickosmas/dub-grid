@@ -223,7 +223,7 @@ describe("OrganizationLocationFields", () => {
     );
     expect(screen.getByLabelText(/address line 2/i)).toHaveValue("Suite 12");
     expect(screen.getByLabelText(/^city$/i)).toHaveValue("Mountain View");
-    expect(screen.getByLabelText(/state \/ province/i)).toHaveValue("CA");
+    expect(screen.getByLabelText(/state or province/i)).toHaveValue("CA");
     expect(screen.getByLabelText(/postal code/i)).toHaveValue("94043");
     expect(screen.getByLabelText(/country/i)).toHaveValue("United States");
     expect(screen.getByTestId("tz-value")).toHaveTextContent("America/Los_Angeles");
@@ -254,7 +254,7 @@ describe("OrganizationLocationFields", () => {
       ).not.toBeInTheDocument(),
     );
     expect(screen.getByLabelText(/^city$/i)).toHaveValue("Mountain View");
-    expect(screen.getByLabelText(/state \/ province/i)).toHaveValue("CA");
+    expect(screen.getByLabelText(/state or province/i)).toHaveValue("CA");
     expect(screen.getByLabelText(/postal code/i)).toHaveValue("94043");
     expect(screen.getByLabelText(/country/i)).toHaveValue("United States");
   });

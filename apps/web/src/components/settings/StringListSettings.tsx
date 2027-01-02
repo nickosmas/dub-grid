@@ -28,6 +28,7 @@ import {
 import StringListWizardDraft from "./StringListWizardDraft";
 import { useArchiveRow } from "./useArchiveRow";
 import { useRowEditor, type RowId } from "./useRowEditor";
+import { sortByOrder, useRowOrder } from "./useRowOrder";
 
 export interface StringListSettingsProps {
   label: string;
@@ -120,16 +121,8 @@ function StringListRows({
   certificationLabel = "Certifications",
   showRequiredCertifications = false,
 }: StringListSettingsProps) {
-  const [order, setOrder] = useState<number[] | null>(null);
-  const ordered = useMemo(() => {
-    if (!order) return items;
-    const place = new Map(order.map((id, index) => [id, index]));
-    return [...items].sort(
-      (a, b) => (place.get(a.id) ?? order.length) - (place.get(b.id) ?? order.length),
-    );
-  }, [items, order]);
-  const list = useRef(ordered);
-  list.current = ordered;
+  const list = useRef(items);
+  list.current = items;
 
   const noun = singularLabelNoun(label);
   const activeCerts = useMemo(
@@ -193,6 +186,12 @@ function StringListRows({
     );
   };
 
+  const { ordered, move, orderBar, ...order } = useRowOrder({
+    guardId: `string-list:${label}`,
+    rows: items,
+    onSave: (ids) => persist(sortByOrder(list.current, ids)),
+  });
+
   const editor = useRowEditor<NamedItem, ItemDraft>({
     guardId: `string-list:${label}`,
     rows: ordered,
@@ -222,19 +221,9 @@ function StringListRows({
   const canReorder = canEdit && editor.openId === null;
   const reorder = useSmoothReorder({
     items: ordered,
-    enabled: canReorder && order === null,
+    enabled: canReorder && !order.saving,
     getId: useCallback((item: NamedItem) => item.id, []),
-    onReorder: async (sourceIdx, dropIdx) => {
-      if (sourceIdx === dropIdx) return;
-      const next = [...list.current];
-      const [moved] = next.splice(sourceIdx, 1);
-      if (!moved) return;
-      next.splice(dropIdx, 0, moved);
-      setOrder(next.map((item) => item.id));
-      await persist(next);
-      // Saved, the list now arrives in this order; not saved, it goes back.
-      setOrder(null);
-    },
+    onReorder: move,
   });
 
   const needed = (item: NamedItem) =>
@@ -309,8 +298,8 @@ function StringListRows({
               <span className="dg-editor-field-label">Can limit jobs</span>
               <p className="dg-editor-field-hint">
                 {draft.isScheduleRole
-                  ? `You can choose this ${noun} under Who can work it in Jobs.`
-                  : `This ${noun} isn't offered under Who can work it in Jobs.`}
+                  ? `Use this ${noun} to choose who can work a job.`
+                  : `This ${noun} can't be used to choose who can work a job.`}
               </p>
             </div>
             <Switch
@@ -416,6 +405,7 @@ function StringListRows({
         {canEdit ? (
           <AddRowButton onClick={() => editor.openEditor("new")}>{addText}</AddRowButton>
         ) : null}
+        {orderBar}
       </EditableList>
       {editor.unsavedChangesDialog}
       {archiveDialog}

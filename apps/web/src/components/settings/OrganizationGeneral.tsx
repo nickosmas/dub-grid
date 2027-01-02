@@ -51,9 +51,23 @@ export default function OrganizationGeneral({
   const [saving, setSaving] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
 
+  // Someone else's save brings in the fields they changed; what is being typed
+  // in the others stays.
+  const savedForm = useRef(form);
   useEffect(() => {
-    setForm(buildForm());
-  }, [buildForm, organization.id, organization.updatedAt]);
+    const before = savedForm.current;
+    const now = buildForm();
+    savedForm.current = now;
+    const changed = (Object.keys(now) as (keyof typeof now)[]).filter(
+      (key) => now[key] !== before[key],
+    );
+    if (changed.length > 0) {
+      setForm((current) => ({
+        ...current,
+        ...Object.fromEntries(changed.map((key) => [key, now[key]])),
+      }));
+    }
+  }, [buildForm]);
 
   const nextOrganization = useMemo<Organization>(
     () => ({
@@ -102,16 +116,16 @@ export default function OrganizationGeneral({
   // Wizard mode reads this after `save()` returns to decide whether to advance.
   const lastSaveErrorRef = useRef<unknown>(null);
 
-  const handleSave = useCallback(async () => {
+  const handleSave = useCallback(async (): Promise<boolean> => {
     lastSaveErrorRef.current = null;
     if (nameError || phoneError) {
       lastSaveErrorRef.current = new Error("Validation errors prevent save.");
-      return;
+      return false;
     }
     if (!organization.updatedAt) {
       lastSaveErrorRef.current = new Error(changedElsewhereMessage("these settings"));
       toast.error(changedElsewhereMessage("these settings"));
-      return;
+      return false;
     }
     setSaving(true);
     try {
@@ -141,14 +155,16 @@ export default function OrganizationGeneral({
         setForm(buildForm(result.organization));
         setReviewOpen(false);
         toast.info("Organization details were refreshed to the latest saved values.");
-        return;
+        return false;
       }
       setReviewOpen(false);
       toast.success("Settings saved");
+      return true;
     } catch (err) {
       lastSaveErrorRef.current = err;
       toast.error(changeFailedMessage("Couldn't save those settings. Try again."));
       Sentry.captureException(err);
+      return false;
     } finally {
       setSaving(false);
     }
@@ -170,7 +186,7 @@ export default function OrganizationGeneral({
   }, [handleSave, hasValidationErrors, isModified, needsReview, saving]);
 
   // Wizard mode: expose save() so the wizard's Continue button can save this
-  // section without the user clicking Review & Save first. The review modal
+  // section without the user clicking Review and save first. The review modal
   // is bypassed during onboarding — there's no production data to protect yet.
   useRegisterWizardEditor(
     "organization-general",
@@ -196,22 +212,24 @@ export default function OrganizationGeneral({
         isWizardMode ? null : (
           <UnsavedChangesBar
             dirty={isModified}
-            saveLabel={needsReview ? "Review & Save" : "Save"}
+            saveLabel={needsReview ? "Review and save" : "Save"}
             saving={saving}
             saveDisabled={hasValidationErrors}
             onDiscard={handleDiscard}
             onSave={requestSave}
+            leaveSave={needsReview ? undefined : handleSave}
           />
         )
       }
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "1fr 1fr",
-            gap: 16,
-          }}
+        <OrganizationLocationFields
+          value={form}
+          onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
+          phoneError={phoneError}
+          employeeCount={employeeCount}
+          employeeCountLoading={employeeCountLoading}
+          gridTemplateColumns={isMobile ? "minmax(0, 1fr)" : "1fr 1fr"}
         >
           <div>
             <label htmlFor="organization-name" style={labelStyle}>
@@ -237,15 +255,7 @@ export default function OrganizationGeneral({
               </p>
             ) : null}
           </div>
-        </div>
-        <OrganizationLocationFields
-          value={form}
-          onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
-          phoneError={phoneError}
-          employeeCount={employeeCount}
-          employeeCountLoading={employeeCountLoading}
-          gridTemplateColumns={isMobile ? "minmax(0, 1fr)" : "1fr 1fr"}
-        />
+        </OrganizationLocationFields>
 
         {reviewOpen ? (
           <OrganizationChangeReviewModal

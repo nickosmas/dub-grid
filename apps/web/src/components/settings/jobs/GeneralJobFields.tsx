@@ -7,8 +7,8 @@ import { SpanTabs } from "@/components/ui/span-tabs";
 import { TRANSPARENT_BORDER, getPresetByBg } from "@/lib/colors";
 import { getShiftRangeMinutes } from "@dubgrid/schedule-core";
 import { PresetSwatches, type ColorUse } from "../PresetSwatches";
+import { TimeInput12h } from "../shared";
 import { JobPreviewPill } from "./JobPreviewPill";
-import { TimeOfDaySelect } from "./TimeOfDaySelect";
 import { getJobPreviewLabel, type JobFormState } from "./job-form";
 
 type HoursMode = "length" | "time";
@@ -107,14 +107,14 @@ export function GeneralJobFields({
           </div>
         ) : (
           <div className="dg-job-time-range">
-            <TimeOfDaySelect
+            <TimeInput12h
               label="Start"
               value={form.defaultStartTime}
               onChange={(defaultStartTime) => setTime({ defaultStartTime })}
               disabled={disabled}
             />
             <span>to</span>
-            <TimeOfDaySelect
+            <TimeInput12h
               label="End"
               value={form.defaultEndTime}
               onChange={(defaultEndTime) => setTime({ defaultEndTime })}

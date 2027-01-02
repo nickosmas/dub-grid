@@ -60,8 +60,8 @@ type FieldDescriptor = {
 };
 
 const SHIFT_DISPLAY_MODE_LABELS: Record<ShiftDisplayMode, string> = {
-  code: "Short Codes",
-  name: "Full Names",
+  code: "Short codes",
+  name: "Full names",
 };
 
 const DEFAULT_EMPTY = "Not set";
@@ -75,14 +75,14 @@ const OPEN_SHIFT_VISIBILITY_MODE_LABELS: Record<OpenShiftVisibilityMode, string>
 const FIELD_DESCRIPTORS: Record<OrganizationSettingsKey, FieldDescriptor> = {
   name: { label: "Organization Name", sensitive: true },
   phone: { label: "Phone", sensitive: false },
-  addressLine1: { label: "Address Line 1", sensitive: true },
-  addressLine2: { label: "Address Line 2", sensitive: true },
+  addressLine1: { label: "Address line 1", sensitive: true },
+  addressLine2: { label: "Address line 2", sensitive: true },
   addressCity: { label: "City", sensitive: true },
   addressState: { label: "State / Province", sensitive: true },
-  addressPostalCode: { label: "Postal Code", sensitive: true },
+  addressPostalCode: { label: "Postal code", sensitive: true },
   addressCountry: { label: "Country", sensitive: true },
   timezone: {
-    label: "Time Zone",
+    label: "Time zone",
     sensitive: true,
     format: (value) =>
       typeof value === "string" && value
