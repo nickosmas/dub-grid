@@ -8,7 +8,6 @@ const ON: ClientFeatureFlags = {
   csvImport: true,
   csvExport: true,
   reports: true,
-  printing: true,
 };
 const EVERYTHING = { canSeeBilling: true, canManageStaff: true, canOpenReports: true };
 const NOTHING = { canSeeBilling: false, canManageStaff: false, canOpenReports: false };
@@ -31,12 +30,9 @@ describe("describeOutage", () => {
   });
 
   it("tells everyone, staff included, about what everyone uses", () => {
-    const off = { ...ON, email: false, csvExport: false, printing: false };
+    const off = { ...ON, email: false, csvExport: false };
     expect(describeOutage(off, NOTHING)?.message).toBe(
-      "Email, exports and printing are unavailable right now. We're working to bring them back.",
-    );
-    expect(describeOutage({ ...ON, printing: false }, NOTHING)?.message).toBe(
-      "Printing is unavailable right now. We're working to bring it back.",
+      "Email and exports are unavailable right now. We're working to bring them back.",
     );
   });
 

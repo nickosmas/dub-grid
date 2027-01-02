@@ -321,7 +321,6 @@ describe("ReportsPageContent", () => {
       csvImport: true,
       csvExport: true,
       reports: true,
-      printing: true,
     });
     fetchOperationsReport.mockResolvedValue(payload);
     fetchOperationsReportFilterOptions.mockResolvedValue({ filterOptions: payload.filterOptions });
@@ -781,7 +780,6 @@ describe("ReportsPageContent", () => {
       csvImport: true,
       csvExport: true,
       reports: false,
-      printing: true,
     });
 
     renderReports();

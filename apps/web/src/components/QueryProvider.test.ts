@@ -12,7 +12,6 @@ const flags = {
   csvImport: true,
   csvExport: true,
   reports: false,
-  printing: true,
 };
 
 describe("makeQueryClient", () => {

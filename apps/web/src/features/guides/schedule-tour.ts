@@ -8,7 +8,6 @@ export interface ScheduleTourFacts {
   requestsWaiting: number;
   /** Without it, they look at the schedule for their own shifts. */
   canEditShifts: boolean;
-  canPrint: boolean;
   /** False where the organization lets pickups and swaps go on the schedule by themselves. */
   approvalRequired?: boolean;
   /** The weeks name each shift in full rather than by code. Month always uses codes. */
@@ -199,7 +198,7 @@ function schedulerSteps(facts: ScheduleTourFacts): CoachStep[] {
       target: "toolbar-tools-btn",
       side: "bottom",
       title: "More tools",
-      body: `This menu has tools for working with the whole schedule at once. You can ${facts.canPrint ? "print or export" : "export"} it, look back at past publishes, copy in shifts from a past or recurring schedule, or delete many shifts together.`,
+      body: `This menu has tools for working with the whole schedule at once. You can print or export it, look back at past publishes, copy in shifts from a past or recurring schedule, or delete many shifts together.`,
     },
     {
       id: "open-shifts",

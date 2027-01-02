@@ -15,6 +15,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import type { AssignmentDefinition, Employee, FocusArea, IndicatorType } from "@/types";
 import { formatDateKey } from "@/lib/utils";
 import { Button } from "@/components/Button";
+import { DubGridLockup } from "@/components/Logo";
 import { CloseButton } from "@/components/ui/CloseButton";
 import { SpanTabs } from "@/components/ui/span-tabs";
 import type { PrintConfig } from "@/components/print-config";
@@ -38,11 +39,6 @@ import { buildShiftDisplayParts } from "@/lib/assignable-shifts";
 import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 
 export { gridEquivalentColumnWidth } from "@/components/PrintSection";
-
-// public/lockup.png is the symbol and a 16 px wordmark at 8x (616x192),
-// padded so its center is the wordmark's optical center: centering it in a
-// row lines it up with the separator and the organization name.
-const LOCKUP_HEIGHT_EM = 192 / 128;
 
 const NO_INDICATORS: IndicatorType[] = [];
 
@@ -88,7 +84,7 @@ type SharedSectionProps = Pick<
   | "awayRanges"
 >;
 
-interface PrintScheduleViewProps extends SharedSectionProps {
+export interface PrintScheduleViewProps extends SharedSectionProps {
   orgName?: string;
   config: PrintConfig;
   /** In the order the grid lists them. */
@@ -132,12 +128,8 @@ function PageHeader({
         }}
       >
         <div style={{ display: "flex", alignItems: "center", lineHeight: 1 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- printed at its own size */}
-          <img
-            src="/lockup.png"
-            alt="dubgrid"
-            style={{ display: "block", width: "auto", height: fontSize * 1.6 * LOCKUP_HEIGHT_EM }}
-          />
+          {/* Drawn rather than an image, so it is there however soon the page prints. */}
+          <DubGridLockup fontSize={fontSize * 1.6} color={PRINT_INK.text} />
           {orgName && (
             <span
               style={{
@@ -238,25 +230,16 @@ function measurePages(
   });
 }
 
-/** Long enough for a slow connection; past it the schedule prints without its logo. */
-const ASSET_WAIT_MS = 4000;
+/** Long enough for a slow connection; past it the schedule prints in the fallback font. */
+const FONT_WAIT_MS = 4000;
 
-/** Waits for the page's fonts and pictures, or is null when they are ready. */
-function pendingPrintAssets(root: HTMLElement): Promise<unknown> | null {
-  const images = Array.from(root.querySelectorAll("img")).filter((image) => !image.complete);
-  const fontsLoading = document.fonts?.status === "loading";
-  if (images.length === 0 && !fontsLoading) return null;
-  const ready = Promise.all([
-    document.fonts?.ready,
-    ...images.map(
-      (image) =>
-        new Promise<void>((resolve) => {
-          image.addEventListener("load", () => resolve(), { once: true });
-          image.addEventListener("error", () => resolve(), { once: true });
-        }),
-    ),
+/** Waits for the page's fonts, or is null when they are ready. */
+function pendingPrintFonts(): Promise<unknown> | null {
+  if (document.fonts?.status !== "loading") return null;
+  return Promise.race([
+    document.fonts.ready,
+    new Promise((resolve) => setTimeout(resolve, FONT_WAIT_MS)),
   ]);
-  return Promise.race([ready, new Promise((resolve) => setTimeout(resolve, ASSET_WAIT_MS))]);
 }
 
 export default function PrintScheduleView({
@@ -571,13 +554,13 @@ export default function PrintScheduleView({
   }, [documentTitle]);
 
   const handlePrint = useCallback(() => {
-    const pending = scrollEl ? pendingPrintAssets(scrollEl) : null;
+    const pending = pendingPrintFonts();
     if (!pending) {
       window.print();
       return;
     }
     return pending.then(() => window.print());
-  }, [scrollEl]);
+  }, []);
 
   const printButtonRef = useRef<HTMLButtonElement>(null);
   const sharedSection = {
