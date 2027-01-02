@@ -53,4 +53,14 @@ describe("getRoleCertificationRequirement", () => {
       "Requires RN or LPN",
     );
   });
+
+  it("says one of the organization's own word when the names aren't known", () => {
+    const input = { role, certifications: [], useCompactLabels: false };
+    expect(
+      getRoleCertificationRequirement({ ...input, certificationLabel: "Certifications" }),
+    ).toBe("Requires a certification");
+    expect(
+      getRoleCertificationRequirement({ ...input, certificationLabel: "Accreditations" }),
+    ).toBe("Requires an accreditation");
+  });
 });

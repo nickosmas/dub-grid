@@ -5,7 +5,6 @@ import {
   describeWho,
   hasGeneralJobTiming,
   summarizeGeneralJobTiming,
-  withArticle,
 } from "./job-placement-summary";
 
 describe("describePlaces", () => {
@@ -14,13 +13,6 @@ describe("describePlaces", () => {
       "East, West",
     );
     expect(describePlaces([])).toBe("");
-  });
-});
-
-describe("withArticle", () => {
-  it("fits the word after it", () => {
-    expect(withArticle("role")).toBe("a role");
-    expect(withArticle("area")).toBe("an area");
   });
 });
 
@@ -51,22 +43,13 @@ describe("describeWho", () => {
 
   it("names one list on its own, whichever rule is kept", () => {
     expect(who([1, 2, 3], [], "and")).toBe("Supervisor, Mentor or Charge Nurse");
-    expect(who([], [7, 8], "and")).toBe("Anyone certified as JLCSN or CN III");
-    expect(who([], [7])).toBe("Anyone certified as JLCSN");
+    expect(who([], [7, 8], "and")).toBe("Anyone with JLCSN or CN III");
+    expect(who([], [7])).toBe("Anyone with JLCSN");
   });
 
   it("tells either list from both", () => {
-    expect(who([1], [7], "or")).toBe("Supervisor, or anyone certified as JLCSN");
-    expect(who([1], [7], "and")).toBe("Supervisor, and certified as JLCSN");
-  });
-
-  it("says certified only for an organization that calls them certifications", () => {
-    expect(
-      describeWho(
-        { eligibleRoleIds: [], requiredCertificationIds: [7], eligibilityMode: "or" },
-        { ...org, certificationNoun: "license" },
-      ),
-    ).toBe("Anyone with JLCSN");
+    expect(who([1], [7], "or")).toBe("Supervisor, or anyone with JLCSN");
+    expect(who([1], [7], "and")).toBe("Supervisor, with JLCSN");
   });
 
   it("never says anyone for a job limited by something archived", () => {

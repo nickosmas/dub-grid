@@ -1,5 +1,6 @@
 import { capitalizeFirst } from "@dubgrid/domain";
 import { formatScheduleTimeRange } from "@dubgrid/schedule-core";
+import { withArticle } from "@/lib/organization-words";
 
 interface Named {
   id: number;
@@ -13,11 +14,6 @@ function uniqueNames(items: readonly Pick<Named, "name">[]): string[] {
 /** "Skilled Nursing, Assisted Living". Names count once: each area has its own "Day Shift". */
 export function describePlaces(items: readonly Pick<Named, "name">[]): string {
   return uniqueNames(items).join(", ");
-}
-
-/** "a role", "an area". Goes by the first letter, as an organization's own label may be anything. */
-export function withArticle(noun: string): string {
-  return `${/^[aeiou]/i.test(noun) ? "an" : "a"} ${noun}`;
 }
 
 /** "No wings", the name when there is one, "All wings", or "2 wings". */
@@ -91,8 +87,9 @@ export interface JobEligibility {
 }
 
 /**
- * Who can work a job: "Anyone", "Supervisor or Mentor", "Anyone certified as
- * JLCSN", or "Supervisor, or anyone certified as JLCSN". A list with nothing in
+ * Who can work a job: "Anyone", "Supervisor or Mentor", "Anyone with
+ * JLCSN", or "Supervisor, or anyone with JLCSN". A certification may be a title or a
+ * course ("Charge Nurse", "CPR"), so nobody is "certified as" one. A list with nothing in
  * it asks for nothing, whichever rule the job keeps.
  */
 export function describeWho(
@@ -110,11 +107,10 @@ export function describeWho(
     namesOf(job.requiredCertificationIds, org.certifications, org.certificationNoun),
   );
   if (!certifications) return capitalizeFirst(roles) || "Anyone";
-  // An organization that calls them licenses or credentials isn't "certified".
-  const holding = `${/certif/i.test(org.certificationNoun) ? "certified as" : "with"} ${certifications}`;
+  const holding = `with ${certifications}`;
   if (!roles) return `Anyone ${holding}`;
   return job.eligibilityMode === "and"
-    ? `${capitalizeFirst(roles)}, and ${holding}`
+    ? `${capitalizeFirst(roles)}, ${holding}`
     : `${capitalizeFirst(roles)}, or anyone ${holding}`;
 }
 

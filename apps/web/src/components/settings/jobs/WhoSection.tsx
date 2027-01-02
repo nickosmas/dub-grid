@@ -1,7 +1,7 @@
 import type { NamedItem } from "@/types";
 import { pluralLabelNoun, singularLabelNoun } from "@dubgrid/domain";
 import { SpanTabs } from "@/components/ui/span-tabs";
-import { withArticle } from "../job-placement-summary";
+import { withArticle } from "@/lib/organization-words";
 import { EditorSection, SelectAllButton } from "./EditorSection";
 import { toggleId, type JobFormState } from "./job-form";
 

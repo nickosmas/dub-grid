@@ -1,4 +1,8 @@
-import { satisfiesCertificationRequirement } from "@dubgrid/domain";
+import {
+  indefiniteArticle,
+  satisfiesCertificationRequirement,
+  singularLabelNoun,
+} from "@dubgrid/domain";
 
 type Role = {
   requiredCertificationIds?: number[];
@@ -36,6 +40,9 @@ export function getRoleCertificationRequirement(input: {
     .filter((item): item is Certification => Boolean(item))
     .map((item) => (input.useCompactLabels ? item.abbr || item.name : item.name));
 
-  if (labels.length === 0) return `Requires a ${input.certificationLabel.toLowerCase()}`;
+  if (labels.length === 0) {
+    const noun = singularLabelNoun(input.certificationLabel);
+    return `Requires ${indefiniteArticle(noun)} ${noun}`;
+  }
   return `Requires ${labels.join(" or ")}`;
 }

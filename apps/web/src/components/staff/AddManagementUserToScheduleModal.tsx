@@ -20,6 +20,7 @@ import {
   DEFAULT_ORGANIZATION_LABELS,
   singularLabelNoun,
 } from "@dubgrid/domain";
+import { withArticle } from "@/lib/organization-words";
 
 /** Only the read-only prefill fields this modal actually needs — satisfied by
  *  both `DirectoryPerson` (People directory) and `Employee` (self/detail
@@ -101,7 +102,7 @@ export function AddManagementUserToScheduleModal({
     () => ({
       focusAreaIds:
         touched.focusAreaIds && focusAreaIds.length === 0
-          ? `At least one ${focusAreaLabel.toLowerCase()} is required`
+          ? `At least one ${singularLabelNoun(focusAreaLabel)} is required`
           : null,
     }),
     [focusAreaIds, focusAreaLabel, touched],
@@ -181,7 +182,7 @@ export function AddManagementUserToScheduleModal({
             <MaybeHint
               content={
                 !saving && focusAreaIds.length === 0
-                  ? `Pick a ${singularLabelNoun(focusAreaLabel)}`
+                  ? `Pick ${withArticle(singularLabelNoun(focusAreaLabel))}`
                   : null
               }
             >

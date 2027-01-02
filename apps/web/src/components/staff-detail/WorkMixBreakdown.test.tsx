@@ -58,7 +58,7 @@ describe("WorkMixBreakdown", () => {
     }
     expect(
       screen.getByRole("img", {
-        name: "Day Shift as Day Shift Supervisor: 39 shifts, 83%; Evening Shift as Charge Nurse: 8 shifts, 17%",
+        name: "Day Shift, Day Shift Supervisor: 39 shifts, 83%; Evening Shift, Charge Nurse: 8 shifts, 17%",
       }),
     ).toBeInTheDocument();
     expect(

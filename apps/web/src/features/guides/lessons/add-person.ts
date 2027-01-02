@@ -1,4 +1,5 @@
 import { clickNamed, type Lesson } from "./lesson";
+import { withArticle } from "@/lib/organization-words";
 
 export interface AddPersonFacts {
   /** Add offers a choice of scheduled staff or an administrative team. */
@@ -40,7 +41,7 @@ export const addPersonLesson = ({ hasAddMenu, areaNoun }: AddPersonFacts): Lesso
       target: "add-staff-row",
       side: "bottom",
       title: "Enter their name",
-      body: `You only need a name and a ${areaNoun} to add someone. Use any name you like, since this person is only for practice.`,
+      body: `You only need a name and ${withArticle(areaNoun)} to add someone. Use any name you like, since this person is only for practice.`,
       act: "Type a first and last name.",
       fills: {
         values: {
@@ -83,7 +84,7 @@ export const addPersonLesson = ({ hasAddMenu, areaNoun }: AddPersonFacts): Lesso
   recap: {
     title: "That’s how to add someone",
     lines: [
-      `You only need a name and a ${areaNoun} to add someone.`,
+      `You only need a name and ${withArticle(areaNoun)} to add someone.`,
       "Enter their email to invite them to the app.",
     ],
   },
