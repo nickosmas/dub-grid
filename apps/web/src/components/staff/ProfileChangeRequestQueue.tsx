@@ -172,7 +172,7 @@ export function ProfileChangeRequestQueue({
   }
 
   return (
-    <div className="flex w-full max-w-[760px] flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       <h1
         data-tour="people-requests-title"
         className="m-0 text-[length:var(--dg-type-page-title-size)] font-bold tracking-tight text-[var(--dg-color-text-primary)]"
