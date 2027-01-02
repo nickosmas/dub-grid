@@ -2623,6 +2623,7 @@ button.dg-cc-sg-main {
   gap: 8px;
 }
 .dg-job-shifts {
+  container: job-shifts / inline-size;
   border: 1px solid var(--dg-color-border);
   border-radius: var(--dg-radius-md);
 }
@@ -2691,6 +2692,27 @@ button.dg-cc-sg-main {
 }
 .dg-job-shifts--names .dg-job-shift-preview {
   width: 120px;
+}
+/* Beside a name, a color and a preview the two times need this much room. With
+   less they go on a line of their own, under the shift they belong to. */
+@media (min-width: 768px) {
+  @container job-shifts (max-width: 979px) {
+    .dg-job-shift-row {
+      flex-wrap: wrap;
+      row-gap: 8px;
+    }
+    .dg-job-shift-time {
+      order: 1;
+      flex: 1 1 100%;
+      padding-left: 28px;
+    }
+    .dg-job-shift-off {
+      line-height: 1.4;
+    }
+    .dg-job-shift-headings .dg-job-shift-time {
+      display: none;
+    }
+  }
 }
 .dg-job-time-range {
   display: flex;

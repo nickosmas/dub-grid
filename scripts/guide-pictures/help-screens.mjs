@@ -171,7 +171,7 @@ export const HELP_SCREENS = {
         ["certifications", "staff-certifications"],
         ["display", "org-display"],
         ["rules", "schedule-rules"],
-        ["shifts", "schedule-shifts", { open: "Edit", height: 640 }],
+        ["shifts", "schedule-shifts", { open: "Edit", height: 1100 }],
         ["jobs", "schedule-jobs", { open: /^Edit Supervisor$/, height: 1600 }],
         ["absences", "schedule-absence-types", { open: /Vacation/, height: 900 }],
         [
