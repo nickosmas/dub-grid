@@ -221,6 +221,21 @@ import {
 } from "./_lib/recurring-fills";
 import { isDefaultShiftSystemJob, jobIdTakesNewWork } from "@/lib/system-jobs";
 import {
+  describeQualificationGap,
+  qualificationGapHint,
+  qualificationGapReasons,
+  type QualificationGap,
+  type QualificationWords,
+} from "@/lib/qualification-gap";
+import {
+  PlacementWarningDetails,
+  placementWarnings,
+} from "@/components/schedule/placement-warnings";
+import {
+  preferenceWarnings,
+  type ShiftEditorPreferences,
+} from "@/components/schedule/shift-preference-notes";
+import {
   ARCHIVED_JOB_MESSAGE,
   addsJobKeptOnlyWhereHeld,
   jobIdIsArchived,
@@ -279,8 +294,7 @@ import {
   buildShiftDisplayParts,
   compareJobsByQualificationSeniority,
   formatAssignableShiftOptionLabel,
-  formatShiftAssignmentDisqualificationMessage,
-  getAssignmentDefinitionDisqualificationReasons as getAssignmentDisqualificationReasons,
+  getAssignmentDefinitionQualificationGap,
   isEmployeeQualifiedForAssignmentDefinition as isEmployeeQualifiedForAssignment,
 } from "@/lib/assignable-shifts";
 import { buildShiftJobPairKey, createShiftJobCompatibilityMaps } from "@/lib/shift-job-segments";
@@ -1740,6 +1754,25 @@ function SchedulerContent({
 
   // ── Clipboard state (copy-paste shifts) ───────────────────────────────────
   const [clipboard, setClipboard] = useState<ScheduleCellInput | null>(null);
+  // Right after a copy the grid fades whoever can't take it, until Escape or
+  // the next click. The copy itself stays, to paste again later.
+  const [showsCopyFit, setShowsCopyFit] = useState(false);
+  useEffect(() => {
+    if (!showsCopyFit) return;
+    const end = () => setShowsCopyFit(false);
+    const endOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") end();
+    };
+    const endOnClick = (event: PointerEvent) => {
+      if (event.button === 0) end();
+    };
+    window.addEventListener("keydown", endOnEscape);
+    window.addEventListener("pointerdown", endOnClick);
+    return () => {
+      window.removeEventListener("keydown", endOnEscape);
+      window.removeEventListener("pointerdown", endOnClick);
+    };
+  }, [showsCopyFit]);
 
   // ── Context menu state ────────────────────────────────────────────────────
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
@@ -7429,66 +7462,146 @@ function SchedulerContent({
     [orgRoles],
   );
 
-  /** Returns null if qualified, or an error message string if not. */
-  const checkQualification = useCallback(
-    (empId: string, assignmentIds: number[]): string | null => {
-      const emp = scheduleEmployees.find((e) => e.id === empId);
-      if (!emp) return null; // shouldn't happen, but don't block
+  // Shift and job preferences shape Auto-build's choices and show in the shift
+  // editor, which works without them. Suggestions wait for them, and a build
+  // reads them again, so neither ever goes against an Only preference.
+  const preferencesEnabled = Boolean(org?.id && canEditShifts);
+  const shiftPreferencesQuery = useQuery({
+    queryKey: queryKeys.recurringShifts.preferences(org?.id ?? "none"),
+    queryFn: () => fetchShiftPreferences(org!.id),
+    enabled: preferencesEnabled,
+  });
+  const jobPreferencesQuery = useQuery({
+    queryKey: queryKeys.recurringShifts.jobPreferences(org?.id ?? "none"),
+    queryFn: () => fetchJobPreferences(org!.id),
+    enabled: preferencesEnabled,
+  });
+  const shiftPreferences = useMemo(
+    () => shiftPreferencesByPerson(shiftPreferencesQuery.data ?? []),
+    [shiftPreferencesQuery.data],
+  );
+  const jobPreferences = useMemo(
+    () => jobPreferencesByPerson(jobPreferencesQuery.data ?? []),
+    [jobPreferencesQuery.data],
+  );
 
-      for (const codeId of assignmentIds) {
-        const code = assignments.find((sc) => sc.id === codeId);
-        if (!code) continue;
-        if (
-          !isEmployeeQualifiedForAssignment(emp, {
-            assignment: code,
-            shiftCategories,
-            jobs,
-            orgRoles,
-          })
-        ) {
-          const reasons = getAssignmentDisqualificationReasons(emp, {
-            assignment: code,
-            shiftCategories,
-            jobs,
-            focusAreaNames: focusAreaNameMap,
-            roleNames: roleNameMap,
-            certificationNames: certificationNameMap,
-            orgRoles,
-          });
-          const codeShiftId = code.shiftId ?? code.categoryId ?? null;
-          const codeShift =
-            codeShiftId != null
-              ? (shiftCategories.find((item) => item.id === codeShiftId) ?? null)
-              : null;
-          const codeJob =
-            code.jobId != null ? (jobs.find((item) => item.id === code.jobId) ?? null) : null;
-          const displayLabel = formatAssignableShiftOptionLabel(
-            buildShiftDisplayParts({
-              shift: codeShift,
-              job: codeJob,
-              assignment: code,
-              shiftDisplayMode: "name",
-            }),
-          );
-          return formatShiftAssignmentDisqualificationMessage({
-            employeeName: getEmployeeDisplayName(emp),
-            assignmentLabel: displayLabel,
-            reasons,
-          });
-        }
+  const qualificationWordsFor = useCallback(
+    (assignment: AssignmentDefinition): QualificationWords => {
+      const shiftId = assignment.shiftId ?? assignment.categoryId ?? null;
+      const job = jobs.find((item) => item.id === assignment.jobId);
+      return {
+        shiftName: shiftCategories.find((item) => item.id === shiftId)?.name ?? null,
+        jobName: job && !isDefaultShiftSystemJob(job) ? job.name : null,
+        areaNames: focusAreaNameMap,
+        roleNames: roleNameMap,
+        certificationNames: certificationNameMap,
+        labels: {
+          role: org?.roleLabel || DEFAULT_ORGANIZATION_LABELS.role,
+          certification: org?.certificationLabel || DEFAULT_ORGANIZATION_LABELS.certification,
+          focusArea: org?.focusAreaLabel || DEFAULT_ORGANIZATION_LABELS.focusArea,
+        },
+      };
+    },
+    [
+      jobs,
+      shiftCategories,
+      focusAreaNameMap,
+      roleNameMap,
+      certificationNameMap,
+      org?.roleLabel,
+      org?.certificationLabel,
+      org?.focusAreaLabel,
+    ],
+  );
+
+  /** The first shift in this work the person can't take, or null when they can take it all. */
+  const findQualificationGap = useCallback(
+    (
+      empId: string,
+      input: ScheduleCellInput,
+    ): { gap: QualificationGap; words: QualificationWords } | null => {
+      const emp = scheduleEmployees.find((e) => e.id === empId);
+      if (!emp) return null;
+      for (const assignmentId of getInputAssignmentDefinitionIds(input)) {
+        const assignment = assignments.find((item) => item.id === assignmentId);
+        if (!assignment) continue;
+        const gap = getAssignmentDefinitionQualificationGap(emp, {
+          assignment,
+          shiftCategories,
+          jobs,
+          orgRoles,
+        });
+        if (gap) return { gap, words: qualificationWordsFor(assignment) };
       }
       return null;
     },
     [
-      certificationNameMap,
       scheduleEmployees,
-      focusAreaNameMap,
-      jobs,
-      roleNameMap,
-      orgRoles,
-      shiftCategories,
+      getInputAssignmentDefinitionIds,
       assignments,
+      shiftCategories,
+      jobs,
+      orgRoles,
+      qualificationWordsFor,
     ],
+  );
+
+  const editorPreferencesFor = useCallback(
+    (empId: string): ShiftEditorPreferences => ({
+      shift: shiftPreferences.get(empId),
+      job: jobPreferences.get(empId),
+      firstName: scheduleEmployees.find((e) => e.id === empId)?.firstName || "This person",
+      isSelf: empId === currentEmpId,
+    }),
+    [shiftPreferences, jobPreferences, scheduleEmployees, currentEmpId],
+  );
+
+  /** Tells the scheduler when this work is more than someone can take; true when it is. */
+  const refuseUnqualified = useCallback(
+    (empId: string, input: ScheduleCellInput): boolean => {
+      const found = findQualificationGap(empId, input);
+      if (!found) return false;
+      const { title, description } = describeQualificationGap(
+        found.gap,
+        found.words,
+        editorPreferencesFor(empId),
+      );
+      toast.error(title, { description });
+      return true;
+    },
+    [findQualificationGap, editorPreferencesFor],
+  );
+
+  /** Confirms saved work, or warns where it goes past a preference or a work limit. */
+  const confirmPlacement = useCallback(
+    (empId: string, dateKey: string, input: ScheduleCellInput, done: string) => {
+      const worked = input.kind === "worked";
+      const warnings = placementWarnings(
+        editorPreferencesFor(empId),
+        worked ? input.segments : [],
+        worked
+          ? workLimitBreaksInDraft(
+              {
+                shifts: shiftsRef.current,
+                assignments: Array.from(assignmentById.values()),
+                shiftCategories,
+                timeZone: orgTimeZone,
+              },
+              empId,
+              dateKey,
+            )
+          : [],
+        { shiftCategories, focusAreas, jobs },
+      );
+      if (warnings.length === 0) {
+        toast.success(done);
+        return;
+      }
+      toast.warning(warnings[0]!.lead, {
+        description: <PlacementWarningDetails warnings={warnings} />,
+      });
+    },
+    [editorPreferencesFor, assignmentById, shiftCategories, orgTimeZone, focusAreas, jobs],
   );
 
   // ── Grid-owned drag/drop handler ─────────────────────────────────────────
@@ -7511,23 +7624,15 @@ function SchedulerContent({
     ({ sourceCellId, targetCellId, payload, mode }) => {
       const sourceKey = `${sourceCellId.empId}_${sourceCellId.dateKey}`;
       const targetKey = `${targetCellId.empId}_${targetCellId.dateKey}`;
-      if (sourceKey === targetKey) return;
+      if (sourceKey === targetKey) return false;
 
-      if (!guardActiveSession()) return;
+      if (!guardActiveSession()) return false;
       const refusedMove = refusedNewJobMessage(targetKey, payload);
       if (refusedMove) {
         toast.error(refusedMove);
-        return;
+        return false;
       }
-
-      const payloadAssignmentDefinitionIds = getInputAssignmentDefinitionIds(payload);
-      if (payloadAssignmentDefinitionIds.length > 0) {
-        const disqualified = checkQualification(targetCellId.empId, payloadAssignmentDefinitionIds);
-        if (disqualified) {
-          toast.error(disqualified);
-          return;
-        }
-      }
+      if (refuseUnqualified(targetCellId.empId, payload)) return false;
 
       const sourceEntry = shifts[sourceKey];
       const targetEntry = shifts[targetKey];
@@ -7575,7 +7680,7 @@ function SchedulerContent({
         : null;
       if (!movedEntry) {
         toast.error("Couldn't move that assignment.");
-        return;
+        return false;
       }
       const sourceReplacement =
         mode === "move"
@@ -7658,7 +7763,12 @@ function SchedulerContent({
         );
       })
         .then(() => {
-          toast.success(mode === "copy" ? "Entry copied" : "Entry moved");
+          confirmPlacement(
+            targetCellId.empId,
+            targetCellId.dateKey,
+            movePayload,
+            mode === "copy" ? "Entry copied" : "Entry moved",
+          );
         })
         .catch(async (err) => {
           if (err instanceof OptimisticLockError) {
@@ -7689,15 +7799,16 @@ function SchedulerContent({
             });
           }
         });
+      return true;
     },
     [
       shifts,
       org,
       guardActiveSession,
       refusedNewJobMessage,
-      getInputAssignmentDefinitionIds,
+      refuseUnqualified,
+      confirmPlacement,
       getPublishedSnapshot,
-      checkQualification,
       broadcastDraftChanged,
       refetchScheduleData,
       segmentCompatibility,
@@ -7719,6 +7830,7 @@ function SchedulerContent({
         return;
       }
       const payload = asCopiedScheduleCellInput(buildEntryPayload(shift));
+      setShowsCopyFit(true);
       // An absence beside the shifts belongs to that day, so a copy takes only
       // the shifts, with the edge the absence cut back at its scheduled time.
       if (payload.kind === "worked" && payload.absenceTypeId != null) {
@@ -7745,15 +7857,7 @@ function SchedulerContent({
         return;
       }
 
-      // Check if target employee qualifies for the pasted shift
-      const clipboardAssignmentDefinitionIds = getInputAssignmentDefinitionIds(clipboard);
-      if (clipboardAssignmentDefinitionIds.length > 0) {
-        const disqualified = checkQualification(empId, clipboardAssignmentDefinitionIds);
-        if (disqualified) {
-          toast.error(disqualified);
-          return;
-        }
-      }
+      if (refuseUnqualified(empId, clipboard)) return;
 
       // If the target cell already has an entry, confirm before overwriting
       const existing = shifts[cellKey];
@@ -7772,7 +7876,7 @@ function SchedulerContent({
       }
 
       void setShift(empId, date, clipboard, { replacesShift: true })?.then((saved) => {
-        if (saved) toast.success("Entry pasted");
+        if (saved) confirmPlacement(empId, formatDateKey(date), clipboard, "Entry pasted");
       });
     },
     [
@@ -7780,8 +7884,8 @@ function SchedulerContent({
       setShift,
       guardActiveSession,
       refusedNewJobMessage,
-      getInputAssignmentDefinitionIds,
-      checkQualification,
+      refuseUnqualified,
+      confirmPlacement,
       schedulableOn,
       shifts,
     ],
@@ -8536,34 +8640,33 @@ function SchedulerContent({
 
   // Why the viewer currently looking at openShiftDetails can't personally
   // claim it — shown in the read-only details modal below.
-  const openShiftDetailsReasons = useMemo(() => {
-    if (!openShiftDetails) return [];
-    if (!currentEmployee) return ["a linked staff profile"];
+  const openShiftDetailsNote = useMemo(() => {
+    if (!openShiftDetails) return null;
+    if (!currentEmployee) return "Only people on the schedule can claim open shifts.";
     const representativeId =
       openShiftDetails.assignmentIds[0] ??
       openShiftDetails.eligibleAssignmentDefinitionIds?.[0] ??
       null;
     const assignment = representativeId != null ? assignmentById.get(representativeId) : undefined;
-    if (!assignment) return [];
-    return getAssignmentDisqualificationReasons(currentEmployee, {
-      assignment,
-      shiftCategories,
-      jobs,
-      focusAreaNames: focusAreaNameMap,
-      roleNames: roleNameMap,
-      certificationNames: certificationNameMap,
-      orgRoles,
-    });
+    const gap =
+      assignment &&
+      getAssignmentDefinitionQualificationGap(currentEmployee, {
+        assignment,
+        shiftCategories,
+        jobs,
+        orgRoles,
+      });
+    if (!gap) return "You can't claim this shift.";
+    const reasons = qualificationGapReasons(gap, qualificationWordsFor(assignment));
+    return ["You can't claim this shift.", ...reasons].join(" ");
   }, [
     openShiftDetails,
     currentEmployee,
     assignmentById,
     shiftCategories,
     jobs,
-    focusAreaNameMap,
-    roleNameMap,
-    certificationNameMap,
     orgRoles,
+    qualificationWordsFor,
   ]);
 
   const staffingCandidates = useMemo(() => {
@@ -8999,30 +9102,6 @@ function SchedulerContent({
     discardedPastChanges: pastDraftChanges,
   });
 
-  // Editors only, while the panel is open: every suggestion is measured on a
-  // copy of the schedule by the engine, so this reruns as the draft changes.
-  // Shift and job preferences shape Auto-build's choices and show in the shift
-  // editor, which works without them. Suggestions wait for them, and a build
-  // reads them again, so neither ever goes against an Only preference.
-  const preferencesEnabled = Boolean(org?.id && canEditShifts);
-  const shiftPreferencesQuery = useQuery({
-    queryKey: queryKeys.recurringShifts.preferences(org?.id ?? "none"),
-    queryFn: () => fetchShiftPreferences(org!.id),
-    enabled: preferencesEnabled,
-  });
-  const jobPreferencesQuery = useQuery({
-    queryKey: queryKeys.recurringShifts.jobPreferences(org?.id ?? "none"),
-    queryFn: () => fetchJobPreferences(org!.id),
-    enabled: preferencesEnabled,
-  });
-  const shiftPreferences = useMemo(
-    () => shiftPreferencesByPerson(shiftPreferencesQuery.data ?? []),
-    [shiftPreferencesQuery.data],
-  );
-  const jobPreferences = useMemo(
-    () => jobPreferencesByPerson(jobPreferencesQuery.data ?? []),
-    [jobPreferencesQuery.data],
-  );
   const preferencesLoaded =
     shiftPreferencesQuery.data !== undefined && jobPreferencesQuery.data !== undefined;
   /** Everyone's preferences as saved now, whoever saved them. */
@@ -9044,6 +9123,8 @@ function SchedulerContent({
     },
     [queryClient],
   );
+  // Editors only, while the panel is open: every suggestion is measured on a
+  // copy of the schedule by the engine, so this reruns as the draft changes.
   const coverageSuggestionInput = useMemo(() => {
     if (!coverageMatrix || !canEditShifts) return null;
     const adapterInput = {
@@ -10765,6 +10846,7 @@ function SchedulerContent({
       activeCellId,
       contextMenuCellId: contextMenu?.cellId ?? null,
       hasClipboard: !!clipboard,
+      copiedEntry: showsCopyFit && !isBulkDeleteMode ? clipboard : null,
       bulkDeleteMode: isBulkDeleteMode,
       bulkSelectedCellKeys: bulkDeleteSelectedKeys,
       bulkSelectableCellKeys: visibleBulkDeleteCellKeys,
@@ -10775,8 +10857,47 @@ function SchedulerContent({
     contextMenu,
     editPanel,
     isBulkDeleteMode,
+    showsCopyFit,
     visibleBulkDeleteCellKeys,
   ]);
+
+  const canTakeGridEntry = useCallback(
+    (empId: string, payload: ScheduleCellInput) => !findQualificationGap(empId, payload),
+    [findQualificationGap],
+  );
+  const describeGridDrop = useCallback<NonNullable<ScheduleGridHandlers["describeDrop"]>>(
+    (cellId, payload) => {
+      const found = findQualificationGap(cellId.empId, payload);
+      if (found) return { blocked: true, lines: [qualificationGapHint(found.gap, found.words)] };
+      const replaced = spellOutCellForKey(cellId.empId, getDateFromCellId(cellId), "");
+      const preferences = editorPreferencesFor(cellId.empId);
+      const outside =
+        payload.kind === "worked" &&
+        payload.segments.some(
+          (segment) =>
+            preferenceWarnings(preferences, segment, { shiftCategories, focusAreas, jobs }).length >
+            0,
+        );
+      return {
+        blocked: false,
+        lines: [
+          ...(replaced ? [`Replaces ${replaced}`] : []),
+          ...(outside
+            ? [`Outside ${preferences.isSelf ? "your" : `${preferences.firstName}'s`} preference`]
+            : []),
+        ],
+      };
+    },
+    [
+      findQualificationGap,
+      spellOutCellForKey,
+      getDateFromCellId,
+      editorPreferencesFor,
+      shiftCategories,
+      focusAreas,
+      jobs,
+    ],
+  );
 
   const scheduleGridHandlers = useMemo<ScheduleGridHandlers>(
     () => ({
@@ -10785,6 +10906,8 @@ function SchedulerContent({
         : handleGridCellActivate,
       onOpenCellMenu: isSessionEnded || isBulkDeleteMode ? undefined : handleGridCellContextMenu,
       onMoveEntry: isSessionEnded || isBulkDeleteMode ? undefined : handleMoveGridEntry,
+      canTakeEntry: canTakeGridEntry,
+      describeDrop: describeGridDrop,
       onCopyCell: canEditShifts && !isBulkDeleteMode ? handleCopyGridCell : undefined,
       onPasteCell:
         canEditShifts && !isSessionEnded && !isBulkDeleteMode ? handlePasteGridCell : undefined,
@@ -10802,6 +10925,8 @@ function SchedulerContent({
       handleGridCellActivate,
       handleGridCellContextMenu,
       handleMoveGridEntry,
+      canTakeGridEntry,
+      describeGridDrop,
       canEditShifts,
       isSessionEnded,
       isBulkDeleteMode,
@@ -11996,9 +12121,7 @@ function SchedulerContent({
                     <>
                       <div>{openShiftDetails.needed ?? 1} needed</div>
                       <div style={{ color: "var(--dg-color-text-muted)" }}>
-                        {openShiftDetailsReasons.length > 0
-                          ? `You can't personally claim this shift: it requires ${openShiftDetailsReasons.join(", ")}.`
-                          : "You aren't personally eligible to claim this shift."}
+                        {openShiftDetailsNote}
                       </div>
                     </>
                   )}
@@ -12023,7 +12146,13 @@ function SchedulerContent({
                   if (!saving) return;
                   setPendingPasteOver(null);
                   void saving.then((saved) => {
-                    if (saved) toast.success("Entry pasted");
+                    if (!saved) return;
+                    confirmPlacement(
+                      pendingPasteOver.empId,
+                      formatDateKey(pendingPasteOver.date),
+                      pendingPasteOver.pasteEntry,
+                      "Entry pasted",
+                    );
                   });
                 }}
                 onCancel={() => setPendingPasteOver(null)}
@@ -12130,18 +12259,7 @@ function SchedulerContent({
                   : undefined
               }
               isCreatingRepeatSeries={isCreatingRepeatSeries}
-              preferences={
-                editPanel.empId
-                  ? {
-                      shift: shiftPreferences.get(editPanel.empId),
-                      job: jobPreferences.get(editPanel.empId),
-                      firstName:
-                        employees.find((employee) => employee.id === editPanel.empId)?.firstName ||
-                        editPanel.empName,
-                      isSelf: editPanel.empId === currentEmpId,
-                    }
-                  : undefined
-              }
+              preferences={editPanel.empId ? editorPreferencesFor(editPanel.empId) : undefined}
               isSelf={!!editPanel.empId && editPanel.empId === currentEmpId}
               workLimitBreaks={editPanelWorkLimits}
               empId={editPanel.empId}
