@@ -238,7 +238,7 @@ Database history is an immutable, ordered migration stream under `supabase/migra
 
 Migrations are applied by ledger (`supabase db push`, or the local `db:reset`), never by dropping and replaying the schema on production. `npm run db:migrations:rehearse` rehearses a forward suffix on a throwaway local stack before a release. `supabase/patches/` holds historical one-time production patches as evidence only. The runbook is `internal/operations/production-migration-safety.md`; `npm run db:migrations:inspect` is the read-only ledger and invariant check.
 
-Seeds: root `seed.ts` orchestrates the SQL seed fixtures `supabase/seed_arden_wood.sql`, `supabase/seed_calm_haven.sql`, and `supabase/seed_gridmaster.sql` (local, staging, and preview branches only; never production).
+Seeds: root `seed.ts` orchestrates the SQL seed fixtures `supabase/seed_calm_haven.sql` and `supabase/seed_gridmaster.sql` (local, staging, and preview branches only; never production).
 
 ### Schema Overview
 
