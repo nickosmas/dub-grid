@@ -19,10 +19,8 @@ export function SelectableTag({
   title,
   ...buttonProps
 }: SelectableTagProps) {
-  const fullLabel = title ?? (typeof children === "string" ? children : undefined);
-
   return (
-    <MaybeHint content={fullLabel}>
+    <MaybeHint content={title}>
       <button
         {...buttonProps}
         type={type}

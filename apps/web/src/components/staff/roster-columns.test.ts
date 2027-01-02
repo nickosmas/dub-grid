@@ -13,9 +13,17 @@ const EVERYTHING: RosterColumn[] = [
   "joined",
 ];
 
+const CODES = { certification: ["RN", "LPN", ""], roles: ["DON, SUPV", ""] };
+const NAMES = {
+  certification: ["Journal Listed Christian Science Nurse", "Staff"],
+  roles: ["Director of Christian Science Nursing", "Mentor, Supervisor"],
+};
+/** The table in a 1440px window, beside the People menu. */
+const LAPTOP_TABLE = 1149;
+
 describe("getRosterLayout", () => {
   it("gives every column the same share of the room left over", () => {
-    const { width } = getRosterLayout(EVERYTHING, { usesCodes: true });
+    const { width } = getRosterLayout(EVERYTHING, CODES);
     const gaps = EVERYTHING.filter((column) => column !== "areas").map((column) =>
       width(column)?.replace(/^calc\(\d+px \+ /, ""),
     );
@@ -23,19 +31,27 @@ describe("getRosterLayout", () => {
     expect(width("areas")).toBeUndefined();
   });
 
-  it("fits a 1280px window, where the People menu leaves 990px", () => {
-    expect(getRosterLayout(EVERYTHING, { usesCodes: true }).minWidth).toBeLessThanOrEqual(1010);
+  it("fits a 1280px window when certifications and roles are short", () => {
+    expect(getRosterLayout(EVERYTHING, CODES).minWidth).toBeLessThanOrEqual(1010);
   });
 
-  it("asks for more room when certifications and roles are spelled out", () => {
-    const codes = getRosterLayout(EVERYTHING, { usesCodes: true }).minWidth;
-    expect(getRosterLayout(EVERYTHING, { usesCodes: false }).minWidth).toBeGreaterThan(codes);
+  it("shows a long certification whole in a 1440px window, without scrolling sideways", () => {
+    const { width, minWidth } = getRosterLayout(EVERYTHING, NAMES);
+    expect(width("certification")).toMatch(/^calc\(240px \+ /);
+    expect(minWidth).toBeLessThanOrEqual(LAPTOP_TABLE);
   });
 
-  it("gives spelled-out names the spare room before the gaps", () => {
-    const { width } = getRosterLayout(EVERYTHING, { usesCodes: false });
-    expect(width("certification")).toContain("88px)");
-    expect(width("roles")).toContain("88px)");
-    expect(width("name")).not.toContain("88px)");
+  it("grows a tight roles column to its names before the gaps or areas", () => {
+    const { width, minWidth } = getRosterLayout(EVERYTHING, NAMES);
+    expect(width("roles")).toContain(`clamp(0px, 100cqi - ${minWidth}px, 140px)`);
+  });
+
+  it("is no wider than the names staff hold", () => {
+    const { width } = getRosterLayout(EVERYTHING, {
+      certification: ["Registered Nurse"],
+      roles: ["Supervisor"],
+    });
+    expect(width("certification")).toMatch(/^calc\(101px \+ /);
+    expect(width("roles")).toMatch(/^calc\(86px \+ /);
   });
 });
