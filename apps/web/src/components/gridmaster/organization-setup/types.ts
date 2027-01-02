@@ -31,7 +31,6 @@ export interface JobRow {
   id: string;
   label: string;
   name: string;
-  color: string;
   departmentIds: string[];
   focusAreaIds: string[];
   shiftCategoryIds: string[];

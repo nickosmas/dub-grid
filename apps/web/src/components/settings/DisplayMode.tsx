@@ -46,7 +46,7 @@ const SAMPLE_SHIFT_CATEGORIES: ShiftCategory[] = [
     orgId: "sample",
     name: "Day Shift",
     abbr: "D",
-    color: "#BFDBFE",
+    color: "#B9DAFF",
     sortOrder: 0,
   },
   {
@@ -54,7 +54,7 @@ const SAMPLE_SHIFT_CATEGORIES: ShiftCategory[] = [
     orgId: "sample",
     name: "Evening",
     abbr: "EVE",
-    color: "#FDE68A",
+    color: "#F9EE82",
     sortOrder: 1,
   },
   {
@@ -62,7 +62,7 @@ const SAMPLE_SHIFT_CATEGORIES: ShiftCategory[] = [
     orgId: "sample",
     name: "Night Shift",
     abbr: "N",
-    color: "#DDD6FE",
+    color: "#DCDBFE",
     sortOrder: 2,
   },
 ];

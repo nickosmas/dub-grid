@@ -690,6 +690,18 @@ one it names.
 - Design: "Settings and People redesign" canvas
   (https://claude.ai/artifact/2UNc728mVGQ1xXVYy3XKZ5).
 
+### Shift, job and absence colors (owner, 2027-01-01)
+
+- There are 30 presets and no custom color: 18 Standard and 12 Lighter, all soft,
+  every two easy to tell apart in light and dark (`colors.test.ts`,
+  `pill-colors.test.ts`). The server saves only a preset.
+- A swatch is marked with the code of what already uses its color, or a dot when
+  the schedule shows names. Shifts and general jobs share one set of marks,
+  absences have their own.
+- Changing a preset moves every saved color with it, so old and new never sit
+  side by side, and two colors an organization told apart stay two (migration 220).
+- Schedule notes keep their own colors, a custom one included.
+
 ### Shift requests on the grid (item 57)
 
 - A waiting request marks every day it touches with a corner fold, not only
@@ -1649,7 +1661,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `219`.
+  checksum-locked through `220`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

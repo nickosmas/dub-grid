@@ -1,3 +1,5 @@
+import { colorDistance, toDarkDotColor, toDarkPillColors } from "@dubgrid/design-tokens";
+
 export interface PredefinedColor {
   id: string;
   name: string;
@@ -17,57 +19,49 @@ type ColorGroup = {
   colors: ColorSeed[];
 };
 
+// Tuned together so no two look alike, in either theme (colors.test.ts). Migration
+// 220 moved every saved color onto these, so changing one needs a migration too.
 const PREDEFINED_COLOR_SECTIONS: ColorGroup[] = [
   {
     id: "standard",
     label: "Standard",
     colors: [
       { id: "slate", name: "Slate", bg: "#E2E8F0" },
-      { id: "red", name: "Red", bg: "#FECACA" },
-      { id: "orange", name: "Orange", bg: "#FED7AA" },
-      { id: "amber", name: "Amber", bg: "#FDE68A" },
-      { id: "yellow", name: "Yellow", bg: "#FDE047" },
-      { id: "lime", name: "Lime", bg: "#D9F99D" },
-      { id: "green", name: "Green", bg: "#BBF7D0" },
-      { id: "emerald", name: "Emerald", bg: "#A7F3D0" },
-      { id: "teal", name: "Teal", bg: "#99F6E4" },
-      { id: "cyan", name: "Cyan", bg: "#A5F3FC" },
-      { id: "sky", name: "Sky", bg: "#BAE6FD" },
-      { id: "blue", name: "Blue", bg: "#BFDBFE" },
-      { id: "indigo", name: "Indigo", bg: "#C7D2FE" },
-      { id: "violet", name: "Violet", bg: "#DDD6FE" },
-      { id: "purple", name: "Purple", bg: "#E9D5FF" },
-      { id: "fuchsia", name: "Fuchsia", bg: "#F5D0FE" },
-      { id: "pink", name: "Pink", bg: "#FBCFE8" },
-      { id: "rose", name: "Rose", bg: "#FECDD3" },
-      { id: "melon", name: "Melon", bg: "#FDBA74" },
-      { id: "mint", name: "Mint", bg: "#86EFAC" },
+      { id: "gray", name: "Gray", bg: "#C9CBCD" },
+      { id: "red", name: "Red", bg: "#FFBEBF" },
+      { id: "orange", name: "Orange", bg: "#FFBD97" },
+      { id: "tan", name: "Tan", bg: "#F5D2B6" },
+      { id: "amber", name: "Amber", bg: "#FFDA90" },
+      { id: "yellow", name: "Yellow", bg: "#F9EE82" },
+      { id: "lime", name: "Lime", bg: "#CEEFA0" },
+      { id: "green", name: "Green", bg: "#A0E19C" },
+      { id: "mint", name: "Mint", bg: "#B7E7C2" },
+      { id: "teal", name: "Teal", bg: "#8BE1CB" },
+      { id: "cyan", name: "Cyan", bg: "#9BEDF3" },
+      { id: "sky", name: "Sky", bg: "#8EDAFB" },
+      { id: "blue", name: "Blue", bg: "#B9DAFF" },
+      { id: "indigo", name: "Indigo", bg: "#DCDBFE" },
+      { id: "violet", name: "Violet", bg: "#ECCAFF" },
+      { id: "fuchsia", name: "Fuchsia", bg: "#FEB1EA" },
+      { id: "pink", name: "Pink", bg: "#FECFE3" },
     ],
   },
   {
-    id: "soft",
-    label: "Soft",
+    id: "lighter",
+    label: "Lighter",
     colors: [
-      { id: "sand", name: "Sand", bg: "#F5E7C8" },
-      { id: "butter", name: "Butter", bg: "#FEF3C7" },
-      { id: "sage", name: "Sage", bg: "#DCFCE7" },
-      { id: "mist", name: "Mist", bg: "#E0F2FE" },
-      { id: "powder", name: "Powder", bg: "#DBEAFE" },
-      { id: "lilac", name: "Lilac", bg: "#EDE9FE" },
-      { id: "petal", name: "Petal", bg: "#FCE7F3" },
-      { id: "ice", name: "Ice", bg: "#ECFEFF" },
-      { id: "cream", name: "Cream", bg: "#FEF7E0" },
-      { id: "linen", name: "Linen", bg: "#F5EBDD" },
-      { id: "oat", name: "Oat", bg: "#EEE6D8" },
-      { id: "biscuit", name: "Biscuit", bg: "#F6DFC8" },
-      { id: "meadow", name: "Meadow", bg: "#E7F8D8" },
-      { id: "foam", name: "Foam", bg: "#D9FBE8" },
-      { id: "cloud", name: "Cloud", bg: "#EFF6FF" },
-      { id: "rain", name: "Rain", bg: "#E3F0FF" },
-      { id: "periwinkle", name: "Periwinkle", bg: "#E0E7FF" },
-      { id: "orchid", name: "Orchid", bg: "#F2E8FF" },
-      { id: "blush", name: "Blush", bg: "#FDE2E8" },
-      { id: "pearl", name: "Pearl", bg: "#F8F4EC" },
+      { id: "blush", name: "Blush", bg: "#FFDFDE" },
+      { id: "peach", name: "Peach", bg: "#FFE2C9" },
+      { id: "cream", name: "Cream", bg: "#FFF0D0" },
+      { id: "butter", name: "Butter", bg: "#F7F7C0" },
+      { id: "meadow", name: "Meadow", bg: "#E1EDCF" },
+      { id: "foam", name: "Foam", bg: "#CAFADF" },
+      { id: "ice", name: "Ice", bg: "#C2FEFF" },
+      { id: "mist", name: "Mist", bg: "#C9EFFF" },
+      { id: "powder", name: "Powder", bg: "#EFF4FF" },
+      { id: "lilac", name: "Lilac", bg: "#F3E2FF" },
+      { id: "petal", name: "Petal", bg: "#FFE9F4" },
+      { id: "pearl", name: "Pearl", bg: "#F4EFE6" },
     ],
   },
 ];
@@ -174,69 +168,6 @@ function hslToRgb(hsl: { h: number; s: number; l: number }): { r: number; g: num
   };
 }
 
-function rgbToHsv(rgb: { r: number; g: number; b: number }): { h: number; s: number; v: number } {
-  const r = rgb.r / 255;
-  const g = rgb.g / 255;
-  const b = rgb.b / 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const delta = max - min;
-  const v = max;
-  const s = max === 0 ? 0 : delta / max;
-
-  if (delta === 0) return { h: 0, s, v };
-
-  let h: number;
-  switch (max) {
-    case r:
-      h = ((g - b) / delta) % 6;
-      break;
-    case g:
-      h = (b - r) / delta + 2;
-      break;
-    default:
-      h = (r - g) / delta + 4;
-      break;
-  }
-  h *= 60;
-  if (h < 0) h += 360;
-
-  return { h, s, v };
-}
-
-function hsvToRgb(hsv: { h: number; s: number; v: number }): { r: number; g: number; b: number } {
-  const h = ((hsv.h % 360) + 360) % 360;
-  const s = Math.max(0, Math.min(1, hsv.s));
-  const v = Math.max(0, Math.min(1, hsv.v));
-
-  const c = v * s;
-  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-  const m = v - c;
-
-  let r: number;
-  let g: number;
-  let b: number;
-  if (h < 60) {
-    [r, g, b] = [c, x, 0];
-  } else if (h < 120) {
-    [r, g, b] = [x, c, 0];
-  } else if (h < 180) {
-    [r, g, b] = [0, c, x];
-  } else if (h < 240) {
-    [r, g, b] = [0, x, c];
-  } else if (h < 300) {
-    [r, g, b] = [x, 0, c];
-  } else {
-    [r, g, b] = [c, 0, x];
-  }
-
-  return {
-    r: clampChannel((r + m) * 255),
-    g: clampChannel((g + m) * 255),
-    b: clampChannel((b + m) * 255),
-  };
-}
-
 function relativeLuminance(hex: string): number {
   const { r, g, b } = hexToRgb(hex);
   const transform = (channel: number) => {
@@ -321,6 +252,18 @@ export function normalizePresetBg(bgHex: string | null | undefined): string {
 }
 
 /**
+ * The preset a shift, job or absence is saved with. Only presets are saved, so
+ * any other color, such as one from a page opened before they changed, becomes
+ * the closest one.
+ */
+export function toPreset(bgHex: string | null | undefined): PredefinedColor {
+  const bg = normalizePresetBg(bgHex);
+  return PREDEFINED_COLORS.reduce((closest, color) =>
+    colorDistance(color.bg, bg) < colorDistance(closest.bg, bg) ? color : closest,
+  );
+}
+
+/**
  * A filled pill needs no outline. The border stays, transparent, so a filled
  * pill keeps the same size as an outlined one. Stripes run under it because
  * `absenceStripeCss` puts `border-box` in the shorthand.
@@ -349,30 +292,7 @@ export function darkenColor(color: string, amount = 0.25): string {
   return color;
 }
 
-/**
- * Remaps a pastel shift-category/job color for dark mode. The preset palette
- * (`PREDEFINED_COLOR_GROUPS`) is tuned for a white page — rendered as-is on
- * an ink-black page those pale swatches read as blown-out, glaring blocks.
- *
- * Works in HSV (not HSL) deliberately: HSL's saturation is coupled to
- * lightness and reads as much more colorful near L≈0.9 than the same S does
- * near L≈0.3, so scaling HSL lightness down alone visibly tints near-white
- * "neutral" presets like Slate. HSV saturation tracks perceived chroma
- * independent of value, so scaling both proportionally keeps a low-chroma
- * pastel a neutral gray and a higher-chroma pastel recognizably that hue —
- * just richer and more vivid than a literal same-saturation "shade" would
- * be, since these presets are quite pale to begin with. Recomputes readable
- * text via the same `getReadableTextColor` used everywhere else so contrast
- * stays correct automatically.
- */
-export function toDarkPillColors(bgHex: string): { bg: string; text: string } {
-  const normalizedBg = normalizeHex(bgHex);
-  const { h, s, v } = rgbToHsv(hexToRgb(normalizedBg));
-  const darkS = Math.min(s * 1.8, 1);
-  const darkV = Math.max(0.22, Math.min(v * 0.45, 0.46));
-  const bg = rgbToHex(hsvToRgb({ h, s: darkS, v: darkV }));
-  return { bg, text: getReadableTextColor(bg) };
-}
+export { toDarkDotColor, toDarkPillColors };
 
 export interface ShiftPillColors {
   color: string;

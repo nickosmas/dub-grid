@@ -1887,7 +1887,7 @@ describe("settings dirty save controls", () => {
 
     vi.mocked(upsertShiftCategory).mockResolvedValue({
       ...shiftCategory,
-      color: "#BFDBFE",
+      color: "#B9DAFF",
     });
 
     render(
@@ -1902,14 +1902,14 @@ describe("settings dirty save controls", () => {
 
     await user.click(screen.getByRole("button", { name: /^edit$/i }));
     await user.click(screen.getByRole("button", { name: /color preset:/i }));
-    await user.click(await screen.findByRole("button", { name: /^blue$/i }));
+    await user.click(await screen.findByRole("radio", { name: /^blue$/i }));
     await user.click(screen.getByRole("button", { name: /^save$/i }));
 
     await waitFor(() => {
       expect(upsertShiftCategory).toHaveBeenCalledWith(
         expect.objectContaining({
           id: 10,
-          color: "#BFDBFE",
+          color: "#B9DAFF",
         }),
       );
     });
@@ -3342,7 +3342,7 @@ describe("settings dirty save controls", () => {
     );
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: /^Color for Night Shift:/ }));
-    await user.click(await screen.findByRole("button", { name: /^slate$/i }));
+    await user.click(await screen.findByRole("radio", { name: /^slate/i }));
     await user.click(screen.getByRole("button", { name: /^save$/i }));
 
     await waitFor(() => {
