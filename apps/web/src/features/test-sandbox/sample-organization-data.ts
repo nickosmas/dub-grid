@@ -1,3 +1,4 @@
+import { DEFAULT_PREDEFINED_COLOR } from "@/lib/colors";
 /**
  * The made-up facility DubGrid's own team learns in. Every name is invented,
  * every email is at example.com and every phone number is in 555-0100 to
@@ -59,7 +60,12 @@ export const SAMPLE_ROLES = [
 ];
 
 export const SAMPLE_ABSENCES = [
-  { name: "Off", label: "X", color: "#E2E8F0", text_color: "#233143" },
+  {
+    name: "Off",
+    label: "X",
+    color: DEFAULT_PREDEFINED_COLOR.bg,
+    text_color: DEFAULT_PREDEFINED_COLOR.text,
+  },
   { name: "Vacation", label: "V", color: "#9BEDF3", text_color: "#0B565B" },
   { name: "Sick", label: "S", color: "#FECFE3", text_color: "#64022C" },
   { name: "Paid Time Off", label: "PTO", color: "#F9EE82", text_color: "#615905" },
