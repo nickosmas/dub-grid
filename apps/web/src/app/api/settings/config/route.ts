@@ -52,7 +52,7 @@ import {
   rowToShiftCategory,
 } from "@/lib/db/mappers";
 import { buildScheduleAssignmentOptions } from "@/lib/assignable-shifts";
-import { normalizePresetBg } from "@/lib/colors";
+import { normalizePresetBg, toPreset, TRANSPARENT_BORDER } from "@/lib/colors";
 import {
   namedItemSchema,
   departmentSchema,
@@ -653,6 +653,11 @@ async function storedShiftAuditDetails(
   return details;
 }
 
+function storedPresetStyle(color: string) {
+  const preset = toPreset(color);
+  return { color: preset.bg, border_color: TRANSPARENT_BORDER, text_color: preset.text };
+}
+
 async function saveShiftCategoryRow(
   serviceClient: SettingsServiceClient,
   shiftCategory: ShiftCategoryInput,
@@ -663,7 +668,7 @@ async function saveShiftCategoryRow(
     abbr: shiftCategory.abbr ?? null,
     start_time: shiftCategory.startTime ?? null,
     end_time: shiftCategory.endTime ?? null,
-    color: normalizePresetBg(shiftCategory.color),
+    color: toPreset(shiftCategory.color).bg,
     sort_order: shiftCategory.sortOrder,
     focus_area_id: shiftCategory.focusAreaId ?? null,
     break_minutes: shiftCategory.breakMinutes ?? null,
@@ -712,7 +717,7 @@ async function saveJobRow(
   const normalizedTiming = normalizeShiftlessJobTiming(job);
   const isShiftlessJob = (job.assignmentMode ?? "with_shift") === "shiftless";
   const storedStyle = isShiftlessJob
-    ? { color: job.color, border_color: job.border, text_color: job.text }
+    ? storedPresetStyle(job.color)
     : {
         color: DEFAULT_SCHEDULED_JOB_STYLE.color,
         border_color: DEFAULT_SCHEDULED_JOB_STYLE.border,
@@ -744,7 +749,11 @@ async function saveJobRow(
   const timeOverrides = normalizeShiftTimeOverrides(
     job.shiftTimeOverrides as Record<string, JobShiftTimeOverride | undefined> | undefined,
   );
-  const colorOverrides = normalizeShiftColorOverrides(job.shiftColorOverrides);
+  const colorOverrides = Object.fromEntries(
+    Object.entries(normalizeShiftColorOverrides(job.shiftColorOverrides)).map(
+      ([shiftId, color]) => [shiftId, toPreset(color).bg],
+    ),
+  );
 
   const { data: savedJobId, error: saveError } = await serviceClient.rpc("save_job_definition", {
     p_org_id: job.orgId,
@@ -2616,9 +2625,7 @@ export async function POST(req: NextRequest) {
           org_id: validatedAbsenceType.absenceType.orgId,
           label: validatedAbsenceType.absenceType.label,
           name: validatedAbsenceType.absenceType.name,
-          color: validatedAbsenceType.absenceType.color,
-          border_color: validatedAbsenceType.absenceType.border,
-          text_color: validatedAbsenceType.absenceType.text,
+          ...storedPresetStyle(validatedAbsenceType.absenceType.color),
           sort_order: validatedAbsenceType.absenceType.sortOrder,
         };
 

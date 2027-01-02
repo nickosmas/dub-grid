@@ -4,12 +4,12 @@ import { findOwner, type SampleScheduleInput } from "./sample-schedule";
 import { missingSetup } from "./sample-plan";
 
 const BASIC_SHIFTS = [
-  { name: "Day Shift", abbr: "D", start_time: "07:00", end_time: "15:00", color: "#A5F3FC" },
-  { name: "Evening Shift", abbr: "E", start_time: "15:00", end_time: "23:00", color: "#FDE68A" },
+  { name: "Day Shift", abbr: "D", start_time: "07:00", end_time: "15:00", color: "#9BEDF3" },
+  { name: "Evening Shift", abbr: "E", start_time: "15:00", end_time: "23:00", color: "#F9EE82" },
 ];
 const BASIC_ABSENCES = [
-  { name: "Sick", label: "S", color: "#FECDD3", text_color: "#9F1239" },
-  { name: "Vacation", label: "V", color: "#A5F3FC", text_color: "#155E75" },
+  { name: "Sick", label: "S", color: "#FECFE3", text_color: "#64022C" },
+  { name: "Vacation", label: "V", color: "#9BEDF3", text_color: "#0B565B" },
 ];
 
 export interface SampleSetup extends SampleScheduleInput {

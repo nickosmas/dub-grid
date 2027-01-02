@@ -81,9 +81,9 @@ describe("mobileDarkenTone", () => {
     expect(darkened.borderColor).not.toBe("transparent");
     expect(darkened).toMatchInlineSnapshot(`
       {
-        "backgroundColor": "#725F15",
-        "borderColor": "rgba(241,228,177,0.35)",
-        "textColor": "#F1E4B1",
+        "backgroundColor": "#685704",
+        "borderColor": "rgba(252,237,167,0.35)",
+        "textColor": "#FCEDA7",
       }
     `);
   });

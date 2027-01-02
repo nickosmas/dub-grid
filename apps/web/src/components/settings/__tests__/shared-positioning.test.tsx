@@ -31,7 +31,7 @@ describe("PresetColorPicker positioning", () => {
   it("prefers opening to the right and relies on side flipping as the fallback", async () => {
     const user = userEvent.setup();
 
-    render(<PresetColorPicker valueBg="#DBEAFE" onChange={vi.fn()} />);
+    render(<PresetColorPicker valueBg="#EFF4FF" onChange={vi.fn()} />);
 
     await user.click(screen.getByRole("button", { name: /color preset:/i }));
 

@@ -1,4 +1,4 @@
-import { toDarkPillColors } from "@/lib/colors";
+import { toDarkDotColor } from "@/lib/colors";
 import { fmt12h } from "@/lib/utils";
 import { absenceStripeFill } from "@/lib/absence-stripes";
 import { sectionBodyStyle, sectionHeaderStyle, sectionStyle } from "@/lib/styles";
@@ -573,7 +573,7 @@ export function ConfigTab({
                       width: 8,
                       height: 8,
                       borderRadius: "50%",
-                      background: isDarkTheme ? toDarkPillColors(ind.color).bg : ind.color,
+                      background: isDarkTheme ? toDarkDotColor(ind.color) : ind.color,
                       flexShrink: 0,
                     }}
                   />
