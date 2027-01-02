@@ -26,7 +26,6 @@ const facts: ScheduleTourFacts = {
   hasEntries: true,
   requestsWaiting: 2,
   canEditShifts: true,
-  canPrint: true,
   hasNames: false,
   coded: null,
 };
@@ -442,9 +441,8 @@ describe("scheduleTourSteps", () => {
     expect(step("requests", { requestsWaiting: 0 }).picture).toBeUndefined();
   });
 
-  it("names only the tools someone has", () => {
+  it("names the tools, outside Month view", () => {
     expect(step("tools").body).toContain("print or export");
-    expect(step("tools", { canPrint: false }).body).not.toContain("print");
     expect(step("tools", { view: "month" })).toBeUndefined();
   });
 

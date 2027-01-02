@@ -9,7 +9,7 @@ import type { ClientFeatureFlags } from "@/lib/feature-flags";
 /** The features announced across the app. */
 export type AnnouncedFeature = Extract<
   keyof ClientFeatureFlags,
-  "stripe" | "email" | "reports" | "csvImport" | "csvExport" | "printing"
+  "stripe" | "email" | "reports" | "csvImport" | "csvExport"
 >;
 
 export interface OutageViewer {
@@ -63,12 +63,6 @@ const ANNOUNCEMENTS: readonly Announcement[] = [
     message: "Exports are unavailable right now. We're working to bring them back.",
     sees: everyone,
   },
-  {
-    feature: "printing",
-    name: "printing",
-    message: "Printing is unavailable right now. We're working to bring it back.",
-    sees: everyone,
-  },
 ];
 
 export function outageMessage(feature: AnnouncedFeature): string {
@@ -100,7 +94,6 @@ export function describeOutage(
 export const OUTAGE_REASONS = {
   import: "Importing is unavailable right now. We're working to bring it back.",
   export: "Exports are unavailable right now. We're working to bring them back.",
-  print: "Printing is unavailable right now. We're working to bring it back.",
   invite:
     "We can't send invitations right now, and we're working to fix it. Add them now and invite them later.",
   sendInvitation:

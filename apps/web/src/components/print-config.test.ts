@@ -31,6 +31,14 @@ describe("startingPrintConfig", () => {
     expect(startingPrintConfig({ ...view, last })).toEqual(last);
   });
 
+  it("prints every area once the ones chosen last are gone", () => {
+    const renamed = { ...last, selectedFocusAreas: ["East"] };
+    expect(startingPrintConfig({ ...view, last: renamed }).selectedFocusAreas).toEqual([
+      "North",
+      "South",
+    ]);
+  });
+
   it("prints the period on screen once the last dates are out of view", () => {
     const config = startingPrintConfig({ ...view, viewStart: new Date(2026, 10, 1), last });
     expect(config.starts).toEqual(["2026-11-01"]);

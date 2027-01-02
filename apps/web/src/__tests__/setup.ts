@@ -122,7 +122,6 @@ vi.mock("@/hooks/useClientFeatureFlags", () => {
     csvImport: true,
     csvExport: true,
     reports: true,
-    printing: true,
   };
   return { useClientFeatureFlags: vi.fn(() => flags) };
 });

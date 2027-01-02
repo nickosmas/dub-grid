@@ -1300,7 +1300,7 @@ one it names.
   no "it's back".
 - One quiet amber strip under the header says it across the web app, naming
   everything that is off in one sentence, to everyone it affects. Every feature
-  that is off has one (owner, 2026-12-29): email, exports and printing for
+  that is off has one (owner, 2026-12-29): email and exports for
   everyone, staff included; billing for Super Admins, importing for people who
   manage staff, reports for people who open Reports. Practice Mode and View as a
   User show none. It carries the road barricade and can't be closed: it goes when

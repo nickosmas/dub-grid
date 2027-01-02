@@ -26,7 +26,6 @@ vi.mock("@/hooks", () => ({
     csvImport: true,
     csvExport: true,
     reports: true,
-    printing: true,
   }),
 }));
 
