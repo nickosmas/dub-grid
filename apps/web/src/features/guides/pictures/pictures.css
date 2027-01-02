@@ -242,13 +242,15 @@
 .dg-picture__p26 {
   font: 400 12px/15px var(--font-sans);
   color: rgb(82, 82, 82);
-  overflow: hidden;
+  min-width: 0;
+  overflow-x: clip;
   text-overflow: ellipsis;
 }
 .dark .dg-picture__p26 {
   font: 400 12px/15px var(--font-sans);
   color: rgb(161, 161, 170);
-  overflow: hidden;
+  min-width: 0;
+  overflow-x: clip;
   text-overflow: ellipsis;
 }
 .dg-picture__p27 {
@@ -292,27 +294,31 @@
 .dg-picture__p31 {
   font: 400 12px/15px var(--font-sans);
   color: rgb(82, 82, 82);
-  overflow: hidden;
+  min-width: 0;
+  overflow-x: clip;
   text-overflow: ellipsis;
   clip-path: inset(0px 0px 4.48px 0px);
 }
 .dark .dg-picture__p31 {
   font: 400 12px/15px var(--font-sans);
   color: rgb(161, 161, 170);
-  overflow: hidden;
+  min-width: 0;
+  overflow-x: clip;
   text-overflow: ellipsis;
   clip-path: inset(0px 0px 4.48px 0px);
 }
 .dg-picture__p32 {
   font: 400 13px/16px var(--font-sans);
   color: rgb(23, 23, 23);
-  overflow: hidden;
+  min-width: 0;
+  overflow-x: clip;
   text-overflow: ellipsis;
 }
 .dark .dg-picture__p32 {
   font: 400 13px/16px var(--font-sans);
   color: rgb(241, 241, 243);
-  overflow: hidden;
+  min-width: 0;
+  overflow-x: clip;
   text-overflow: ellipsis;
 }
 .dg-picture__p33 {
@@ -445,11 +451,11 @@
   clip-path: inset(0px 0px 41px 0px);
 }
 .dg-picture__p49 {
-  background-image: linear-gradient(rgb(100, 130, 217) 0%, rgb(55, 85, 197) 100%);
+  background-image: linear-gradient(rgb(121, 219, 183) 0%, rgb(0, 182, 139) 100%);
   border-radius: 50%;
 }
 .dark .dg-picture__p49 {
-  background-image: linear-gradient(rgb(230, 168, 255) 0%, rgb(197, 116, 228) 100%);
+  background-image: linear-gradient(rgb(255, 165, 198) 0%, rgb(225, 112, 158) 100%);
   border-radius: 50%;
 }
 .dg-picture__p50 {
