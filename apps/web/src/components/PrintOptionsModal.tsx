@@ -8,7 +8,6 @@ import type { ScheduleSpan } from "@/lib/schedule-view";
 import { Button } from "@/components/Button";
 import CustomSelect from "@/components/CustomSelect";
 import Modal from "@/components/Modal";
-import { preloadPrintView } from "@/components/PrintScheduleViewLazy";
 import { SpanTabs } from "@/components/ui/span-tabs";
 import { EDITOR_ACTION_LABELS } from "@/components/ui/editor-action-labels";
 import { PRINT_FONT_SIZES, type PrintFontSizeKey } from "@/components/print-font-sizes";
@@ -94,13 +93,6 @@ export default function PrintOptionsModal({
   const chosenDates =
     dateChoices.find((choice) => choice.value === dates) ??
     defaultPrintChoice(dateChoices, spanWeeks, todayKey);
-
-  // Confirming here unmounts this modal and mounts the preview, which is a much
-  // larger separate chunk. Fetching it while the user is still choosing options
-  // keeps that swap from landing on an empty screen.
-  useEffect(() => {
-    void preloadPrintView().catch(() => {});
-  }, []);
 
   const allSelected = selectedFocusAreas.length === focusAreas.length;
   const someSelected = selectedFocusAreas.length > 0 && !allSelected;

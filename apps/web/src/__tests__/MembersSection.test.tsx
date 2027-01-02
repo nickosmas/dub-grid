@@ -87,7 +87,6 @@ vi.mock("@/hooks", async (importOriginal) => {
       csvImport: true,
       csvExport: true,
       reports: true,
-      printing: true,
     }),
   };
 });

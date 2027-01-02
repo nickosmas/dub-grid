@@ -55,7 +55,10 @@ import { settleWithRequestTimeout } from "@/lib/fetch-with-timeout";
 import { createTimeSlicer } from "@/lib/time-slice";
 import PrintLegend from "@/components/PrintLegend";
 import { startingPrintConfig, type PrintConfig } from "@/components/print-config";
-import PrintScheduleView from "@/components/PrintScheduleViewLazy";
+import { PrintBoundary } from "@/components/PrintBoundary";
+import PrintOptionsModal from "@/components/PrintOptionsModal";
+import { PrintPlainView } from "@/components/PrintPlainView";
+import PrintScheduleView, { type PrintScheduleViewProps } from "@/components/PrintScheduleView";
 import { useBrowserPrint } from "@/hooks/useBrowserPrint";
 import {
   isPageCovered,
@@ -122,10 +125,6 @@ import {
   Import,
 } from "lucide-react";
 
-const PrintOptionsModal = dynamic(() => import("@/components/PrintOptionsModal"), {
-  ssr: false,
-  loading: LazyOverlayFallback,
-});
 const ShiftRequestBoard = dynamic(() => import("@/components/ShiftRequestBoard"), {
   ssr: false,
   loading: LazyProgressFallback,
@@ -1962,6 +1961,8 @@ function SchedulerContent({
   // try again rather than as an empty grid. Each attempt re-runs the load.
   const [scheduleLoadAttempt, setScheduleLoadAttempt] = useState(0);
   const [scheduleLoadFailed, setScheduleLoadFailed] = useState(false);
+  // The last visit's schedule stayed on screen because fetching a newer one failed.
+  const [scheduleOutOfDate, setScheduleOutOfDate] = useState(false);
   const scheduleLoadAutoRetriedRef = useRef(false);
   // What the initial load is still waiting on, for the loading screen's report.
   const pendingScheduleLoadsRef = useRef(new Set<string>());
@@ -2158,6 +2159,7 @@ function SchedulerContent({
         setCalloffOpenShifts(initialCalloffOpenShifts);
         setPublicationRangeState(initialPublishedDateRanges);
         setScheduleLoadFailed(false);
+        setScheduleOutOfDate(false);
         void recentPublishesPromise.then(applyInitialPublishHistory);
       } catch (err) {
         Sentry.captureException(err, {
@@ -2175,6 +2177,7 @@ function SchedulerContent({
           return;
         }
         if (cachedWindow) {
+          setScheduleOutOfDate(true);
           toast.error("Couldn't refresh the schedule. It may be out of date.");
         } else {
           setScheduleLoadFailed(true);
@@ -10434,8 +10437,20 @@ function SchedulerContent({
         draftDays,
         publishedDays: publicationRangeState.status === "loaded" ? publishedDateSet : null,
         isPractice: org?.workspaceKind === "sandbox",
+        isCurrent:
+          !orgLoading &&
+          !empLoading &&
+          !scheduleLoading &&
+          !scheduleOutOfDate &&
+          dateKeys.every((key) => key >= shiftFetchStart && key <= shiftFetchEnd),
       }),
     [
+      orgLoading,
+      empLoading,
+      scheduleLoading,
+      scheduleOutOfDate,
+      shiftFetchStart,
+      shiftFetchEnd,
       isScheduleEditor,
       draftDays,
       publicationRangeState.status,
@@ -10584,9 +10599,7 @@ function SchedulerContent({
   // or from the browser's own menu, the schedule's pages print with the choices
   // on screen, or the last ones. The preview prints itself.
   const canPrintFromBrowser =
-    featureFlags.printing &&
-    !activePrintConfig &&
-    (hasPrintableSchedule ?? hasVisibleScheduleEntries);
+    !activePrintConfig && (hasPrintableSchedule ?? hasVisibleScheduleEntries);
   useEffect(() => {
     if (!canPrintFromBrowser) return;
     const handlePrintShortcut = (event: KeyboardEvent) => {
@@ -10602,6 +10615,16 @@ function SchedulerContent({
     document.addEventListener("keydown", handlePrintShortcut);
     return () => document.removeEventListener("keydown", handlePrintShortcut);
   }, [canPrintFromBrowser, showPrintOptions, openPrintOptions]);
+  const printConfigNow = () =>
+    startingPrintConfig({
+      focusAreas: orderedFocusAreas,
+      viewSpan: spanWeeks,
+      viewStart: spanWeeks === "month" ? monthStart : weekStart,
+      payPeriodStartDate: org?.payPeriodStartDate,
+      todayKey,
+      last: openPrintChoicesRef.current ?? lastPrintConfig,
+      shiftDisplayMode: org?.shiftDisplayMode,
+    });
   useBrowserPrint(canPrintFromBrowser, () => {
     if (!showPrintOptions) {
       printTriggerRef.current = document.activeElement as HTMLElement | null;
@@ -10612,17 +10635,7 @@ function SchedulerContent({
     }
     setShowPrintOptions(false);
     setPrintingNow(true);
-    setActivePrintConfig(
-      startingPrintConfig({
-        focusAreas: orderedFocusAreas,
-        viewSpan: spanWeeks,
-        viewStart: spanWeeks === "month" ? monthStart : weekStart,
-        payPeriodStartDate: org?.payPeriodStartDate,
-        todayKey,
-        last: openPrintChoicesRef.current ?? lastPrintConfig,
-        shiftDisplayMode: org?.shiftDisplayMode,
-      }),
-    );
+    setActivePrintConfig(printConfigNow());
   });
 
   useEffect(() => {
@@ -10635,6 +10648,51 @@ function SchedulerContent({
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
   }, [canExitModeWithEscape, handleCancelBulkDeleteMode]);
+
+  const printView: PrintScheduleViewProps | null = activePrintConfig && {
+    orgName: org?.name,
+    config: activePrintConfig,
+    printingNow: printingNow,
+    employees: printEmployees,
+    allEmployees: printEmployees,
+    awayRanges: awayRanges,
+    dayOffAbsenceTypeId: dayOffAbsenceTypeId,
+    todayKey: todayKey,
+    timeZone: orgTimeZone,
+    noticesFor: printNoticesFor,
+    onConfigChange: (config) => {
+      setLastPrintConfig(config);
+      setActivePrintConfig(config);
+    },
+    onBack: () => {
+      setLastPrintConfig(activePrintConfig);
+      setActivePrintConfig(null);
+      setShowPrintOptions(true);
+    },
+    returnFocus: printTriggerRef,
+    focusAreas: orderedFocusAreas,
+    coverageRequirements: coverageRequirements,
+    openShifts: gridOpenShifts,
+    assignments: assignments,
+    shiftCategories: shiftCategories,
+    jobs: jobs,
+    certifications: certifications,
+    orgRoles: orgRoles,
+    shiftForKey: shiftForKey,
+    assignmentIdsForKey: assignmentIdsForKey,
+    absenceTypeIdForKey: absenceTypeIdForKey,
+    restOfDayAbsenceTypeIdForKey: restOfDayAbsenceTypeIdForKey,
+    restOfDayAbsenceLayoutForKey: restOfDayAbsenceLayoutForKey,
+    absenceTypeMap: absenceTypeObjectMap,
+    getShiftStyle: getShiftStyle,
+    getCustomShiftTimes: getCustomShiftTimes,
+    segmentsForKey: segmentsForKey,
+    onClose: () => setActivePrintConfig(null),
+    focusAreaLabel: org?.focusAreaLabel,
+    shiftDisplayMode: org?.shiftDisplayMode,
+    noteMarksForKey: noteMarksForKey,
+    indicatorTypes: indicatorTypes,
+  };
 
   const handleConfirmBulkDelete = useCallback(async () => {
     if (bulkDeleteSelectedTargets.length === 0) {
@@ -11312,7 +11370,6 @@ function SchedulerContent({
                 }
                 isImportingPrevious={isImportingPrevious}
                 onPrintOpen={openPrintOptions}
-                printingOff={!featureFlags.printing}
                 csvExportOff={!featureFlags.csvExport}
                 onExportCSV={
                   // /api/export already requires canEditShifts for a schedule
@@ -12377,72 +12434,39 @@ function SchedulerContent({
           />
 
           {showPrintOptions && (
-            <PrintOptionsModal
-              focusAreas={orderedFocusAreas}
-              currentSpanWeeks={spanWeeks}
-              viewStart={spanWeeks === "month" ? monthStart : weekStart}
-              payPeriodStartDate={org?.payPeriodStartDate}
-              todayKey={todayKey}
-              initialConfig={lastPrintConfig}
-              choicesRef={openPrintChoicesRef}
-              returnFocus={printTriggerRef}
-              onPrint={(config) => {
+            <PrintBoundary
+              fallback={null}
+              onFault={() => {
                 setShowPrintOptions(false);
-                setLastPrintConfig(config);
-                setPrintingNow(false);
-                setActivePrintConfig(config);
+                setActivePrintConfig(printConfigNow());
               }}
-              onClose={() => setShowPrintOptions(false)}
-              focusAreaLabel={org?.focusAreaLabel}
-              shiftDisplayMode={org?.shiftDisplayMode}
-            />
+            >
+              <PrintOptionsModal
+                focusAreas={orderedFocusAreas}
+                currentSpanWeeks={spanWeeks}
+                viewStart={spanWeeks === "month" ? monthStart : weekStart}
+                payPeriodStartDate={org?.payPeriodStartDate}
+                todayKey={todayKey}
+                initialConfig={lastPrintConfig}
+                choicesRef={openPrintChoicesRef}
+                returnFocus={printTriggerRef}
+                onPrint={(config) => {
+                  setShowPrintOptions(false);
+                  setLastPrintConfig(config);
+                  setPrintingNow(false);
+                  setActivePrintConfig(config);
+                }}
+                onClose={() => setShowPrintOptions(false)}
+                focusAreaLabel={org?.focusAreaLabel}
+                shiftDisplayMode={org?.shiftDisplayMode}
+              />
+            </PrintBoundary>
           )}
 
-          {activePrintConfig && (
-            <PrintScheduleView
-              orgName={org?.name}
-              config={activePrintConfig}
-              printingNow={printingNow}
-              employees={printEmployees}
-              allEmployees={printEmployees}
-              awayRanges={awayRanges}
-              dayOffAbsenceTypeId={dayOffAbsenceTypeId}
-              todayKey={todayKey}
-              timeZone={orgTimeZone}
-              noticesFor={printNoticesFor}
-              onConfigChange={(config) => {
-                setLastPrintConfig(config);
-                setActivePrintConfig(config);
-              }}
-              onBack={() => {
-                setLastPrintConfig(activePrintConfig);
-                setActivePrintConfig(null);
-                setShowPrintOptions(true);
-              }}
-              returnFocus={printTriggerRef}
-              focusAreas={orderedFocusAreas}
-              coverageRequirements={coverageRequirements}
-              openShifts={gridOpenShifts}
-              assignments={assignments}
-              shiftCategories={shiftCategories}
-              jobs={jobs}
-              certifications={certifications}
-              orgRoles={orgRoles}
-              shiftForKey={shiftForKey}
-              assignmentIdsForKey={assignmentIdsForKey}
-              absenceTypeIdForKey={absenceTypeIdForKey}
-              restOfDayAbsenceTypeIdForKey={restOfDayAbsenceTypeIdForKey}
-              restOfDayAbsenceLayoutForKey={restOfDayAbsenceLayoutForKey}
-              absenceTypeMap={absenceTypeObjectMap}
-              getShiftStyle={getShiftStyle}
-              getCustomShiftTimes={getCustomShiftTimes}
-              segmentsForKey={segmentsForKey}
-              onClose={() => setActivePrintConfig(null)}
-              focusAreaLabel={org?.focusAreaLabel}
-              shiftDisplayMode={org?.shiftDisplayMode}
-              noteMarksForKey={noteMarksForKey}
-              indicatorTypes={indicatorTypes}
-            />
+          {printView && (
+            <PrintBoundary fallback={<PrintPlainView {...printView} />}>
+              <PrintScheduleView {...printView} />
+            </PrintBoundary>
           )}
 
           {showDiscardConfirm && (
@@ -12668,7 +12692,6 @@ function SchedulerContent({
               requestsWaiting={shiftRequests.badgeCount}
               approvalRequired={org?.requestsNeedApproval}
               canEditShifts={canEditShifts}
-              canPrint={featureFlags.printing}
               hasNames={org.shiftDisplayMode === "name"}
               coded={codedShift(shiftCategories)}
               hasTwoWeeks={!shouldAutoUseOneWeek}

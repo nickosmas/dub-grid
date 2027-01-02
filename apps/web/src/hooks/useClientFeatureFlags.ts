@@ -13,7 +13,6 @@ const DEFAULT_FLAGS: ClientFeatureFlags = {
   csvImport: true,
   csvExport: true,
   reports: true,
-  printing: true,
 };
 
 async function fetchClientFeatureFlags(signal?: AbortSignal): Promise<ClientFeatureFlags> {
