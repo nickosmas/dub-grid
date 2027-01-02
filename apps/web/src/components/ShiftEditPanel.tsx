@@ -13,7 +13,7 @@ import {
   type DepartedShiftEntry,
 } from "@/lib/departed-shifts";
 import { timesOverlap } from "@/lib/schedule-logic";
-import { FILLED_PILL_BORDER, toDarkPillColors, darkenColor } from "@/lib/colors";
+import { FILLED_PILL_BORDER, toDarkDotColor, toDarkPillColors, darkenColor } from "@/lib/colors";
 import { absenceStripeFill } from "@/lib/absence-stripes";
 import {
   CORRECTION_REASON_MAX_LENGTH,
@@ -3603,7 +3603,7 @@ export default function ShiftEditPanel({
                 width: 8,
                 height: 8,
                 borderRadius: "50%",
-                background: isDarkTheme ? toDarkPillColors(ind.color).bg : ind.color,
+                background: isDarkTheme ? toDarkDotColor(ind.color) : ind.color,
                 border: "1px solid rgba(255,255,255,0.8)",
                 flexShrink: 0,
               }}

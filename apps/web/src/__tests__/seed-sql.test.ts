@@ -54,8 +54,8 @@ describe("seed schedule definition contracts", () => {
     const calmHavenSql = readFileSync(resolveSeedPath("seed_calm_haven.sql"), "utf8");
 
     const focusAreaColors = ["#BFDBFE", "#C7D2FE", "#A5F3FC", "#A7F3D0"];
-    const shiftColors = ["#A5F3FC", "#FDE68A", "#C7D2FE", "#DDD6FE", "#FECDD3", "#A7F3D0"];
-    const shiftlessJobColors = ["#E2E8F0", "#FDE68A"];
+    const shiftColors = ["#9BEDF3", "#F9EE82", "#B9DAFF", "#DCDBFE", "#FECFE3", "#B7E7C2"];
+    const shiftlessJobColors = ["#E2E8F0", "#F9EE82"];
 
     for (const color of focusAreaColors) {
       expect(calmHavenSql).toContain(color);
@@ -108,7 +108,7 @@ describe("seed schedule definition contracts", () => {
       const blockEnd = nextTupleEnd === -1 ? insertEnd : nextTupleEnd;
       expect(blockEnd).toBeGreaterThan(blockStart);
       const jobBlock = calmHavenSql.slice(blockStart, blockEnd);
-      expect(jobBlock).toContain("'#E2E8F0', 'transparent', '#1E293B'");
+      expect(jobBlock).toContain("'#E2E8F0', 'transparent', '#233143'");
     }
     expect(calmHavenSql).not.toContain("'#F8FAFC', '#CBD5E1', '#64748B'");
   });

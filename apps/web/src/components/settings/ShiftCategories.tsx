@@ -633,6 +633,11 @@ function ShiftCategoriesSettings({
           <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
             <PresetColorPicker
               valueBg={previewColor}
+              uses={local.map((shift) => ({
+                bg: shift.color ?? DEFAULT_PREDEFINED_COLOR_BG,
+                name: shift.name.trim() || "This shift",
+                code: isNameMode ? null : shift.abbr,
+              }))}
               onChange={(color) => handleChange(cat.id, "color", color.bg)}
               disabled={!canManageScheduleDefinitions}
             />

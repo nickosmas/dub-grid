@@ -255,7 +255,7 @@ BEGIN
       '{}'::bigint[],
       '{}'::bigint[],
       '{}'::bigint[],
-      '#E2E8F0', 'transparent', '#1E293B',
+      '#E2E8F0', 'transparent', '#233143',
       NULL, NULL, 8, 0, 0, NULL
     ),
     (
@@ -265,7 +265,7 @@ BEGIN
       '{}'::bigint[],
       '{}'::bigint[],
       '{}'::bigint[],
-      '#FDE68A', 'transparent', '#92400E',
+      '#F9EE82', 'transparent', '#615905',
       NULL, NULL, 3, 0, 1, NULL
     ),
     (
@@ -275,7 +275,7 @@ BEGIN
       '{}'::bigint[],
       '{}'::bigint[],
       '{}'::bigint[],
-      '#E2E8F0', 'transparent', '#1E293B',
+      '#E2E8F0', 'transparent', '#233143',
       NULL, NULL, NULL, NULL, -1000, 'default_shift_job'
     ),
     (
@@ -285,7 +285,7 @@ BEGIN
       ARRAY[shift_snw_d, shift_snw_e, shift_ns_n],
       ARRAY[role_supv],
       ARRAY[cert_jlcsn, cert_staff, cert_csn4],
-      '#E2E8F0', 'transparent', '#1E293B',
+      '#E2E8F0', 'transparent', '#233143',
       NULL, NULL, NULL, NULL, 4, NULL
     ),
     (
@@ -295,7 +295,7 @@ BEGIN
       ARRAY[shift_snw_d, shift_sc_d],
       ARRAY[role_mentor],
       '{}'::bigint[],
-      '#E2E8F0', 'transparent', '#1E293B',
+      '#E2E8F0', 'transparent', '#233143',
       NULL, NULL, NULL, NULL, 5, NULL
     );
 

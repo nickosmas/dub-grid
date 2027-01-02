@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:169d92d7336cfbe529df1c0d94c82ecabf2ae08f03eaabcd3cc18b08425d213c",
+  "sourceDigest": "sha256:7f79e770f9aa8ee8477b201252ead745b61a0202b307c4f16bd5b8f01a1b0f55",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6744,6 +6744,16 @@
       "sha256": "316c1535b4eadaf8d101f70d45b023a5e6b802363a9a71ad11c96c6803f133b0",
       "source": {
         "path": "supabase/migrations/219_keep_records_of_deleted_organizations.sql"
+      }
+    },
+    {
+      "id": "migration:220_move_colors_to_new_presets.sql",
+      "version": "220",
+      "name": "move_colors_to_new_presets",
+      "file": "220_move_colors_to_new_presets.sql",
+      "sha256": "3013997ced9c5bbbdfd68f55822be961b32ae3ede520f48324adc38d889f103a",
+      "source": {
+        "path": "supabase/migrations/220_move_colors_to_new_presets.sql"
       }
     }
   ],

@@ -2,13 +2,7 @@
 
 import React, { useId, useRef, useState } from "react";
 import { useTheme } from "next-themes";
-import {
-  PREDEFINED_COLOR_GROUPS,
-  borderColor,
-  getPresetByBg,
-  toDarkPillColors,
-  PredefinedColor,
-} from "@/lib/colors";
+import { borderColor, getPresetByBg, toDarkPillColors, PredefinedColor } from "@/lib/colors";
 import { sectionStyle, labelStyle as sharedLabelStyle } from "@/lib/styles";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/Button";
@@ -17,6 +11,7 @@ import { parseTo12h, to24h } from "@/lib/utils";
 import CustomSelect from "@/components/CustomSelect";
 import { MaybeHint } from "@/components/ui/hint";
 import { Popover, PopoverContent } from "@/components/ui/popover";
+import { PresetSwatches, type ColorUse } from "./PresetSwatches";
 
 // ── Re-exports for convenience ───────────────────────────────────────────────
 export const labelStyle = sharedLabelStyle;
@@ -113,8 +108,11 @@ export function PresetColorPicker({
   disabled,
   label = "Color preset",
   field = false,
+  uses,
 }: {
   valueBg: string;
+  /** What already uses each color, marked on its swatch. */
+  uses?: ColorUse[];
   onChange: (c: PredefinedColor) => void;
   disabled?: boolean;
   /** Names the button, which then says the color it holds. */
@@ -270,77 +268,21 @@ export function PresetColorPicker({
               />
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {PREDEFINED_COLOR_GROUPS.map((group) => (
-                <div key={group.id} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  <div
-                    style={{
-                      fontSize: "var(--dg-type-field-title-size)",
-                      fontWeight: "var(--dg-type-field-title-weight)",
-                      letterSpacing: "var(--dg-type-field-title-letter-spacing)",
-                      lineHeight: "var(--dg-type-field-title-line-height)",
-                      color: "var(--dg-type-field-title-color)",
-                    }}
-                  >
-                    {group.label}
-                  </div>
-                  <div
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "repeat(10, minmax(0, 1fr))",
-                      gap: 8,
-                    }}
-                  >
-                    {group.colors.map((color) => {
-                      const colorDisplay = toDisplay(color);
-                      return (
-                        <MaybeHint key={color.id} content={color.name} side="top">
-                          <Button
-                            type="button"
-                            onClick={() => {
-                              if (disabled) return;
-                              onChange(color);
-                              setOpen(false);
-                            }}
-                            disabled={disabled}
-                            aria-label={color.name}
-                            style={{
-                              width: 28,
-                              height: 28,
-                              borderRadius: "9999px",
-                              background: colorDisplay.bg,
-                              border:
-                                active.id === color.id
-                                  ? `2px solid ${colorDisplay.text}`
-                                  : "1px solid var(--dg-color-border)",
-                              cursor: disabled ? "not-allowed" : "pointer",
-                              padding: 0,
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              boxShadow:
-                                active.id === color.id
-                                  ? `0 0 0 1px ${colorDisplay.text}`
-                                  : undefined,
-                            }}
-                          >
-                            {active.id === color.id && (
-                              <span
-                                style={{
-                                  width: 10,
-                                  height: 10,
-                                  borderRadius: "9999px",
-                                  background: colorDisplay.text,
-                                }}
-                              />
-                            )}
-                          </Button>
-                        </MaybeHint>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
+            {/* The arrow keys move through the colors, so only a click or Enter is done choosing. */}
+            <div
+              onClick={(event) => {
+                if (event.detail > 0 && event.target instanceof HTMLInputElement) setOpen(false);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") setOpen(false);
+              }}
+            >
+              <PresetSwatches
+                label={label}
+                value={active.bg}
+                uses={uses}
+                onChange={(bg) => onChange(getPresetByBg(bg))}
+              />
             </div>
           </PopoverContent>
         </Popover>

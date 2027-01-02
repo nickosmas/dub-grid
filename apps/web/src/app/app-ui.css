@@ -2131,6 +2131,59 @@ button.dg-cc-sg-main {
   outline: 3px solid var(--dg-color-border-focus);
   outline-offset: 2px;
 }
+/* Shift, job and absence colors: each as large as a code on the schedule needs. */
+.dg-preset-swatches {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 360px;
+}
+.dg-preset-swatch-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dg-preset-swatch-heading {
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-caption);
+}
+.dg-preset-swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.dg-preset-swatch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--dg-swatch);
+  font-size: var(--dg-fs-footnote);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dg-preset-swatch > input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  border: 1px solid var(--dg-color-border);
+  border-radius: inherit;
+  cursor: pointer;
+}
+.dg-preset-swatch > span {
+  pointer-events: none;
+}
+.dg-preset-swatch > input:checked {
+  outline: 2px solid var(--dg-color-brand);
+  outline-offset: 2px;
+}
+.dg-preset-swatch > input:focus-visible {
+  outline: 3px solid var(--dg-color-border-focus);
+  outline-offset: 2px;
+}
 @media (max-width: 767px) {
   .dg-color-swatch-group {
     flex-basis: 100%;

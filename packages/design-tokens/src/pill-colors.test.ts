@@ -1,48 +1,44 @@
 import { describe, expect, it } from "vitest";
-import { absenceStripeCss, resolveAbsenceStripes } from "./pill-colors";
+import {
+  absenceStripeCss,
+  colorDistance,
+  resolveAbsenceStripes,
+  toDarkDotColor,
+  toDarkPillColors,
+} from "./pill-colors";
 
-// The Settings color presets (apps/web/src/lib/colors.ts), Standard then Soft.
+// The Settings color presets (apps/web/src/lib/colors.ts), Regular then Lighter.
 const PRESETS = [
   "#E2E8F0",
-  "#FECACA",
-  "#FED7AA",
-  "#FDE68A",
-  "#FDE047",
-  "#D9F99D",
-  "#BBF7D0",
-  "#A7F3D0",
-  "#99F6E4",
-  "#A5F3FC",
-  "#BAE6FD",
-  "#BFDBFE",
-  "#C7D2FE",
-  "#DDD6FE",
-  "#E9D5FF",
-  "#F5D0FE",
-  "#FBCFE8",
-  "#FECDD3",
-  "#FDBA74",
-  "#86EFAC",
-  "#F5E7C8",
-  "#FEF3C7",
-  "#DCFCE7",
-  "#E0F2FE",
-  "#DBEAFE",
-  "#EDE9FE",
-  "#FCE7F3",
-  "#ECFEFF",
-  "#FEF7E0",
-  "#F5EBDD",
-  "#EEE6D8",
-  "#F6DFC8",
-  "#E7F8D8",
-  "#D9FBE8",
-  "#EFF6FF",
-  "#E3F0FF",
-  "#E0E7FF",
-  "#F2E8FF",
-  "#FDE2E8",
-  "#F8F4EC",
+  "#C9CBCD",
+  "#FFBEBF",
+  "#FFBD97",
+  "#F5D2B6",
+  "#FFDA90",
+  "#F9EE82",
+  "#CEEFA0",
+  "#A0E19C",
+  "#B7E7C2",
+  "#8BE1CB",
+  "#9BEDF3",
+  "#8EDAFB",
+  "#B9DAFF",
+  "#DCDBFE",
+  "#ECCAFF",
+  "#FEB1EA",
+  "#FECFE3",
+  "#FFDFDE",
+  "#FFE2C9",
+  "#FFF0D0",
+  "#F7F7C0",
+  "#E1EDCF",
+  "#CAFADF",
+  "#C2FEFF",
+  "#C9EFFF",
+  "#EFF4FF",
+  "#F3E2FF",
+  "#FFE9F4",
+  "#F4EFE6",
 ];
 
 function luminance(hex: string): number {
@@ -105,6 +101,42 @@ describe("resolveAbsenceStripes", () => {
     const stripes = resolveAbsenceStripes(bad, false);
     expect(stripes.stripeA).toMatch(/^#[0-9A-F]{6}$/);
     expect(contrast(stripes.text, stripes.stripeA)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("toDarkPillColors", () => {
+  it("keeps every preset readable", () => {
+    for (const preset of PRESETS) {
+      const { bg, text } = toDarkPillColors(preset);
+      expect(contrast(bg, text), preset).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("keeps every two presets apart", () => {
+    const dark = PRESETS.map((preset) => toDarkPillColors(preset).bg);
+    for (const [index, color] of dark.entries()) {
+      for (const other of dark.slice(index + 1)) {
+        expect(colorDistance(color, other), `${color} and ${other}`).toBeGreaterThan(0.025);
+      }
+    }
+  });
+
+  it("keeps a gray gray", () => {
+    const { bg } = toDarkPillColors("#CCCCCC");
+    expect(new Set(bg.slice(1).match(/../g)).size).toBe(1);
+  });
+});
+
+describe("toDarkDotColor", () => {
+  it("dims a schedule note's color and keeps its hue", () => {
+    expect(toDarkDotColor("#EF4444")).toBe("#6C0000");
+  });
+});
+
+describe("colorDistance", () => {
+  it("is zero for one color and about one from black to white", () => {
+    expect(colorDistance("#FFBEBF", "#FFBEBF")).toBe(0);
+    expect(colorDistance("#000000", "#FFFFFF")).toBeCloseTo(1, 2);
   });
 });
 

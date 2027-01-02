@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { colorDistance } from "@dubgrid/design-tokens";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -7,6 +10,7 @@ import {
   getPresetByBg,
   getReadableTextColor,
   normalizePresetBg,
+  toPreset,
 } from "@/lib/colors";
 
 function luminance(hex: string): number {
@@ -68,14 +72,46 @@ describe("colors", () => {
     expect(normalizePresetBg("#2f7d6d")).toBe("#2F7D6D");
   });
 
-  it("provides at least 20 colors in each preset group", () => {
-    expect(PREDEFINED_COLOR_GROUPS.every((group) => group.colors.length >= 20)).toBe(true);
+  it("offers 18 regular and 12 lighter colors, slate first", () => {
+    expect(PREDEFINED_COLOR_GROUPS.map((group) => [group.label, group.colors.length])).toEqual([
+      ["Regular", 18],
+      ["Lighter", 12],
+    ]);
+    expect(PREDEFINED_COLORS[0]?.id).toBe("slate");
+    expect(new Set(PREDEFINED_COLORS.map((color) => color.name)).size).toBe(30);
   });
 
-  it("uses standard and soft palette groups without deep presets", () => {
-    expect(PREDEFINED_COLOR_GROUPS.map((group) => group.id)).toEqual(["standard", "soft"]);
-    expect(PREDEFINED_COLORS.some((color) => color.id === "ink")).toBe(false);
-    expect(PREDEFINED_COLORS[0]?.id).toBe("slate");
+  it("keeps every two presets easy to tell apart", () => {
+    for (const [index, color] of PREDEFINED_COLORS.entries()) {
+      for (const other of PREDEFINED_COLORS.slice(index + 1)) {
+        expect(
+          colorDistance(color.bg, other.bg),
+          `${color.name} and ${other.name}`,
+        ).toBeGreaterThan(0.03);
+      }
+    }
+  });
+
+  it("saves a preset as itself and any other color as the closest preset", () => {
+    for (const color of PREDEFINED_COLORS) expect(toPreset(color.bg).id).toBe(color.id);
+    expect(toPreset("#a5f3fc").name).toBe("Cyan");
+    expect(toPreset("#BFDBFE").name).toBe("Blue");
+    expect(toPreset(null).name).toBe("Slate");
+    expect(toPreset("transparent").name).toBe("Slate");
+  });
+
+  it("matches the colors and text migration 220 moved saved colors onto", () => {
+    const sql = readFileSync(
+      resolve(
+        import.meta.dirname,
+        "../../../../supabase/migrations/220_move_colors_to_new_presets.sql",
+      ),
+      "utf8",
+    );
+    const pairs = [...sql.matchAll(/\('(#[0-9A-F]{6})', '(#[0-9A-F]{6})'\)/g)];
+    expect(pairs.map(([, bg, text]) => ({ bg, text }))).toEqual(
+      PREDEFINED_COLORS.map(({ bg, text }) => ({ bg, text })),
+    );
   });
 
   it("keeps every predefined preset readable", () => {

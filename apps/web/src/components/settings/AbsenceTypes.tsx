@@ -21,14 +21,12 @@ import {
 import {
   DEFAULT_PREDEFINED_COLOR,
   FILLED_PILL_BORDER,
-  PREDEFINED_COLOR_GROUPS,
   TRANSPARENT_BORDER,
   getPresetByBg,
-  toDarkPillColors,
 } from "@/lib/colors";
 import { absenceStripeFill } from "@/lib/absence-stripes";
 import { formatClientErrorMessage } from "@/lib/client-facing";
-import { ColorSwatches } from "./ColorSwatches";
+import { PresetSwatches } from "./PresetSwatches";
 import {
   AddRowButton,
   EditableList,
@@ -106,8 +104,6 @@ export default function AbsenceTypesSettings({
   shiftDisplayMode?: ShiftDisplayMode;
 }) {
   const isNameMode = shiftDisplayMode === "name";
-  const { resolvedTheme } = useTheme();
-  const isDarkTheme = resolvedTheme === "dark";
   const types = useRef(absenceTypes);
   types.current = absenceTypes;
 
@@ -243,17 +239,16 @@ export default function AbsenceTypesSettings({
         )}
         <div className="dg-editor-row">
           <span className="dg-editor-field-label">Color: {getPresetByBg(draft.color).name}</span>
-          <ColorSwatches
+          <PresetSwatches
             label="Color"
-            groups={PREDEFINED_COLOR_GROUPS.map((group) => ({
-              label: group.label,
-              swatches: group.colors.map((color) => ({
-                name: color.name,
-                value: color.bg,
-                shown: isDarkTheme ? toDarkPillColors(color.bg).bg : color.bg,
-              })),
-            }))}
-            value={getPresetByBg(draft.color).bg}
+            value={draft.color}
+            uses={[...absenceTypes.filter((other) => other.id !== type?.id), draft].map(
+              (absence) => ({
+                bg: absence.color,
+                name: absence.name.trim() || "This absence",
+                code: isNameMode ? null : absence.label,
+              }),
+            )}
             onChange={(bg) =>
               editor.edit({ color: bg, text: getPresetByBg(bg).text, border: TRANSPARENT_BORDER })
             }
