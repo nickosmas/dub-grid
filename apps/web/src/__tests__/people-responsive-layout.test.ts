@@ -30,9 +30,10 @@ describe("People responsive layout", () => {
       "utf8",
     );
 
-    // Wide enough to read on a phone, and narrow enough to fit a 1280px
-    // window beside the People menu.
-    expect(members.match(/min-w-\[940px\]/g)).toHaveLength(3);
+    // Widths and the width below which a table scrolls come from
+    // roster-columns.ts, measured against the table's own scroller.
+    expect(members.match(/minWidth: \w+Layout\.minWidth/g)).toHaveLength(3);
+    expect(members.match(/@container overflow-x-auto/g)).toHaveLength(2);
     expect(members).not.toContain("min-w-[1280px]");
     expect(members.match(/showScrollCues/g)).toHaveLength(2);
     expect(members).not.toMatch(/<TableHead className="hidden[^\n]+(?:md|lg):table-cell/);

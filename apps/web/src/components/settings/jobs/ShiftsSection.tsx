@@ -4,10 +4,9 @@ import { Button } from "@/components/Button";
 import { getJobShiftColorOverride, getJobShiftTimeOverride } from "@/lib/job-placement";
 import { getPresetByBg } from "@/lib/colors";
 import { fmt12h } from "@/lib/utils";
-import { PresetColorPicker, PresetColorDot } from "../shared";
+import { PresetColorPicker, PresetColorDot, TimeInput12h } from "../shared";
 import { EditorSection } from "./EditorSection";
 import { JobPreviewPill } from "./JobPreviewPill";
-import { TimeOfDaySelect } from "./TimeOfDaySelect";
 import {
   DEFAULT_JOB_PRESET_COLOR,
   getShiftPreviewPrimaryLabel,
@@ -74,7 +73,8 @@ function ShiftRow({
         <>
           <div className="dg-job-shift-time">
             <div role="group" aria-label={`${fullName} time`} className="dg-job-time-range">
-              <TimeOfDaySelect
+              <TimeInput12h
+                required
                 label={`${fullName} starts`}
                 value={times.startTime}
                 disabled={disabled}
@@ -83,7 +83,8 @@ function ShiftRow({
                 }
               />
               <span>to</span>
-              <TimeOfDaySelect
+              <TimeInput12h
+                required
                 label={`${fullName} ends`}
                 value={times.endTime}
                 disabled={disabled}

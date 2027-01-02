@@ -1,6 +1,6 @@
 import type { DirectoryPerson, Employee } from "@/types";
 
-/** Where a person's app account stands, as the People table's Access role column says it. */
+/** Where a person's app account stands, as the People table's Joined column says it. */
 export type StaffAccountState = "linked" | "invited" | "not_invited" | "no_email";
 
 export const STAFF_ACCOUNT_STATES: readonly StaffAccountState[] = [

@@ -140,9 +140,7 @@ describe("settings help cleanup", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit Supervisor" }));
 
     expect(screen.getAllByRole("switch", { name: "Can limit jobs" })).toHaveLength(1);
-    expect(
-      screen.getByText("You can choose this role under Who can work it in Jobs."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Use this role to choose who can work a job.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Help" })).not.toBeInTheDocument();
   });
 

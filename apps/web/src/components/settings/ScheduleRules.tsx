@@ -15,49 +15,10 @@ import CustomSelect from "@/components/CustomSelect";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import CalendarDatePicker from "@/components/ui/calendar-date-picker";
 import { Switch } from "@/components/ui/switch";
-import { SectionCard } from "./shared";
+import { RuleCard, RuleRow } from "./RuleCard";
 import { UnsavedChangesBar, UnsavedChangesScope } from "@/components/ui/UnsavedChangesBar";
-import { cn } from "@/lib/utils";
 
 /** One rule: what it does at the left, its control at the right. */
-function RuleRow({
-  title,
-  description,
-  htmlFor,
-  wraps = true,
-  children,
-}: {
-  title: string;
-  description: string;
-  htmlFor: string;
-  /** Puts the control under the words on a phone; a switch stays beside them. */
-  wraps?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <div data-schedule-rule-row className={cn("dg-rule-row", wraps && "dg-rule-row--wraps")}>
-      <div className="dg-rule-row-text">
-        <label htmlFor={htmlFor} className="dg-rule-row-title">
-          {title}
-        </label>
-        <p className="dg-rule-row-description">{description}</p>
-      </div>
-      <div className="dg-rule-row-control">{children}</div>
-    </div>
-  );
-}
-
-function RuleCard({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <SectionCard noPadding>
-      <div className="dg-card-header-bar">
-        <h2 className="dg-card-title">{title}</h2>
-      </div>
-      <div className="dg-rule-list">{children}</div>
-    </SectionCard>
-  );
-}
-
 const VISIBILITY_OPTIONS: { value: OpenShiftVisibilityMode; label: string }[] = [
   { value: "matched", label: "Shifts that fit their schedule" },
   { value: "always", label: "All shifts they qualify for" },
@@ -149,10 +110,10 @@ export default function ScheduleRules({
 
   const turnsOffApproval = organizationRequestsNeedApproval && !requestsNeedApproval;
 
-  const handleSave = useCallback(async () => {
+  const handleSave = useCallback(async (): Promise<boolean> => {
     if (!organization.updatedAt) {
       toast.error(changedElsewhereMessage("these settings"));
-      return;
+      return false;
     }
 
     setSaving(true);
@@ -196,16 +157,19 @@ export default function ScheduleRules({
           result.organization.openShiftVisibility?.calloff ?? DEFAULT_OPEN_SHIFT_VISIBILITY.calloff,
         );
         toast.info("Schedule rules were refreshed to the latest saved values.");
-      } else {
-        toast.success("Schedule rules saved");
+        return false;
       }
+      toast.success("Schedule rules saved");
+      return true;
     } catch (err) {
       toast.error(changeFailedMessage("Couldn't save that setting. Try again."));
+      return false;
     } finally {
       setSaving(false);
       setConfirmOpen(false);
     }
   }, [
+    absenceTypes,
     calloffVisibility,
     coverageGapVisibility,
     dayOffChoice,
@@ -336,6 +300,7 @@ export default function ScheduleRules({
         saving={saving}
         onDiscard={resetForm}
         onSave={() => (turnsOffApproval ? setConfirmOpen(true) : handleSave())}
+        leaveSave={turnsOffApproval ? undefined : handleSave}
       />
 
       {confirmOpen && (

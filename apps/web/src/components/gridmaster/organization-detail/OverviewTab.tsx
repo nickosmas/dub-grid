@@ -379,7 +379,7 @@ export function OverviewTab({
                       onClick={handleReview}
                       disabled={saving || !hasChanges}
                     >
-                      Review &amp; Save
+                      Review and save
                     </Button>
                   }
                 />

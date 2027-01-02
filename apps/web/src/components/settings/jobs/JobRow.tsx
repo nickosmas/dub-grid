@@ -84,6 +84,15 @@ const ABBR_RULES = {
   uppercase: true,
 } as const;
 
+/** What the list needs to know of the one job that is open. */
+export interface OpenJobRow {
+  id: number;
+  isDirty: boolean;
+  /** Absent while the edit can't be saved. */
+  save?: () => Promise<boolean>;
+  close: () => void;
+}
+
 export interface JobRowProps {
   job: JobRecord;
   section: JobSection;
@@ -102,6 +111,10 @@ export interface JobRowProps {
   canManageScheduleDefinitions: boolean;
   allJobs: JobRecord[];
   shiftDisplayMode: ShiftDisplayMode;
+  /** Told whenever this row opens, changes or closes, so only one is open at a time. */
+  onOpenRow: (id: number, row: OpenJobRow | null) => void;
+  /** Runs `then` once the job that is open, if any, has been left. */
+  leaveOpenRow: (then: () => void) => void;
 }
 
 /** The placement choices there are, in the order they are offered. */
@@ -154,6 +167,8 @@ export function JobRow({
   canManageScheduleDefinitions,
   allJobs,
   shiftDisplayMode,
+  onOpenRow,
+  leaveOpenRow,
 }: JobRowProps) {
   const isNameMode = shiftDisplayMode === "name";
   const isGeneral = section === "shiftless";
@@ -170,9 +185,10 @@ export function JobRow({
   const [saving, setSaving] = useState(false);
   const rowRef = useRef<HTMLDivElement | null>(null);
 
+  // A refresh of the lists around it must not drop an open job's edits.
   useEffect(() => {
-    if (!job.isNew) setForm(readJob());
-  }, [job.isNew, readJob]);
+    if (!job.isNew && !expanded) setForm(readJob());
+  }, [expanded, job.isNew, readJob]);
 
   // The editor takes the place of the button that opened it, and back again.
   const wasExpanded = useRef(false);
@@ -318,6 +334,22 @@ export function JobRow({
     save: canSave ? handleSave : undefined,
   });
 
+  const actions = useRef({ save: handleSave, close: closeEditor });
+  actions.current = { save: handleSave, close: closeEditor };
+  useEffect(() => {
+    if (!expanded) return;
+    onOpenRow(job.id, {
+      id: job.id,
+      isDirty,
+      save: canSave ? () => actions.current.save() : undefined,
+      close: () => actions.current.close(),
+    });
+  }, [canSave, expanded, isDirty, job.id, onOpenRow]);
+  useEffect(() => {
+    if (!expanded) return;
+    return () => onOpenRow(job.id, null);
+  }, [expanded, job.id, onOpenRow]);
+
   const { archive, isChecking, archiveDialog } = useArchiveRow<JobDefinition>({
     onCheck: (row) => checkJobDependencies(row.id, orgId),
     consequence: "It stays on past schedules but can't be picked for anything new.",
@@ -373,7 +405,7 @@ export function JobRow({
       <EditableRow
         name={name}
         editLabel={canManageScheduleDefinitions ? "Edit" : "View"}
-        onEdit={() => setExpanded(true)}
+        onEdit={() => leaveOpenRow(() => setExpanded(true))}
       >
         <JobSummary
           name={name}

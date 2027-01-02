@@ -572,8 +572,8 @@ export const HELP_CROPS = {
   certifications: { certifications: {} },
   display: {
     display: {
-      bottom: box("Full Names"),
-      points: { codes: box("Short Codes"), names: box("Full Names") },
+      bottom: box("Full names"),
+      points: { codes: box("Short codes"), names: box("Full names") },
     },
     displayStaff: {
       top: words("What staff see after"),
@@ -587,14 +587,14 @@ export const HELP_CROPS = {
   shifts: {
     shifts: {
       corner: 774,
-      bottom: box("Add Shift"),
+      bottom: box("Add shift"),
       points: {
         name: field("Name"),
         code: field("Code"),
-        color: field("Color"),
+        color: COLORS,
         times: [field("Start"), field("End")],
         rest: field("Break"),
-        add: box("Add Shift"),
+        add: box("Add shift"),
       },
     },
   },

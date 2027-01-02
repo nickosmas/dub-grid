@@ -3,7 +3,7 @@
 import { changeFailedMessage } from "@/lib/organization-view-cookie";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { SamplePill } from "@/components/schedule-grid/SamplePill";
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useId, useState, useCallback } from "react";
 import { JobDefinition, Organization, ShiftCategory, ShiftDisplayMode } from "@/types";
 import { Button } from "@/components/Button";
 import { singularLabelNoun } from "@dubgrid/domain";
@@ -17,6 +17,8 @@ import { useTheme } from "next-themes";
 import { resolveShiftPillColors } from "@/lib/colors";
 import { Switch } from "@/components/ui/switch";
 import { changedElsewhereMessage } from "@dubgrid/domain";
+import { RuleCard, RuleRow } from "./RuleCard";
+import { SectionCard } from "./shared";
 
 const PREVIEW_DAYS = [
   { shortLabel: "Mon", dateNumber: "21" },
@@ -313,12 +315,12 @@ export const DISPLAY_MODES: {
 }[] = [
   {
     id: "code",
-    title: "Short Codes",
+    title: "Short codes",
     description: "Abbreviations like D, EVE, N.",
   },
   {
     id: "name",
-    title: "Full Names",
+    title: "Full names",
     description: "Names like Day Shift, Evening, Night.",
   },
 ];
@@ -439,25 +441,12 @@ export default function DisplayMode({
 
   return (
     <UnsavedChangesScope>
-      <div
-        data-unsaved-bar-host=""
-        style={{
-          borderRadius: "var(--dg-radius-lg)",
-          border: "1px solid var(--dg-color-border)",
-          background: "var(--dg-color-surface)",
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            padding: "16px 18px",
-            borderBottom: "1px solid var(--dg-color-border-light)",
-          }}
-        >
-          <div className="dg-card-title">Choose a display mode</div>
+      <SectionCard noPadding>
+        <div className="dg-card-header-bar">
+          <h2 className="dg-card-title">Choose a display mode</h2>
         </div>
 
-        <div style={{ padding: 18 }}>
+        <div style={{ padding: 20 }}>
           <div
             data-display-mode-options
             style={{
@@ -553,133 +542,70 @@ export default function DisplayMode({
             })}
           </div>
         </div>
+      </SectionCard>
 
-        <div
-          style={{
-            padding: "16px 18px",
-            borderTop: "1px solid var(--dg-color-border-light)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 18,
-          }}
-        >
-          <div style={{ minWidth: 0 }}>
-            <div
-              style={{
-                fontSize: "var(--dg-fs-label)",
-                fontWeight: 700,
-                color: "var(--dg-color-text-primary)",
-              }}
-            >
-              Show shift details on hover
-            </div>
-          </div>
-          <Switch
-            checked={showShiftDetailHoverCards}
-            onChange={setShowShiftDetailHoverCards}
-            disabled={saving}
-            ariaLabel="Show shift details on hover"
-          />
-        </div>
+      <RuleCard title="On the schedule">
+        <SwitchRow
+          title="Show shift details on hover"
+          description={
+            showShiftDetailHoverCards
+              ? "Pointing at a shift opens its details."
+              : "Pointing at a shift shows nothing more."
+          }
+          checked={showShiftDetailHoverCards}
+          onChange={setShowShiftDetailHoverCards}
+          disabled={saving}
+        />
+        <SwitchRow
+          title={`Short ${roleTerm} and ${certificationTerm} names`}
+          description="Uses abbreviations across the app."
+          checked={useCompactLabels}
+          onChange={setUseCompactLabels}
+          disabled={saving}
+        />
+      </RuleCard>
 
-        <div
-          style={{
-            padding: "16px 18px",
-            borderTop: "1px solid var(--dg-color-border-light)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 18,
-          }}
-        >
-          <div style={{ minWidth: 0 }}>
-            <div
-              style={{
-                fontSize: "var(--dg-fs-label)",
-                fontWeight: 700,
-                color: "var(--dg-color-text-primary)",
-              }}
-            >
-              Short {roleTerm} and {certificationTerm} names
-            </div>
-            <div
-              style={{
-                marginTop: 4,
-                fontSize: "var(--dg-fs-caption)",
-                color: "var(--dg-color-text-muted)",
-                lineHeight: 1.5,
-              }}
-            >
-              Uses abbreviations across the app.
-            </div>
-          </div>
-          <Switch
-            checked={useCompactLabels}
-            onChange={setUseCompactLabels}
-            disabled={saving}
-            ariaLabel={`Short ${roleTerm} and ${certificationTerm} names`}
-          />
-        </div>
+      <RuleCard title="What staff see after a publish">
+        <SwitchRow
+          title="What changed"
+          description={
+            staffSeeShiftChanges
+              ? "Staff see each changed shift before and after."
+              : "Staff see that a shift changed, not what it was before."
+          }
+          checked={staffSeeShiftChanges}
+          onChange={setStaffSeeShiftChanges}
+          disabled={saving}
+          ariaLabel="Show staff what changed"
+        />
+        <SwitchRow
+          title="Who published"
+          description={
+            staffSeePublisher
+              ? "Staff see the publisher's name."
+              : "Staff see only when it was published."
+          }
+          checked={staffSeePublisher}
+          onChange={setStaffSeePublisher}
+          disabled={saving}
+          ariaLabel="Show staff who published"
+        />
+      </RuleCard>
 
-        <div>
-          <div
-            className="dg-card-title"
-            style={{
-              padding: "16px 18px 0",
-              borderTop: "1px solid var(--dg-color-border-light)",
-            }}
-          >
-            What staff see after a publish
-          </div>
-          <StaffVisibilityRow
-            title="What changed"
-            description={
-              staffSeeShiftChanges
-                ? "Staff see each changed shift before and after."
-                : "Staff see that a shift changed, not what it was before."
-            }
-            checked={staffSeeShiftChanges}
-            onChange={setStaffSeeShiftChanges}
-            disabled={saving}
-            ariaLabel="Show staff what changed"
-          />
-          <StaffVisibilityRow
-            title="Who published"
-            description={
-              staffSeePublisher
-                ? "Staff see the publisher's name."
-                : "Staff see only when it was published."
-            }
-            checked={staffSeePublisher}
-            onChange={setStaffSeePublisher}
-            disabled={saving}
-            ariaLabel="Show staff who published"
-          />
-
-          <div
-            className="dg-card-title"
-            style={{
-              padding: "16px 18px 0",
-              borderTop: "1px solid var(--dg-color-border-light)",
-            }}
-          >
-            What staff see about time off
-          </div>
-          <StaffVisibilityRow
-            title="Absence names"
-            description={
-              staffSeeAbsenceNames
-                ? "Staff see why a colleague is off, like Vacation or Sick."
-                : "Colleagues' absences show as Time off."
-            }
-            checked={staffSeeAbsenceNames}
-            onChange={setStaffSeeAbsenceNames}
-            disabled={saving}
-            ariaLabel="Show staff absence names"
-          />
-        </div>
-      </div>
+      <RuleCard title="What staff see about time off">
+        <SwitchRow
+          title="Absence names"
+          description={
+            staffSeeAbsenceNames
+              ? "Staff see why a colleague is off, like Vacation or Sick."
+              : "Colleagues' absences show as Time off."
+          }
+          checked={staffSeeAbsenceNames}
+          onChange={setStaffSeeAbsenceNames}
+          disabled={saving}
+          ariaLabel="Show staff absence names"
+        />
+      </RuleCard>
       <UnsavedChangesBar
         dirty={isModified}
         saving={saving}
@@ -691,54 +617,32 @@ export default function DisplayMode({
   );
 }
 
-/** One "What staff see" switch. People who edit or publish the schedule always see everything. */
-function StaffVisibilityRow({
+function SwitchRow({
   title,
   description,
   checked,
   onChange,
   disabled,
-  ariaLabel,
+  ariaLabel = title,
 }: {
   title: string;
   description: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled: boolean;
-  ariaLabel: string;
+  /** Names the switch where the title needs the card's own title to make sense. */
+  ariaLabel?: string;
 }) {
+  const id = useId();
   return (
-    <div
-      style={{
-        padding: "12px 18px 16px",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 18,
-      }}
-    >
-      <div style={{ minWidth: 0 }}>
-        <div
-          style={{
-            fontSize: "var(--dg-fs-label)",
-            fontWeight: 600,
-            color: "var(--dg-color-text-primary)",
-          }}
-        >
-          {title}
-        </div>
-        <div
-          style={{
-            marginTop: 4,
-            fontSize: "var(--dg-fs-caption)",
-            color: "var(--dg-color-text-muted)",
-            lineHeight: 1.5,
-          }}
-        >
-          {description}
-        </div>
-      </div>
-      <Switch checked={checked} onChange={onChange} disabled={disabled} ariaLabel={ariaLabel} />
-    </div>
+    <RuleRow title={title} description={description} htmlFor={id} wraps={false}>
+      <Switch
+        id={id}
+        checked={checked}
+        onChange={onChange}
+        disabled={disabled}
+        ariaLabel={ariaLabel}
+      />
+    </RuleRow>
   );
 }

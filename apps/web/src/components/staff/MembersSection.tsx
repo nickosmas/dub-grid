@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/utils";
 import { changeFailedMessage } from "@/lib/organization-view-cookie";
 import { YouLabel } from "@/components/ui/you-label";
 import type {
@@ -18,7 +19,7 @@ import {
   DEFAULT_ORGANIZATION_LABELS,
   ADMINISTRATIVE_TEAM_LABELS,
 } from "@dubgrid/domain";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { getEmployeeProfileHref, isCurrentUsersEmployee } from "@/lib/profile-links";
@@ -97,7 +98,6 @@ import {
   TableRow as UITableRow,
 } from "@/components/ui/table";
 import { BulkImportModal } from "./BulkImportModal";
-import { AccessRoleCell } from "./AccessRoleCell";
 import { TableSkeleton } from "@/components/LoadingSkeletons";
 import { ScheduleStatCards, TeamStatCards } from "./DirectoryStatCards";
 import { FilterChips, type FilterChip } from "./FilterChips";
@@ -110,7 +110,10 @@ import {
 import { EmployeeManagementAccessEditor } from "./EmployeeManagementAccessModal";
 import { ManagementStaffPanel } from "./ManagementStaffPanel";
 import { hasSavedScheduleAssignment } from "./capability-state";
+import { getRosterLayout } from "./roster-columns";
 import { InlineRoleSelect } from "./InlineRoleSelect";
+import { JoinedText } from "./JoinedText";
+import { OneLineNames } from "./OneLineNames";
 import { updateOrganizationMembershipGuarded } from "@/features/organization/client/access";
 import { useStepUpAction, type StepUpRun } from "@/hooks/useStepUpAction";
 import { AddManagementUserToScheduleModal } from "./AddManagementUserToScheduleModal";
@@ -129,7 +132,7 @@ import { StaffFilterPopover } from "./StaffFilterPopover";
 import { ManagementFilterPopover } from "./ManagementFilterPopover";
 import { MANAGEMENT_SORT_OPTIONS, useManagementFilters } from "./useManagementFilters";
 import { StaffPagination } from "./StaffPagination";
-import { StaffReorderListRow, StaffTableRow, joinUnbrokenNames } from "./StaffTableRow";
+import { StaffReorderListRow, StaffTableRow } from "./StaffTableRow";
 import {
   STAFF_SORT_OPTIONS,
   useStaffFilters,
@@ -190,25 +193,6 @@ const ariaSort = (isActive: boolean, dir: "asc" | "desc") =>
   isActive ? (dir === "asc" ? "ascending" : "descending") : undefined;
 
 const getEmployeeId = (employee: Employee) => employee.id;
-/** Account state is shown to the same viewers as on the staff half; everyone else gets the role. */
-function TeamAccessCell({
-  showAccount,
-  accountState,
-  joinedAt,
-  stateLabel,
-  ...role
-}: ComponentProps<typeof AccessRoleCell> & { showAccount: boolean }) {
-  return showAccount ? (
-    <AccessRoleCell
-      {...role}
-      accountState={accountState}
-      joinedAt={joinedAt}
-      stateLabel={stateLabel}
-    />
-  ) : (
-    <InlineRoleSelect {...role} />
-  );
-}
 
 /** What the pill bar is given when this viewer can't see the Access column. */
 const NO_ORG_ROLES: OrgRoleFilter = [];
@@ -394,6 +378,30 @@ export function MembersSection({
   // viewers who can read the directory. Without both, the access filter and the
   // access sort would be acting on a column this viewer never sees.
   const showAccessControls = !regularUserMode && canViewEmployeeDetails && canSeeManagementUsers;
+  const usesCodes = { usesCodes: useCompactRoleCertificationLabels };
+  const areaColumns = ["areas", "certification", "roles"] as const;
+  const detailColumns = ["id", "name", "employment", ...areaColumns, "access", "joined"] as const;
+  const rosterLayout = getRosterLayout(
+    canViewEmployeeDetails
+      ? [...(canManageEmployees ? (["select"] as const) : []), ...detailColumns]
+      : ["name", ...areaColumns],
+    usesCodes,
+  );
+  // Reordering has no checkboxes.
+  const reorderLayout = getRosterLayout(detailColumns, usesCodes);
+  const teamsLayout = getRosterLayout(
+    [
+      ...(canViewEmployeeDetails ? (["id"] as const) : []),
+      "name",
+      ...(regularUserMode ? [] : (["status"] as const)),
+      "teams",
+      "areas",
+      "roles",
+      "access",
+      ...(showAccessControls ? (["joined"] as const) : []),
+    ],
+    usesCodes,
+  );
   const [expandedEmpId, setExpandedEmpId] = useState<string | null>(null);
   const [lockedEmailEmpId, setLockedEmailEmpId] = useState<string | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -1262,6 +1270,7 @@ export function MembersSection({
               isAwayPressed={activeTab === "inactive"}
               onToggleAway={() => selectStatus(activeTab === "inactive" ? "active" : "inactive")}
               onOpenPerson={setExpandedEmpId}
+              onShowFilters={() => setFilterOpen(true)}
             />
           )}
           {!regularUserMode && showManagement && !directoryLoading && (
@@ -1289,7 +1298,11 @@ export function MembersSection({
             <div
               data-testid="people-search"
               data-tour="people-search"
-              className="relative min-w-0 flex-[1_1_160px] max-md:basis-full"
+              className={cn(
+                "relative min-w-0 flex-[1_1_160px] max-md:basis-full",
+                // Beside every button there's no room for it on a laptop.
+                !showManagement && tabs.length > 1 && "max-[1359px]:basis-full",
+              )}
             >
               <Search
                 size={14}
@@ -1722,10 +1735,18 @@ export function MembersSection({
                 <div
                   data-tour="staff-table"
                   data-testid="staff-table"
-                  className="overflow-x-auto rounded-[var(--dg-radius-md)] border border-[var(--dg-color-border-light)] bg-[var(--dg-color-surface)]"
+                  className="@container overflow-x-auto rounded-[var(--dg-radius-md)] border border-[var(--dg-color-border-light)] bg-[var(--dg-color-surface)]"
                 >
                   {isReordering ? (
-                    <div className="dg-staff-directory-table min-w-[940px]">
+                    <div
+                      className="dg-staff-directory-table"
+                      style={
+                        {
+                          minWidth: reorderLayout.minWidth,
+                          "--dg-staff-columns": reorderLayout.gridTemplate,
+                        } as CSSProperties
+                      }
+                    >
                       <div className="dg-staff-directory-header bg-[var(--dg-color-bg)]">
                         <div className="dg-staff-directory-head-cell flex">
                           <Hint content={hint("Seniority order")}>
@@ -1751,6 +1772,7 @@ export function MembersSection({
                         </div>
                         <div className="dg-staff-directory-head-cell flex">{roleLabel}</div>
                         <div className="dg-staff-directory-head-cell flex">Access role</div>
+                        <div className="dg-staff-directory-head-cell flex">Joined</div>
                       </div>
                       <div className="dg-staff-directory-body">
                         {paginatedList.map((employee, index) => {
@@ -1791,14 +1813,18 @@ export function MembersSection({
                     </div>
                   ) : (
                     <Table
-                      className={`table-fixed ${canViewEmployeeDetails ? "min-w-[940px]" : "min-w-[640px]"}`}
+                      className="table-fixed"
+                      style={{ minWidth: rosterLayout.minWidth }}
                       showScrollCues
                       scrollLabel="People roster"
                     >
                       <TableHeader>
                         <UITableRow className="bg-[var(--dg-color-bg)] hover:bg-transparent">
                           {canViewEmployeeDetails && canManageEmployees && (
-                            <TableHead className="w-[44px] pl-4">
+                            <TableHead
+                              className="pl-4"
+                              style={{ width: rosterLayout.width("select") }}
+                            >
                               <input
                                 type="checkbox"
                                 aria-label="Select everyone on this page"
@@ -1813,7 +1839,7 @@ export function MembersSection({
                           )}
                           {canViewEmployeeDetails && (
                             <TableHead
-                              className="w-[60px]"
+                              style={{ width: rosterLayout.width("id") }}
                               aria-sort={ariaSort(sortConfig.key === "seniority", sortConfig.dir)}
                             >
                               <Hint content={hint("Sort by seniority")}>
@@ -1831,7 +1857,7 @@ export function MembersSection({
                             </TableHead>
                           )}
                           <TableHead
-                            className="w-[24%]"
+                            style={{ width: rosterLayout.width("name") }}
                             aria-sort={ariaSort(sortConfig.key === "name", sortConfig.dir)}
                           >
                             <SortHeading
@@ -1843,39 +1869,54 @@ export function MembersSection({
                             />
                           </TableHead>
                           {canViewEmployeeDetails && (
-                            <TableHead className="w-[92px]">Employment</TableHead>
+                            <TableHead style={{ width: rosterLayout.width("employment") }}>
+                              Employment
+                            </TableHead>
                           )}
                           <TableHead className="truncate">{focusAreaLabel}</TableHead>
-                          <TableHead className="truncate">{certificationLabel}</TableHead>
-                          <TableHead className="truncate">{roleLabel}</TableHead>
+                          <TableHead
+                            className="truncate"
+                            style={{ width: rosterLayout.width("certification") }}
+                          >
+                            {certificationLabel}
+                          </TableHead>
+                          <TableHead
+                            className="truncate"
+                            style={{ width: rosterLayout.width("roles") }}
+                          >
+                            {roleLabel}
+                          </TableHead>
                           {canViewEmployeeDetails && (
                             <TableHead
-                              className="w-[196px] pr-4"
-                              aria-sort={ariaSort(
-                                sortConfig.key === "access" || sortConfig.key === "joined",
-                                sortConfig.dir,
-                              )}
+                              style={{ width: rosterLayout.width("access") }}
+                              aria-sort={ariaSort(sortConfig.key === "access", sortConfig.dir)}
                             >
-                              <span className="inline-flex items-center gap-3">
-                                {showAccessControls ? (
-                                  <SortHeading
-                                    label="Access role"
-                                    aria-label="Access role, sort by access role"
-                                    isActive={sortConfig.key === "access"}
-                                    dir={sortConfig.dir}
-                                    onSort={() => handleSort("access")}
-                                  />
-                                ) : (
-                                  "Access role"
-                                )}
+                              {showAccessControls ? (
                                 <SortHeading
-                                  label="Joined"
-                                  aria-label="Joined, sort by date joined"
-                                  isActive={sortConfig.key === "joined"}
+                                  label="Access role"
+                                  aria-label="Access role, sort by access role"
+                                  isActive={sortConfig.key === "access"}
                                   dir={sortConfig.dir}
-                                  onSort={() => handleSort("joined")}
+                                  onSort={() => handleSort("access")}
                                 />
-                              </span>
+                              ) : (
+                                "Access role"
+                              )}
+                            </TableHead>
+                          )}
+                          {canViewEmployeeDetails && (
+                            <TableHead
+                              className="pr-4"
+                              style={{ width: rosterLayout.width("joined") }}
+                              aria-sort={ariaSort(sortConfig.key === "joined", sortConfig.dir)}
+                            >
+                              <SortHeading
+                                label="Joined"
+                                aria-label="Joined, sort by date joined"
+                                isActive={sortConfig.key === "joined"}
+                                dir={sortConfig.dir}
+                                onSort={() => handleSort("joined")}
+                              />
                             </TableHead>
                           )}
                         </UITableRow>
@@ -1945,19 +1986,23 @@ export function MembersSection({
           {canSeeManagementUsers &&
             showManagement &&
             (filteredDeptUsers.length > 0 ? (
-              <div className="overflow-x-auto rounded-[var(--dg-radius-md)] border border-[var(--dg-color-border-light)] bg-[var(--dg-color-surface)]">
+              <div className="@container overflow-x-auto rounded-[var(--dg-radius-md)] border border-[var(--dg-color-border-light)] bg-[var(--dg-color-surface)]">
                 <Table
-                  className="min-w-[940px] table-fixed"
+                  className="table-fixed"
+                  style={{ minWidth: teamsLayout.minWidth }}
                   showScrollCues
                   scrollLabel="People roster"
                 >
                   <TableHeader>
                     <UITableRow className="bg-[var(--dg-color-bg)] hover:bg-transparent">
                       {canViewEmployeeDetails && (
-                        <TableHead className="w-[72px] pl-4">ID</TableHead>
+                        <TableHead className="pl-4" style={{ width: teamsLayout.width("id") }}>
+                          ID
+                        </TableHead>
                       )}
                       <TableHead
-                        className={canViewEmployeeDetails ? "w-[24%]" : "w-[28%] pl-4"}
+                        className={canViewEmployeeDetails ? undefined : "pl-4"}
+                        style={{ width: teamsLayout.width("name") }}
                         aria-sort={ariaSort(
                           managementFilters.sortKey === "name",
                           managementFilters.sortDir,
@@ -1972,12 +2017,16 @@ export function MembersSection({
                           onSort={() => managementFilters.handleSort("name")}
                         />
                       </TableHead>
-                      {!regularUserMode && <TableHead className="w-[136px]">Status</TableHead>}
-                      <TableHead>Teams</TableHead>
+                      {!regularUserMode && (
+                        <TableHead style={{ width: teamsLayout.width("status") }}>Status</TableHead>
+                      )}
+                      <TableHead style={{ width: teamsLayout.width("teams") }}>Teams</TableHead>
                       <TableHead className="truncate">{focusAreaLabel}</TableHead>
-                      <TableHead className="truncate">{roleLabel}</TableHead>
+                      <TableHead className="truncate" style={{ width: teamsLayout.width("roles") }}>
+                        {roleLabel}
+                      </TableHead>
                       <TableHead
-                        className="w-[196px] pr-4"
+                        style={{ width: teamsLayout.width("access") }}
                         aria-sort={ariaSort(
                           managementFilters.sortKey === "access",
                           managementFilters.sortDir,
@@ -1991,6 +2040,11 @@ export function MembersSection({
                           onSort={() => managementFilters.handleSort("access")}
                         />
                       </TableHead>
+                      {showAccessControls && (
+                        <TableHead className="pr-4" style={{ width: teamsLayout.width("joined") }}>
+                          Joined
+                        </TableHead>
+                      )}
                     </UITableRow>
                   </TableHeader>
                   <TableBody>
@@ -2146,8 +2200,12 @@ export function MembersSection({
 
                           {/* A colleague's status is for the people who act on it. */}
                           {!regularUserMode && (
-                            <TableCell className="py-2.5 whitespace-normal">
-                              <StatusPill tone={statusTone}>{statusLabel}</StatusPill>
+                            <TableCell className="py-2.5">
+                              <TruncationHint content={statusLabel}>
+                                <div className="truncate">
+                                  <StatusPill tone={statusTone}>{statusLabel}</StatusPill>
+                                </div>
+                              </TruncationHint>
                             </TableCell>
                           )}
                           {[
@@ -2157,24 +2215,13 @@ export function MembersSection({
                               .map((area) => area.name),
                             getRoleAbbrs(person.roleIds, roles, useCompactRoleCertificationLabels),
                           ].map((names, column) => (
-                            <TableCell
-                              key={column}
-                              className="py-2.5 whitespace-normal text-[length:var(--dg-fs-label)] text-[var(--dg-color-text-primary)] [overflow-wrap:anywhere]"
-                            >
-                              {names.length > 0 ? joinUnbrokenNames(names) : "-"}
+                            <TableCell key={column} className="py-2.5">
+                              <OneLineNames names={names} />
                             </TableCell>
                           ))}
 
-                          <TableCell className="py-2.5 pr-4">
-                            <TeamAccessCell
-                              showAccount={showAccessControls}
-                              accountState={getDirectoryAccountState(person)}
-                              stateLabel={
-                                isPending && person.invitationStatus === "expired"
-                                  ? "Invitation expired"
-                                  : undefined
-                              }
-                              joinedAt={findEmployeeById(person.employeeId)?.joinedAt}
+                          <TableCell className="py-2.5">
+                            <InlineRoleSelect
                               orgRole={person.orgRole}
                               onChange={
                                 person.userId
@@ -2194,6 +2241,19 @@ export function MembersSection({
                               pendingInvitationEmail={person.userId ? undefined : person.email}
                             />
                           </TableCell>
+                          {showAccessControls && (
+                            <TableCell className="py-2.5 pr-4">
+                              <JoinedText
+                                accountState={getDirectoryAccountState(person)}
+                                stateLabel={
+                                  isPending && person.invitationStatus === "expired"
+                                    ? "Invite expired"
+                                    : undefined
+                                }
+                                joinedAt={findEmployeeById(person.employeeId)?.joinedAt}
+                              />
+                            </TableCell>
+                          )}
                         </UITableRow>
                       );
                     })}

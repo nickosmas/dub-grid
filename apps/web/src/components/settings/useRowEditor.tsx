@@ -10,6 +10,8 @@ export type RowId = number | "new";
 interface OpenRow<Draft> {
   id: RowId;
   draft: Draft;
+  /** What a new row started as. */
+  blank: Draft;
   /** The rows there were when this one opened. */
   knownIds: ReadonlySet<number>;
 }
@@ -44,24 +46,26 @@ export function useRowEditor<Row extends { id: number }, Draft>({
   const [state, setState] = useState<OpenRow<Draft> | null>(null);
   const [saving, setSaving] = useState(false);
   const listRef = useRef<HTMLDivElement | null>(null);
-  const nextId = useRef<RowId | null>(null);
+  const next = useRef<{ id: RowId | null; blank?: Draft }>({ id: null });
   const latest = useRef({ rows, blank, toDraft });
   latest.current = { rows, blank, toDraft };
 
   const openRow = state && state.id !== "new" ? rows.find((row) => row.id === state.id) : undefined;
   const open = state && (state.id === "new" || openRow) ? state : null;
   const openId = open?.id ?? null;
-  const isDirty = open ? !isSame(open.draft, openRow ? toDraft(openRow) : blank) : false;
+  const isDirty = open ? !isSame(open.draft, openRow ? toDraft(openRow) : open.blank) : false;
   const canSave = open ? isDirty && isValid(open.draft, open.id) : false;
 
-  const show = useCallback((id: RowId | null) => {
-    const { rows: current, blank: empty, toDraft: read } = latest.current;
+  const show = useCallback((id: RowId | null, start?: Draft) => {
+    const { rows: current, blank: usual, toDraft: read } = latest.current;
+    const empty = start ?? usual;
     const row = id === "new" ? undefined : current.find((candidate) => candidate.id === id);
     setState(
       id === "new" || row
         ? {
             id: id as RowId,
             draft: row ? read(row) : empty,
+            blank: empty,
             knownIds: new Set(current.map((candidate) => candidate.id)),
           }
         : null,
@@ -82,19 +86,21 @@ export function useRowEditor<Row extends { id: number }, Draft>({
 
   const { requestClose, unsavedChangesDialog } = useUnsavedChangesPrompt({
     hasUnsavedChanges: isDirty,
-    onDiscard: () => show(nextId.current),
+    onDiscard: () => show(next.current.id, next.current.blank),
     onSave: canSave ? save : undefined,
-    onSaved: () => show(nextId.current),
+    onSaved: () => show(next.current.id, next.current.blank),
   });
   useNavigationGuard(guardId, {
     isDirty: () => isDirty && !saving,
     save: canSave ? save : undefined,
   });
 
-  const openEditor = (id: RowId) => {
-    if (saving || id === openId) return;
-    nextId.current = id;
-    if (requestClose()) show(id);
+  /** `start` is what a new row begins as, when that depends on where it is added. */
+  const openEditor = (id: RowId, start?: Draft) => {
+    if (saving) return;
+    if (id === openId && (id !== "new" || !start || (open && isSame(start, open.blank)))) return;
+    next.current = { id, blank: start };
+    if (requestClose()) show(id, start);
   };
 
   const focusIn = useCallback((id: RowId, selector: string) => {
@@ -135,7 +141,7 @@ export function useRowEditor<Row extends { id: number }, Draft>({
         current ? { ...current, draft: { ...current.draft, ...change } } : current,
       ),
     save,
-    discard: () => show(openId),
+    discard: () => show(openId, open?.blank),
     close: () => show(null),
     /** For a row that was archived: an edit open in another row stays. */
     closeRow: (id: RowId) => setState((current) => (current?.id === id ? null : current)),

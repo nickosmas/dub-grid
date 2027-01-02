@@ -1596,11 +1596,11 @@ button.dg-cc-sg-main {
 .dg-row-enter {
   animation: none;
 }
-/* The reorder list repeats the People table's columns, less its checkboxes. */
+/* The reorder list's columns come from roster-columns.ts, as the People table's do. */
 .dg-staff-directory-header,
 .dg-staff-directory-row {
   display: grid;
-  grid-template-columns: 104px 24% 92px repeat(3, minmax(0, 1fr)) 196px;
+  grid-template-columns: var(--dg-staff-columns);
   align-items: stretch;
 }
 .dg-staff-directory-header {
@@ -1663,13 +1663,20 @@ button.dg-cc-sg-main {
 /* The People page's counts: a few cards whose rows each narrow the list. */
 .dg-stat-cards {
   gap: 12px;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 2fr) minmax(0, 1.35fr) minmax(0, 1.1fr);
+  /* On a wide screen the cards stop growing and stay by the page's left edge. */
+  max-width: 1240px;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.9fr) minmax(0, 1.35fr) minmax(0, 1.25fr);
 }
 /* Without every card (no certifications set up, or account state hidden) the rest share the row. */
 .dg-stat-cards:not(:has(> :nth-child(4))) {
+  max-width: 984px;
   grid-template-columns: none;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
+}
+/* A person's page is narrow already, so its cards line up with the rest of it. */
+.dg-stat-cards.dg-stat-cards--person {
+  max-width: none;
 }
 .dg-stat-card {
   min-width: 0;
@@ -1722,6 +1729,9 @@ button.dg-cc-sg-main {
   font-size: var(--dg-fs-label);
   font-weight: 500;
   text-align: left;
+}
+.dg-stat-row + .dg-stat-row {
+  margin-top: 4px;
 }
 .dg-stat-row--zero {
   color: var(--dg-color-text-muted);
@@ -1780,11 +1790,13 @@ button.dg-cc-sg-main {
 }
 .dg-stat-certifications {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: 16px;
+  /* Three columns at most, and fewer before "Not certified" would be cut off. */
+  grid-template-columns: repeat(auto-fill, minmax(max(132px, (100% - 40px) / 3), 1fr));
+  /* A row's highlight reaches 8px past it on each side, so this leaves 4px between two. */
+  gap: 4px 20px;
 }
-.dg-stat-row--wide {
-  grid-column: span 2;
+.dg-stat-certifications .dg-stat-row {
+  margin-top: 0;
 }
 @media (max-width: 1099px) {
   .dg-stat-cards {
@@ -1796,6 +1808,7 @@ button.dg-cc-sg-main {
   .dg-stat-cards,
   .dg-stat-cards:not(:has(> :nth-child(4))) {
     grid-template-columns: none;
+    max-width: none;
     grid-auto-columns: max-content;
     grid-auto-flow: column;
     margin-inline: calc(-1 * var(--dg-page-gutter));
@@ -1818,9 +1831,6 @@ button.dg-cc-sg-main {
   }
   .dg-stat-certifications {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .dg-stat-row--wide {
-    grid-column: auto;
   }
   .dg-stat-row {
     min-height: 36px;
@@ -2144,6 +2154,9 @@ button.dg-cc-sg-main {
   .dg-edit-list-narrow {
     display: block;
   }
+  .dg-edit-list-code {
+    flex-basis: 64px;
+  }
 }
 /* Settings > Schedule Rules: what a rule does at the left, its control at the
    right. */
@@ -2204,6 +2217,10 @@ button.dg-cc-sg-main {
   background: var(--dg-color-surface);
   overflow-wrap: anywhere;
 }
+.dg-coverage-table tbody th {
+  color: var(--dg-color-text-primary);
+  font-weight: 600;
+}
 .dg-coverage-table thead th {
   border-top: 0;
   color: var(--dg-type-table-heading-color);
@@ -2248,26 +2265,32 @@ button.dg-cc-sg-main {
   font-size: var(--dg-fs-caption);
   font-weight: 400;
 }
-.dg-coverage-fieldset {
+.dg-coverage-options {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
+  margin-bottom: 12px;
 }
-.dg-coverage-fieldset + .dg-coverage-fieldset {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--dg-color-border-light);
+.dg-coverage-days-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
 }
-.dg-coverage-fieldset > legend {
-  float: left;
-  padding: 0;
+.dg-coverage-days-table :is(th, td) {
+  padding: 6px 0;
   color: var(--dg-color-text-primary);
-  font-size: var(--dg-fs-body-sm);
-  font-weight: 600;
+  font-size: var(--dg-fs-label);
+  font-weight: 400;
+}
+.dg-coverage-days-table :is(th, td) + :is(th, td) {
+  width: 124px;
+  padding-left: 12px;
+}
+.dg-coverage-days-table thead th {
+  color: var(--dg-type-table-heading-color);
+  font-size: var(--dg-type-table-heading-size);
+  font-weight: var(--dg-type-table-heading-weight);
+  white-space: nowrap;
 }
 .dg-coverage-check {
   display: flex;
@@ -2277,13 +2300,10 @@ button.dg-cc-sg-main {
   font-size: var(--dg-fs-label);
   cursor: pointer;
 }
-.dg-coverage-day {
+.dg-shift-hours {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  color: var(--dg-color-text-primary);
-  font-size: var(--dg-fs-label);
+  flex-wrap: wrap;
+  gap: 12px 20px;
 }
 /* Settings > Departments: a department's schedule areas, inside its editor. */
 .dg-area-box {
@@ -2594,7 +2614,7 @@ button.dg-cc-sg-main {
   font-size: var(--dg-fs-caption);
 }
 .dg-job-shift-time {
-  flex: 0 1 300px;
+  flex: 0 1 476px;
   min-width: 0;
 }
 .dg-job-shift-off {
@@ -2679,41 +2699,12 @@ button.dg-cc-sg-main {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.dg-time-menu {
+.dg-time-input {
   display: flex;
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid var(--dg-color-border);
-  border-radius: var(--dg-radius-lg);
-  background: var(--dg-color-surface);
-  box-shadow: var(--shadow-menu);
-}
-.dg-time-menu-group {
-  display: grid;
-  grid-template-columns: repeat(3, 36px);
-  align-content: start;
+  flex: none;
+  align-items: center;
   gap: 4px;
-}
-.dg-time-menu-group:last-child {
-  grid-template-columns: 40px;
-}
-.dg-time-menu-choice {
-  height: 32px;
-  padding: 0;
-  border: none;
-  border-radius: var(--dg-radius-sm);
-  background: transparent;
-  color: var(--dg-color-text-primary);
-  font-family: inherit;
-  font-size: var(--dg-fs-label);
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-}
-.dg-time-menu-choice:hover {
-  background: var(--dg-color-border-light);
-}
-.dg-time-menu-choice[aria-pressed="true"] {
-  background: var(--dg-color-nav-active-bg);
+  color: var(--dg-color-text-muted);
   font-weight: 600;
 }
 .dg-job-who {
@@ -2769,11 +2760,9 @@ button.dg-cc-sg-main {
     padding-left: 28px;
     line-height: 1.4;
   }
-  /* Two columns under the two times: 36px between them, as "to" leaves there. */
+  /* The two times don't fit side by side, so the second goes under the first. */
   .dg-job-shift-time .dg-job-time-range {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr);
-    text-align: center;
+    flex-wrap: wrap;
   }
   .dg-job-shift-color,
   .dg-job-shift-preview,
@@ -2783,7 +2772,7 @@ button.dg-cc-sg-main {
     min-width: 0;
   }
   .dg-job-shift-color {
-    margin-right: 26px;
+    flex: 1.4 1 0;
   }
   .dg-job-previews {
     display: none;
@@ -2812,9 +2801,6 @@ button.dg-cc-sg-main {
   }
   .dg-job-number {
     width: 88px;
-  }
-  .dg-time-menu-group {
-    grid-template-columns: repeat(3, 32px);
   }
 }
 .dg-settings-reorder-item,
@@ -5003,6 +4989,11 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   gap: 16px;
   padding: 16px 20px;
   border-bottom: 1px solid var(--dg-color-border-light);
+}
+@media (max-width: 767px) {
+  .dg-card-header-bar {
+    padding-inline: 16px;
+  }
 }
 /* Plain words after a status card's name, so they read as part of it. */
 .dg-status-card-note {

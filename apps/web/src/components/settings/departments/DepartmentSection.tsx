@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { capitalizeFirst, singularLabel } from "@dubgrid/domain";
 import { toast } from "sonner";
 import type { Department, FocusArea } from "@/types";
@@ -17,6 +17,7 @@ import { AddRowButton, EditableRow, EditorField, ReorderHandle, RowEditor } from
 import { SectionCard } from "../shared";
 import { useArchiveRow } from "../useArchiveRow";
 import { useRowEditor, type RowId } from "../useRowEditor";
+import { sortByOrder, useRowOrder } from "../useRowOrder";
 import { DepartmentAreas } from "./DepartmentAreas";
 import {
   departmentDraftErrors,
@@ -71,7 +72,7 @@ function sectionAreas(departments: readonly Department[], focusAreas: readonly F
 
 /**
  * The departments on the schedule, or the administrative teams: a list whose
- * rows each open an editor of their own, and whose order saves as it changes.
+ * rows each open an editor of their own, and whose order has a save of its own.
  */
 export function DepartmentSection({
   title,
@@ -140,42 +141,33 @@ export function DepartmentSection({
   };
 
   // ── Order ───────────────────────────────────────────────────────────────
-  const [order, setOrder] = useState<number[] | null>(null);
-  const latestOrder = useRef<number[] | null>(null);
-  const rows = sectionDepartments(departments, type);
-  if (order) rows.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-
   const saveOrder = async (ids: number[]) => {
-    setOrder(ids);
-    latestOrder.current = ids;
-    const isLatest = () => latestOrder.current === ids;
     try {
       const result = await saveNext(() => {
-        // A later move already holds this one.
-        if (!isLatest()) return null;
         const { nextDepartments, nextFocusAreas } = current();
-        const place = ({ id }: Department) => {
-          const at = ids.indexOf(id);
-          return at < 0 ? ids.length : at;
-        };
-        return {
-          nextDepartments: [...nextDepartments].sort((a, b) => place(a) - place(b)),
-          nextFocusAreas,
-        };
+        return { nextDepartments: sortByOrder(nextDepartments, ids), nextFocusAreas };
       });
-      if (!result) return;
+      if (!result) return false;
       if (result.failedAreaWrites > 0) {
         toast.error(areaFailureMessage("Order", areasNoun, result));
-      } else if (isLatest()) {
-        toast.success("Order saved", { id: `departments-order-${type}` });
+      } else {
+        toast.success("Order saved");
       }
+      return true;
     } catch (error) {
       Sentry.captureException(error);
       toast.error(formatClientErrorMessage(error, "Couldn't save the order."));
-    } finally {
-      if (isLatest()) setOrder(null);
+      return false;
     }
   };
+
+  const savedRows = useMemo(() => sectionDepartments(departments, type), [departments, type]);
+  const {
+    ordered: rows,
+    move,
+    orderBar,
+    ...order
+  } = useRowOrder({ guardId: `departments:${type}`, rows: savedRows, onSave: saveOrder });
 
   // ── One department ──────────────────────────────────────────────────────
   // A new department whose schedule areas failed: it exists now, so its editor
@@ -276,13 +268,9 @@ export function DepartmentSection({
 
   const reorder = useSmoothReorder({
     items: editor.shownRows,
-    enabled: canEdit && !editor.saving,
+    enabled: canEdit && !editor.saving && !order.saving,
     getId: useCallback((department: Department) => department.id, []),
-    onReorder: (from, to) => {
-      const ids = editor.shownRows.map(({ id }) => id);
-      ids.splice(to, 0, ...ids.splice(from, 1));
-      void saveOrder(ids);
-    },
+    onReorder: move,
   });
 
   // ── Archiving ───────────────────────────────────────────────────────────
@@ -449,6 +437,7 @@ export function DepartmentSection({
         })}
         {openId === "new" ? <div data-row-id="new">{renderEditor()}</div> : null}
         {canEdit ? <AddRowButton onClick={() => openEditor("new")}>Add {noun}</AddRowButton> : null}
+        {orderBar}
       </div>
       {editor.unsavedChangesDialog}
       {department.archiveDialog}
