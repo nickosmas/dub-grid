@@ -8129,8 +8129,8 @@ body:has([data-coach-used][data-popup-open]) [data-slot="tooltip-content"] {
   table-layout: fixed;
   border-collapse: collapse;
 }
-.dg-print-plain th,
-.dg-print-plain td {
+.dg-print-plain table th,
+.dg-print-plain table td {
   padding: 4px 6px;
   border: 1px solid #a1a1aa;
   text-align: left;
