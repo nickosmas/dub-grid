@@ -190,7 +190,7 @@ export function PersonPageSkeleton({
         </div>
 
         {variant === "staff" ? (
-          <div className="grid dg-stat-cards dg-stat-cards--person">
+          <div className="grid dg-stat-cards">
             {[0, 1, 2].map((card) => (
               <div key={card} className="dg-stat-card flex flex-col gap-3">
                 <Skeleton className="h-3 w-20" />

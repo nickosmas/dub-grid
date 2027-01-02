@@ -128,14 +128,13 @@ describe("a job in Settings", () => {
     expect(screen.queryByText(/^Choose at least one (?!shift)/)).not.toBeInTheDocument();
   });
 
-  it("says where, on which shifts and by whom it is worked while closed", () => {
+  it("names every area it is worked in while closed", () => {
     renderJobs();
 
-    expect(screen.getByText("Supervisor, and certified as JLCSN")).toBeInTheDocument();
-    expect(screen.getAllByText("North, South")).not.toHaveLength(0);
     // Two areas each have their own Day Shift.
-    expect(screen.getAllByText("Day Shift")).not.toHaveLength(0);
-    expect(screen.queryByText("Day Shift, Day Shift")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit Shift Lead" })).toHaveAccessibleDescription(
+      "Nursing · North, South · Day Shift",
+    );
   });
 
   it("names what a reset goes back to, and only for a shift that was changed", async () => {

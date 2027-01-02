@@ -20,6 +20,53 @@ export function withArticle(noun: string): string {
   return `${/^[aeiou]/i.test(noun) ? "an" : "a"} ${noun}`;
 }
 
+/**
+ * "Nursing · Skilled Nursing, Night Shift · All shifts": every area by name. A
+ * department with one area is that area, so it isn't said twice. The line stops
+ * at the first thing missing ("Nursing · No wings").
+ */
+export function describePlacement({
+  departments,
+  areas,
+  shifts,
+  chosen,
+  nouns,
+}: {
+  departments: readonly Named[];
+  areas: readonly (Named & { departmentId?: number | null })[];
+  /** The shifts in the chosen areas. */
+  shifts: readonly Named[];
+  chosen: {
+    departmentIds: readonly number[];
+    focusAreaIds: readonly number[];
+    applicableShiftIds: readonly number[];
+  };
+  nouns: { departments: string; areas: string };
+}): string {
+  const inDepartments = departments.filter((item) => chosen.departmentIds.includes(item.id));
+  if (inDepartments.length === 0) return "Not set up yet";
+  const parts = [
+    departments.length > 1 && inDepartments.length === departments.length
+      ? `All ${nouns.departments}`
+      : describePlaces(inDepartments),
+  ];
+  const inAreas = areas.filter((area) => chosen.focusAreaIds.includes(area.id));
+  if (inAreas.length === 0) return [...parts, `No ${nouns.areas}`].join(" · ");
+  const named = inAreas.filter(
+    (area) => areas.filter((other) => other.departmentId === area.departmentId).length > 1,
+  );
+  if (named.length > 0) parts.push(describePlaces(named));
+  const onShifts = shifts.filter((shift) => chosen.applicableShiftIds.includes(shift.id));
+  parts.push(
+    onShifts.length === 0
+      ? "No shifts"
+      : onShifts.length === shifts.length && uniqueNames(shifts).length > 1
+        ? "All shifts"
+        : describePlaces(onShifts),
+  );
+  return parts.join(" · ");
+}
+
 function joinWithOr(names: readonly string[]): string {
   return names.length < 2
     ? (names[0] ?? "")

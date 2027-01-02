@@ -1663,20 +1663,13 @@ button.dg-cc-sg-main {
 /* The People page's counts: a few cards whose rows each narrow the list. */
 .dg-stat-cards {
   gap: 12px;
-  /* On a wide screen the cards stop growing and stay by the page's left edge. */
-  max-width: 1240px;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.9fr) minmax(0, 1.35fr) minmax(0, 1.25fr);
 }
 /* Without every card (no certifications set up, or account state hidden) the rest share the row. */
 .dg-stat-cards:not(:has(> :nth-child(4))) {
-  max-width: 984px;
   grid-template-columns: none;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
-}
-/* A person's page is narrow already, so its cards line up with the rest of it. */
-.dg-stat-cards.dg-stat-cards--person {
-  max-width: none;
 }
 .dg-stat-card {
   min-width: 0;
@@ -1808,7 +1801,6 @@ button.dg-cc-sg-main {
   .dg-stat-cards,
   .dg-stat-cards:not(:has(> :nth-child(4))) {
     grid-template-columns: none;
-    max-width: none;
     grid-auto-columns: max-content;
     grid-auto-flow: column;
     margin-inline: calc(-1 * var(--dg-page-gutter));
@@ -2412,7 +2404,7 @@ button.dg-cc-sg-main {
 .dg-card-header-bar.dg-job-card-head {
   padding-inline: 16px;
 }
-.dg-job-card > :last-child > .dg-edit-list-row,
+.dg-job-card > :last-child > .dg-job-open,
 .dg-job-card > :last-child > .dg-row-editor-slot {
   border-bottom: none;
 }
@@ -2422,33 +2414,44 @@ button.dg-cc-sg-main {
   color: var(--dg-color-text-muted);
   font-size: var(--dg-fs-caption);
 }
-.dg-job-summary {
-  flex: 1 1 0;
-  min-width: 0;
+/* The whole row opens the job, so nothing in it stands apart as a button. */
+.dg-job-open {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 12px 16px;
+  border: none;
+  border-bottom: 1px solid var(--dg-color-border-light);
+  background: transparent;
+  color: var(--dg-color-text-primary);
+  text-align: left;
+  white-space: normal;
 }
-.dg-job-facts {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  gap: 2px 12px;
-  margin: 2px 0 0;
-  font-size: var(--dg-fs-caption);
+.dg-job-open:hover {
+  background: var(--dg-color-bg-secondary);
 }
-.dg-job-facts dt {
-  color: var(--dg-color-text-muted);
+.dg-job-open:focus-visible {
+  outline-offset: -2px;
 }
-.dg-job-facts dd {
-  min-width: 0;
-  margin: 0;
-  color: var(--dg-color-text-secondary);
+.dg-job-open-name {
+  display: block;
+  font-size: var(--dg-fs-body);
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
-.dg-job-previews {
-  display: flex;
-  flex: 0 1 auto;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px;
-  max-width: 45%;
+.dg-job-open-line {
+  display: block;
+  margin-top: 2px;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-caption);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.dg-job-open svg {
+  flex: none;
+  color: var(--dg-color-text-muted);
 }
 /* A day's pill on the schedule: 74 by 43 in two weeks, wider in one. */
 .dg-job-pill {
@@ -2773,9 +2776,6 @@ button.dg-cc-sg-main {
   }
   .dg-job-shift-color {
     flex: 1.4 1 0;
-  }
-  .dg-job-previews {
-    display: none;
   }
   .dg-job-card .dg-row-editor-slot {
     padding-inline: 8px;

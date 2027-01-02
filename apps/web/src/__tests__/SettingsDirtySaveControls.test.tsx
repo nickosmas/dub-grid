@@ -3160,8 +3160,7 @@ describe("settings dirty save controls", () => {
       );
 
       // The Shift only row and the job's own.
-      expect(screen.getAllByText("North")).toHaveLength(2);
-      expect(screen.getAllByText("Anyone")).toHaveLength(2);
+      expect(screen.getAllByText("Nursing · Day Shift")).toHaveLength(2);
       await user.click(screen.getByRole("button", { name: "Edit Supervisor" }));
 
       const preview = document.querySelector<HTMLElement>('[data-job-shift-preview="10"]');

@@ -948,7 +948,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:37023409018da270c6a2d1bbbfbcdc0639424e1c1e198b82650efbae562f0f4e"
+      "evidenceFingerprint": "sha256:6101345316f9b32b4e3b96ef89f751e3ad50b0080804401ef7de1338e76a9073"
     },
     {
       "id": "invitations",
@@ -1910,7 +1910,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:aa66297b1e9b273def6d91c0222315cc6c03954c4acd438170b705c2ea248cc1"
+      "evidenceFingerprint": "sha256:a01933dd97bcc317882359f57237adaaf2aa0a6254c103a1a537d14b0d4cc93a"
     },
     {
       "id": "organization-activity-controls",
@@ -2094,7 +2094,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:83b5ff66b548e284bbe315a86008f508bb6bf0792bb68bd71ca28dc3ce73cb69"
+      "evidenceFingerprint": "sha256:1aac52b975a6dfdf352ed443bc550a0d99ad536fc81de42ba3138d4a8fe4287e"
     },
     {
       "id": "schedule-tools",

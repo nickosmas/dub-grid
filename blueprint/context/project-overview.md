@@ -675,6 +675,9 @@ one it names.
   right. One row opens at a time and saves by itself. Handles to reorder always
   show; dropping a row only moves it, and Save order saves it (owner,
   2027-01-01). The setup wizard keeps one save a step.
+- A closed job is its name over one line, "Nursing · Skilled Nursing, Night
+  Shift · All shifts", naming every wing, and the whole row opens it: no Edit
+  button, pills or who can work it (owner, 2027-01-01).
 - A choice among a few places, such as wings, is a pill whose circle fills when
   it's chosen (`SelectableTag`). Every choice shows; none hides behind a menu.
 - A department with one schedule area never spells that area out, in
@@ -693,7 +696,7 @@ one it names.
   The directory has Can be scheduled, Certifications, Away and App access; a
   person's page has Next shift, the month's hours and the month's absences. On a
   phone they are one row to swipe. The side panel has none. They stay short and
-  stop growing on a wide screen: a list in one shows a few rows, only what
+  together span the table's width: a list in one shows a few rows, only what
   someone holds, and counts the rest (owner, 2027-01-01).
 - The side panel stays an editor, the faster way to edit someone.
 - Design: "Settings and People redesign" canvas

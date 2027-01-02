@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import {
   orderFocusAreasByDepartment,
+  pluralLabelNoun,
   sharedShiftFocusArea,
   singularLabelNoun,
 } from "@dubgrid/domain";
@@ -20,6 +22,7 @@ import {
   deleteJobDefinition,
   upsertJobDefinition,
 } from "@/features/settings/client";
+import { Button } from "@/components/Button";
 import { useNavigationGuard } from "@/components/NavigationGuardProvider";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import {
@@ -42,15 +45,14 @@ import {
   isRegularStaffSystemJob,
 } from "@/lib/system-jobs";
 import {
-  describePlaces,
+  describePlacement,
   describeWho,
   hasGeneralJobTiming,
   summarizeGeneralJobTiming,
 } from "../job-placement-summary";
-import { EditableRow, EditorField, RowEditor } from "../EditableList";
+import { EditorField, RowEditor } from "../EditableList";
 import { useArchiveRow } from "../useArchiveRow";
 import { GeneralJobFields } from "./GeneralJobFields";
-import { JobSummary, type JobPreview } from "./JobSummary";
 import { ShiftsSection } from "./ShiftsSection";
 import { WhereSection } from "./WhereSection";
 import { WhoSection } from "./WhoSection";
@@ -63,7 +65,6 @@ import {
   buildJobFormState,
   deriveJobAbbreviation,
   getJobPreviewLabel,
-  getShiftPreviewPrimaryLabel,
   serializeJobFormState,
   sortByOrder,
   type JobFormState,
@@ -148,7 +149,7 @@ function usePlacementChoices({
   }, [departments, focusAreas, shiftCategories]);
 }
 
-/** One job: a summary in words, which its own editor replaces while it is open. */
+/** One job: its name and where it is worked, which its own editor replaces while it is open. */
 export function JobRow({
   job,
   section,
@@ -184,6 +185,7 @@ export function JobRow({
   const [expanded, setExpanded] = useState(!!job.isNew && !isDefaultShiftJob);
   const [saving, setSaving] = useState(false);
   const rowRef = useRef<HTMLDivElement | null>(null);
+  const lineId = useId();
 
   // A refresh of the lists around it must not drop an open job's edits.
   useEffect(() => {
@@ -381,43 +383,33 @@ export function JobRow({
 
   const renderSummary = () => {
     const name = isDefaultShiftJob ? DEFAULT_SHIFT_JOB_LABEL : form.name || "Untitled job";
-    const areas = activeAreas.filter((area) => form.focusAreaIds.includes(area.id));
-    const previews: JobPreview[] = isGeneral
-      ? [{ primary: ownLabel ?? "", secondary: null, bg: form.color }]
-      : selectedShifts.map((shift) => ({
-          primary: getShiftPreviewPrimaryLabel({
-            shiftName: shift.name,
-            shiftAbbr: shift.abbr,
-            shiftDisplayMode,
-          }),
-          secondary: ownLabel,
-          bg: getJobShiftColorOverride(form, shift.id) ?? shift.color ?? DEFAULT_JOB_PRESET_COLOR,
-        }));
-    const facts = isGeneral
-      ? [{ label: "Hours", text: summarizeGeneralJobTiming(timing) }]
-      : [
-          { label: "Where", text: describePlaces(areas) || "Not set up yet" },
-          ...(selectedShifts.length > 0
-            ? [{ label: "Shifts", text: describePlaces(selectedShifts) }]
-            : []),
-        ];
     return (
-      <EditableRow
-        name={name}
-        editLabel={canManageScheduleDefinitions ? "Edit" : "View"}
-        onEdit={() => leaveOpenRow(() => setExpanded(true))}
+      <Button
+        type="button"
+        className="dg-job-open"
+        aria-label={`${canManageScheduleDefinitions ? "Edit" : "View"} ${name}`}
+        aria-describedby={lineId}
+        onClick={() => leaveOpenRow(() => setExpanded(true))}
       >
-        <JobSummary
-          name={name}
-          facts={[...facts, { label: "Who", text: who }]}
-          previews={[
-            ...new Map(
-              previews.map((preview) => [`${preview.primary} ${preview.bg}`, preview]),
-            ).values(),
-          ]}
-          shiftDisplayMode={shiftDisplayMode}
-        />
-      </EditableRow>
+        <span className="min-w-0">
+          <span className="dg-job-open-name">{name}</span>
+          <span id={lineId} className="dg-job-open-line">
+            {isGeneral
+              ? summarizeGeneralJobTiming(timing)
+              : describePlacement({
+                  departments: activeDepartments,
+                  areas: activeAreas,
+                  shifts: availableShifts,
+                  chosen: form,
+                  nouns: {
+                    departments: pluralLabelNoun(departmentLabel),
+                    areas: pluralLabelNoun(focusAreaLabel),
+                  },
+                })}
+          </span>
+        </span>
+        <ChevronDown size={16} aria-hidden="true" />
+      </Button>
     );
   };
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   describePlaces,
+  describePlacement,
   describeWho,
   hasGeneralJobTiming,
   summarizeGeneralJobTiming,
@@ -70,6 +71,53 @@ describe("describeWho", () => {
 
   it("never says anyone for a job limited by something archived", () => {
     expect(who([99], [])).toBe("A role that was archived");
+  });
+});
+
+describe("describePlacement", () => {
+  const departments = [
+    { id: 1, name: "Nursing" },
+    { id: 2, name: "Visiting" },
+  ];
+  const areas = [
+    { id: 1, name: "North", departmentId: 1 },
+    { id: 2, name: "South", departmentId: 1 },
+    { id: 3, name: "Visiting team", departmentId: 2 },
+  ];
+  const shifts = [
+    { id: 10, name: "Day Shift" },
+    { id: 11, name: "Night Shift" },
+    { id: 12, name: "Day Shift" },
+  ];
+  const line = (
+    departmentIds: number[],
+    focusAreaIds: number[],
+    applicableShiftIds: number[],
+    onOffer = shifts,
+  ) =>
+    describePlacement({
+      departments,
+      areas,
+      shifts: onOffer,
+      chosen: { departmentIds, focusAreaIds, applicableShiftIds },
+      nouns: { departments: "departments", areas: "wings" },
+    });
+
+  it("names every area, and every shift unless it is all of them", () => {
+    expect(line([1], [1, 2], [10, 11, 12])).toBe("Nursing · North, South · All shifts");
+    expect(line([1], [1, 2], [10, 12])).toBe("Nursing · North, South · Day Shift");
+    expect(line([1], [1], [10], [shifts[0]])).toBe("Nursing · North · Day Shift");
+  });
+
+  it("doesn't repeat a department as its only area", () => {
+    expect(line([2], [3], [10], [shifts[0]])).toBe("Visiting · Day Shift");
+    expect(line([1, 2], [1, 3], [10, 11, 12])).toBe("All departments · North · All shifts");
+  });
+
+  it("stops at what is missing", () => {
+    expect(line([], [], [])).toBe("Not set up yet");
+    expect(line([1], [], [])).toBe("Nursing · No wings");
+    expect(line([1], [1], [])).toBe("Nursing · North · No shifts");
   });
 });
 

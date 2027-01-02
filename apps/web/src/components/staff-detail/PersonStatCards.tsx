@@ -116,7 +116,7 @@ export function PersonStatCards({
 
   return (
     <div
-      className="grid dg-stat-cards dg-stat-cards--person"
+      className="grid dg-stat-cards"
       data-tour="person-figures"
       data-testid="person-stat-cards"
       aria-busy={!stats}
