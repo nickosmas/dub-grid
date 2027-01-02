@@ -289,12 +289,12 @@ export function PeopleDirectorySkeleton({
   withSidebar: boolean;
   sidebarCollapsed: boolean;
   showSummaries: boolean;
-  /** False on the Requests and Recurring sections, which keep only the navigation. */
+  /** False on the Recurring section, which keeps only the navigation. */
   showDirectory?: boolean;
 }) {
   return (
     <div className="flex min-h-[calc(100dvh-var(--dg-app-shell-header-height))]" aria-busy="true">
-      {withSidebar ? <SidebarSkeleton items={3} collapsed={sidebarCollapsed} /> : null}
+      {withSidebar ? <SidebarSkeleton items={2} collapsed={sidebarCollapsed} /> : null}
 
       {showDirectory ? (
         <div
@@ -303,9 +303,11 @@ export function PeopleDirectorySkeleton({
         >
           <div className="space-y-4">
             <div>
-              <h1 className="text-[length:var(--dg-type-page-title-size)] font-bold tracking-tight text-[var(--dg-color-text-primary)]">
-                Directory
-              </h1>
+              <div className="flex min-h-[38px] items-center">
+                <h1 className="text-[length:var(--dg-type-page-title-size)] font-bold tracking-tight text-[var(--dg-color-text-primary)]">
+                  Directory
+                </h1>
+              </div>
               <div className="mt-2 flex h-11 items-center gap-7 border-b border-[var(--dg-color-border)]">
                 <Skeleton className="h-3.5 w-32" />
                 <Skeleton className="h-3.5 w-40" />

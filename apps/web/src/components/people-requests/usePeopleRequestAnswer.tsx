@@ -43,6 +43,8 @@ export interface PeopleRequestAnswers {
   /** What is typed so far for each request, sent with whichever answer is confirmed. */
   noteFor: (requestId: string) => string;
   setNote: (requestId: string, note: string) => void;
+  /** Something typed hasn't been sent, so leaving should ask. */
+  hasNotes: boolean;
   /** The request being answered or canceled right now. */
   busyId: string | null;
   dialog: ReactNode;
@@ -57,8 +59,9 @@ export function usePeopleRequestAnswer(orgId: string): PeopleRequestAnswers {
   const noteFor = (requestId: string) => notes[requestId] ?? "";
   const setNote = (requestId: string, note: string) =>
     setNotes((current) => ({ ...current, [requestId]: note }));
+  const hasNotes = Object.values(notes).some((note) => note.trim() !== "");
   useNavigationGuard("people-request-note", {
-    isDirty: () => Object.values(notes).some((note) => note.trim() !== ""),
+    isDirty: () => hasNotes,
     onDiscard: () => setNotes({}),
   });
 
@@ -138,6 +141,7 @@ export function usePeopleRequestAnswer(orgId: string): PeopleRequestAnswers {
     cancelOwn: (request) => cancelMutation.mutate(request),
     noteFor,
     setNote,
+    hasNotes,
     busyId: answerMutation.isPending
       ? (answerMutation.variables?.answer.request.id ?? null)
       : cancelMutation.isPending
