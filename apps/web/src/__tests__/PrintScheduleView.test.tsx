@@ -756,8 +756,6 @@ describe("the preview", () => {
   it("prints from the button, naming the file for the schedule and then putting the title back", async () => {
     const user = userEvent.setup();
     document.title = "Schedule | DubGrid";
-    // jsdom loads no pictures, so the lockup would never finish.
-    vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
     const titles: string[] = [];
     const print = vi.fn(() => {
       act(() => void window.dispatchEvent(new Event("beforeprint")));
@@ -846,6 +844,14 @@ describe("the preview", () => {
     expect(first).not.toHaveTextContent("Draft.");
     expect(second).toHaveTextContent("Schedule: Jan 14 - 20, 2024");
     expect(second).toHaveTextContent("Draft.");
+  });
+
+  it("keeps a shift whose code holds a slash as one shift", () => {
+    const { container } = renderPreview({
+      assignments: [{ ...assignments[0], label: "D/T" }],
+      shiftForKey: () => "D/T",
+    });
+    expect(container.querySelectorAll("[data-print-pill]")).toHaveLength(7);
   });
 
   it("says so when nobody is scheduled in what was chosen", () => {

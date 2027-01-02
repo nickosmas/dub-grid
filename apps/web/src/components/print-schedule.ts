@@ -28,6 +28,7 @@ export function printNotices({
   draftDays,
   publishedDays,
   isPractice,
+  isCurrent,
 }: {
   dateKeys: readonly string[];
   isEditor: boolean;
@@ -35,9 +36,12 @@ export function printNotices({
   /** Null while it isn't known which days are published. */
   publishedDays: ReadonlySet<string> | null;
   isPractice: boolean;
+  /** Whether these days are loaded and up to date. The browser's Print doesn't wait for them. */
+  isCurrent: boolean;
 }): string[] {
   const notices: string[] = [];
   if (isPractice) notices.push("Practice Mode, not the real schedule.");
+  if (!isCurrent) notices.push("May be out of date. Print again once the schedule has loaded.");
   if (isEditor) {
     if (dateKeys.some((key) => draftDays.has(key))) {
       notices.push("Draft. Includes changes that aren't published yet.");
