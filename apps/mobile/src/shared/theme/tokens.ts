@@ -670,7 +670,7 @@ export type MobilePillTone = {
 
 /**
  * User-picked hex colors from the backend are tuned for a white page and read
- * as blown-out on a dark surface, so remap them through the shared HSV
+ * as blown-out on a dark surface, so remap them through the shared
  * darkener. Theme tokens (mobileColors.*) are already theme-correct and must
  * NOT be passed through this a second time.
  */
