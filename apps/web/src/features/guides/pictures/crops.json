@@ -1,9 +1,9 @@
 {
   "people": {
     "people": {
-      "crop": [3, 6, 668, 517],
-      "corner": [3, 6, 666, 230],
-      "points": { "tabs": [3, 14, 652, 44], "search": null, "add": null }
+      "crop": [0, 0, 916, 408],
+      "corner": [0, 0, 916, 335],
+      "points": { "tabs": [91, 60, 366, 38], "search": [15, 14, 885, 38], "add": [732, 60, 81, 38] }
     }
   },
   "addStaff": {},
@@ -257,7 +257,7 @@
   "settings": {
     "settings": {
       "crop": [0, 0, 1100, 620],
-      "corner": [0, 0, 828, 302],
+      "corner": [0, 0, 688, 252],
       "points": { "sections": [0, 0, 256, 620] }
     }
   },
