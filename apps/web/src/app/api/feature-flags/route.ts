@@ -14,5 +14,7 @@ export async function GET(req: NextRequest) {
   const auth = await requireAuthenticatedUser(req);
   if ("response" in auth) return auth.response;
 
-  return NextResponse.json(await getClientFeatureFlags());
+  // A tab opened before printing lost its switch still reads `printing`, and
+  // would take a missing one as off.
+  return NextResponse.json({ ...(await getClientFeatureFlags()), printing: true });
 }

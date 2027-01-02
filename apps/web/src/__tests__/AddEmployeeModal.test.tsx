@@ -14,7 +14,6 @@ const ALL_ON = {
   csvImport: true,
   csvExport: true,
   reports: true,
-  printing: true,
 };
 
 const focusAreas: FocusArea[] = [

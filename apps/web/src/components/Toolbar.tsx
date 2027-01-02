@@ -100,7 +100,6 @@ interface ToolbarProps {
   onPrintOpen?: (trigger: HTMLElement | null) => void;
   onExportCSV?: () => void;
   /** Switched off by DubGrid: the button stays and says why. */
-  printingOff?: boolean;
   csvExportOff?: boolean;
   presenceSlot?: React.ReactNode;
   /** Badge count for shift requests: every active request for approvers, otherwise the ones awaiting my answer. */
@@ -226,10 +225,6 @@ function SortMenuButton({
   );
 }
 
-// The options modal is its own chunk; fetching it on the way to a click
-// usually means it opens from cache.
-const warmPrintOptions = () => void import("@/components/PrintOptionsModal");
-
 /** Print on the toolbar, for someone whose More tools menu would hold nothing else. */
 function PrintButton({
   onClick,
@@ -249,8 +244,6 @@ function PrintButton({
     <Button
       onClick={(event) => onClick(event.currentTarget)}
       disabled={disabledReason != null}
-      onPointerEnter={warmPrintOptions}
-      onFocus={warmPrintOptions}
       aria-label={compact ? "Print" : undefined}
       className="dg-btn dg-btn-secondary"
       style={{
@@ -339,7 +332,6 @@ export interface ToolsAvailability {
   periodPassed: boolean;
   isBulkDeleteMode: boolean;
   /** What DubGrid has switched off for now. */
-  printingOff?: boolean;
   csvExportOff?: boolean;
 }
 
@@ -351,14 +343,12 @@ export function toolsDisabledReasons({
   hasBulkDeleteEntries,
   periodPassed,
   isBulkDeleteMode,
-  printingOff = false,
   csvExportOff = false,
 }: ToolsAvailability) {
   const noStaff = hasGridRows ? null : "Nobody is shown for this period";
   return {
-    print: printingOff
-      ? OUTAGE_REASONS.print
-      : (hasPrintableSchedule ?? hasScheduleEntries)
+    print:
+      (hasPrintableSchedule ?? hasScheduleEntries)
         ? null
         : ((hasPrintableSchedule === undefined ? noStaff : null) ?? "Nothing scheduled to print"),
     exportCsv: csvExportOff
@@ -449,15 +439,6 @@ function ToolsMenu({
   /** Why a tool is disabled, shown as its hint. */
   reasons: ToolsDisabledReasons;
 }) {
-  // Opening this menu is the earliest signal that a print is coming, and the
-  // options modal is a separate chunk. Warming it here usually means the click
-  // opens it from cache rather than paying a download the user has to wait
-  // through. `dynamic` resolves the same specifier, so it reuses this fetch.
-  useEffect(() => {
-    if (!onPrintOpen) return;
-    void import("@/components/PrintOptionsModal");
-  }, [onPrintOpen]);
-
   return (
     <Menu
       open
@@ -637,7 +618,6 @@ export default function Toolbar({
   isImportingPrevious,
   onPrintOpen,
   onExportCSV,
-  printingOff,
   csvExportOff,
   presenceSlot,
   requestsBadgeCount = 0,
@@ -771,7 +751,6 @@ export default function Toolbar({
     hasBulkDeleteEntries,
     periodPassed,
     isBulkDeleteMode: Boolean(isBulkDeleteMode),
-    printingOff,
     csvExportOff,
   });
 

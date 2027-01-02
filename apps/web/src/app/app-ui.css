@@ -8106,6 +8106,40 @@ body:has([data-coach-used][data-popup-open]) [data-slot="tooltip-content"] {
     padding: 12px;
   }
 }
+/* The plain copy, printed when the design can't be drawn. */
+.dg-print-plain .dg-print-scroll {
+  background: #fff;
+  color: #18181b;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.dg-print-plain h1 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.dg-print-plain h2 {
+  margin-top: 20px;
+  font-size: 15px;
+  font-weight: 600;
+  break-after: avoid;
+}
+.dg-print-plain table {
+  width: 100%;
+  margin-top: 6px;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.dg-print-plain table th,
+.dg-print-plain table td {
+  padding: 4px 6px;
+  border: 1px solid #a1a1aa;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.dg-print-plain tr {
+  break-inside: avoid;
+}
 @media print {
   html:has(.dg-print-view),
   body:has(.dg-print-view) {

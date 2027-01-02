@@ -7,7 +7,6 @@ const ALL_ON = {
   reports: true,
   csvImport: true,
   csvExport: true,
-  printing: true,
 };
 const state = vi.hoisted(() => ({
   flags: {} as Record<string, boolean>,
@@ -56,7 +55,6 @@ describe("OutageBanner", () => {
   it("tells staff about what they use too", () => {
     state.perms = {};
     for (const [feature, says] of [
-      ["printing", "Printing is unavailable"],
       ["csvExport", "Exports are unavailable"],
       ["email", "Email isn't sending"],
     ]) {

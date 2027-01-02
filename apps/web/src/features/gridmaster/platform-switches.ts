@@ -75,16 +75,6 @@ export const PLATFORM_SWITCHES: readonly PlatformSwitch[] = [
     notice: { audience: "Everyone on the web will see", message: outageMessage("csvExport") },
   },
   {
-    key: "printing",
-    kind: "feature",
-    label: "Schedule Printing",
-    whenOff: "Printing is disabled. Everyone on the web sees a notice.",
-    notice: {
-      audience: "Everyone on the web will see",
-      message: outageMessage("printing"),
-    },
-  },
-  {
     key: "sentry",
     kind: "feature",
     label: "Error Reporting",
