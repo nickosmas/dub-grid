@@ -140,30 +140,30 @@ BEGIN
 
   -- Skilled Nursing
   INSERT INTO public.shift_categories (org_id, focus_area_id, name, abbr, start_time, end_time, color, sort_order)
-  VALUES (org, fa_snw, 'Day Shift', 'D', '07:00', '15:30', '#A5F3FC', 0)
+  VALUES (org, fa_snw, 'Day Shift', 'D', '07:00', '15:30', '#9BEDF3', 0)
   RETURNING id INTO cat_snw_d;
 
   INSERT INTO public.shift_categories (org_id, focus_area_id, name, abbr, start_time, end_time, color, sort_order)
-  VALUES (org, fa_snw, 'Evening Shift', 'E', '15:30', '00:00', '#FDE68A', 1)
+  VALUES (org, fa_snw, 'Evening Shift', 'E', '15:30', '00:00', '#F9EE82', 1)
   RETURNING id INTO cat_snw_e;
 
   -- Sheltered Care
   INSERT INTO public.shift_categories (org_id, focus_area_id, name, abbr, start_time, end_time, color, sort_order)
-  VALUES (org, fa_sc, 'Day Shift', 'D', '07:00', '15:30', '#C7D2FE', 0)
+  VALUES (org, fa_sc, 'Day Shift', 'D', '07:00', '15:30', '#B9DAFF', 0)
   RETURNING id INTO cat_sc_d;
 
   INSERT INTO public.shift_categories (org_id, focus_area_id, name, abbr, start_time, end_time, color, sort_order)
-  VALUES (org, fa_sc, 'Evening Shift', 'E', '15:30', '00:00', '#DDD6FE', 1)
+  VALUES (org, fa_sc, 'Evening Shift', 'E', '15:30', '00:00', '#DCDBFE', 1)
   RETURNING id INTO cat_sc_e;
 
   -- Night Shift
   INSERT INTO public.shift_categories (org_id, focus_area_id, name, abbr, start_time, end_time, color, sort_order)
-  VALUES (org, fa_ns, 'Night Shift', 'N', '00:00', '08:00', '#FECDD3', 0)
+  VALUES (org, fa_ns, 'Night Shift', 'N', '00:00', '08:00', '#FECFE3', 0)
   RETURNING id INTO cat_ns_n;
 
   -- Visiting CSNS
   INSERT INTO public.shift_categories (org_id, focus_area_id, name, abbr, start_time, end_time, color, sort_order)
-  VALUES (org, fa_vcsn, 'Visiting Nursing', 'VN', '07:00', '15:30', '#A7F3D0', 0)
+  VALUES (org, fa_vcsn, 'Visiting Nursing', 'VN', '07:00', '15:30', '#B7E7C2', 0)
   RETURNING id INTO cat_vcsn_vn;
 
 
@@ -172,17 +172,17 @@ BEGIN
   INSERT INTO public.absence_types
     (org_id, label, name, color, border_color, text_color, sort_order)
   VALUES
-    (org, 'X',    'Off',                    '#E2E8F0', 'transparent', '#1E293B', 0),
-    (org, 'V',    'Vacation',               '#A5F3FC', 'transparent', '#155E75', 1),
-    (org, 'S',    'Sick',                   '#FECDD3', 'transparent', '#9F1239', 2),
-    (org, 'PTO',  'Paid Time Off',          '#FDE68A', 'transparent', '#92400E', 3),
-    (org, 'P',    'Personal',               '#DDD6FE', 'transparent', '#5B21B6', 4),
-    (org, 'B',    'Bereavement',            '#BAE6FD', 'transparent', '#075985', 5),
-    (org, 'J',    'Jury Duty',              '#C7D2FE', 'transparent', '#3730A3', 6),
-    (org, 'H',    'Holiday',                '#BBF7D0', 'transparent', '#166534', 7),
-    (org, 'CME',  'Education / Training',   '#D9F99D', 'transparent', '#3F6212', 8),
-    (org, 'FMLA', 'Family / Medical Leave', '#FBCFE8', 'transparent', '#9D174D', 9),
-    (org, 'UX',   'Unpaid Leave',           '#FED7AA', 'transparent', '#9A3412', 10)
+    (org, 'X',    'Off',                    '#E2E8F0', 'transparent', '#233143', 0),
+    (org, 'V',    'Vacation',               '#9BEDF3', 'transparent', '#0B565B', 1),
+    (org, 'S',    'Sick',                   '#FECFE3', 'transparent', '#64022C', 2),
+    (org, 'PTO',  'Paid Time Off',          '#F9EE82', 'transparent', '#615905', 3),
+    (org, 'P',    'Personal',               '#DCDBFE', 'transparent', '#060363', 4),
+    (org, 'B',    'Bereavement',            '#C9EFFF', 'transparent', '#004866', 5),
+    (org, 'J',    'Jury Duty',              '#B9DAFF', 'transparent', '#003066', 6),
+    (org, 'H',    'Holiday',                '#CAFADF', 'transparent', '#095D2E', 7),
+    (org, 'CME',  'Education / Training',   '#CEEFA0', 'transparent', '#39570F', 8),
+    (org, 'FMLA', 'Family / Medical Leave', '#ECCAFF', 'transparent', '#410066', 9),
+    (org, 'UX',   'Unpaid Leave',           '#F5D2B6', 'transparent', '#5A2F0C', 10)
   ON CONFLICT DO NOTHING;
 
   RAISE NOTICE 'Calm Haven focus areas, shift categories, and absence types seeded.';
@@ -314,7 +314,7 @@ BEGIN
       '{}'::bigint[],
       '{}'::bigint[],
       '{}'::bigint[],
-      '#E2E8F0', 'transparent', '#1E293B',
+      '#E2E8F0', 'transparent', '#233143',
       NULL, NULL, 8, 0, 0, NULL
     ),
     (
@@ -324,7 +324,7 @@ BEGIN
       '{}'::bigint[],
       '{}'::bigint[],
       '{}'::bigint[],
-      '#FDE68A', 'transparent', '#92400E',
+      '#F9EE82', 'transparent', '#615905',
       NULL, NULL, 3, 0, 1, NULL
     ),
     (
@@ -334,7 +334,7 @@ BEGIN
       '{}'::bigint[],
       '{}'::bigint[],
       '{}'::bigint[],
-      '#E2E8F0', 'transparent', '#1E293B',
+      '#E2E8F0', 'transparent', '#233143',
       NULL, NULL, NULL, NULL, -1000, 'default_shift_job'
     ),
     (
@@ -344,7 +344,7 @@ BEGIN
       ARRAY[shift_snw_d, shift_snw_e, shift_ns_n],
       ARRAY[role_supv],
       ARRAY[cert_jlcsn, cert_staff, cert_csn4],
-      '#E2E8F0', 'transparent', '#1E293B',
+      '#E2E8F0', 'transparent', '#233143',
       NULL, NULL, NULL, NULL, 4, NULL
     ),
     (
@@ -354,7 +354,7 @@ BEGIN
       ARRAY[shift_snw_d, shift_sc_d],
       ARRAY[role_mentor],
       '{}'::bigint[],
-      '#E2E8F0', 'transparent', '#1E293B',
+      '#E2E8F0', 'transparent', '#233143',
       NULL, NULL, NULL, NULL, 5, NULL
     );
 

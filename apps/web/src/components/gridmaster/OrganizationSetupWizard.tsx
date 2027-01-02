@@ -17,7 +17,7 @@ import { withComposedOrganizationAddress } from "@/lib/organization-profile";
 import { sectionStyle, sectionHeaderStyle, sectionBodyStyle, labelStyle } from "@/lib/styles";
 import { formatTimezoneLabel } from "@/lib/timezones";
 import { ActionBar } from "./organization-setup/ActionBar";
-import { COLOR_PRESETS, type StepKey } from "./organization-setup/constants";
+import { type StepKey } from "./organization-setup/constants";
 import {
   createOrganizationEmployees,
   createOrganizationSetup,
@@ -132,7 +132,6 @@ export default function OrganizationSetupWizard({
       id: crypto.randomUUID(),
       label: "",
       name: "",
-      color: COLOR_PRESETS[0],
       departmentIds: [],
       focusAreaIds: [],
       shiftCategoryIds: [],
@@ -1520,29 +1519,6 @@ export default function OrganizationSetupWizard({
                       marginBottom: 10,
                     }}
                   >
-                    <Hint content={hint("Job color")}>
-                      <input
-                        type="color"
-                        aria-label={`Color for ${job.name.trim() || "this job"}`}
-                        value={job.color}
-                        onChange={(e) =>
-                          setJobs((prev) =>
-                            prev.map((item, i) =>
-                              i === idx ? { ...item, color: e.target.value } : item,
-                            ),
-                          )
-                        }
-                        style={{
-                          width: 36,
-                          height: 36,
-                          border: "1px solid var(--dg-color-border)",
-                          borderRadius: "var(--dg-radius-sm)",
-                          cursor: "pointer",
-                          padding: 2,
-                          flexShrink: 0,
-                        }}
-                      />
-                    </Hint>
                     {shiftDisplayMode === "code" && (
                       <input
                         className="dg-input"
@@ -1709,7 +1685,6 @@ export default function OrganizationSetupWizard({
                     id: crypto.randomUUID(),
                     label: "",
                     name: "",
-                    color: COLOR_PRESETS[prev.length % COLOR_PRESETS.length],
                     departmentIds: [],
                     focusAreaIds: [],
                     shiftCategoryIds: [],

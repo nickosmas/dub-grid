@@ -214,24 +214,90 @@ export function borderColor(textHex: string, opacity = 0.35): string {
   return `rgba(${r},${g},${b},${opacity})`;
 }
 
+interface Oklch {
+  l: number;
+  c: number;
+  h: number;
+}
+
+function toLinear(channel: number): number {
+  const v = channel / 255;
+  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+}
+
+function fromLinear(value: number): number {
+  const v = value <= 0.0031308 ? 12.92 * value : 1.055 * value ** (1 / 2.4) - 0.055;
+  return v * 255;
+}
+
+function hexToOklab(hex: string): [number, number, number] {
+  const rgb = hexToRgb(hex);
+  const [r, g, b] = [toLinear(rgb.r), toLinear(rgb.g), toLinear(rgb.b)];
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+function oklchToLinearRgb({ l: L, c, h }: Oklch): [number, number, number] {
+  const a = c * Math.cos((h * Math.PI) / 180);
+  const b = c * Math.sin((h * Math.PI) / 180);
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+}
+
+// Gives up chroma, never lightness or hue, until the screen can show the color.
+function oklchToHex(color: Oklch): string {
+  let { c } = color;
+  const fits = () => oklchToLinearRgb({ ...color, c }).every((v) => v >= -1e-4 && v <= 1.0001);
+  while (c > 0 && !fits()) c -= 0.002;
+  const [r, g, b] = oklchToLinearRgb({ ...color, c: Math.max(c, 0) }).map((v) =>
+    fromLinear(Math.max(0, Math.min(1, v))),
+  ) as [number, number, number];
+  return rgbToHex({ r, g, b });
+}
+
+/** How far apart two colors look: 0 is the same, and under about 0.03 they are easy to mix up. */
+export function colorDistance(left: string, right: string): number {
+  const a = hexToOklab(left);
+  const b = hexToOklab(right);
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+}
+
 /**
- * Remaps a pastel shift/job/absence color for dark mode. Works in HSV (not
- * HSL) deliberately: HSL's saturation is coupled to lightness and reads as
- * much more colorful near L≈0.9 than the same S does near L≈0.3, so scaling
- * HSL lightness down alone visibly tints near-white "neutral" presets. HSV
- * saturation tracks perceived chroma independent of value, so scaling both
- * proportionally keeps a low-chroma pastel a neutral gray and a
- * higher-chroma pastel recognizably that hue — just richer and more vivid
- * than a literal same-saturation "shade" would be. Recomputes readable text
- * via `getReadableTextColor` so contrast stays correct automatically.
+ * The dark theme's version of a pastel shift, job or absence color. It keeps
+ * the hue and turns the narrow range of pastel lightness (0.85 to 0.965) into
+ * a wider dark one, so colors that are easy to tell apart in light stay so in
+ * dark. A gray stays gray.
  */
 export function toDarkPillColors(bgHex: string): { bg: string; text: string } {
-  const normalizedBg = normalizeHex(bgHex);
-  const { h, s, v } = rgbToHsv(hexToRgb(normalizedBg));
-  const darkS = Math.min(s * 1.8, 1);
-  const darkV = Math.max(0.22, Math.min(v * 0.45, 0.46));
-  const bg = rgbToHex(hsvToRgb({ h, s: darkS, v: darkV }));
+  const [l, a, b] = hexToOklab(bgHex);
+  const chroma = Math.hypot(a, b);
+  const paleness = Math.max(0, Math.min(1, (l - 0.85) / 0.115));
+  const bg = oklchToHex({
+    l: 0.35 + 0.17 * paleness,
+    c: chroma < 0.015 ? chroma : Math.min(0.095, Math.max(0.028, chroma * 0.95)),
+    h: (Math.atan2(b, a) * 180) / Math.PI,
+  });
   return { bg, text: getReadableTextColor(bg) };
+}
+
+/** A schedule note's dot in the dark theme. Notes can be any color, so it only dims them. */
+export function toDarkDotColor(hex: string): string {
+  const { h, s, v } = rgbToHsv(hexToRgb(hex));
+  return rgbToHex(
+    hsvToRgb({ h, s: Math.min(s * 1.8, 1), v: Math.max(0.22, Math.min(v * 0.45, 0.46)) }),
+  );
 }
 
 export interface ShiftPillColors {
