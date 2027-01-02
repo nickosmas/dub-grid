@@ -2369,6 +2369,8 @@ async function main() {
         public.focus_areas,
         public.departments
       CASCADE;
+      -- 'ardenwood' is no longer seeded: it is listed so a reseed clears the copy
+      -- an older seed left behind.
       DELETE FROM public.organizations
       WHERE slug IN ('sunrise-senior', 'harbor-health', 'evergreen-care', 'pacific-wellness', 'mountain-view', 'calmhaven', 'ardenwood');
     EXCEPTION WHEN undefined_table THEN
@@ -2376,12 +2378,12 @@ async function main() {
     END $$;
   `);
 
-  console.log("Seeding 7 tenants...\n");
+  console.log("Seeding 6 tenants...\n");
   let globalNameIdx = 0;
 
   for (let t = 0; t < TENANTS.length; t++) {
     const tenant = TENANTS[t];
-    console.log(`  [${t + 1}/7] ${tenant.name}...`);
+    console.log(`  [${t + 1}/6] ${tenant.name}...`);
 
     // 1. Organization
     const addressFields = parseUsSeedAddress(tenant.address);
@@ -2847,7 +2849,7 @@ async function main() {
   }
 
   // ── Calm Haven (6th tenant) — from SQL seed file ────────────────────
-  console.log(`\n  [6/7] Calm Haven...`);
+  console.log(`\n  [6/6] Calm Haven...`);
 
   const calmHavenJobs = await seedTenantSqlBeforeSchedule(
     db,
@@ -2857,15 +2859,6 @@ async function main() {
 
   console.log(
     `    ✓ 4 schedule areas, 6 certs, 8 roles, 17 schedule labels, ${calmHavenJobs.totalJobCount} jobs, 28 employees, shifts seeded`,
-  );
-
-  // ── Arden Wood (7th tenant) — Calm Haven config + PDF-derived roster ──────
-  console.log(`\n  [7/7] Arden Wood...`);
-
-  const ardenWoodJobs = await seedTenantSqlBeforeSchedule(
-    db,
-    "supabase/seed_arden_wood.sql",
-    "964c29d1-dc1e-4cd6-861c-8b8ab00d20c0",
   );
 
   const gridmasterSql = readFileSync("supabase/seed_gridmaster.sql", "utf8");
@@ -2878,10 +2871,6 @@ async function main() {
     `UPDATE public.organizations SET subscription_status = 'active', trial_started_at = NULL, trial_ends_at = NULL`,
   );
 
-  console.log(
-    `    ✓ Calm Haven configuration mirrored with 26 Arden Wood employees, ${ardenWoodJobs.totalJobCount} jobs, and seeded shifts`,
-  );
-
   // ── Auth Users & Profiles ──────────────────────────────────────────────
   // Create the test users below, all assigned to a seeded organization.
   // Uses a DO $$ block (same pattern as seed_calm_haven.sql) to avoid
@@ -2891,11 +2880,10 @@ async function main() {
 
   // Get organization IDs for user assignment
   const { rows: orgs } = await db.query(
-    `SELECT id, slug FROM public.organizations WHERE slug IN ('sunrise-senior', 'calmhaven', 'ardenwood')`,
+    `SELECT id, slug FROM public.organizations WHERE slug IN ('sunrise-senior', 'calmhaven')`,
   );
   const defaultOrgId = orgs.find((o: Record<string, unknown>) => o.slug === "sunrise-senior")?.id;
   const calmhavenOrgId = orgs.find((o: Record<string, unknown>) => o.slug === "calmhaven")?.id;
-  const ardenwoodOrgId = orgs.find((o: Record<string, unknown>) => o.slug === "ardenwood")?.id;
 
   const TEST_USERS: Array<{
     email: string;
@@ -2904,7 +2892,7 @@ async function main() {
     label: string;
     first_name: string;
     last_name: string;
-    preferred_org: "sunrise-senior" | "calmhaven" | "ardenwood";
+    preferred_org: "sunrise-senior" | "calmhaven";
     management_access: boolean;
     employee_status: "active" | "inactive";
     /** Internal (QA or demo) accounts are hidden from client organizations (migration 081). */
@@ -2929,7 +2917,7 @@ async function main() {
       label: "super_admin",
       first_name: "Nic",
       last_name: "Kosmas",
-      preferred_org: "ardenwood",
+      preferred_org: "calmhaven",
       management_access: true,
       employee_status: "active",
       internal: false,
@@ -2956,7 +2944,7 @@ async function main() {
       label: "qa-super_admin (integration tests)",
       first_name: "QA",
       last_name: "SuperAdmin",
-      preferred_org: "ardenwood",
+      preferred_org: "calmhaven",
       management_access: true,
       employee_status: "active",
       internal: true,
@@ -3135,12 +3123,7 @@ async function main() {
   };
 
   for (const user of TEST_USERS) {
-    const orgIdStr =
-      user.preferred_org === "ardenwood"
-        ? ardenwoodOrgId
-        : user.preferred_org === "calmhaven"
-          ? calmhavenOrgId
-          : defaultOrgId;
+    const orgIdStr = user.preferred_org === "calmhaven" ? calmhavenOrgId : defaultOrgId;
     const orgIdSql = user.platform_role === "gridmaster" ? "NULL" : `'${orgIdStr}'`;
 
     await db.query(`
@@ -3339,8 +3322,8 @@ async function main() {
   // co-worker: copy that donor's focus areas (an employee with no focus area
   // is off-schedule entirely and never renders in the grid) and replay their
   // published cells. Cloning rather than generating keeps this valid for all
-  // seven tenants, including Calm Haven and Arden Wood whose shifts come from
-  // SQL files with no assignment data left in scope here. Donors are paired
+  // six tenants, including Calm Haven whose shifts come from a SQL file with no
+  // assignment data left in scope here. Donors are paired
   // round-robin per org so the accounts get visibly different schedules.
   // Runs before the publish_history backfill below so the recorded range
   // covers these cells too.
@@ -3463,7 +3446,7 @@ async function main() {
   console.log(`    ✓ ${requestCount} shift requests seeded`);
 
   console.log(
-    `\n✅ All 7 tenants + ${TEST_USERS.length} test users + memberships seeded successfully!`,
+    `\n✅ All 6 tenants + ${TEST_USERS.length} test users + memberships seeded successfully!`,
   );
   await db.end();
   process.exit(0);
