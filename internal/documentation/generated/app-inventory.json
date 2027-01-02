@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:7f79e770f9aa8ee8477b201252ead745b61a0202b307c4f16bd5b8f01a1b0f55",
+  "sourceDigest": "sha256:60971706afd0196d59cc093d322dc123f8a3f03a19bd2a6c4a7cdbdfb5ac5948",
   "webRoutes": [
     {
       "id": "web:/",
@@ -8259,6 +8259,9 @@
         },
         {
           "path": "e2e/live-updates.spec.ts"
+        },
+        {
+          "path": "e2e/paste-waits-for-save.spec.ts"
         },
         {
           "path": "e2e/platform-switches.spec.ts"

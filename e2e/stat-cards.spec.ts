@@ -14,7 +14,7 @@ import { loginAsQaSuperAdmin } from "./helpers/auth";
 
 const port = process.env.PORT || 3000;
 const baseDomain = process.env.NEXT_PUBLIC_BASE_DOMAIN || "localhost";
-const organizationOrigin = `http://ardenwood.${baseDomain}:${port}`;
+const organizationOrigin = `http://calmhaven.${baseDomain}:${port}`;
 
 // A card that only diverges once a long label wraps stays equal at desktop
 // width, so the narrow viewport is load-bearing rather than redundant.

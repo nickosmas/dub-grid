@@ -10,7 +10,7 @@ import {
 const port = process.env.PORT || 3000;
 const baseDomain = process.env.NEXT_PUBLIC_BASE_DOMAIN || "localhost";
 const apexOrigin = `http://${baseDomain}:${port}`;
-const organizationOrigin = `http://ardenwood.${baseDomain}:${port}`;
+const organizationOrigin = `http://calmhaven.${baseDomain}:${port}`;
 
 // Split by what each entry needs, not by position: removing a public entry
 // used to shift the first signed-in route into the signed-out pass.

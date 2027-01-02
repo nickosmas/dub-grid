@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 // Seeded by seed.ts (run in CI via `npx tsx seed.ts`, see .github/workflows/e2e.yml)
-// as a super_admin whose preferred_org is "ardenwood" (see seed.ts's TEST_USERS
+// as a super_admin whose preferred_org is "calmhaven" (see seed.ts's TEST_USERS
 // entry, "qa-super_admin (integration tests)") — never use a real/personal
 // account for scripted verification.
 export const QA_SUPER_ADMIN_EMAIL = "qa-super-admin@dubgrid.test";
@@ -20,7 +20,6 @@ export const QA_MFA_EMAIL_BY_BROWSER = {
 
 const PORT = process.env.PORT || 3000;
 const BASE_DOMAIN = process.env.NEXT_PUBLIC_BASE_DOMAIN || "localhost";
-const QA_SUPER_ADMIN_ORIGIN = `http://ardenwood.${BASE_DOMAIN}:${PORT}`;
 export const QA_CALM_HAVEN_ORIGIN = `http://calmhaven.${BASE_DOMAIN}:${PORT}`;
 // The login route refuses a gridmaster on any organization host; the platform
 // portal has its own host and sign-in form.
@@ -227,7 +226,7 @@ export async function loginAsQaGridmaster(page: Page): Promise<void> {
 /** Logs in as the original seeded QA super admin used by existing specs. */
 export async function loginAsQaSuperAdmin(
   page: Page,
-  origin = QA_SUPER_ADMIN_ORIGIN,
+  origin = QA_CALM_HAVEN_ORIGIN,
 ): Promise<void> {
   await loginAsQaAccount(page, QA_SUPER_ADMIN_EMAIL, origin);
 }
