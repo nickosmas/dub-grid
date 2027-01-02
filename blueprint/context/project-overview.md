@@ -692,7 +692,7 @@ one it names.
 
 ### Shift, job and absence colors (owner, 2027-01-01)
 
-- There are 30 presets and no custom color: 18 Deeper and 12 Lighter, all soft,
+- There are 30 presets and no custom color: 18 Standard and 12 Lighter, all soft,
   every two easy to tell apart in light and dark (`colors.test.ts`,
   `pill-colors.test.ts`). The server saves only a preset.
 - A swatch is marked with the code of what already uses its color, or a dot when

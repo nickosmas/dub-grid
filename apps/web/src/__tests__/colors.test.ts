@@ -72,9 +72,9 @@ describe("colors", () => {
     expect(normalizePresetBg("#2f7d6d")).toBe("#2F7D6D");
   });
 
-  it("offers 18 deeper and 12 lighter colors, slate first", () => {
+  it("offers 18 standard and 12 lighter colors, slate first", () => {
     expect(PREDEFINED_COLOR_GROUPS.map((group) => [group.label, group.colors.length])).toEqual([
-      ["Deeper", 18],
+      ["Standard", 18],
       ["Lighter", 12],
     ]);
     expect(PREDEFINED_COLORS[0]?.id).toBe("slate");

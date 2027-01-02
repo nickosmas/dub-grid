@@ -23,8 +23,8 @@ type ColorGroup = {
 // 220 moved every saved color onto these, so changing one needs a migration too.
 const PREDEFINED_COLOR_SECTIONS: ColorGroup[] = [
   {
-    id: "deeper",
-    label: "Deeper",
+    id: "standard",
+    label: "Standard",
     colors: [
       { id: "slate", name: "Slate", bg: "#E2E8F0" },
       { id: "gray", name: "Gray", bg: "#C9CBCD" },
