@@ -21,6 +21,7 @@ import {
 } from "@/lib/job-placement";
 import { isDefaultShiftSystemJob, isRegularStaffSystemJob } from "@/lib/system-jobs";
 import { satisfiesCertificationRequirement } from "@/lib/credential-requirements";
+import type { QualificationGap } from "@/lib/qualification-gap";
 
 type EmployeeEligibilityInput = Pick<Employee, "certificationId" | "focusAreaIds" | "roleIds">;
 
@@ -362,45 +363,6 @@ export function compareJobsByQualificationSeniority(
   return left.name.localeCompare(right.name);
 }
 
-function formatRequirementList(requirements: string[]): string {
-  if (requirements.length === 0) {
-    return "qualification requirements";
-  }
-  if (requirements.length === 1) {
-    return requirements[0]!;
-  }
-  if (requirements.length === 2) {
-    return `${requirements[0]} and ${requirements[1]}`;
-  }
-  const lastRequirement = requirements[requirements.length - 1]!;
-  return `${requirements.slice(0, -1).join(", ")}, and ${lastRequirement}`;
-}
-
-function getRequirementNames(
-  ids: number[],
-  nameMap: Map<number, string> | undefined,
-): string[] | null {
-  const names = ids.map((id) => nameMap?.get(id)?.trim() ?? "").filter((name) => name.length > 0);
-
-  if (names.length !== ids.length || names.length === 0) {
-    return null;
-  }
-
-  return names;
-}
-
-export function formatShiftAssignmentDisqualificationMessage(input: {
-  employeeName: string;
-  assignmentLabel: string;
-  reasons: string[];
-}): string {
-  const base = `${input.employeeName} can't take ${input.assignmentLabel}`;
-  if (input.reasons.length === 0) {
-    return `${base}.`;
-  }
-  return `${base} because this assignment requires ${formatRequirementList(input.reasons)}.`;
-}
-
 export function getShiftAbbr(shift: ShiftCategory | null | undefined): string | null {
   if (!shift) return null;
   if (shift.abbr?.trim()) return shift.abbr.trim();
@@ -620,81 +582,37 @@ export function isEmployeeQualifiedForJob(
   return rolesOk && certificationsOk;
 }
 
-export function getAssignableShiftDisqualificationReasons(
+/** What keeps someone from a shift, or null when they can take it. */
+export function getAssignableShiftQualificationGap(
   emp: EmployeeEligibilityInput,
   input: {
     shift: Pick<ShiftCategory, "focusAreaId" | "name"> | null;
     job: Pick<
       JobDefinition,
-      "name" | "eligibleRoleIds" | "requiredCertificationIds" | "eligibilityMode"
+      "eligibleRoleIds" | "requiredCertificationIds" | "eligibilityMode"
     > | null;
     fallbackRequiredCertificationIds?: number[];
-    focusAreaNames?: Map<number, string>;
-    roleNames?: Map<number, string>;
-    certificationNames?: Map<number, string>;
     orgRoles?: NamedItem[];
-    certifications?: NamedItem[];
   },
-): string[] {
-  const reasons: string[] = [];
+): QualificationGap | null {
+  const fallbackIds = input.fallbackRequiredCertificationIds ?? [];
+  const areaId = input.shift?.focusAreaId ?? null;
+  const missesArea = !!areaId && !emp.focusAreaIds.includes(areaId);
+  const missesJob = !isEmployeeQualifiedForJob(emp, input.job, fallbackIds, input.orgRoles);
+  if (!missesArea && !missesJob) return null;
 
-  if (input.shift?.focusAreaId && !emp.focusAreaIds.includes(input.shift.focusAreaId)) {
-    const focusAreaName = input.focusAreaNames?.get(input.shift.focusAreaId)?.trim() ?? "";
-    reasons.push(
-      focusAreaName.length > 0
-        ? `the ${focusAreaName} schedule area`
-        : "the required schedule area",
-    );
-  }
-
-  const eligibleRoleIds = getScheduleEligibleRoleIds(input.job, input.orgRoles);
-  const roleReason = (() => {
-    if (!eligibleRoleIds.length) {
-      return null;
-    }
-
-    const roleNames = getRequirementNames(eligibleRoleIds, input.roleNames);
-    return satisfiesCertificationRequirement({
-      heldIds: emp.roleIds,
-      requiredIds: eligibleRoleIds,
-    })
-      ? null
-      : roleNames
-        ? `the ${roleNames.join(" or ")} role`
-        : "an eligible role";
-  })();
-
-  const requiredCertificationIds = input.job?.requiredCertificationIds?.length
+  const roleIds = getScheduleEligibleRoleIds(input.job, input.orgRoles);
+  const certificationIds = input.job?.requiredCertificationIds?.length
     ? input.job.requiredCertificationIds
-    : (input.fallbackRequiredCertificationIds ?? []);
-  const certificationReason = !satisfiesCertificationRequirement({
-    heldIds: [emp.certificationId ?? null],
-    requiredIds: requiredCertificationIds,
-  })
-    ? (() => {
-        const certificationNames = getRequirementNames(
-          requiredCertificationIds,
-          input.certificationNames,
-        );
-        return certificationNames
-          ? `${certificationNames.join(" or ")} certification`
-          : "a required certification";
-      })()
-    : null;
-
-  if (roleReason && certificationReason) {
-    if (getJobEligibilityMode(input.job) === "or") {
-      reasons.push(`${roleReason} or ${certificationReason}`);
-    } else {
-      reasons.push(roleReason, certificationReason);
-    }
-  } else if (roleReason) {
-    reasons.push(roleReason);
-  } else if (certificationReason) {
-    reasons.push(certificationReason);
-  }
-
-  return reasons;
+    : fallbackIds;
+  const unmet = (heldIds: Array<number | null>, requiredIds: number[]) =>
+    missesJob && !satisfiesCertificationRequirement({ heldIds, requiredIds }) ? requiredIds : [];
+  return {
+    areaId: missesArea ? areaId : null,
+    roleIds: unmet(emp.roleIds, roleIds),
+    certificationIds: unmet([emp.certificationId ?? null], certificationIds),
+    either: getJobEligibilityMode(input.job) === "or",
+  };
 }
 
 export function isEmployeeQualifiedForAssignableShift(
@@ -921,37 +839,26 @@ export function isEmployeeQualifiedForAssignmentDefinition(
   });
 }
 
-export function getAssignmentDefinitionDisqualificationReasons(
+export function getAssignmentDefinitionQualificationGap(
   emp: EmployeeEligibilityInput,
   input: {
     assignment: AssignmentDefinition;
     shiftCategories: ShiftCategory[];
     jobs: JobDefinition[];
     orgRoles?: NamedItem[];
-    certifications?: NamedItem[];
-    focusAreaNames?: Map<number, string>;
-    roleNames?: Map<number, string>;
-    certificationNames?: Map<number, string>;
   },
-): string[] {
+): QualificationGap | null {
   const shiftId = input.assignment.shiftId ?? input.assignment.categoryId ?? null;
-  const shift =
-    shiftId != null
-      ? (input.shiftCategories.find((candidate) => candidate.id === shiftId) ?? null)
-      : null;
-  const job =
-    input.assignment.jobId != null
-      ? (input.jobs.find((candidate) => candidate.id === input.assignment.jobId) ?? null)
-      : null;
-
-  return getAssignableShiftDisqualificationReasons(emp, {
-    shift,
-    job,
+  return getAssignableShiftQualificationGap(emp, {
+    shift:
+      shiftId != null
+        ? (input.shiftCategories.find((candidate) => candidate.id === shiftId) ?? null)
+        : null,
+    job:
+      input.assignment.jobId != null
+        ? (input.jobs.find((candidate) => candidate.id === input.assignment.jobId) ?? null)
+        : null,
     fallbackRequiredCertificationIds: input.assignment.requiredCertificationIds ?? [],
-    focusAreaNames: input.focusAreaNames,
     orgRoles: input.orgRoles,
-    certifications: input.certifications,
-    roleNames: input.roleNames,
-    certificationNames: input.certificationNames,
   });
 }
