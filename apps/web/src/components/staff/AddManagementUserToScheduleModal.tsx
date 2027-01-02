@@ -246,7 +246,6 @@ export function AddManagementUserToScheduleModal({
                     key={focusArea.id}
                     selected={active}
                     onClick={() => toggleFocusArea(focusArea.id)}
-                    padding="5px 12px"
                   >
                     {focusArea.name}
                   </SelectableTag>
@@ -279,7 +278,6 @@ export function AddManagementUserToScheduleModal({
                   key={role.id}
                   selected={roleIds.includes(role.id)}
                   onClick={() => toggleRole(role.id)}
-                  padding="5px 12px"
                 >
                   {role.name}
                 </SelectableTag>

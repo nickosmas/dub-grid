@@ -1,4 +1,4 @@
-import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
@@ -65,197 +65,180 @@ function renderModal(
   return { onAdd, onClose };
 }
 
-// The component renders 3 rows by default. Each row has first/last name inputs.
-// Focus area buttons appear per-row. We scope row interactions by index.
-// Modal uses createPortal to document.body, so always query document.body.
-function getFirstNameInputs() {
-  return Array.from(
-    document.body.querySelectorAll<HTMLInputElement>('input[placeholder="First name"]'),
-  );
+const firstName = () => screen.getByRole("textbox", { name: /First name/ });
+const lastName = () => screen.getByRole("textbox", { name: /Last name/ });
+const email = () => screen.getByRole("textbox", { name: "Email" });
+const another = () => screen.getByRole("button", { name: "Add another person" });
+const submit = () => screen.getByRole("button", { name: /^Add (person|\d+ (person|people))$/ });
+const area = (name: string) => screen.getByRole("button", { name });
+
+async function enter(first: string, last: string, address?: string) {
+  await userEvent.type(firstName(), first);
+  await userEvent.type(lastName(), last);
+  if (address) await userEvent.type(email(), address);
 }
-function getLastNameInputs() {
-  return Array.from(
-    document.body.querySelectorAll<HTMLInputElement>('input[placeholder="Last name"]'),
-  );
+
+/** Jane, entered, with Omar's form open after her. */
+async function enterJaneAndOmar() {
+  await enter("Jane", "Doe", "jane@calmhaven.org");
+  await userEvent.click(another());
+  await enter("Omar", "Ali", "omar@calmhaven.org");
 }
 
 describe("AddEmployeeModal", () => {
-  describe("Rendering", () => {
-    it("renders first name inputs with 'First name' placeholder (one per default row)", () => {
-      render(
-        <AddEmployeeModal
-          focusAreas={focusAreas}
-          certifications={defaultCertifications}
-          onAdd={vi.fn()}
-          onClose={vi.fn()}
-        />,
-      );
-      const inputs = getFirstNameInputs();
-      // 3 rows by default
-      expect(inputs.length).toBeGreaterThanOrEqual(1);
-      expect(inputs[0]).toBeInTheDocument();
-    });
-
-    it("renders designation selects (one per default row)", () => {
-      renderModal();
-      // CustomSelect renders buttons; the default certification option shows "None" or similar
-      const certButtons = screen.getAllByRole("button", { name: /None|—/ });
-      expect(certButtons.length).toBeGreaterThanOrEqual(1);
-    });
-
-    it("renders focus area toggle buttons for each focus area (in at least the first row)", () => {
-      render(
-        <AddEmployeeModal
-          focusAreas={focusAreas}
-          certifications={defaultCertifications}
-          onAdd={vi.fn()}
-          onClose={vi.fn()}
-        />,
-      );
-      // At minimum one "North" and one "South" button should be present (per-row)
-      const northBtns = Array.from(document.body.querySelectorAll("button")).filter(
-        (b) => b.textContent === "North",
-      );
-      const southBtns = Array.from(document.body.querySelectorAll("button")).filter(
-        (b) => b.textContent === "South",
-      );
-      expect(northBtns.length).toBeGreaterThanOrEqual(1);
-      expect(southBtns.length).toBeGreaterThanOrEqual(1);
-    });
-
-    it("renders Add staff members submit button", () => {
-      renderModal();
-      // Button text is dynamic: "Add staff members" when no valid rows, or "Add N Staff Member(s)"
-      const btn = screen.getByRole("button", { name: /Add.*Staff Member/i });
-      expect(btn).toBeInTheDocument();
-    });
-  });
-
   describe("Validation", () => {
-    it("clicking submit with all empty names does NOT call onAdd", async () => {
-      const { onAdd } = renderModal();
-      const submitBtn = screen.getByRole("button", { name: /Add.*Staff Member/i });
-      await userEvent.click(submitBtn);
-      expect(onAdd).not.toHaveBeenCalled();
+    it("starts with one form, ready for a name", () => {
+      renderModal();
+      expect(screen.getByRole("dialog", { name: "Add staff" })).toBeInTheDocument();
+      expect(screen.getAllByRole("textbox", { name: /First name/ })).toHaveLength(1);
+      expect(screen.queryByRole("button", { name: /^Remove/ })).not.toBeInTheDocument();
+      expect(submit()).toBeDisabled();
+      expect(screen.getByText("Enter a first and last name.")).toBeInTheDocument();
     });
 
-    it("clicking submit with only a first name does NOT call onAdd", async () => {
+    it("says what is missing while it can't be added", async () => {
       const { onAdd } = renderModal();
-      const firstNameInputs = getFirstNameInputs();
+      await userEvent.type(firstName(), "Owen");
+      expect(screen.getByRole("status")).toHaveTextContent("Owen needs a last name.");
 
-      await userEvent.type(firstNameInputs[0], "Alice");
-
-      const submitBtn = screen.getByRole("button", { name: /Add.*Staff Member/i });
-      await userEvent.click(submitBtn);
-      expect(onAdd).not.toHaveBeenCalled();
-    });
-
-    it("clicking submit with name but no focus areas selected does NOT call onAdd", async () => {
-      const onAdd = vi.fn();
-      const onClose = vi.fn();
-      render(
-        <AddEmployeeModal
-          focusAreas={focusAreas}
-          certifications={defaultCertifications}
-          onAdd={onAdd}
-          onClose={onClose}
-        />,
+      await userEvent.click(area("North"));
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Owen needs a last name and a schedule area.",
       );
-
-      const firstNameInputs = getFirstNameInputs();
-      const lastNameInputs = getLastNameInputs();
-      await userEvent.type(firstNameInputs[0], "Alice");
-      await userEvent.type(lastNameInputs[0], "Smith");
-
-      // Deselect North (selected by default) in the first row
-      const allNorthBtns = Array.from(document.body.querySelectorAll("button")).filter(
-        (b) => b.textContent === "North",
-      );
-      await userEvent.click(allNorthBtns[0]);
-
-      const submitBtn = screen.getByRole("button", { name: /Add.*Staff Member/i });
-      await userEvent.click(submitBtn);
+      await userEvent.click(submit());
       expect(onAdd).not.toHaveBeenCalled();
     });
 
     it("rejects numeric-only names and shows inline validation", async () => {
       const { onAdd } = renderModal();
-      const firstNameInputs = getFirstNameInputs();
-      const lastNameInputs = getLastNameInputs();
-
-      await userEvent.type(firstNameInputs[0], "123");
-      await userEvent.type(lastNameInputs[0], "456");
-
+      await enter("123", "456");
       expect(screen.getByText("First name must include at least one letter")).toBeInTheDocument();
       expect(screen.getByText("Last name must include at least one letter")).toBeInTheDocument();
-
-      const submitBtn = screen.getByRole("button", { name: /Add.*Staff Member/i });
-      expect(submitBtn).toHaveAttribute("aria-disabled", "true");
-      await userEvent.click(submitBtn);
+      expect(submit()).toBeDisabled();
+      await userEvent.click(submit());
       expect(onAdd).not.toHaveBeenCalled();
+    });
+
+    it("holds everyone back while one person is unfinished", async () => {
+      renderModal();
+      await enter("Jane", "Doe");
+      await userEvent.click(another());
+      await userEvent.type(firstName(), "Owen");
+      expect(submit()).toHaveTextContent("Add 2 people");
+      expect(submit()).toBeDisabled();
+
+      await userEvent.click(screen.getByRole("button", { name: "Edit Jane Doe" }));
+      expect(screen.getByText("Needs a last name")).toBeInTheDocument();
     });
   });
 
   describe("Submission", () => {
-    it("valid submission calls onAdd with correct shape (array of employees, no id or seniority)", async () => {
-      const onAdd = vi.fn();
-      render(
-        <AddEmployeeModal
-          focusAreas={focusAreas}
-          certifications={defaultCertifications}
-          onAdd={onAdd}
-          onClose={vi.fn()}
-        />,
-      );
-      const firstNameInputs = getFirstNameInputs();
-      const lastNameInputs = getLastNameInputs();
-      await userEvent.type(firstNameInputs[0], "Alice");
-      await userEvent.type(lastNameInputs[0], "Smith");
-
-      const submitBtn = screen.getByRole("button", { name: /Add.*Staff Member/i });
-      await userEvent.click(submitBtn);
+    it("adds one person with the whole record, and no id or seniority", async () => {
+      const { onAdd } = renderModal();
+      await enter("Alice", "Smith");
+      await userEvent.click(area("South"));
+      await userEvent.click(submit());
 
       expect(onAdd).toHaveBeenCalledOnce();
-      // onAdd is called with an array
-      const calledWithArg = onAdd.mock.calls[0][0];
-      expect(Array.isArray(calledWithArg)).toBe(true);
-      expect(calledWithArg.length).toBeGreaterThanOrEqual(1);
-      const firstEmployee = calledWithArg[0];
-      expect(firstEmployee).toEqual(
-        expect.objectContaining({
+      const [people, invites] = onAdd.mock.calls[0];
+      expect(people).toEqual([
+        {
           firstName: "Alice",
           lastName: "Smith",
           employmentType: "full_time",
-          focusAreaIds: expect.any(Array),
-          roleIds: expect.any(Array),
-          phone: expect.any(String),
-          email: expect.any(String),
-          contactNotes: expect.any(String),
-        }),
-      );
-      expect(firstEmployee).toHaveProperty("certificationId");
-      expect(firstEmployee).not.toHaveProperty("id");
-      expect(firstEmployee).not.toHaveProperty("seniority");
+          certificationId: null,
+          focusAreaIds: [1, 2],
+          roleIds: [],
+          phone: "",
+          email: "",
+          firstDay: null,
+          contactNotes: "",
+          status: "active",
+          statusChangedAt: null,
+          statusNote: "",
+          userId: null,
+          departmentIds: [],
+          deptAdminIds: [],
+          version: 0,
+        },
+      ]);
+      expect(invites).toEqual([]);
+    });
+  });
+
+  describe("Several people", () => {
+    it("folds the person before and carries over where they work", async () => {
+      const { onAdd } = renderModal();
+      await enter("Priya", "Raman");
+      await userEvent.click(area("South"));
+      await userEvent.click(screen.getByRole("button", { name: "Certification" }));
+      await userEvent.click(screen.getByRole("option", { name: "CSN II" }));
+      await userEvent.click(another());
+
+      expect(
+        screen.getByText("North, South · CSN II · Full-time · No invitation"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("Schedule areas and certification copied from Priya Raman."),
+      ).toBeInTheDocument();
+      expect(firstName()).toHaveFocus();
+
+      // Once they differ, they are no longer a copy.
+      await userEvent.click(area("North"));
+      expect(screen.queryByText(/copied from/)).not.toBeInTheDocument();
+
+      await enter("Owen", "Lee");
+      expect(submit()).toHaveTextContent("Add 2 people");
+      await userEvent.click(submit());
+      expect(
+        onAdd.mock.calls[0][0].map((person: Record<string, unknown>) => [
+          person.firstName,
+          person.focusAreaIds,
+          person.certificationId,
+        ]),
+      ).toEqual([
+        ["Priya", [1, 2], 3],
+        ["Owen", [2], 3],
+      ]);
+    });
+
+    it("opens an entered person again and keeps what was typed for the other", async () => {
+      renderModal();
+      await enterJaneAndOmar();
+      await userEvent.click(screen.getByRole("button", { name: "Edit Jane Doe" }));
+      expect(firstName()).toHaveValue("Jane");
+      await userEvent.click(screen.getByRole("button", { name: "Edit Omar Ali" }));
+      expect(firstName()).toHaveValue("Omar");
+    });
+
+    it("ignores an empty form, never stacks a second, and removes it without asking", async () => {
+      renderModal();
+      await enter("Jane", "Doe");
+      await userEvent.click(another());
+      expect(submit()).toHaveTextContent("Add 1 person");
+      expect(submit()).toBeEnabled();
+
+      await userEvent.click(screen.getByRole("button", { name: "Edit Jane Doe" }));
+      await userEvent.click(another());
+      expect(screen.getAllByRole("button", { name: /^Remove/ })).toHaveLength(2);
+
+      await userEvent.click(screen.getByRole("button", { name: "Remove person 2" }));
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      expect(firstName()).toHaveValue("Jane");
     });
   });
 
   describe("Invites", () => {
     it("adds people without inviting them while email is switched off", async () => {
-      vi.mocked(useClientFeatureFlags).mockReturnValue({
-        ...ALL_ON,
-        email: false,
-      });
+      vi.mocked(useClientFeatureFlags).mockReturnValue({ ...ALL_ON, email: false });
       try {
         const { onAdd } = renderModal();
-        await userEvent.type(getFirstNameInputs()[0]!, "Jane");
-        await userEvent.type(getLastNameInputs()[0]!, "Doe");
-        await userEvent.type(getEmailInputs()[0]!, "jane@calmhaven.org");
-
+        await enter("Jane", "Doe", "jane@calmhaven.org");
         const invite = screen.getByRole("checkbox", { name: /Invite to the app/ });
         expect(invite).not.toBeChecked();
         expect(invite).toBeDisabled();
         expect(screen.getByText(/We can't send invitations right now/)).toBeInTheDocument();
-        await userEvent.click(screen.getByRole("button", { name: /^Add 1/ }));
+        await userEvent.click(submit());
         expect(onAdd.mock.calls[0][1]).toEqual([]);
       } finally {
         vi.mocked(useClientFeatureFlags).mockReset();
@@ -263,209 +246,114 @@ describe("AddEmployeeModal", () => {
       }
     });
 
-    function getEmailInputs() {
-      return Array.from(
-        document.body.querySelectorAll<HTMLInputElement>('input[placeholder="name@example.com"]'),
-      );
-    }
-
     it("invites only the people ticked, each with their access role", async () => {
       const { onAdd } = renderModal({ canGrantElevatedRoles: true });
-      const firstNames = getFirstNameInputs();
-      const lastNames = getLastNameInputs();
-      const emails = getEmailInputs();
-      for (const [index, name] of ["Jane", "Omar", "Ruth"].entries()) {
-        await userEvent.type(firstNames[index]!, name);
-        await userEvent.type(lastNames[index]!, "Doe");
-      }
-      await userEvent.type(emails[0]!, "jane@calmhaven.org");
-      await userEvent.type(emails[1]!, "omar@calmhaven.org");
-
+      await enterJaneAndOmar();
+      await userEvent.click(screen.getByRole("checkbox", { name: "Invite to the app" }));
+      await userEvent.click(another());
+      await enter("Ruth", "Doe");
       // Ruth has no email, so she gets no invite option.
-      const inviteBoxes = screen.getAllByRole("checkbox", { name: /Invite to the app/ });
-      expect(inviteBoxes).toHaveLength(2);
-      await userEvent.click(inviteBoxes[1]!);
+      expect(screen.queryByRole("checkbox", { name: "Invite to the app" })).not.toBeInTheDocument();
 
+      await userEvent.click(screen.getByRole("button", { name: "Edit Jane Doe" }));
       await userEvent.click(screen.getByRole("button", { name: "Access role" }));
       await userEvent.click(screen.getByRole("option", { name: "Admin" }));
 
-      expect(screen.getByText("We'll email 1 invite.")).toBeInTheDocument();
-      await userEvent.click(screen.getByRole("button", { name: "Add 3 & invite 1" }));
-
+      expect(screen.getByRole("status")).toHaveTextContent("We'll email 1 invitation.");
+      await userEvent.click(submit());
       expect(onAdd.mock.calls[0][0]).toHaveLength(3);
       expect(onAdd.mock.calls[0][1]).toEqual([{ email: "jane@calmhaven.org", role: "admin" }]);
     });
 
     it("lets an Admin invite as a User only, and says why (F-238)", async () => {
       const { onAdd } = renderModal();
-      await userEvent.type(getFirstNameInputs()[0]!, "Jane");
-      await userEvent.type(getLastNameInputs()[0]!, "Doe");
-      await userEvent.type(getEmailInputs()[0]!, "jane@calmhaven.org");
-
-      expect(screen.queryByRole("button", { name: "Access role" })).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: "Set everyone's access role" }),
-      ).not.toBeInTheDocument();
+      await enterJaneAndOmar();
+      expect(screen.queryByRole("button", { name: /^Access role/ })).not.toBeInTheDocument();
       expect(
         screen.getByText("Only a Super Admin can invite someone as an Admin."),
       ).toBeInTheDocument();
 
-      await userEvent.click(screen.getByRole("button", { name: "Add 1 & invite 1" }));
-      expect(onAdd.mock.calls[0][1]).toEqual([{ email: "jane@calmhaven.org", role: "user" }]);
+      await userEvent.click(submit());
+      expect(onAdd.mock.calls[0][1]).toEqual([
+        { email: "jane@calmhaven.org", role: "user" },
+        { email: "omar@calmhaven.org", role: "user" },
+      ]);
     });
 
     it("sets everyone invited to one access role, which each can still change", async () => {
       const { onAdd } = renderModal({ canGrantElevatedRoles: true });
-      const firstNames = getFirstNameInputs();
-      const lastNames = getLastNameInputs();
-      const emails = getEmailInputs();
-      for (const [index, name] of ["Jane", "Omar"].entries()) {
-        await userEvent.type(firstNames[index]!, name);
-        await userEvent.type(lastNames[index]!, "Doe");
-        await userEvent.type(emails[index]!, `${name.toLowerCase()}@calmhaven.org`);
-      }
-      const everyone = screen.getByRole("button", { name: "Set everyone's access role" });
-
+      await enterJaneAndOmar();
+      const everyone = screen.getByRole("button", { name: "Access role for everyone invited" });
       await userEvent.click(everyone);
       await userEvent.click(screen.getByRole("option", { name: "Admin" }));
-      const rowRoles = screen.getAllByRole("button", { name: "Access role" });
-      expect(rowRoles.map((button) => button.textContent)).toEqual(["Admin", "Admin"]);
+      const own = screen.getByRole("button", { name: "Access role" });
+      expect(own).toHaveTextContent("Admin");
+      expect(screen.getByText(/Invite as Admin/)).toBeInTheDocument();
 
-      await userEvent.click(rowRoles[1]!);
+      await userEvent.click(own);
       await userEvent.click(screen.getByRole("option", { name: "User" }));
       expect(everyone).toHaveTextContent("Mixed");
 
-      await userEvent.click(screen.getByRole("button", { name: "Add 2 & invite 2" }));
+      await userEvent.click(submit());
       expect(onAdd.mock.calls[0][1]).toEqual([
         { email: "jane@calmhaven.org", role: "admin" },
         { email: "omar@calmhaven.org", role: "user" },
       ]);
     });
 
-    it("shows the bulk invite controls only once they reach two people", async () => {
+    it("shows the controls for everyone only once they reach two people", async () => {
       renderModal({ canGrantElevatedRoles: true });
       const everyoneControls = () => [
         screen.queryByRole("checkbox", { name: "Invite everyone with an email" }),
-        screen.queryByRole("button", { name: "Set everyone's access role" }),
+        screen.queryByRole("button", { name: "Access role for everyone invited" }),
       ];
+      await enter("Jane", "Doe", "jane@calmhaven.org");
       expect(everyoneControls()).toEqual([null, null]);
 
-      await userEvent.type(getEmailInputs()[0]!, "jane@calmhaven.org");
-      expect(everyoneControls()).toEqual([null, null]);
-
-      await userEvent.type(getEmailInputs()[1]!, "omar@calmhaven.org");
+      await userEvent.click(another());
+      await enter("Omar", "Ali", "omar@calmhaven.org");
       expect(everyoneControls().every(Boolean)).toBe(true);
 
-      await userEvent.click(screen.getAllByRole("checkbox", { name: "Invite to the app" })[1]!);
-      expect(
-        screen.queryByRole("button", { name: "Set everyone's access role" }),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.getByRole("checkbox", { name: "Invite everyone with an email" }),
-      ).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("checkbox", { name: "Invite to the app" }));
+      expect(everyoneControls()[0]).toBeInTheDocument();
+      expect(everyoneControls()[1]).toBeNull();
     });
 
     it("ticks and clears everyone with an email at once", async () => {
-      renderModal();
-      await userEvent.type(getEmailInputs()[0]!, "jane@calmhaven.org");
-      await userEvent.type(getEmailInputs()[1]!, "omar@calmhaven.org");
+      const { onAdd } = renderModal();
+      await enterJaneAndOmar();
       const all = screen.getByRole("checkbox", { name: "Invite everyone with an email" });
       expect(all).toBeChecked();
 
       await userEvent.click(all);
-      for (const row of screen.getAllByRole("checkbox", { name: "Invite to the app" })) {
-        expect(row).not.toBeChecked();
-      }
       expect(all).not.toBeChecked();
-    });
-  });
-
-  describe("Toggles", () => {
-    it("clicking a focus area button selects it; resulting submission includes that focus area", async () => {
-      const onAdd = vi.fn();
-      render(
-        <AddEmployeeModal
-          focusAreas={focusAreas}
-          certifications={defaultCertifications}
-          onAdd={onAdd}
-          onClose={vi.fn()}
-        />,
-      );
-      const firstNameInputs = getFirstNameInputs();
-      const lastNameInputs = getLastNameInputs();
-      await userEvent.type(firstNameInputs[0], "Test");
-      await userEvent.type(lastNameInputs[0], "User");
-
-      // Click South in the first row to add it
-      const allSouthBtns = Array.from(document.body.querySelectorAll("button")).filter(
-        (b) => b.textContent === "South",
-      );
-      await userEvent.click(allSouthBtns[0]);
-
-      const submitBtn = screen.getByRole("button", { name: /Add.*Staff Member/i });
-      await userEvent.click(submitBtn);
-
-      const calledWithArg = onAdd.mock.calls[0][0];
-      expect(calledWithArg[0].focusAreaIds).toContain(2);
-    });
-
-    it("clicking a focus area button twice returns to original state", async () => {
-      const onAdd = vi.fn();
-      render(
-        <AddEmployeeModal
-          focusAreas={focusAreas}
-          certifications={defaultCertifications}
-          onAdd={onAdd}
-          onClose={vi.fn()}
-        />,
-      );
-      const firstNameInputs = getFirstNameInputs();
-      const lastNameInputs = getLastNameInputs();
-      await userEvent.type(firstNameInputs[0], "Test");
-      await userEvent.type(lastNameInputs[0], "User");
-
-      // North is selected by default in first row; click twice
-      const allNorthBtns = Array.from(document.body.querySelectorAll("button")).filter(
-        (b) => b.textContent === "North",
-      );
-      await userEvent.click(allNorthBtns[0]);
-      await userEvent.click(allNorthBtns[0]);
-
-      const submitBtn = screen.getByRole("button", { name: /Add.*Staff Member/i });
-      await userEvent.click(submitBtn);
-
-      const calledWithArg = onAdd.mock.calls[0][0];
-      expect(calledWithArg[0].focusAreaIds).toContain(1);
+      expect(screen.getByRole("checkbox", { name: "Invite to the app" })).not.toBeChecked();
+      expect(screen.getByRole("status")).toHaveTextContent("No invitations will be sent.");
+      await userEvent.click(submit());
+      expect(onAdd.mock.calls[0][1]).toEqual([]);
     });
   });
 
   describe("Close", () => {
-    it("clicking the close button calls onClose", async () => {
+    it("closes at once when nothing was typed", async () => {
       const { onClose } = renderModal();
+      await userEvent.click(area("South"));
       await userEvent.click(screen.getByRole("button", { name: "Close modal" }));
       await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     });
 
-    it("prompts before closing when rows have unsaved changes", async () => {
-      const user = userEvent.setup();
+    it("asks before losing what was typed", async () => {
       const { onClose } = renderModal();
+      await userEvent.type(firstName(), "Alice");
+      await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
-      await user.type(getFirstNameInputs()[0], "Alice");
-      await user.click(screen.getByRole("button", { name: "Close modal" }));
-
-      expect(
-        screen.getByRole("alertdialog", { name: /discard your changes/i }),
-      ).toBeInTheDocument();
+      const prompt = screen.getByRole("alertdialog", { name: /discard your changes/i });
       expect(onClose).not.toHaveBeenCalled();
+      await userEvent.click(within(prompt).getByRole("button", { name: /keep editing/i }));
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
 
-      await user.click(screen.getByRole("button", { name: /keep editing/i }));
-      expect(
-        screen.queryByRole("alertdialog", { name: /discard your changes/i }),
-      ).not.toBeInTheDocument();
-
-      await user.click(screen.getByRole("button", { name: "Close modal" }));
-      await user.click(screen.getByRole("button", { name: /^discard$/i }));
-
+      await userEvent.click(screen.getByRole("button", { name: "Close modal" }));
+      await userEvent.click(screen.getByRole("button", { name: /^discard$/i }));
       expect(onClose).toHaveBeenCalledOnce();
     });
   });

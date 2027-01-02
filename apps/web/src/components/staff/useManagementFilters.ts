@@ -5,16 +5,14 @@ import {
   getOrgRolePrivilegeRank,
 } from "@dubgrid/domain";
 import type { DirectoryPerson, OrganizationRole } from "@/types";
+import { getDirectoryAccountState, type StaffAccountState } from "./staff-account-state";
 
 /** Access tiers to keep; none ticked keeps everyone. */
 export type ManagementRoleFilter = readonly OrganizationRole[];
-/** Whether the invitation behind a roster row has been accepted yet. */
-export type ManagementInvitationState = "has_access" | "pending";
-/** Invitation states to keep; none ticked keeps everyone. */
-export type ManagementInvitationFilter = readonly ManagementInvitationState[];
+export type ManagementAccountFilter = readonly StaffAccountState[];
 export type ManagementSortKey = "name" | "access";
 
-/** What the roster's toolbar sort dropdown offers, matching the staff half's. */
+/** What a phone's sort dropdown offers, matching the staff half's. */
 export const MANAGEMENT_SORT_OPTIONS: { value: ManagementSortKey; label: string }[] = [
   { value: "name", label: "Sort: Name" },
   { value: "access", label: "Sort: Access role" },
@@ -22,14 +20,6 @@ export const MANAGEMENT_SORT_OPTIONS: { value: ManagementSortKey; label: string 
 
 /** Offered in the same order the access sort ranks them. */
 export const MANAGEMENT_ROLE_FILTERS: readonly OrganizationRole[] = ORG_ROLE_PRIVILEGE_ORDER;
-
-/**
- * A roster row whose invitation is still outstanding: invited, but with no
- * app access yet. The table's status column reads the same two fields.
- */
-export function isPendingManagementInvite(person: DirectoryPerson): boolean {
-  return person.invitationStatus !== null && !person.hasAppAccess;
-}
 
 function getFullName(person: DirectoryPerson): string {
   return `${person.firstName} ${person.lastName}`.trim() || person.email;
@@ -55,20 +45,32 @@ export function useManagementFilters({
 }) {
   const [deptFilterId, setDeptFilterId] = useState<number | null>(null);
   const [filterRole, setFilterRole] = useState<ManagementRoleFilter>([]);
-  const [filterInvitation, setFilterInvitation] = useState<ManagementInvitationFilter>([]);
-  const [sortKey, setSortKey] = useState<ManagementSortKey>("name");
+  const [filterAccount, setFilterAccount] = useState<ManagementAccountFilter>([]);
+  const [sortConfig, setSortConfig] = useState<{ key: ManagementSortKey; dir: "asc" | "desc" }>({
+    key: "name",
+    dir: "asc",
+  });
+  const { key: sortKey, dir: sortDir } = sortConfig;
+  /** Picking from the dropdown, which always lands ascending. */
+  const setSortKey = (key: ManagementSortKey) => setSortConfig({ key, dir: "asc" });
+  /** Clicking a heading, where a second click turns the order around. */
+  const handleSort = (key: ManagementSortKey) =>
+    setSortConfig((current) => ({
+      key,
+      dir: current.key === key && current.dir === "asc" ? "desc" : "asc",
+    }));
 
   const activeFilterCount = [
     deptFilterId !== null,
     filterRole.length > 0,
-    filterInvitation.length > 0,
+    filterAccount.length > 0,
   ].filter(Boolean).length;
   const hasActiveFilters = activeFilterCount > 0;
 
   function clearFilters() {
     setDeptFilterId(null);
     setFilterRole([]);
-    setFilterInvitation([]);
+    setFilterAccount([]);
   }
 
   const filteredUsers = useMemo(() => {
@@ -87,10 +89,7 @@ export function useManagementFilters({
         if (filterRole.length > 0 && !filterRole.includes(getEffectiveOrgRole(person.orgRole)))
           return false;
 
-        if (
-          filterInvitation.length > 0 &&
-          !filterInvitation.includes(isPendingManagementInvite(person) ? "pending" : "has_access")
-        )
+        if (filterAccount.length > 0 && !filterAccount.includes(getDirectoryAccountState(person)))
           return false;
 
         if (!query) return true;
@@ -101,21 +100,23 @@ export function useManagementFilters({
         );
       })
       .sort((left, right) => {
+        const direction = sortDir === "asc" ? 1 : -1;
         if (sortKey === "access") {
           const rankComparison =
             getOrgRolePrivilegeRank(left.orgRole) - getOrgRolePrivilegeRank(right.orgRole);
-          if (rankComparison !== 0) return rankComparison;
+          if (rankComparison !== 0) return rankComparison * direction;
         }
 
-        return getFullName(left).localeCompare(getFullName(right));
+        return getFullName(left).localeCompare(getFullName(right)) * direction;
       });
   }, [
     deptFilterId,
-    filterInvitation,
+    filterAccount,
     filterRole,
     managementUsers,
     searchEnabled,
     searchQuery,
+    sortDir,
     sortKey,
   ]);
 
@@ -124,10 +125,12 @@ export function useManagementFilters({
     setDeptFilterId,
     filterRole,
     setFilterRole,
-    filterInvitation,
-    setFilterInvitation,
+    filterAccount,
+    setFilterAccount,
     sortKey,
+    sortDir,
     setSortKey,
+    handleSort,
     filteredUsers,
     hasActiveFilters,
     activeFilterCount,

@@ -70,20 +70,32 @@ describe("useManagementFilters", () => {
 
     act(() => {
       result.current.setFilterRole(["admin"]);
-      result.current.setFilterInvitation(["pending"]);
+      result.current.setFilterAccount(["invited"]);
     });
 
     expect(ids(result.current.filteredUsers)).toEqual(["pending"]);
   });
 
-  it("keeps everyone when both invitation states are ticked, and clears to none", () => {
+  it("keeps everyone when both of the roster's account states are ticked, and clears to none", () => {
     const { result } = renderRoster();
 
-    act(() => result.current.setFilterInvitation(["has_access", "pending"]));
+    act(() => result.current.setFilterAccount(["linked", "invited"]));
     expect(result.current.filteredUsers).toHaveLength(4);
 
     act(() => result.current.clearFilters());
-    expect(result.current.filterInvitation).toEqual([]);
+    expect(result.current.filterAccount).toEqual([]);
     expect(result.current.hasActiveFilters).toBe(false);
+  });
+
+  it("turns the order around when the same heading is clicked again", () => {
+    const { result } = renderRoster();
+    act(() => result.current.handleSort("access"));
+    expect(result.current.filteredUsers[0].personId).toBe("super");
+
+    act(() => result.current.handleSort("access"));
+    expect(result.current.filteredUsers[0].personId).toBe("user");
+
+    act(() => result.current.setSortKey("access"));
+    expect(result.current.sortDir).toBe("asc");
   });
 });

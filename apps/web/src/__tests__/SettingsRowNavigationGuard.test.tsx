@@ -55,7 +55,7 @@ function renderRow() {
 }
 
 async function editTheRow() {
-  await userEvent.click(screen.getByText("V"));
+  await userEvent.click(screen.getByRole("button", { name: "Edit Vacation" }));
   const name = screen.getByPlaceholderText("e.g. Vacation");
   await userEvent.clear(name);
   await userEvent.type(name, "Holiday");

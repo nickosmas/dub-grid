@@ -5,11 +5,8 @@ import { CheckboxChoices, type CheckboxChoice } from "@/components/ui/checkbox-c
 import type { OrganizationRole } from "@/types";
 import { FilterField, FilterPanelShell } from "./FilterPanelShell";
 import { MANAGEMENT_ROLE_FILTERS } from "./useManagementFilters";
-import type {
-  ManagementInvitationFilter,
-  ManagementInvitationState,
-  ManagementRoleFilter,
-} from "./useManagementFilters";
+import type { ManagementAccountFilter, ManagementRoleFilter } from "./useManagementFilters";
+import { ACCOUNT_ITEMS, type StaffAccountState } from "./staff-account-state";
 
 const ACCESS_ROLE_ITEMS: CheckboxChoice<OrganizationRole>[] = MANAGEMENT_ROLE_FILTERS.map(
   (role) => ({ value: role, label: ORG_ROLE_LABELS[role] }),
@@ -19,7 +16,7 @@ const ACCESS_ROLE_ITEMS: CheckboxChoice<OrganizationRole>[] = MANAGEMENT_ROLE_FI
  * The management roster's filters. Deliberately not the staff panel: focus
  * areas, certifications and employment types describe scheduled staff, and a
  * roster row answers none of them. Administrative Teams stay on the toolbar's
- * segmented control, and sorting is the toolbar's dropdown.
+ * segmented control, and sorting is the table's headings.
  */
 export function ManagementFilterPopover({
   open,
@@ -27,33 +24,24 @@ export function ManagementFilterPopover({
   anchorRef,
   filterRole,
   onFilterRoleChange,
-  filterInvitation,
-  onFilterInvitationChange,
-  pendingCount,
+  filterAccount,
+  onFilterAccountChange,
   onClearAll,
   hasActiveFilters,
+  showAccountFilter,
 }: {
   open: boolean;
   onClose: () => void;
   anchorRef: HTMLElement | null;
   filterRole: ManagementRoleFilter;
   onFilterRoleChange: (value: OrganizationRole[]) => void;
-  filterInvitation: ManagementInvitationFilter;
-  onFilterInvitationChange: (value: ManagementInvitationState[]) => void;
-  pendingCount: number;
+  filterAccount: ManagementAccountFilter;
+  onFilterAccountChange: (value: StaffAccountState[]) => void;
   onClearAll: () => void;
   hasActiveFilters: boolean;
+  /** Only for viewers who are told whose account is whose. */
+  showAccountFilter: boolean;
 }) {
-  const invitationItems: CheckboxChoice<ManagementInvitationState>[] = [
-    { value: "has_access", label: "Has access" },
-    {
-      value: "pending",
-      label: "Invitation pending",
-      count: pendingCount,
-      countLabel: `${pendingCount} pending`,
-    },
-  ];
-
   return (
     <FilterPanelShell
       anchorRef={anchorRef}
@@ -73,17 +61,19 @@ export function ManagementFilterPopover({
           onChange={onFilterRoleChange}
         />
       </FilterField>
-      <FilterField
-        label="Invitation"
-        onClear={filterInvitation.length > 0 ? () => onFilterInvitationChange([]) : undefined}
-      >
-        <CheckboxChoices
-          aria-label="Invitation"
-          items={invitationItems}
-          value={filterInvitation}
-          onChange={onFilterInvitationChange}
-        />
-      </FilterField>
+      {showAccountFilter ? (
+        <FilterField
+          label="Account"
+          onClear={filterAccount.length > 0 ? () => onFilterAccountChange([]) : undefined}
+        >
+          <CheckboxChoices
+            aria-label="Account"
+            items={ACCOUNT_ITEMS}
+            value={filterAccount}
+            onChange={onFilterAccountChange}
+          />
+        </FilterField>
+      ) : null}
     </FilterPanelShell>
   );
 }

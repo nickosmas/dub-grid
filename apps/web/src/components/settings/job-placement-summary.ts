@@ -1,50 +1,71 @@
+import { capitalizeFirst } from "@dubgrid/domain";
 import { formatScheduleTimeRange } from "@dubgrid/schedule-core";
 
-interface Choice {
+interface Named {
   id: number;
   name: string;
 }
 
-/** One level of a job's placement: what can be chosen, what is, and its lower-case plural. */
-export interface PlacementLevel {
-  choices: readonly Choice[];
-  selectedIds: readonly number[];
-  plural: string;
+function uniqueNames(items: readonly Pick<Named, "name">[]): string[] {
+  return [...new Set(items.map((item) => item.name))];
+}
+
+/** "Skilled Nursing, Assisted Living". Names count once: each area has its own "Day Shift". */
+export function describePlaces(items: readonly Pick<Named, "name">[]): string {
+  return uniqueNames(items).join(", ");
+}
+
+/** "a role", "an area". Goes by the first letter, as an organization's own label may be anything. */
+export function withArticle(noun: string): string {
+  return `${/^[aeiou]/i.test(noun) ? "an" : "a"} ${noun}`;
+}
+
+function joinWithOr(names: readonly string[]): string {
+  return names.length < 2
+    ? (names[0] ?? "")
+    : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
+}
+
+/** The names behind a list's ids. One whose item is gone still limits the job, so it is still said. */
+function namesOf(ids: readonly number[], items: readonly Named[], noun: string): string[] {
+  const nameById = new Map(items.map((item) => [item.id, item.name]));
+  return uniqueNames(
+    ids.map((id) => ({ name: nameById.get(id) ?? `${withArticle(noun)} that was archived` })),
+  );
+}
+
+export interface JobEligibility {
+  eligibleRoleIds: readonly number[];
+  requiredCertificationIds: readonly number[];
+  eligibilityMode: "and" | "or";
 }
 
 /**
- * One part of a job's placement line: "No wings", the name when there is one,
- * "All wings" when every choice is ticked, otherwise a count ("2 wings").
- * Names count once: each focus area has its own "Day" shift.
+ * Who can work a job: "Anyone", "Supervisor or Mentor", "Anyone certified as
+ * JLCSN", or "Supervisor, or anyone certified as JLCSN". A list with nothing in
+ * it asks for nothing, whichever rule the job keeps.
  */
-export function summarizeSelection({ choices, selectedIds, plural }: PlacementLevel): string {
-  const wanted = new Set(selectedIds);
-  const chosen = choices.filter((choice) => wanted.has(choice.id));
-  const names = new Set(chosen.map((choice) => choice.name));
-  if (names.size === 0) return `No ${plural}`;
-  if (names.size === 1) return chosen[0].name;
-  if (chosen.length === choices.length) return `All ${plural}`;
-  return `${names.size} ${plural}`;
-}
-
-function isEmpty({ choices, selectedIds }: PlacementLevel): boolean {
-  const wanted = new Set(selectedIds);
-  return !choices.some((choice) => wanted.has(choice.id));
-}
-
-/**
- * "Nursing · 2 wings · All shifts". Each level's choices come from the one
- * before it, so the line stops at the first empty level ("Nursing · No wings"),
- * and a job with nothing chosen is "Not placed yet".
- */
-export function summarizePlacement(levels: readonly PlacementLevel[]): string {
-  if (levels.length === 0 || isEmpty(levels[0])) return "Not placed yet";
-  const parts: string[] = [];
-  for (const level of levels) {
-    parts.push(summarizeSelection(level));
-    if (isEmpty(level)) break;
-  }
-  return parts.join(" · ");
+export function describeWho(
+  job: JobEligibility,
+  org: {
+    roles: readonly Named[];
+    certifications: readonly Named[];
+    /** The organization's words for one of each, in lower case. */
+    roleNoun: string;
+    certificationNoun: string;
+  },
+): string {
+  const roles = joinWithOr(namesOf(job.eligibleRoleIds, org.roles, org.roleNoun));
+  const certifications = joinWithOr(
+    namesOf(job.requiredCertificationIds, org.certifications, org.certificationNoun),
+  );
+  if (!certifications) return capitalizeFirst(roles) || "Anyone";
+  // An organization that calls them licenses or credentials isn't "certified".
+  const holding = `${/certif/i.test(org.certificationNoun) ? "certified as" : "with"} ${certifications}`;
+  if (!roles) return `Anyone ${holding}`;
+  return job.eligibilityMode === "and"
+    ? `${capitalizeFirst(roles)}, and ${holding}`
+    : `${capitalizeFirst(roles)}, or anyone ${holding}`;
 }
 
 /** A general job's default timing, as the settings form holds it. */
@@ -75,11 +96,11 @@ export function hasGeneralJobTiming(timing: GeneralJobTiming): boolean {
   return Boolean(timing.defaultStartTime && timing.defaultEndTime) || durationMinutes(timing) > 0;
 }
 
-/** "9:00 AM - 5:00 PM", "8 hours", "3 hours 30 min", or "No set time". */
+/** "9:00 AM - 5:00 PM", "8 hours", "3 hours 30 min", or "No set hours". */
 export function summarizeGeneralJobTiming(timing: GeneralJobTiming): string {
   const range = formatScheduleTimeRange(timing.defaultStartTime, timing.defaultEndTime);
   if (range) return range;
   const totalMinutes = durationMinutes(timing);
   if (totalMinutes > 0) return formatDuration(totalMinutes);
-  return "No set time";
+  return "No set hours";
 }

@@ -1,26 +1,22 @@
 "use client";
 import type { PlannedChange, SuspensionDates } from "@/features/employees/client";
-import { ChevronRight } from "lucide-react";
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useSlideoverClose, useSlideoverEscape } from "@/hooks/useSlideoverClose";
 import { Button } from "@/components/Button";
-import { useTheme } from "next-themes";
-import Link from "next/link";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import type { AdminPermissions, OrganizationRole } from "@/types";
 import { AbsenceType, Employee, FocusArea, NamedItem, Invitation } from "@/types";
 import type { StepUpRun } from "@/hooks/useStepUpAction";
-import { canOffboardAtTier, isSelfAction } from "@dubgrid/domain";
+import { ADMINISTRATIVE_TEAM_LABELS, canOffboardAtTier, isSelfAction } from "@dubgrid/domain";
 import { useAuth } from "@/components/AuthProvider";
-import { getInitials, getEmployeeDisplayName } from "@/lib/utils";
+import { getEmployeeDisplayName } from "@/lib/utils";
 import { getEmployeeProfileHref, isCurrentUsersEmployee } from "@/lib/profile-links";
 import InlineEditEmployee, {
   type EditEmployeePanelHandle,
   type EditEmployeePanelProps,
 } from "@/components/EditEmployeePanel";
-import { CloseButton } from "@/components/ui/CloseButton";
 import { EditorActionRow } from "@/components/ui/editor-action-row";
 import { EDITOR_ACTION_LABELS, getEditorDismissLabel } from "@/components/ui/editor-action-labels";
 import { useUnsavedChangesPrompt } from "@/components/ui/use-unsaved-changes-prompt";
@@ -29,6 +25,13 @@ import { MemberAccessControls } from "./MemberAccessControls";
 import { AccessInsignia } from "./AccessInsignia";
 import { StaffPanelFooter } from "./StaffPanelFooter";
 import {
+  PermissionCount,
+  StaffPanelHeader,
+  StaffPanelLinkButton,
+  StaffPanelRow,
+  StaffPanelRows,
+} from "./StaffPanelParts";
+import {
   EmployeeStatusActions,
   StatusCardActions,
 } from "@/components/staff-detail/EmployeeStatusActions";
@@ -36,7 +39,7 @@ import { EmployeeStatusCard } from "@/components/staff-detail/EmployeeStatusCard
 import { InvitationCard } from "@/components/staff-detail/InvitationCard";
 import type { PersonAccountState } from "@/lib/person-account-state";
 import { StatusMarkIcon } from "@/components/staff-detail/StatusMarkIcon";
-import { getAvatarTypography, getAvatarTone, resolveAvatarSeed } from "@dubgrid/design-tokens";
+import { resolveAvatarSeed } from "@dubgrid/design-tokens";
 import { useIsInSandbox } from "@/hooks";
 
 interface StaffDetailPanelProps {
@@ -97,6 +100,8 @@ interface StaffDetailPanelProps {
   canManageManagementAccess?: boolean;
   hasManagementAccess?: boolean;
   hasPendingManagementInvite?: boolean;
+  /** The administrative teams they are on, by id, to name them beside Edit. */
+  administrativeTeamIds?: readonly number[];
   onManageManagementAccess?: (emp: Employee) => void;
   onRevoke?: (invitationId: string) => Promise<boolean> | boolean | void;
   onResend?: (invitationId: string) => Promise<boolean> | boolean | void;
@@ -140,20 +145,15 @@ export function StaffDetailPanel({
   canManageManagementAccess,
   hasManagementAccess,
   hasPendingManagementInvite,
+  administrativeTeamIds,
   onManageManagementAccess,
   onRevoke,
   onResend,
   onLockedEmailPress,
 }: StaffDetailPanelProps) {
   const { user: currentUser } = useAuth();
-  const { resolvedTheme } = useTheme();
   const isInSandbox = useIsInSandbox();
   const isSelf = isSelfAction(currentUser?.id, employee.userId);
-  const avatarTone = getAvatarTone(
-    resolveAvatarSeed(employee),
-    resolvedTheme === "dark",
-    employee.avatarColor,
-  );
   const scrollRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<EditEmployeePanelHandle>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -183,10 +183,11 @@ export function StaffDetailPanel({
   const showSendInviteAction = showInviteActions && !pendingInvitation;
   const showEmploymentStatusActions = canManageEmployees && !isSelf;
   const showPermissionsAction = Boolean(onPermissionsChange && orgRole === "admin");
-  const showPersonActionFooter = showPermissionsAction || showManagementAccessAction;
-  // Person actions are a single, predictable two-column grid. The final action
-  // spans both columns when the count is odd, so buttons remain symmetrical
-  // whether an organization exposes one, two, three, or more actions.
+  const isOnAdministrativeTeam = Boolean(hasManagementAccess || hasPendingManagementInvite);
+  const administrativeTeamNames = (departments ?? [])
+    .filter((department) => administrativeTeamIds?.includes(department.id))
+    .map((department) => department.name)
+    .join(", ");
   const profileHref = getEmployeeProfileHref(employee.id, employee.userId, currentUser?.id ?? null);
   // Only staff managers can open the full /people/[id] page (mirrors the
   // table's name-link gate); the self link just goes to /profile.
@@ -288,119 +289,39 @@ export function StaffDetailPanel({
       />
       <div
         {...panelProps}
-        className={`dg-panel dg-panel--wide${closing ? " closing" : ""}`}
+        className={`dg-panel${closing ? " closing" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-label="Staff detail"
       >
-        {/* Panel header */}
-        <div className="staff-detail-header">
-          <CloseButton
-            size="lg"
-            className="staff-detail-header__close"
-            onClick={handleRequestClose}
-            aria-label="Close detail panel"
-          />
-
-          {/* Profile card area */}
-          <div className="staff-detail-header__profile">
-            <div
-              style={{
-                ...getAvatarTypography(44),
-                width: 44,
-                height: 44,
-                borderRadius: "50%",
-                background: avatarTone.background,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: avatarTone.textColor,
-                flexShrink: 0,
-              }}
-            >
-              {getInitials(getEmployeeDisplayName(employee))}
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span className="dg-overlay-title staff-detail-header__name">
-                  {getEmployeeDisplayName(employee)}
-                </span>
-                <StatusMarkIcon person={employee} size={14} />
-                <AccessInsignia orgRole={orgRole} size="lg" />
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
-                {employee.email && (
-                  <span
-                    style={{
-                      fontSize: "var(--dg-fs-body-sm)",
-                      color: "var(--dg-color-text-muted)",
-                      overflowWrap: "anywhere",
-                    }}
-                  >
-                    {employee.email}
-                  </span>
-                )}
-                {employee.phone && (
-                  <span
-                    style={{
-                      fontSize: "var(--dg-fs-body-sm)",
-                      color: "var(--dg-color-text-faint)",
-                      flexShrink: 0,
-                    }}
-                  >
-                    {employee.phone}
-                  </span>
-                )}
-              </div>
-              {showProfileLink && (
-                <Link
-                  href={profileHref}
-                  onClick={(event) => {
-                    // Close the panel as part of this click instead of
-                    // leaving it for the route swap to yank away — same
-                    // unsaved-changes guard as the X button/Escape.
-                    if (hasUnsavedChanges) {
-                      event.preventDefault();
-                      handleRequestClose();
-                      return;
-                    }
-                    closePanel();
-                  }}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 4,
-                    marginTop: 4,
-                    fontSize: "var(--dg-fs-footnote)",
-                    fontWeight: 600,
-                    color: "var(--dg-color-link)",
-                    textDecoration: "none",
-                  }}
-                >
-                  View full profile
-                  <ChevronRight size={10} strokeWidth={2.5} />
-                </Link>
-              )}
-            </div>
-            {orgRole ? (
-              <div className="shrink-0">
-                <InlineRoleSelect
-                  orgRole={orgRole}
-                  onChange={onRoleChange}
-                  isSelf={isSelf}
-                  pendingInvitationEmail={pendingInvitation?.email}
-                />
-              </div>
-            ) : null}
-          </div>
-        </div>
+        <StaffPanelHeader
+          name={getEmployeeDisplayName(employee)}
+          avatarSeed={resolveAvatarSeed(employee)}
+          avatarColor={employee.avatarColor}
+          marks={
+            <>
+              <StatusMarkIcon person={employee} size={14} />
+              <AccessInsignia orgRole={orgRole} size="lg" />
+            </>
+          }
+          profileHref={showProfileLink ? profileHref : null}
+          onProfileClick={(event) => {
+            // Closes with this click, behind the same unsaved-changes guard as
+            // the X, rather than leaving it for the route swap to yank away.
+            if (hasUnsavedChanges) {
+              event.preventDefault();
+              handleRequestClose();
+              return;
+            }
+            closePanel();
+          }}
+          onClose={handleRequestClose}
+          closeLabel="Close detail panel"
+        />
 
         {/* Editable body - nothing commits until the owning editor saves. */}
-        <div
-          ref={scrollRef}
-          style={{ flex: 1, minHeight: 0, overflowY: "auto", paddingBottom: 20 }}
-        >
-          <div style={{ padding: "16px 20px 0" }}>
+        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto pb-5">
+          <div className="flex flex-col gap-2 px-5">
             <EmployeeStatusCard
               employee={employee}
               absenceTypes={absenceTypes}
@@ -408,22 +329,68 @@ export function StaffDetailPanel({
               planAction={showEmploymentStatusActions ? statusActions("Edit plan") : undefined}
             />
             {invitationState ? (
-              <div style={{ marginTop: 12 }}>
-                <InvitationCard
-                  state={invitationState}
-                  onInvite={showSendInviteAction && onInvite ? () => onInvite(employee) : undefined}
-                  onEditDetails={
-                    canEditEmployee ? () => editorRef.current?.focusEmail() : undefined
-                  }
-                  onResend={onResend}
-                  onRevoke={onRevoke}
-                  disabledReason={
-                    isInSandbox ? "Invitations aren't available in Practice Mode." : undefined
-                  }
-                />
-              </div>
+              <InvitationCard
+                state={invitationState}
+                onInvite={showSendInviteAction && onInvite ? () => onInvite(employee) : undefined}
+                onEditDetails={canEditEmployee ? () => editorRef.current?.focusEmail() : undefined}
+                onResend={onResend}
+                onRevoke={onRevoke}
+                disabledReason={
+                  isInSandbox ? "Invitations aren't available in Practice Mode." : undefined
+                }
+              />
             ) : null}
           </div>
+          {orgRole || showManagementAccessAction ? (
+            <div className="px-5">
+              <StaffPanelRows>
+                {orgRole ? (
+                  <StaffPanelRow label="Access role" slot="staff-access-role">
+                    <InlineRoleSelect
+                      orgRole={orgRole}
+                      onChange={onRoleChange}
+                      isSelf={isSelf}
+                      pendingInvitationEmail={pendingInvitation?.email}
+                    />
+                  </StaffPanelRow>
+                ) : null}
+                {showPermissionsAction ? (
+                  <StaffPanelRow label="Permissions" slot="staff-permissions">
+                    <PermissionCount permissions={adminPermissions} />
+                    <MemberAccessControls
+                      orgRole={orgRole}
+                      adminPermissions={adminPermissions}
+                      onPermissionsChange={onPermissionsChange}
+                      labels={{ focusAreaLabel, certificationLabel, roleLabel }}
+                      permissionsAsLink
+                    />
+                  </StaffPanelRow>
+                ) : null}
+                {showManagementAccessAction && onManageManagementAccess ? (
+                  <StaffPanelRow
+                    label={ADMINISTRATIVE_TEAM_LABELS.plural}
+                    slot="staff-administrative-teams"
+                  >
+                    {administrativeTeamNames ? (
+                      <span>{administrativeTeamNames}</span>
+                    ) : isOnAdministrativeTeam ? null : (
+                      <span className="text-[var(--dg-color-text-muted)]">None</span>
+                    )}
+                    <StaffPanelLinkButton
+                      onClick={() => onManageManagementAccess(employee)}
+                      aria-label={
+                        isOnAdministrativeTeam
+                          ? "Edit administrative teams"
+                          : "Add to an administrative team"
+                      }
+                    >
+                      {isOnAdministrativeTeam ? "Edit" : "Add to a team"}
+                    </StaffPanelLinkButton>
+                  </StaffPanelRow>
+                ) : null}
+              </StaffPanelRows>
+            </div>
+          ) : null}
           <InlineEditEmployee
             employee={employee}
             orgId={orgId}
@@ -451,82 +418,28 @@ export function StaffDetailPanel({
           />
         </div>
 
-        <StaffPanelFooter
-          actions={
-            showPersonActionFooter ? (
-              <div className="flex flex-col gap-3">
-                {/* Permissions belong to the person, not to the management-access
-                popup: that popup edits departments and nothing else, on every
-                surface, so it is the same popup wherever it opens from. Role
-                already lives in the header's inline select, so this renders
-                only the permissions launcher. */}
-                {(showPermissionsAction || showManagementAccessAction) && (
-                  <div
-                    data-slot="staff-person-actions"
-                    className="grid grid-cols-2 items-stretch gap-2 [&>:last-child:nth-child(odd)]:col-span-2"
-                  >
-                    {showPermissionsAction && (
-                      <MemberAccessControls
-                        orgRole={orgRole}
-                        adminPermissions={adminPermissions}
-                        onPermissionsChange={onPermissionsChange}
-                        labels={{ focusAreaLabel, certificationLabel, roleLabel }}
-                        permissionActionClassName="w-full"
-                      />
-                    )}
-                    {showManagementAccessAction && onManageManagementAccess && (
-                      <Button
-                        onClick={() => onManageManagementAccess(employee)}
-                        className="dg-btn dg-btn-secondary w-full"
-                      >
-                        <svg
-                          width="13"
-                          height="13"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                          <circle cx="9" cy="7" r="4" />
-                          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                        </svg>
-                        {hasManagementAccess || hasPendingManagementInvite
-                          ? "Edit administrative teams"
-                          : "Add to an administrative team"}
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </div>
-            ) : undefined
-          }
-          editorActions={
-            <EditorActionRow
-              secondaryAction={
-                <Button onClick={handleFooterDismiss} className="dg-btn dg-btn-secondary">
-                  {canEditEmployee
-                    ? getEditorDismissLabel({ hasUnsavedChanges })
-                    : EDITOR_ACTION_LABELS.close}
+        <StaffPanelFooter>
+          <EditorActionRow
+            secondaryAction={
+              <Button onClick={handleFooterDismiss} className="dg-btn dg-btn-secondary">
+                {canEditEmployee
+                  ? getEditorDismissLabel({ hasUnsavedChanges })
+                  : EDITOR_ACTION_LABELS.close}
+              </Button>
+            }
+            primaryAction={
+              canEditEmployee ? (
+                <Button
+                  onClick={handleFooterSave}
+                  disabled={!hasUnsavedChanges || isEditorSaveBlocked}
+                  className="dg-btn dg-btn-primary"
+                >
+                  {saveLabel ?? EDITOR_ACTION_LABELS.save}
                 </Button>
-              }
-              primaryAction={
-                canEditEmployee ? (
-                  <Button
-                    onClick={handleFooterSave}
-                    disabled={!hasUnsavedChanges || isEditorSaveBlocked}
-                    className="dg-btn dg-btn-primary"
-                  >
-                    {saveLabel ?? EDITOR_ACTION_LABELS.save}
-                  </Button>
-                ) : undefined
-              }
-            />
-          }
-        />
+              ) : undefined
+            }
+          />
+        </StaffPanelFooter>
         <ScrollOverflowCue />
       </div>
       {unsavedChangesDialog}

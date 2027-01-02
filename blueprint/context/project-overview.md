@@ -668,6 +668,28 @@ one it names.
 - My profile uses the same header and three tabs: **Overview**, **Schedule**
   and **Account**; old `?section=` links open Account at their heading.
 
+### Settings lists and People pages (owner, 2027-01-01)
+
+- A settings list shows each row's values with an Edit button, and a row opens
+  an editor of its own: Archive at the left, Close or Discard and Save at the
+  right. One row opens at a time and saves by itself. Handles to reorder always
+  show, and dropping a row saves the order. The setup wizard keeps one save a
+  step.
+- A choice among a few places, such as wings, is a pill whose circle fills when
+  it's chosen (`SelectableTag`). Every choice shows; none hides behind a menu.
+- A department with one schedule area never spells that area out, in
+  Departments or Jobs. Choosing the department chooses it.
+- Jobs keeps every option on screen and says what a reset goes back to. A new
+  job starts at a role or a certification.
+- Cards at the top of a People page answer a question and do something: a count
+  filters the list, a name opens that person. None repeats what the list says.
+  The directory has Can be scheduled, Certifications, Away and App access; a
+  person's page has Next shift, the month's hours and the month's absences. On a
+  phone they are one row to swipe. The side panel has none.
+- The side panel stays an editor, the faster way to edit someone.
+- Design: "Settings and People redesign" canvas
+  (https://claude.ai/artifact/2UNc728mVGQ1xXVYy3XKZ5).
+
 ### Shift requests on the grid (item 57)
 
 - A waiting request marks every day it touches with a corner fold, not only

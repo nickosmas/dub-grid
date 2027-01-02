@@ -516,7 +516,6 @@ export default function InviteEmployeeModal({
                       );
                       markTouched("departmentIds");
                     }}
-                    padding="5px 12px"
                   >
                     {department.name}
                   </SelectableTag>

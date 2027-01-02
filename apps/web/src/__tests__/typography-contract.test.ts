@@ -180,7 +180,6 @@ const documentedUppercaseStyleCounts = {
   "components/MobileDayView.tsx": 2,
   "components/PillTimeEditor.tsx": 2,
   "components/ShiftEditPanel.tsx": 1,
-  "components/settings/Indicators.tsx": 1,
   "components/settings/ShiftCategories.tsx": 1,
   "components/staff-detail/RecurringScheduleCard.tsx": 1,
 };
@@ -193,8 +192,7 @@ const documentedOpacityTextCounts = {
   "components/PublishHistoryPanel.tsx": 1,
   "components/RepeatForm.tsx": 1,
   "components/ScheduleGrid.tsx": 8,
-  "components/settings/DisplayMode.tsx": 1,
-  "components/settings/Jobs.tsx": 1,
+  "components/schedule-grid/SamplePill.tsx": 1,
   "components/staff/RecurringScheduleSection.tsx": 1,
 };
 
@@ -538,7 +536,7 @@ describe("productive typography contract", () => {
       "components/profile/SessionList.tsx",
       "components/settings/Coverage.tsx",
       "components/settings/billing/BillingSeatsCard.tsx",
-      "components/settings/Jobs.tsx",
+      "components/settings/jobs/EditorSection.tsx",
       "components/staff/ManagementStaffPanel.tsx",
       "components/staff/StaffReadOnlyDetailPanel.tsx",
     ];
@@ -567,8 +565,8 @@ describe("productive typography contract", () => {
   });
 
   it("keeps configurable settings headings in sentence case", () => {
-    expect(stringListSettings).toContain('"Full name"');
-    expect(stringListSettings).toContain('"Can limit jobs"');
+    expect(stringListSettings).toContain(">Abbreviation<");
+    expect(stringListSettings).toContain(">Can limit jobs<");
     expect(stringListSettings).not.toContain('textTransform: "uppercase"');
   });
 

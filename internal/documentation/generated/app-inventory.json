@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:9fd9ff5b10408d8f2b487402daba4166fd1e6718cd1028bc03ca800c8a8ed3cd",
+  "sourceDigest": "sha256:169d92d7336cfbe529df1c0d94c82ecabf2ae08f03eaabcd3cc18b08425d213c",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1036,7 +1036,7 @@
       "id": "settings:staff-indicators",
       "section": "staff-indicators",
       "group": "Scheduling",
-      "defaultLabel": "Schedule notes",
+      "defaultLabel": "Schedule Notes",
       "route": "/settings?section=staff-indicators",
       "accessPredicates": [
         "perms.canAccessSettings",

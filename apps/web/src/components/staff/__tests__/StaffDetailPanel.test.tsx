@@ -114,22 +114,21 @@ function renderPanel(props: Partial<React.ComponentProps<typeof StaffDetailPanel
   );
 }
 
-function getPanelStructureContract() {
-  const actionFooter = document.querySelector<HTMLElement>('[data-slot="staff-panel-actions"]');
-  const editorFooter = document.querySelector<HTMLElement>(
-    '[data-slot="staff-panel-editor-actions"]',
-  );
+function getSlot(slot: string) {
+  return document.querySelector<HTMLElement>(`[data-slot="${slot}"]`);
+}
 
-  expect(actionFooter).not.toBeNull();
+function getPanelStructureContract() {
+  const editorFooter = getSlot("staff-panel-editor-actions");
+  const teams = getSlot("staff-administrative-teams");
+
   expect(editorFooter).not.toBeNull();
+  expect(teams).not.toBeNull();
 
   return {
-    actionFooterClass: actionFooter?.className,
     editorFooterClass: editorFooter?.className,
-    paneClass: actionFooter?.parentElement?.className,
-    actionLabels: Array.from(actionFooter?.querySelectorAll("button") ?? []).map(
-      (button) => button.textContent,
-    ),
+    paneClass: editorFooter?.parentElement?.className,
+    teamsText: teams?.textContent,
     editorLabels: Array.from(editorFooter?.querySelectorAll("button") ?? []).map(
       (button) => button.textContent,
     ),
@@ -237,7 +236,7 @@ describe("StaffDetailPanel access controls", () => {
     expect(screen.queryByRole("region", { name: "Invitation" })).toBeNull();
   });
 
-  it("keeps access in the header, next to the name, not in the action row", () => {
+  it("gives access role and administrative teams a named row each, under the status card", () => {
     renderPanel({
       orgRole: "user",
       onRoleChange: vi.fn(),
@@ -245,11 +244,42 @@ describe("StaffDetailPanel access controls", () => {
       onManageManagementAccess: vi.fn(),
     });
 
-    const manageButton = screen.getByRole("button", { name: /Add to an administrative team/ });
-    const row = manageButton.parentElement;
-    expect(row).not.toBeNull();
-    expect(row).not.toContainElement(screen.getByText("User"));
-    expect(row).not.toContainElement(screen.getByTestId("employee-status-actions"));
+    const role = getSlot("staff-access-role");
+    expect(role).toHaveTextContent("Access role");
+    expect(role).toContainElement(screen.getByText("User"));
+    expect(role).not.toContainElement(screen.getByTestId("employee-status-actions"));
+
+    const teams = getSlot("staff-administrative-teams");
+    expect(teams).toHaveTextContent("Administrative Teams");
+    expect(teams).toHaveTextContent("None");
+    expect(teams).toContainElement(
+      screen.getByRole("button", { name: "Add to an administrative team" }),
+    );
+  });
+
+  it("names the teams someone is on and opens them to edit", async () => {
+    const user = userEvent.setup();
+    const onManageManagementAccess = vi.fn();
+    const team = (id: number, name: string) => ({
+      id,
+      orgId: "org-1",
+      name,
+      abbr: "",
+      sortOrder: 0,
+    });
+    renderPanel({
+      hasManagementAccess: true,
+      canManageManagementAccess: true,
+      onManageManagementAccess,
+      departments: [team(7, "Nursing leads"), team(8, "Front office")],
+      administrativeTeamIds: [7],
+    });
+
+    const teams = getSlot("staff-administrative-teams");
+    expect(teams).toHaveTextContent("Nursing leads");
+    expect(teams).not.toHaveTextContent("Front office");
+    await user.click(screen.getByRole("button", { name: "Edit administrative teams" }));
+    expect(onManageManagementAccess).toHaveBeenCalledWith(employee);
   });
 
   it("puts Change staff status in the status card under the name", () => {
@@ -259,7 +289,7 @@ describe("StaffDetailPanel access controls", () => {
     expect(card).toHaveTextContent("Active");
     expect(card).toHaveTextContent("Can sign in and be scheduled.");
     expect(card).toContainElement(screen.getByTestId("employee-status-actions"));
-    expect(document.querySelector('[data-slot="staff-panel-actions"]')).toBeNull();
+    expect(getSlot("staff-administrative-teams")).toBeNull();
   });
 
   it("shows the status card without its button to someone who can't change it", () => {
@@ -293,7 +323,7 @@ describe("StaffDetailPanel access controls", () => {
     expect(screen.getByRole("img", { name: "Away from Nov 10, back Jan 4" })).toBeTruthy();
   });
 
-  it("puts Invite on the invite card, not in the footer beside Add to Management", () => {
+  it("puts Invite on the invite card, not in the footer", () => {
     renderPanel({
       employee: { ...employee, userId: null, email: "pat@example.com" },
       accountState: { kind: "not-invited" },
@@ -304,29 +334,27 @@ describe("StaffDetailPanel access controls", () => {
       onInvite: vi.fn(),
     });
 
-    const actionFooter = document.querySelector<HTMLElement>('[data-slot="staff-panel-actions"]');
     const inviteButton = screen.getByRole("button", { name: "Invite" });
     expect(screen.getByRole("region", { name: "Invitation" })).toContainElement(inviteButton);
-    expect(actionFooter).not.toContainElement(inviteButton);
+    expect(getSlot("staff-panel-editor-actions")).not.toContainElement(inviteButton);
     expect(screen.queryByRole("button", { name: /Send invitation/ })).toBeNull();
   });
 
-  it("keeps person actions outside the scrolling form and immediately above editor actions", () => {
+  it("keeps one footer, outside the scrolling form, with only the editor's buttons", () => {
     renderPanel({
+      orgRole: "admin",
+      onPermissionsChange: vi.fn(),
       canManageManagementAccess: true,
       onManageManagementAccess: vi.fn(),
     });
 
-    const actionFooter = document.querySelector<HTMLElement>('[data-slot="staff-panel-actions"]');
-    const editorFooter = document.querySelector<HTMLElement>(
-      '[data-slot="staff-panel-editor-actions"]',
-    );
+    const footer = getSlot("staff-panel-editor-actions");
     const scrollRegion = screen.getByTestId("edit-employee-panel").parentElement;
 
-    expect(actionFooter).not.toBeNull();
-    expect(editorFooter).not.toBeNull();
-    expect(scrollRegion).not.toContainElement(actionFooter);
-    expect(actionFooter?.nextElementSibling).toBe(editorFooter);
+    expect(scrollRegion).not.toContainElement(footer);
+    expect(
+      Array.from(footer?.querySelectorAll("button") ?? []).map((button) => button.textContent),
+    ).toEqual(["Close", "Save"]);
   });
 
   it("keeps the footer structure identical for equivalent records in distinct organizations", () => {
@@ -352,32 +380,15 @@ describe("StaffDetailPanel access controls", () => {
     expect(getPanelStructureContract()).toEqual(calmHavenContract);
   });
 
-  it("uses the shared two-column grid for person actions", () => {
-    renderPanel({
-      canManageManagementAccess: true,
-      onManageManagementAccess: vi.fn(),
-    });
-
-    const actionFooter = document.querySelector<HTMLElement>('[data-slot="staff-panel-actions"]');
-    const managementButton = screen.getByRole("button", { name: /add to an administrative team/i });
-
-    const personActions = document.querySelector<HTMLElement>('[data-slot="staff-person-actions"]');
-
-    expect(actionFooter).toContainElement(managementButton);
-    expect(personActions).toContainElement(managementButton);
-    expect(personActions).toHaveClass(
-      "grid",
-      "grid-cols-2",
-      "[&>:last-child:nth-child(odd)]:col-span-2",
-    );
-  });
   // Permissions were only reachable from inside the management-access popup,
   // which now edits departments and nothing else. The launcher lives on the
   // panel instead, and this is the panel's only route to it.
   it("offers a self-descriptive admin-access action for an editable admin", () => {
     renderPanel({ orgRole: "admin", onPermissionsChange: vi.fn() });
 
-    expect(screen.getByRole("button", { name: "Edit permissions" })).toBeInTheDocument();
+    const row = getSlot("staff-permissions");
+    expect(row).toHaveTextContent(/\d+ of \d+/);
+    expect(row).toContainElement(screen.getByRole("button", { name: "Edit permissions" }));
   });
 
   it("withholds the admin-access action when the role carries no permission set", () => {

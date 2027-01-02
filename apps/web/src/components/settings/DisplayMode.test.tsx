@@ -93,3 +93,11 @@ describe("DisplayMode: what staff see after a publish (46f)", () => {
     expect(screen.getByText("Staff see only when it was published.")).toBeInTheDocument();
   });
 });
+
+it("draws its card on the surface color, as every settings card is", () => {
+  render(<DisplayMode organization={makeOrganization()} onSave={vi.fn()} />);
+  const card = screen
+    .getByRole("switch", { name: "Show staff what changed" })
+    .closest('[style*="overflow: hidden"]');
+  expect(card?.getAttribute("style")).toContain("background: var(--dg-color-surface)");
+});

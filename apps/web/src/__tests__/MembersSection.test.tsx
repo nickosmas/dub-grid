@@ -330,9 +330,8 @@ describe("MembersSection — management-only view access", () => {
     renderMembersSection({ canManageEmployees: false });
 
     // Toggle to reach the Management view is visible for this viewer.
-    const toggle = screen.getByRole("button", { name: /On Schedule/i });
+    const toggle = screen.getByRole("tab", { name: /^Management departments/ });
     await user.click(toggle);
-    await user.click(screen.getByRole("option", { name: /Management/i }));
 
     // Sees other management-only peers.
     expect(screen.getByText("Jamie Rivera")).toBeInTheDocument();
@@ -374,9 +373,8 @@ describe("MembersSection — management-only view access", () => {
       isSuperAdmin: true,
     });
 
-    const toggle = screen.getByRole("button", { name: /On Schedule/i });
+    const toggle = screen.getByRole("tab", { name: /^Management departments/ });
     await user.click(toggle);
-    await user.click(screen.getByRole("option", { name: /Management/i }));
 
     expect(screen.getByText("Jamie Rivera")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Add$/ })).toBeInTheDocument();
@@ -400,9 +398,8 @@ describe("MembersSection — management-only view access", () => {
       employees: [makeEmployee({ id: "emp-1", firstName: "Jamie", lastName: "Rivera" })],
     });
 
-    const toggle = screen.getByRole("button", { name: /On Schedule/i });
+    const toggle = screen.getByRole("tab", { name: /^Management departments/ });
     await user.click(toggle);
-    await user.click(screen.getByRole("option", { name: /Management/i }));
 
     const row = screen.getByText("Jamie Rivera").closest("tr");
     if (!row) throw new Error("Expected to find a table row for Jamie Rivera");
@@ -487,9 +484,8 @@ describe("MembersSection — management-only view access", () => {
 
     renderMembersSection({ canManageEmployees: true, isSuperAdmin: true });
 
-    const toggle = screen.getByRole("button", { name: /On Schedule/i });
+    const toggle = screen.getByRole("tab", { name: /^Management departments/ });
     await user.click(toggle);
-    await user.click(screen.getByRole("option", { name: /Management/i }));
 
     const row = screen.getByText("Jamie Rivera").closest("tr");
     if (!row) throw new Error("Expected to find a table row for Jamie Rivera");
@@ -589,9 +585,8 @@ describe("MembersSection — ManagementStaffPanel email/invitation wiring", () =
 
   async function openManagementOnlyPanel() {
     const user = userEvent.setup();
-    const toggle = screen.getByRole("button", { name: /On Schedule/i });
+    const toggle = screen.getByRole("tab", { name: /^Management departments/ });
     await user.click(toggle);
-    await user.click(screen.getByRole("option", { name: /Management/i }));
     const row = screen.getByText("Jamie Rivera").closest("tr");
     if (!row) throw new Error("Expected to find a table row for Jamie Rivera");
     await user.click(row);
@@ -742,8 +737,7 @@ describe("MembersSection — a Gridmaster's department grant (41d3, F-68)", () =
     });
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /On Schedule/i }));
-    await user.click(screen.getByRole("option", { name: /Management/i }));
+    await user.click(screen.getByRole("tab", { name: /^Management departments/ }));
     const row = screen.getByText("Jamie Rivera").closest("tr");
     if (!row) throw new Error("Expected to find a table row for Jamie Rivera");
     await user.click(row);
@@ -818,8 +812,8 @@ describe("MembersSection — pending invitation access", () => {
 
     await act(async () => resolveInvitations([invitation]));
 
-    await waitFor(() => expect(within(row).getByLabelText("Account: Invited")).toBeInTheDocument());
-    expect(within(row).queryByLabelText("Account: Not invited")).toBeNull();
+    await waitFor(() => expect(within(row).getByText("Invited")).toBeInTheDocument());
+    expect(within(row).queryByText("Not invited")).toBeNull();
   });
 
   it("keeps Staff access editable and confirms before revoking and replacing the invite", async () => {
@@ -907,8 +901,7 @@ describe("MembersSection — pending invitation access", () => {
 // half of the directory gets the filters its own rows can be narrowed by.
 describe("MembersSection — management roster filters", () => {
   async function showManagementView(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(screen.getByRole("button", { name: /On Schedule/i }));
-    await user.click(screen.getByRole("option", { name: /Management/i }));
+    await user.click(screen.getByRole("tab", { name: /^Management departments/ }));
   }
 
   it("swaps the staff filter panel for the roster's own filters", async () => {
@@ -919,17 +912,28 @@ describe("MembersSection — management roster filters", () => {
 
     await user.click(screen.getByRole("button", { name: "Filter" }));
     expect(screen.getByRole("group", { name: "Employment" })).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Invitation" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Done" }));
 
     await showManagementView(user);
     await user.click(screen.getByRole("button", { name: "Filter" }));
 
     expect(screen.queryByRole("group", { name: "Employment" })).not.toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "Invitation" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Account" })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Access role" })).toBeInTheDocument();
-    // Sorting is the toolbar's dropdown, as on the staff half, not a filter.
-    expect(screen.getByRole("button", { name: "Sort people by" })).toBeInTheDocument();
+    // Sorting is the table's headings, as on the staff half, not a filter.
+    expect(screen.queryByRole("group", { name: /Sort/ })).not.toBeInTheDocument();
+  });
+
+  it("offers no Account filter to someone who isn't told about accounts", async () => {
+    const user = userEvent.setup();
+    mockDirectory = [makePerson({ personId: "person-1" })];
+    renderMembersSection({ canManageEmployees: false, canViewEmployeeDetails: false });
+
+    await showManagementView(user);
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+
+    expect(screen.getByRole("group", { name: "Access role" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Account" })).not.toBeInTheDocument();
   });
 
   it("filters the roster by access role", async () => {
@@ -974,7 +978,7 @@ describe("MembersSection — management roster filters", () => {
 
     await showManagementView(user);
     await user.click(screen.getByRole("button", { name: "Filter" }));
-    await user.click(screen.getByRole("checkbox", { name: /Invitation pending/ }));
+    await user.click(screen.getByRole("checkbox", { name: "Invited" }));
 
     expect(screen.getByText("Sam Lee")).toBeInTheDocument();
     expect(screen.queryByText("Jamie Rivera")).not.toBeInTheDocument();
@@ -1033,9 +1037,11 @@ describe("MembersSection — management roster filters", () => {
 
     expect(namesInOrder()).toEqual(["Alex Brooks", "Zoe Adams"]);
 
-    await user.click(screen.getByRole("button", { name: "Sort people by" }));
-    await user.click(screen.getByRole("option", { name: "Sort: Access role" }));
+    await user.click(screen.getByRole("button", { name: "Access role, sort by access role" }));
+    expect(namesInOrder()).toEqual(["Zoe Adams", "Alex Brooks"]);
 
+    await user.click(screen.getByRole("button", { name: "Name, sort by name" }));
+    await user.click(screen.getByRole("button", { name: "Name, sort by name" }));
     expect(namesInOrder()).toEqual(["Zoe Adams", "Alex Brooks"]);
   });
 });
@@ -1082,8 +1088,10 @@ describe("MembersSection — certified staff count", () => {
     });
     await settleInvitations();
 
-    expect(screen.getByRole("button", { name: "Certified staff count, 2" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Not certified count, 1" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^2 of \d+ (?:is|are) certified$/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Not certified, 1 person" })).toBeInTheDocument();
   });
 
   it("reconciles with the on-schedule headcount beside it", async () => {
@@ -1100,9 +1108,13 @@ describe("MembersSection — certified staff count", () => {
     });
     await settleInvitations();
 
-    expect(screen.getByLabelText("On schedule staff count")).toHaveTextContent("3");
-    expect(screen.getByRole("button", { name: "Certified staff count, 1" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Not certified count, 2" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Can be scheduled" })).toHaveTextContent(
+      "3 active staff",
+    );
+    expect(
+      screen.getByRole("button", { name: /^1 of \d+ (?:is|are) certified$/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Not certified, 2 people" })).toBeInTheDocument();
   });
 
   it("narrows the table to support staff when that filter is picked", async () => {
@@ -1175,8 +1187,8 @@ describe("MembersSection — per-certification cards", () => {
     ]);
     await settleInvitations();
 
-    expect(screen.getByRole("button", { name: "RN, 2 staff" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "LPN, 1 staff" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "RN, 2 people" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "LPN, 1 person" })).toBeInTheDocument();
   });
 
   // A credential nobody holds is a staffing gap worth seeing, not noise.
@@ -1184,7 +1196,7 @@ describe("MembersSection — per-certification cards", () => {
     renderWithCertifications([makeEmployee({ id: "e1", certificationId: RN.id })]);
     await settleInvitations();
 
-    expect(screen.getByRole("button", { name: "LPN, 0 staff" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "LPN, 0 people" })).toBeInTheDocument();
   });
 
   it("card counts sum to the certified staff total", async () => {
@@ -1195,9 +1207,11 @@ describe("MembersSection — per-certification cards", () => {
     ]);
     await settleInvitations();
 
-    expect(screen.getByRole("button", { name: "Certified staff count, 2" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "RN, 1 staff" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "LPN, 1 staff" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^2 of \d+ (?:is|are) certified$/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "RN, 1 person" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "LPN, 1 person" })).toBeInTheDocument();
   });
 
   it("narrows the table to the holders of a card that is clicked", async () => {
@@ -1207,7 +1221,7 @@ describe("MembersSection — per-certification cards", () => {
       makeEmployee({ id: "e2", firstName: "Robin", certificationId: LPN.id }),
     ]);
 
-    await user.click(screen.getByRole("button", { name: "RN, 1 staff" }));
+    await user.click(screen.getByRole("button", { name: "RN, 1 person" }));
 
     expect(screen.getByText(/Casey/)).toBeInTheDocument();
     expect(screen.queryByText(/Robin/)).not.toBeInTheDocument();
@@ -1220,8 +1234,8 @@ describe("MembersSection — per-certification cards", () => {
       makeEmployee({ id: "e2", firstName: "Robin", certificationId: LPN.id }),
     ]);
 
-    await user.click(screen.getByRole("button", { name: "RN, 1 staff" }));
-    await user.click(screen.getByRole("button", { name: "RN, 1 staff" }));
+    await user.click(screen.getByRole("button", { name: "RN, 1 person" }));
+    await user.click(screen.getByRole("button", { name: "RN, 1 person" }));
 
     expect(screen.getByText(/Casey/)).toBeInTheDocument();
     expect(screen.getByText(/Robin/)).toBeInTheDocument();
@@ -1234,8 +1248,10 @@ describe("MembersSection — per-certification cards", () => {
     ]);
     await settleInvitations();
 
-    expect(screen.getByRole("button", { name: "Archived, 1 staff" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Certified staff count, 2" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Archived, 1 person" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^2 of \d+ (?:is|are) certified$/ }),
+    ).toBeInTheDocument();
   });
 
   it("filters to certified staff when the leading total card is clicked", async () => {
@@ -1245,7 +1261,7 @@ describe("MembersSection — per-certification cards", () => {
       makeEmployee({ id: "e2", firstName: "Robin", certificationId: null }),
     ]);
 
-    await user.click(screen.getByRole("button", { name: /^Certified staff count/ }));
+    await user.click(screen.getByRole("button", { name: /certified$/ }));
 
     expect(screen.getByText(/Casey/)).toBeInTheDocument();
     expect(screen.queryByText(/Robin/)).not.toBeInTheDocument();
@@ -1263,17 +1279,74 @@ describe("MembersSection — per-certification cards", () => {
     ]);
     await settleInvitations();
 
-    expect(screen.getByRole("button", { name: "Certified staff count, 1" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Not certified count, 1" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "RN, 1 staff" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "LPN, 0 staff" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^1 of \d+ (?:is|are) certified$/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Not certified, 1 person" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "RN, 1 person" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "LPN, 0 people" })).toBeInTheDocument();
   });
 
   it("renders no cards when the org has no certifications configured", async () => {
     renderWithCertifications([makeEmployee({ id: "e1", certificationId: null })], []);
     await settleInvitations();
 
-    expect(screen.queryByRole("button", { name: /staff$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /certified/i })).not.toBeInTheDocument();
+  });
+
+  it("shows the active staff a count covers when another status was on screen", async () => {
+    const user = userEvent.setup();
+    renderWithCertifications([
+      makeEmployee({ id: "e1", firstName: "Casey", certificationId: RN.id }),
+      makeEmployee({ id: "e2", firstName: "Robin", certificationId: LPN.id }),
+    ]);
+    await user.click(screen.getByRole("button", { name: /^Away/ }));
+    expect(screen.queryByText(/Casey/)).not.toBeInTheDocument();
+
+    const card = screen.getByRole("button", { name: "RN, 1 person" });
+    await user.click(card);
+
+    expect(screen.getByText(/Casey/)).toBeInTheDocument();
+    expect(screen.queryByText(/Robin/)).not.toBeInTheDocument();
+    expect(card).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+describe("MembersSection - who is away", () => {
+  const away = (id: string, firstName: string) =>
+    makeEmployee({ id, firstName, status: "inactive", awayUntil: "2027-06-01" });
+
+  it("names up to three people, and shows the rest by turning to Away", async () => {
+    const user = userEvent.setup();
+    mockDirectory = [];
+    renderMembersSection({
+      canManageEmployees: true,
+      canViewEmployeeDetails: true,
+      employees: [makeEmployee({ id: "e1", firstName: "Casey" })],
+      inactiveEmployees: ["Ana", "Ben", "Cam", "Dee"].map((name) => away(name, name)),
+    });
+    await settleInvitations();
+
+    const card = within(screen.getByRole("region", { name: "Away" }));
+    expect(card.getByRole("button", { name: "Ana Doe, Back Jun 1" })).toBeInTheDocument();
+    expect(card.queryByText("Dee Doe")).not.toBeInTheDocument();
+
+    await user.click(card.getByRole("button", { name: "Show all 4 away now" }));
+    expect(screen.getByText("Dee Doe")).toBeInTheDocument();
+    expect(screen.queryByText("Casey Doe")).not.toBeInTheDocument();
+  });
+
+  it("keeps account counts from someone who can't see access", async () => {
+    mockDirectory = [];
+    renderMembersSection({
+      canManageEmployees: true,
+      canViewEmployeeDetails: false,
+      employees: [makeEmployee({ id: "e1" })],
+    });
+    await settleInvitations();
+
+    expect(screen.getByRole("region", { name: "Can be scheduled" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "App access" })).not.toBeInTheDocument();
   });
 });
 

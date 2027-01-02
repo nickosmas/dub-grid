@@ -10,13 +10,15 @@ import type {
 import {
   canOffboardAtTier,
   EMPLOYMENT_STATUS_LABELS,
+  ORG_ROLE_LABELS,
+  capitalizeFirst,
   describeBulkStatusAction,
   describeEmploymentStatus,
   type BulkStatusPlan,
   DEFAULT_ORGANIZATION_LABELS,
   ADMINISTRATIVE_TEAM_LABELS,
 } from "@dubgrid/domain";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { getEmployeeProfileHref, isCurrentUsersEmployee } from "@/lib/profile-links";
@@ -24,7 +26,7 @@ import { savePeopleOrder } from "@/lib/people-order";
 import { getPersonAccountState } from "@/lib/person-account-state";
 import { Button } from "@/components/Button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, Search, SlidersHorizontal, User } from "lucide-react";
+import { ChevronDown, Search, SlidersHorizontal, User } from "lucide-react";
 import { toast } from "sonner";
 import { queryKeys } from "@/lib/query-keys";
 import {
@@ -36,11 +38,7 @@ import {
   updatePendingInvitation,
 } from "@/features/organization/client";
 import { updateEmployeeIdentity } from "@/features/employees/client";
-import {
-  countStaffByCertification,
-  isSelfAction,
-  summarizeStaffByCredential,
-} from "@dubgrid/domain";
+import { isSelfAction } from "@dubgrid/domain";
 import { getAvatarTypography, getAvatarTone } from "@dubgrid/design-tokens";
 import { useAuth } from "@/components/AuthProvider";
 import * as Sentry from "@/lib/sentry";
@@ -83,10 +81,12 @@ import { NumericBadge } from "@/components/ui/numeric-badge";
 import { EmptyState } from "@/components/EmptyState";
 import { ClearFiltersButton } from "@/components/ClearFiltersButton";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
+import { UnderlineTabs, underlineTabPanelProps } from "@/components/ui/underline-tabs";
 import {
   getAvatarInitials,
   getDirectoryPersonAvatarSeed,
   getEmployeeDisplayName,
+  getRoleAbbrs,
 } from "@/lib/utils";
 import {
   Table,
@@ -97,8 +97,16 @@ import {
   TableRow as UITableRow,
 } from "@/components/ui/table";
 import { BulkImportModal } from "./BulkImportModal";
-import { DirectoryCertificationCards } from "./DirectoryCertificationCards";
-import { DirectorySummaryCards } from "./DirectorySummaryCards";
+import { AccessRoleCell } from "./AccessRoleCell";
+import { TableSkeleton } from "@/components/LoadingSkeletons";
+import { ScheduleStatCards, TeamStatCards } from "./DirectoryStatCards";
+import { FilterChips, type FilterChip } from "./FilterChips";
+import { summarizeSchedule, summarizeTeams } from "./directory-stats";
+import {
+  STAFF_ACCOUNT_STATE_LABELS,
+  getDirectoryAccountState,
+  type StaffAccountState,
+} from "./staff-account-state";
 import { EmployeeManagementAccessEditor } from "./EmployeeManagementAccessModal";
 import { ManagementStaffPanel } from "./ManagementStaffPanel";
 import { hasSavedScheduleAssignment } from "./capability-state";
@@ -119,17 +127,15 @@ import { AccessInsignia } from "./AccessInsignia";
 import { StaffEmptyState } from "./StaffEmptyState";
 import { StaffFilterPopover } from "./StaffFilterPopover";
 import { ManagementFilterPopover } from "./ManagementFilterPopover";
-import {
-  isPendingManagementInvite,
-  MANAGEMENT_SORT_OPTIONS,
-  useManagementFilters,
-} from "./useManagementFilters";
+import { MANAGEMENT_SORT_OPTIONS, useManagementFilters } from "./useManagementFilters";
 import { StaffPagination } from "./StaffPagination";
-import { StaffReorderListRow, StaffTableRow } from "./StaffTableRow";
+import { StaffReorderListRow, StaffTableRow, joinUnbrokenNames } from "./StaffTableRow";
 import {
   STAFF_SORT_OPTIONS,
   useStaffFilters,
   type EmployeeTab,
+  type CertificationChoice,
+  type EmploymentType,
   type OrgRoleFilter,
 } from "./useStaffFilters";
 import { useStaffReorder } from "./useStaffReorder";
@@ -143,8 +149,67 @@ import { TruncationHint } from "@/components/ui/truncation-hint";
 import { OUTAGE_REASONS } from "@/lib/feature-outage";
 
 const REORDER_SETTLE_MS = 220;
+const DIRECTORY_TABS_ID = "people-directory";
+
+/** A list filter with one choice ticked or unticked, leaving any others alone. */
+function toggled<T>(values: readonly T[], choice: T): T[] {
+  return values.includes(choice) ? values.filter((value) => value !== choice) : [...values, choice];
+}
+
+/** A table heading that sorts by its column, and turns the order around when clicked again. */
+function SortHeading({
+  label,
+  isActive,
+  dir,
+  onSort,
+  "aria-label": ariaLabel,
+  "data-tour": dataTour,
+}: {
+  label: string;
+  isActive: boolean;
+  dir: "asc" | "desc";
+  onSort: () => void;
+  "aria-label": string;
+  "data-tour"?: string;
+}) {
+  return (
+    <Button
+      type="button"
+      className="dg-people-sort"
+      aria-label={ariaLabel}
+      data-tour={dataTour}
+      onClick={onSort}
+    >
+      {label}
+      <SortIcon active={isActive} dir={dir} />
+    </Button>
+  );
+}
+
+const ariaSort = (isActive: boolean, dir: "asc" | "desc") =>
+  isActive ? (dir === "asc" ? "ascending" : "descending") : undefined;
 
 const getEmployeeId = (employee: Employee) => employee.id;
+/** Account state is shown to the same viewers as on the staff half; everyone else gets the role. */
+function TeamAccessCell({
+  showAccount,
+  accountState,
+  joinedAt,
+  stateLabel,
+  ...role
+}: ComponentProps<typeof AccessRoleCell> & { showAccount: boolean }) {
+  return showAccount ? (
+    <AccessRoleCell
+      {...role}
+      accountState={accountState}
+      joinedAt={joinedAt}
+      stateLabel={stateLabel}
+    />
+  ) : (
+    <InlineRoleSelect {...role} />
+  );
+}
+
 /** What the pill bar is given when this viewer can't see the Access column. */
 const NO_ORG_ROLES: OrgRoleFilter = [];
 
@@ -638,11 +703,6 @@ export function MembersSection({
     hasActiveFilters: managementHasActiveFilters,
     activeFilterCount: managementActiveFilterCount,
   } = managementFilters;
-  const pendingManagementCount = useMemo(
-    () => departmentUsers.filter(isPendingManagementInvite).length,
-    [departmentUsers],
-  );
-
   const deptCounts = useMemo(() => {
     const counts = new Map<number, number>();
     for (const user of departmentUsers) {
@@ -849,21 +909,64 @@ export function MembersSection({
   const hasReorderableStaffRows = sorted.length >= 2;
   const canReorder = canShowReorder && hasReorderableStaffRows;
 
-  const employmentSummary = useMemo(
-    () => ({
-      fullTime: employees.filter((employee) => employee.employmentType === "full_time").length,
-      partTime: employees.filter((employee) => employee.employmentType === "part_time").length,
-    }),
-    [employees],
+  const scheduleStats = useMemo(
+    () =>
+      summarizeSchedule({
+        employees,
+        awayEmployees: inactiveEmployees,
+        certifications,
+        hasPendingInvite: (employeeId) => pendingInviteByEmployeeId.has(employeeId),
+      }),
+    [certifications, employees, inactiveEmployees, pendingInviteByEmployeeId],
+  );
+  const teamStats = useMemo(
+    () => summarizeTeams(departmentUsers, managementDepts),
+    [departmentUsers, managementDepts],
   );
 
-  // Same basis as the other summary cards (active, on-schedule), so the four
-  // numbers reconcile rather than reflecting the filtered table.
-  const credentialSummary = useMemo(() => summarizeStaffByCredential(employees), [employees]);
-  const certificationCounts = useMemo(
-    () => countStaffByCertification(employees, certifications),
-    [employees, certifications],
-  );
+  const selectStatus = (status: EmployeeTab) => {
+    setActiveTab(status);
+    setExpandedEmpId(null);
+    if (isReordering) handleCancelReorder();
+  };
+  // The cards count active staff, so one reads as chosen, and narrows the
+  // list, only while the list is showing them.
+  const isCardPressed = <T,>(filter: readonly T[], choice: T) =>
+    activeTab === "active" && filter.includes(choice);
+  const toggleCard = <T,>(filter: readonly T[], setFilter: (value: T[]) => void, choice: T) => {
+    if (isCardPressed(filter, choice)) {
+      setFilter(toggled(filter, choice));
+      return;
+    }
+    if (activeTab !== "active") selectStatus("active");
+    if (!filter.includes(choice)) setFilter([...filter, choice]);
+  };
+
+  const managementChips: FilterChip[] = [
+    ...(managementFilters.filterRole.length > 0
+      ? [
+          {
+            label: `Access role: ${managementFilters.filterRole
+              .map((role) => ORG_ROLE_LABELS[role])
+              .join(", ")}`,
+            onClear: () => managementFilters.setFilterRole([]),
+          },
+        ]
+      : []),
+    ...(managementFilters.filterAccount.length > 0
+      ? [
+          {
+            label: `Account: ${managementFilters.filterAccount
+              .map((state) => STAFF_ACCOUNT_STATE_LABELS[state])
+              .join(", ")}`,
+            onClear: () => managementFilters.setFilterAccount([]),
+          },
+        ]
+      : []),
+  ];
+  const visibleFilterCount = showManagement ? managementActiveFilterCount : activeFilterCount;
+  const hasDirectoryTabs = canSeeManagementUsers && managementDepts.length > 0;
+  const managementTabLabel = capitalizeFirst(managementDepartmentLabel.toLowerCase());
 
   const tabs: {
     key: EmployeeTab;
@@ -1069,13 +1172,47 @@ export function MembersSection({
   return (
     <>
       <div className="px-[var(--dg-page-gutter)] py-4 md:py-6 lg:py-8">
-        <div className="space-y-8">
-          <div>
-            <h1 className="text-[length:var(--dg-type-page-title-size)] font-bold tracking-tight text-[var(--dg-color-text-primary)]">
-              Directory
-            </h1>
-          </div>
-
+        <h1 className="text-[length:var(--dg-type-page-title-size)] font-bold tracking-tight text-[var(--dg-color-text-primary)]">
+          Directory
+        </h1>
+        {hasDirectoryTabs ? (
+          <UnderlineTabs
+            className="dg-people-group mt-2 mb-4"
+            aria-label="Directory lists"
+            idPrefix={DIRECTORY_TABS_ID}
+            items={[
+              {
+                value: "schedule",
+                label: "On the schedule",
+                count: employees.length,
+                countLabel: `${employees.length} people`,
+              },
+              {
+                value: "teams",
+                label: managementTabLabel,
+                ...(directoryLoading
+                  ? {}
+                  : {
+                      count: departmentUsers.length,
+                      countLabel: `${departmentUsers.length} people`,
+                    }),
+              },
+            ]}
+            value={showManagement ? "teams" : "schedule"}
+            onChange={(value) => {
+              setShowManagement(value === "teams");
+              setFilterOpen(false);
+            }}
+          />
+        ) : (
+          <div className="h-4" />
+        )}
+        <div
+          className="space-y-4"
+          {...(hasDirectoryTabs
+            ? underlineTabPanelProps(DIRECTORY_TABS_ID, showManagement ? "teams" : "schedule")
+            : {})}
+        >
           {directoryHasMore && (
             <div
               className="flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-[13px]"
@@ -1100,144 +1237,218 @@ export function MembersSection({
           {/* Headcount and credential totals are management reading; a
               regular user's directory is the list itself. */}
           {!regularUserMode && !showManagement && (
-            <DirectorySummaryCards
-              onScheduleCount={employees.length}
-              fullTimeCount={employmentSummary.fullTime}
-              partTimeCount={employmentSummary.partTime}
-              showEmploymentCounts
-            />
-          )}
-
-          {!showManagement && !regularUserMode && (
-            <DirectoryCertificationCards
-              counts={certificationCounts}
+            <ScheduleStatCards
+              stats={scheduleStats}
               certifications={certifications}
               certificationLabel={certificationLabel}
-              certifiedCount={credentialSummary.certified}
-              uncertifiedCount={credentialSummary.uncertified}
-              selectedCertification={filterCertification}
-              onSelectCertification={setFilterCertification}
+              showAccess={showAccessControls}
+              isAccessReady={invitationStateReady}
+              isEmploymentPressed={(type: EmploymentType) =>
+                isCardPressed(filterEmploymentType, type)
+              }
+              onToggleEmployment={(type: EmploymentType) =>
+                toggleCard(filterEmploymentType, setFilterEmploymentType, type)
+              }
+              isCertificationPressed={(choice: CertificationChoice) =>
+                isCardPressed(filterCertification, choice)
+              }
+              onToggleCertification={(choice: CertificationChoice) =>
+                toggleCard(filterCertification, setFilterCertification, choice)
+              }
+              isAccessPressed={(state: StaffAccountState) => isCardPressed(filterAccount, state)}
+              onToggleAccess={(state: StaffAccountState) =>
+                toggleCard(filterAccount, setFilterAccount, state)
+              }
+              isAwayPressed={activeTab === "inactive"}
+              onToggleAway={() => selectStatus(activeTab === "inactive" ? "active" : "inactive")}
+              onOpenPerson={setExpandedEmpId}
+            />
+          )}
+          {!regularUserMode && showManagement && !directoryLoading && (
+            <TeamStatCards
+              stats={teamStats}
+              title={managementTabLabel}
+              showAccess={showAccessControls}
+              selectedTeamId={deptFilterId}
+              onToggleTeam={(id) => setDeptFilterId(deptFilterId === id ? null : id)}
+              isRolePressed={(role) => managementFilters.filterRole.includes(role)}
+              onToggleRole={(role) =>
+                managementFilters.setFilterRole(toggled(managementFilters.filterRole, role))
+              }
+              isAccessPressed={(state) => managementFilters.filterAccount.includes(state)}
+              onToggleAccess={(state) =>
+                managementFilters.setFilterAccount(toggled(managementFilters.filterAccount, state))
+              }
             />
           )}
 
           <div
             data-testid="people-toolbar"
-            className="dg-toolbar-type dg-field-raised"
-            style={
-              isMobile
-                ? { display: "flex", flexDirection: "column", gap: 8, paddingBottom: 8 }
-                : {
-                    display: "flex",
-                    alignItems: "flex-end",
-                    gap: 12,
-                    paddingBottom: 4,
-                  }
-            }
+            className="dg-toolbar-type dg-field-raised flex flex-wrap items-center gap-2"
           >
             <div
-              data-testid="people-toolbar-controls"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                flex: isMobile ? undefined : "1 1 0",
-                minWidth: 0,
-                maxWidth: "100%",
-                flexWrap: "wrap",
-                ...(isMobile ? { width: "100%" } : {}),
-              }}
+              data-testid="people-search"
+              data-tour="people-search"
+              className="relative min-w-0 flex-[1_1_160px] max-md:basis-full"
             >
-              {canSeeManagementUsers && managementDepts.length > 0 && (
-                <CustomSelect
-                  className="dg-people-group"
-                  value={showManagement ? "management" : "schedule"}
-                  options={[
-                    {
-                      value: "schedule",
-                      label: `On Schedule (${employees.length})`,
-                    },
-                    {
-                      value: "management",
-                      label: `${managementDepartmentLabel} (${departmentUsers.length})`,
-                    },
-                  ]}
-                  onChange={(value) => {
-                    setShowManagement(value === "management");
-                    setFilterOpen(false);
-                    if (value === "schedule") {
-                      // "All" is a tab only managers get. Landing anyone else on
-                      // it would strand them there, since their strip is hidden.
-                      setActiveTab(canManageEmployees ? "all" : "active");
-                    }
-                  }}
-                  fontSize="var(--dg-fs-navigation-item)"
-                  fontWeight="var(--dg-type-control-weight)"
-                  activeFontWeight="var(--dg-type-control-weight)"
-                  letterSpacing="normal"
-                />
-              )}
+              <Search
+                size={14}
+                strokeWidth={2.5}
+                className="pointer-events-none absolute top-1/2 -translate-y-1/2 text-[var(--dg-color-text-faint)]"
+                style={{ left: 12 }}
+              />
+              <input
+                id="people-search-input"
+                name="people-search"
+                type="search"
+                autoComplete="off"
+                aria-label="Search people"
+                className="dg-input w-full"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                onKeyDown={clearSearchOnEscape(() => setSearchQuery(""))}
+                placeholder={
+                  regularUserMode
+                    ? "Search by name or qualification"
+                    : "Search by name, email or phone"
+                }
+                style={{
+                  paddingLeft: 32,
+                  paddingRight: searchQuery ? SEARCH_CLEAR_PADDING : 12,
+                }}
+              />
+              {searchQuery && <SearchClearButton onClear={() => setSearchQuery("")} />}
+            </div>
+            {/* A computer sorts by the table's headings. Without staff details
+                there is no ID heading to get back to the usual order with. */}
+            {(isMobile || !canViewEmployeeDetails) && !showManagement && (
+              <CustomSelect
+                ariaLabel="Sort staff by"
+                value={sortConfig.key}
+                options={STAFF_SORT_OPTIONS.filter(
+                  ({ value }) =>
+                    (value !== "access" || showAccessControls) &&
+                    (value !== "joined" || canViewEmployeeDetails),
+                )}
+                onChange={setSortKey}
+                fontSize="var(--dg-fs-navigation-item)"
+                fontWeight="var(--dg-type-control-weight)"
+                activeFontWeight="var(--dg-type-control-weight)"
+                letterSpacing="normal"
+              />
+            )}
 
-              {!showManagement && (
-                <CustomSelect
-                  ariaLabel="Sort staff by"
-                  value={sortConfig.key}
-                  options={
-                    showAccessControls
-                      ? STAFF_SORT_OPTIONS
-                      : STAFF_SORT_OPTIONS.filter((option) => option.value !== "access")
-                  }
-                  onChange={setSortKey}
-                  fontSize="var(--dg-fs-navigation-item)"
-                  fontWeight="var(--dg-type-control-weight)"
-                  activeFontWeight="var(--dg-type-control-weight)"
-                  letterSpacing="normal"
-                />
-              )}
+            {isMobile && showManagement && (
+              <CustomSelect
+                ariaLabel="Sort people by"
+                value={managementFilters.sortKey}
+                options={MANAGEMENT_SORT_OPTIONS}
+                onChange={managementFilters.setSortKey}
+                fontSize="var(--dg-fs-navigation-item)"
+                fontWeight="var(--dg-type-control-weight)"
+                activeFontWeight="var(--dg-type-control-weight)"
+                letterSpacing="normal"
+              />
+            )}
 
-              {showManagement && (
-                <CustomSelect
-                  ariaLabel="Sort people by"
-                  value={managementFilters.sortKey}
-                  options={MANAGEMENT_SORT_OPTIONS}
-                  onChange={managementFilters.setSortKey}
-                  fontSize="var(--dg-fs-navigation-item)"
-                  fontWeight="var(--dg-type-control-weight)"
-                  activeFontWeight="var(--dg-type-control-weight)"
-                  letterSpacing="normal"
-                />
-              )}
+            <MaybeHint
+              content={
+                !isMobile
+                  ? null
+                  : visibleFilterCount > 0
+                    ? `Filter (${visibleFilterCount} on)`
+                    : "Filter"
+              }
+            >
+              {/* Counts the tab you're looking at, so it never reports
+                  filters the visible list isn't being narrowed by. */}
+              <Button
+                ref={filterBtnRef}
+                data-tour="people-filter"
+                onClick={() => setFilterOpen((current) => !current)}
+                aria-label={
+                  isMobile && visibleFilterCount > 0 ? `Filter (${visibleFilterCount})` : undefined
+                }
+                aria-expanded={filterOpen}
+                aria-haspopup="dialog"
+                className="dg-btn dg-btn-secondary dg-tabular-nums relative"
+              >
+                {isMobile ? (
+                  <>
+                    <SlidersHorizontal size={14} strokeWidth={2.25} aria-hidden="true" />
+                    <span className="sr-only">Filter</span>
+                    <NumericBadge
+                      count={visibleFilterCount}
+                      size="sm"
+                      tone="brand"
+                      className="absolute -top-1.5 -right-1.5"
+                    />
+                  </>
+                ) : visibleFilterCount > 0 ? (
+                  `Filter (${visibleFilterCount})`
+                ) : (
+                  "Filter"
+                )}
+              </Button>
+            </MaybeHint>
 
-              {/* A strip with one tab is a label wearing a control's clothes:
-                  it invites a choice the viewer does not have. Viewers who
-                  can't manage employees only ever get "Active", and its count
-                  is already on the summary card above. */}
-              {!showManagement && tabs.length > 1 && (
-                <ScrollableTabs
-                  data-tour="people-tabs"
-                  className="dg-span-tabs dg-span-tabs--light"
-                  style={{
-                    flex: "0 0 auto",
-                    maxWidth: "100%",
-                  }}
+            {/* A strip with one tab is a label wearing a control's clothes:
+                it invites a choice the viewer does not have. Viewers who
+                can't manage employees only ever get "Active". */}
+            {!showManagement && tabs.length > 1 && (
+              <ScrollableTabs
+                data-tour="people-tabs"
+                className="dg-span-tabs dg-span-tabs--light max-w-full max-md:order-last max-md:basis-full md:flex-none"
+              >
+                {tabs.map((tab) => {
+                  const active = activeTab === tab.key;
+
+                  return (
+                    <span key={tab.key} style={{ display: "contents" }}>
+                      <Button
+                        onClick={() => selectStatus(tab.key)}
+                        className={`dg-span-tab${active ? " active" : ""}`}
+                      >
+                        {tab.label}
+                        <NumericBadge
+                          count={tab.count}
+                          tone="label"
+                          className="dg-span-tab-count"
+                        />
+                      </Button>
+                    </span>
+                  );
+                })}
+              </ScrollableTabs>
+            )}
+
+            {showManagement && managementDepts.length > 0 && (
+              <ScrollableTabs className="dg-span-tabs dg-span-tabs--light max-w-full max-md:order-last max-md:basis-full md:flex-none">
+                <Button
+                  onClick={() => setDeptFilterId(null)}
+                  className={`dg-span-tab${deptFilterId === null ? " active" : ""}`}
                 >
-                  {tabs.map((tab) => {
-                    const active = activeTab === tab.key;
+                  All
+                  <NumericBadge
+                    count={departmentUsers.length}
+                    tone="label"
+                    className="dg-span-tab-count"
+                  />
+                </Button>
+                {managementDepts
+                  .filter((department) => deptCounts.has(department.id))
+                  .map((department) => {
+                    const active = deptFilterId === department.id;
 
                     return (
-                      <span key={tab.key} style={{ display: "contents" }}>
+                      <span key={department.id} style={{ display: "contents" }}>
                         <Button
-                          onClick={() => {
-                            setActiveTab(tab.key);
-                            setExpandedEmpId(null);
-                            if (isReordering) {
-                              handleCancelReorder();
-                            }
-                          }}
+                          onClick={() => setDeptFilterId(active ? null : department.id)}
                           className={`dg-span-tab${active ? " active" : ""}`}
                         >
-                          {tab.label}
+                          {department.name}
                           <NumericBadge
-                            count={tab.count}
+                            count={deptCounts.get(department.id) ?? 0}
                             tone="label"
                             className="dg-span-tab-count"
                           />
@@ -1245,160 +1456,38 @@ export function MembersSection({
                       </span>
                     );
                   })}
-                </ScrollableTabs>
-              )}
+              </ScrollableTabs>
+            )}
 
-              {showManagement && departmentItems.length > 0 && (
-                <ScrollableTabs
-                  className="dg-span-tabs dg-span-tabs--light"
-                  style={{
-                    flex: isMobile ? "1 1 180px" : "0 0 auto",
-                    maxWidth: "100%",
-                  }}
-                >
-                  <Button
-                    onClick={() => setDeptFilterId(null)}
-                    className={`dg-span-tab${deptFilterId === null ? " active" : ""}`}
-                  >
-                    All
-                    <NumericBadge
-                      count={departmentUsers.length}
-                      tone="label"
-                      className="dg-span-tab-count"
-                    />
-                  </Button>
-                  {managementDepts
-                    .filter((department) => deptCounts.has(department.id))
-                    .map((department) => {
-                      const active = deptFilterId === department.id;
-
-                      return (
-                        <span key={department.id} style={{ display: "contents" }}>
-                          <Button
-                            onClick={() => setDeptFilterId(active ? null : department.id)}
-                            className={`dg-span-tab${active ? " active" : ""}`}
-                          >
-                            {department.name}
-                            <NumericBadge
-                              count={deptCounts.get(department.id) ?? 0}
-                              tone="label"
-                              className="dg-span-tab-count"
-                            />
-                          </Button>
-                        </span>
-                      );
-                    })}
-                </ScrollableTabs>
-              )}
-
+            {canShowReorder && (
               <MaybeHint
                 content={
-                  isMobile
-                    ? (showManagement ? managementActiveFilterCount : activeFilterCount) > 0
-                      ? `Filter (${showManagement ? managementActiveFilterCount : activeFilterCount} on)`
-                      : "Filter"
-                    : null
+                  !hasReorderableStaffRows
+                    ? "Needs at least 2 staff in the list"
+                    : isMobile
+                      ? "Reorder staff"
+                      : null
                 }
               >
                 <Button
-                  ref={filterBtnRef}
-                  data-tour="people-filter"
-                  onClick={() => setFilterOpen((current) => !current)}
-                  aria-label="Filter"
-                  aria-expanded={filterOpen}
-                  aria-haspopup="dialog"
+                  onClick={() => {
+                    if (!hasReorderableStaffRows) return;
+                    handleEnterReorder();
+                    setExpandedEmpId(null);
+                    setPage(1);
+                  }}
                   className="dg-btn dg-btn-secondary"
-                  style={{ position: "relative" }}
+                  aria-label="Reorder"
+                  disabled={!hasReorderableStaffRows}
                 >
                   {isMobile ? (
-                    <SlidersHorizontal size={14} strokeWidth={2.25} aria-hidden="true" />
-                  ) : (
-                    "Filter"
-                  )}
-                  {/* Counts the half you're looking at, so it never reports
-                    filters the visible list isn't being narrowed by. */}
-                  <NumericBadge
-                    count={showManagement ? managementActiveFilterCount : activeFilterCount}
-                    label={`${showManagement ? managementActiveFilterCount : activeFilterCount} active filters`}
-                    size="sm"
-                    tone="brand"
-                    style={{ position: "absolute", top: -6, right: -6 }}
-                  />
-                </Button>
-              </MaybeHint>
-
-              <div
-                data-testid="people-search"
-                data-tour="people-search"
-                className="relative"
-                style={{
-                  minWidth: isMobile ? 0 : 280,
-                  flex: isMobile ? "1 1 160px" : "1 1 300px",
-                  maxWidth: isMobile ? undefined : 380,
-                }}
-              >
-                <Search
-                  size={14}
-                  strokeWidth={2.5}
-                  className="pointer-events-none absolute top-1/2 -translate-y-1/2 text-[var(--dg-color-text-faint)]"
-                  style={{ left: 12 }}
-                />
-                <input
-                  id="people-search-input"
-                  name="people-search"
-                  type="search"
-                  autoComplete="off"
-                  aria-label="Search people"
-                  className="dg-input w-full"
-                  value={searchQuery}
-                  onChange={(event) => setSearchQuery(event.target.value)}
-                  onKeyDown={clearSearchOnEscape(() => setSearchQuery(""))}
-                  placeholder={
-                    regularUserMode
-                      ? "Search by name or qualification..."
-                      : "Search by name, email, or phone..."
-                  }
-                  style={{
-                    paddingLeft: 32,
-                    paddingRight: searchQuery ? SEARCH_CLEAR_PADDING : 12,
-                  }}
-                />
-                {searchQuery && <SearchClearButton onClear={() => setSearchQuery("")} />}
-              </div>
-            </div>
-
-            <div
-              style={{
-                marginLeft: isMobile ? 0 : "auto",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: isMobile ? "flex-end" : undefined,
-                gap: 8,
-                flexShrink: 0,
-              }}
-            >
-              {canShowReorder && (
-                <MaybeHint
-                  content={
-                    !hasReorderableStaffRows
-                      ? "Needs at least 2 staff in the list"
-                      : isMobile
-                        ? "Reorder staff"
-                        : null
-                  }
-                >
-                  <Button
-                    onClick={() => {
-                      if (!hasReorderableStaffRows) return;
-                      handleEnterReorder();
-                      setExpandedEmpId(null);
-                      setPage(1);
-                    }}
-                    className="dg-btn dg-btn-secondary"
-                    aria-label="Reorder"
-                    disabled={!hasReorderableStaffRows}
-                  >
-                    <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+                    <svg
+                      aria-hidden="true"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 14 14"
+                      fill="currentColor"
+                    >
                       <rect x="3" y="2" width="2" height="2" rx="1" />
                       <rect x="9" y="2" width="2" height="2" rx="1" />
                       <rect x="3" y="6" width="2" height="2" rx="1" />
@@ -1406,115 +1495,120 @@ export function MembersSection({
                       <rect x="3" y="10" width="2" height="2" rx="1" />
                       <rect x="9" y="10" width="2" height="2" rx="1" />
                     </svg>
-                    {isMobile ? "" : "Reorder"}
-                  </Button>
-                </MaybeHint>
-              )}
-
-              {!showManagement && canManageEmployees && orgId && !isMobile && (
-                <MaybeHint content={!featureFlags.csvImport ? OUTAGE_REASONS.import : null}>
-                  <Button
-                    onClick={() => setShowImport(true)}
-                    data-tour="people-import"
-                    className="dg-btn dg-btn-secondary"
-                    disabled={!featureFlags.csvImport}
-                  >
-                    Import
-                  </Button>
-                </MaybeHint>
-              )}
-
-              {!showManagement && canViewEmployeeDetails && orgId && !isMobile && (
-                <MaybeHint
-                  content={
-                    !featureFlags.csvExport
-                      ? OUTAGE_REASONS.export
-                      : !hasExportableStaffRows
-                        ? "No staff to export"
-                        : null
-                  }
-                >
-                  <Button
-                    data-tour="people-export"
-                    onClick={() => handleExport()}
-                    loading={exporting}
-                    className="dg-btn dg-btn-secondary"
-                    disabled={!hasExportableStaffRows || !featureFlags.csvExport}
-                  >
-                    Export
-                  </Button>
-                </MaybeHint>
-              )}
-
-              {canAddScheduled && canAddManagement && (
-                <>
-                  <Button
-                    ref={addBtnRef}
-                    data-tour="people-add"
-                    onClick={() => setAddMenuOpen((open) => !open)}
-                    aria-expanded={addMenuOpen}
-                    aria-haspopup="menu"
-                    className="dg-btn dg-btn-primary"
-                  >
-                    Add
-                    <ChevronDown size={14} />
-                  </Button>
-                  {addMenuOpen && (
-                    <Menu
-                      open
-                      onOpenChange={(nextOpen) => {
-                        if (!nextOpen) setAddMenuOpen(false);
-                      }}
-                    >
-                      <MenuContent
-                        anchor={addBtnRef}
-                        side="bottom"
-                        align="end"
-                        sideOffset={6}
-                        positionMethod="fixed"
-                        collisionPadding={8}
-                        finalFocus={addBtnRef}
-                        style={{ minWidth: 180 }}
-                      >
-                        <MenuItem
-                          data-tour="people-add-scheduled"
-                          onClick={() => {
-                            setAddMenuOpen(false);
-                            onAdd();
-                          }}
-                        >
-                          Scheduled staff
-                        </MenuItem>
-                        <MenuItem
-                          onClick={() => {
-                            setAddMenuOpen(false);
-                            setShowManagementInvite(true);
-                          }}
-                        >
-                          Administrative team
-                        </MenuItem>
-                      </MenuContent>
-                    </Menu>
+                  ) : (
+                    "Reorder"
                   )}
-                </>
-              )}
-
-              {canAddScheduled && !canAddManagement && (
-                <Button data-tour="people-add" onClick={onAdd} className="dg-btn dg-btn-primary">
-                  Add
                 </Button>
-              )}
+              </MaybeHint>
+            )}
 
-              {!canAddScheduled && canAddManagement && (
+            {!showManagement && canManageEmployees && orgId && !isMobile && (
+              <MaybeHint content={!featureFlags.csvImport ? OUTAGE_REASONS.import : null}>
                 <Button
-                  onClick={() => setShowManagementInvite(true)}
+                  onClick={() => setShowImport(true)}
+                  data-tour="people-import"
+                  className="dg-btn dg-btn-secondary"
+                  disabled={!featureFlags.csvImport}
+                >
+                  Import
+                </Button>
+              </MaybeHint>
+            )}
+
+            {!showManagement && canViewEmployeeDetails && orgId && !isMobile && (
+              <MaybeHint
+                content={
+                  !featureFlags.csvExport
+                    ? OUTAGE_REASONS.export
+                    : !hasExportableStaffRows
+                      ? "No staff to export"
+                      : null
+                }
+              >
+                <Button
+                  data-tour="people-export"
+                  onClick={() => handleExport()}
+                  loading={exporting}
+                  className="dg-btn dg-btn-secondary"
+                  disabled={!hasExportableStaffRows || !featureFlags.csvExport}
+                >
+                  Export
+                </Button>
+              </MaybeHint>
+            )}
+
+            {canAddScheduled && canAddManagement && (
+              <>
+                <Button
+                  ref={addBtnRef}
+                  data-tour="people-add"
+                  onClick={() => setAddMenuOpen((open) => !open)}
+                  aria-expanded={addMenuOpen}
+                  aria-haspopup="menu"
                   className="dg-btn dg-btn-primary"
                 >
                   Add
+                  <ChevronDown size={14} />
                 </Button>
-              )}
-            </div>
+                {addMenuOpen && (
+                  <Menu
+                    open
+                    onOpenChange={(nextOpen) => {
+                      if (!nextOpen) setAddMenuOpen(false);
+                    }}
+                  >
+                    <MenuContent
+                      anchor={addBtnRef}
+                      side="bottom"
+                      align="end"
+                      sideOffset={6}
+                      positionMethod="fixed"
+                      collisionPadding={8}
+                      finalFocus={addBtnRef}
+                      style={{ minWidth: 180 }}
+                    >
+                      <MenuItem
+                        data-tour="people-add-scheduled"
+                        onClick={() => {
+                          setAddMenuOpen(false);
+                          onAdd();
+                        }}
+                      >
+                        Scheduled staff
+                      </MenuItem>
+                      <MenuItem
+                        onClick={() => {
+                          setAddMenuOpen(false);
+                          setShowManagementInvite(true);
+                        }}
+                      >
+                        Administrative team
+                      </MenuItem>
+                    </MenuContent>
+                  </Menu>
+                )}
+              </>
+            )}
+
+            {canAddScheduled && !canAddManagement && (
+              <Button data-tour="people-add" onClick={onAdd} className="dg-btn dg-btn-primary">
+                Add
+              </Button>
+            )}
+
+            {!canAddScheduled && canAddManagement && (
+              <Button
+                onClick={() => setShowManagementInvite(true)}
+                className="dg-btn dg-btn-primary"
+              >
+                Add
+              </Button>
+            )}
           </div>
+
+          {showManagement && (
+            <FilterChips chips={managementChips} onClearAll={managementFilters.clearFilters} />
+          )}
 
           {!showManagement && (
             <StaffContextBar
@@ -1610,15 +1704,15 @@ export function MembersSection({
           {showManagement && (
             <ManagementFilterPopover
               anchorRef={filterBtnRef.current}
-              filterInvitation={managementFilters.filterInvitation}
+              filterAccount={managementFilters.filterAccount}
               filterRole={managementFilters.filterRole}
               hasActiveFilters={managementHasActiveFilters}
               open={filterOpen}
-              pendingCount={pendingManagementCount}
               onClearAll={managementFilters.clearFilters}
               onClose={() => setFilterOpen(false)}
-              onFilterInvitationChange={managementFilters.setFilterInvitation}
+              onFilterAccountChange={managementFilters.setFilterAccount}
               onFilterRoleChange={managementFilters.setFilterRole}
+              showAccountFilter={canViewEmployeeDetails || canManageEmployees}
             />
           )}
 
@@ -1631,7 +1725,7 @@ export function MembersSection({
                   className="overflow-x-auto rounded-[var(--dg-radius-md)] border border-[var(--dg-color-border-light)] bg-[var(--dg-color-surface)]"
                 >
                   {isReordering ? (
-                    <div className="dg-staff-directory-table dg-staff-directory-table--without-status min-w-[1280px]">
+                    <div className="dg-staff-directory-table min-w-[940px]">
                       <div className="dg-staff-directory-header bg-[var(--dg-color-bg)]">
                         <div className="dg-staff-directory-head-cell flex">
                           <Hint content={hint("Seniority order")}>
@@ -1655,11 +1749,8 @@ export function MembersSection({
                         <div className="dg-staff-directory-head-cell flex">
                           {certificationLabel}
                         </div>
-                        <div className="dg-staff-directory-head-cell flex">Roles</div>
-                        <div className="dg-staff-directory-head-cell flex">Account</div>
+                        <div className="dg-staff-directory-head-cell flex">{roleLabel}</div>
                         <div className="dg-staff-directory-head-cell flex">Access role</div>
-                        <div className="dg-staff-directory-head-cell flex">Date joined</div>
-                        <div className="dg-staff-directory-head-cell flex" />
                       </div>
                       <div className="dg-staff-directory-body">
                         {paginatedList.map((employee, index) => {
@@ -1677,7 +1768,7 @@ export function MembersSection({
                               dragPhase={motion.dragPhase ?? undefined}
                               canManageEmployees={canManageEmployees}
                               canViewEmployeeDetails={canViewEmployeeDetails}
-                              showStatusColumn={false}
+                              showStatus={false}
                               canNavigateToDetailsPage={canManageEmployees}
                               isSelected={selectedIds.has(employee.id)}
                               focusAreas={focusAreas}
@@ -1700,88 +1791,93 @@ export function MembersSection({
                     </div>
                   ) : (
                     <Table
-                      className={canViewEmployeeDetails ? "min-w-[1280px]" : "min-w-[720px]"}
+                      className={`table-fixed ${canViewEmployeeDetails ? "min-w-[940px]" : "min-w-[640px]"}`}
                       showScrollCues
                       scrollLabel="People roster"
                     >
                       <TableHeader>
                         <UITableRow className="bg-[var(--dg-color-bg)] hover:bg-transparent">
+                          {canViewEmployeeDetails && canManageEmployees && (
+                            <TableHead className="w-[44px] pl-4">
+                              <input
+                                type="checkbox"
+                                aria-label="Select everyone on this page"
+                                checked={
+                                  paginatedList.length > 0 &&
+                                  paginatedList.every((employee) => selectedIds.has(employee.id))
+                                }
+                                onChange={() => toggleSelectAll(paginatedList)}
+                                className="dg-checkbox"
+                              />
+                            </TableHead>
+                          )}
                           {canViewEmployeeDetails && (
-                            <TableHead className="w-[100px] border-r border-[var(--dg-color-border-light)] pl-6">
-                              <div className="flex items-center gap-1.5">
-                                {canManageEmployees && (
-                                  <input
-                                    type="checkbox"
-                                    aria-label="Select everyone on this page"
-                                    checked={
-                                      paginatedList.length > 0 &&
-                                      paginatedList.every((employee) =>
-                                        selectedIds.has(employee.id),
-                                      )
-                                    }
-                                    onChange={() => toggleSelectAll(paginatedList)}
-                                    onClick={(event) => event.stopPropagation()}
-                                    className="dg-checkbox"
+                            <TableHead
+                              className="w-[60px]"
+                              aria-sort={ariaSort(sortConfig.key === "seniority", sortConfig.dir)}
+                            >
+                              <Hint content={hint("Sort by seniority")}>
+                                <span>
+                                  <SortHeading
+                                    label="ID"
+                                    aria-label="ID, sort by seniority"
+                                    data-tour="people-sort"
+                                    isActive={sortConfig.key === "seniority"}
+                                    dir={sortConfig.dir}
+                                    onSort={() => handleSort("seniority")}
                                   />
-                                )}
-                                <Hint content={hint("Sort by seniority")}>
-                                  <span
-                                    className="inline-flex cursor-pointer select-none items-center gap-1"
-                                    onClick={() => handleSort("seniority")}
-                                  >
-                                    ID{" "}
-                                    <SortIcon
-                                      active={sortConfig.key === "seniority"}
-                                      dir={sortConfig.dir}
-                                    />
-                                  </span>
-                                </Hint>
-                              </div>
+                                </span>
+                              </Hint>
                             </TableHead>
                           )}
                           <TableHead
-                            className="cursor-pointer select-none border-r border-[var(--dg-color-border-light)]"
-                            onClick={() => handleSort("name")}
+                            className="w-[24%]"
+                            aria-sort={ariaSort(sortConfig.key === "name", sortConfig.dir)}
                           >
-                            <span className="inline-flex items-center gap-1">
-                              Name{" "}
-                              <SortIcon active={sortConfig.key === "name"} dir={sortConfig.dir} />
-                            </span>
+                            <SortHeading
+                              label="Name"
+                              aria-label="Name, sort by name"
+                              isActive={sortConfig.key === "name"}
+                              dir={sortConfig.dir}
+                              onSort={() => handleSort("name")}
+                            />
                           </TableHead>
                           {canViewEmployeeDetails && (
-                            <TableHead className="w-[110px] border-r border-[var(--dg-color-border-light)]">
-                              Employment
-                            </TableHead>
+                            <TableHead className="w-[92px]">Employment</TableHead>
                           )}
-                          {canViewEmployeeDetails && activeTab === "all" && (
-                            <TableHead className="w-[110px] border-[var(--dg-color-border-light)] md:border-r">
-                              Staff status
-                            </TableHead>
-                          )}
-                          <TableHead className="border-r border-[var(--dg-color-border-light)]">
-                            {focusAreaLabel}
-                          </TableHead>
-                          <TableHead className="border-r border-[var(--dg-color-border-light)]">
-                            {certificationLabel}
-                          </TableHead>
-                          <TableHead className="border-r border-[var(--dg-color-border-light)]">
-                            Roles
-                          </TableHead>
+                          <TableHead className="truncate">{focusAreaLabel}</TableHead>
+                          <TableHead className="truncate">{certificationLabel}</TableHead>
+                          <TableHead className="truncate">{roleLabel}</TableHead>
                           {canViewEmployeeDetails && (
-                            <TableHead className="border-r border-[var(--dg-color-border-light)]">
-                              {/* Holds the column while its cells load, so nothing shifts. */}
-                              <div className="min-w-[104px]">Account</div>
+                            <TableHead
+                              className="w-[196px] pr-4"
+                              aria-sort={ariaSort(
+                                sortConfig.key === "access" || sortConfig.key === "joined",
+                                sortConfig.dir,
+                              )}
+                            >
+                              <span className="inline-flex items-center gap-3">
+                                {showAccessControls ? (
+                                  <SortHeading
+                                    label="Access role"
+                                    aria-label="Access role, sort by access role"
+                                    isActive={sortConfig.key === "access"}
+                                    dir={sortConfig.dir}
+                                    onSort={() => handleSort("access")}
+                                  />
+                                ) : (
+                                  "Access role"
+                                )}
+                                <SortHeading
+                                  label="Joined"
+                                  aria-label="Joined, sort by date joined"
+                                  isActive={sortConfig.key === "joined"}
+                                  dir={sortConfig.dir}
+                                  onSort={() => handleSort("joined")}
+                                />
+                              </span>
                             </TableHead>
                           )}
-                          {canViewEmployeeDetails && (
-                            <TableHead className="border-r border-[var(--dg-color-border-light)]">
-                              <div className="min-w-[132px]">Access role</div>
-                            </TableHead>
-                          )}
-                          {canViewEmployeeDetails && (
-                            <TableHead className="w-[140px]">Date joined</TableHead>
-                          )}
-                          <TableHead className="w-[40px] pr-6" />
                         </UITableRow>
                       </TableHeader>
                       <TableBody>
@@ -1799,7 +1895,7 @@ export function MembersSection({
                               isDragging={false}
                               canManageEmployees={canManageEmployees}
                               canViewEmployeeDetails={canViewEmployeeDetails}
-                              showStatusColumn={activeTab === "all"}
+                              showStatus={activeTab === "all"}
                               canNavigateToDetailsPage={canManageEmployees}
                               isSelected={selectedIds.has(employee.id)}
                               focusAreas={focusAreas}
@@ -1850,25 +1946,51 @@ export function MembersSection({
             showManagement &&
             (filteredDeptUsers.length > 0 ? (
               <div className="overflow-x-auto rounded-[var(--dg-radius-md)] border border-[var(--dg-color-border-light)] bg-[var(--dg-color-surface)]">
-                <Table className="min-w-[900px]" showScrollCues scrollLabel="People roster">
+                <Table
+                  className="min-w-[940px] table-fixed"
+                  showScrollCues
+                  scrollLabel="People roster"
+                >
                   <TableHeader>
                     <UITableRow className="bg-[var(--dg-color-bg)] hover:bg-transparent">
                       {canViewEmployeeDetails && (
-                        <TableHead className="w-[100px] border-r border-[var(--dg-color-border-light)] pl-6">
-                          ID
-                        </TableHead>
+                        <TableHead className="w-[72px] pl-4">ID</TableHead>
                       )}
-                      <TableHead className="border-r border-[var(--dg-color-border-light)]">
-                        Name
+                      <TableHead
+                        className={canViewEmployeeDetails ? "w-[24%]" : "w-[28%] pl-4"}
+                        aria-sort={ariaSort(
+                          managementFilters.sortKey === "name",
+                          managementFilters.sortDir,
+                        )}
+                      >
+                        <SortHeading
+                          label="Name"
+                          aria-label="Name, sort by name"
+                          data-tour="people-sort"
+                          isActive={managementFilters.sortKey === "name"}
+                          dir={managementFilters.sortDir}
+                          onSort={() => managementFilters.handleSort("name")}
+                        />
                       </TableHead>
-                      <TableHead className="border-r border-[var(--dg-color-border-light)]">
-                        {managementDepartmentLabel}
+                      {!regularUserMode && <TableHead className="w-[136px]">Status</TableHead>}
+                      <TableHead>Teams</TableHead>
+                      <TableHead className="truncate">{focusAreaLabel}</TableHead>
+                      <TableHead className="truncate">{roleLabel}</TableHead>
+                      <TableHead
+                        className="w-[196px] pr-4"
+                        aria-sort={ariaSort(
+                          managementFilters.sortKey === "access",
+                          managementFilters.sortDir,
+                        )}
+                      >
+                        <SortHeading
+                          label="Access role"
+                          aria-label="Access role, sort by access role"
+                          isActive={managementFilters.sortKey === "access"}
+                          dir={managementFilters.sortDir}
+                          onSort={() => managementFilters.handleSort("access")}
+                        />
                       </TableHead>
-                      <TableHead className="border-r border-[var(--dg-color-border-light)]">
-                        Role
-                      </TableHead>
-                      {!regularUserMode && <TableHead>Staff status</TableHead>}
-                      <TableHead className="w-[40px] pr-6" />
                     </UITableRow>
                   </TableHeader>
                   <TableBody>
@@ -1947,15 +2069,15 @@ export function MembersSection({
                           style={{ opacity: isPending ? 0.7 : 1 }}
                         >
                           {canViewEmployeeDetails && (
-                            <TableCell className="w-[100px] border-r border-[var(--dg-color-border-light)] py-4 pl-6">
-                              <span className="text-[var(--dg-fs-footnote)] font-medium tabular-nums text-[var(--dg-color-text-faint)]">
+                            <TableCell className="py-2.5 pl-4">
+                              <span className="dg-tabular-nums text-[length:var(--dg-fs-label)]">
                                 {person.employeeNumber !== null ? `#${person.employeeNumber}` : "-"}
                               </span>
                             </TableCell>
                           )}
 
-                          <TableCell className="border-r border-[var(--dg-color-border-light)] py-4">
-                            <div className="flex min-w-0 items-center gap-1.5">
+                          <TableCell className={canViewEmployeeDetails ? "py-2.5" : "py-2.5 pl-4"}>
+                            <div className="flex min-w-0 items-center gap-2.5">
                               <div
                                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
                                 style={{
@@ -1993,14 +2115,14 @@ export function MembersSection({
                                           currentUserId,
                                         )}
                                         onClick={(event) => event.stopPropagation()}
-                                        className="truncate text-[length:var(--dg-fs-body)] font-medium text-[var(--dg-color-text-primary)] hover:underline"
+                                        className="truncate text-[length:var(--dg-fs-body-sm)] font-semibold text-[var(--dg-color-text-primary)] hover:underline"
                                       >
                                         {displayName}
                                       </Link>
                                     </TruncationHint>
                                   ) : (
                                     <TruncationHint content={displayName}>
-                                      <span className="truncate text-[length:var(--dg-fs-body)] font-medium text-[var(--dg-color-text-primary)]">
+                                      <span className="truncate text-[length:var(--dg-fs-body-sm)] font-semibold text-[var(--dg-color-text-primary)]">
                                         {displayName}
                                       </span>
                                     </TruncationHint>
@@ -2010,24 +2132,6 @@ export function MembersSection({
                                       says the account isn't live yet, the star
                                       says which tier it will land on. */}
                                   <AccessInsignia orgRole={person.orgRole} />
-                                  {/* "On Schedule" reflects whether the person
-                                      actually appears on the schedule grid,
-                                      which gates on focusAreaIds (see
-                                      ScheduleGrid.tsx + PeoplePageContent's
-                                      `employees` filter). `source === "employee"`
-                                      is no longer a valid signal — every member
-                                      has an employees row post-Flow-B. */}
-                                  {hasSavedScheduleAssignment(person) && (
-                                    <span
-                                      className="inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[length:var(--dg-type-badge-size)] font-medium"
-                                      style={{
-                                        background: "var(--dg-color-today-bg)",
-                                        color: "var(--dg-color-today-text)",
-                                      }}
-                                    >
-                                      On Schedule
-                                    </span>
-                                  )}
                                 </div>
                                 {person.email && (
                                   <TruncationHint content={person.email}>
@@ -2040,16 +2144,37 @@ export function MembersSection({
                             </div>
                           </TableCell>
 
-                          <TableCell className="border-r border-[var(--dg-color-border-light)] py-4">
-                            <span className="text-[13px] text-[var(--dg-color-text-muted)]">
-                              {personDepts.length > 0
-                                ? personDepts.map((department) => department.name).join(", ")
-                                : "-"}
-                            </span>
-                          </TableCell>
+                          {/* A colleague's status is for the people who act on it. */}
+                          {!regularUserMode && (
+                            <TableCell className="py-2.5 whitespace-normal">
+                              <StatusPill tone={statusTone}>{statusLabel}</StatusPill>
+                            </TableCell>
+                          )}
+                          {[
+                            personDepts.map((department) => department.name),
+                            focusAreas
+                              .filter((area) => person.focusAreaIds.includes(area.id))
+                              .map((area) => area.name),
+                            getRoleAbbrs(person.roleIds, roles, useCompactRoleCertificationLabels),
+                          ].map((names, column) => (
+                            <TableCell
+                              key={column}
+                              className="py-2.5 whitespace-normal text-[length:var(--dg-fs-label)] text-[var(--dg-color-text-primary)] [overflow-wrap:anywhere]"
+                            >
+                              {names.length > 0 ? joinUnbrokenNames(names) : "-"}
+                            </TableCell>
+                          ))}
 
-                          <TableCell className="border-r border-[var(--dg-color-border-light)] py-4">
-                            <InlineRoleSelect
+                          <TableCell className="py-2.5 pr-4">
+                            <TeamAccessCell
+                              showAccount={showAccessControls}
+                              accountState={getDirectoryAccountState(person)}
+                              stateLabel={
+                                isPending && person.invitationStatus === "expired"
+                                  ? "Invitation expired"
+                                  : undefined
+                              }
+                              joinedAt={findEmployeeById(person.employeeId)?.joinedAt}
                               orgRole={person.orgRole}
                               onChange={
                                 person.userId
@@ -2069,32 +2194,14 @@ export function MembersSection({
                               pendingInvitationEmail={person.userId ? undefined : person.email}
                             />
                           </TableCell>
-
-                          {/* A colleague's status is for the people who act on it. */}
-                          {!regularUserMode && (
-                            <TableCell className="py-4">
-                              <StatusPill tone={statusTone}>{statusLabel}</StatusPill>
-                            </TableCell>
-                          )}
-
-                          <TableCell className="w-[40px] py-4 pr-6 text-right">
-                            <div
-                              className="flex items-center justify-center"
-                              style={{
-                                color: isExpanded
-                                  ? "var(--dg-color-control-active-text)"
-                                  : "var(--dg-color-text-faint)",
-                              }}
-                            >
-                              <ChevronRight size={14} strokeWidth={2.5} />
-                            </div>
-                          </TableCell>
                         </UITableRow>
                       );
                     })}
                   </TableBody>
                 </Table>
               </div>
+            ) : directoryLoading ? (
+              <TableSkeleton rows={6} label={`Loading ${managementTabLabel.toLowerCase()}`} />
             ) : (
               <EmptyState
                 size="compact"
@@ -2201,6 +2308,7 @@ export function MembersSection({
 
       {selectedEmployee && canManageEmployees && (
         <StaffDetailPanel
+          administrativeTeamIds={selectedEmployeeDirectoryPerson?.managementDepartmentIds}
           employee={selectedEmployee}
           timeZone={timeZone}
           focusAreas={focusAreas}

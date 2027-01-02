@@ -412,11 +412,9 @@ export default function SettingsPage({
       {activeSection === "staff-certifications" && (canManageOrgLabels || canViewOrgLabels) && (
         <StringListSettings
           label={certificationLabel}
-          sectionTitle={certificationLabel}
-          maxWidth={maxWidth}
           items={certifications}
           placeholder="e.g. Registered Nurse"
-          hideAbbr
+          archiveConsequence="Staff who have it keep it, but it can't be given to anyone new."
           onSave={async (updated, hardDeleteIds) => {
             try {
               const saved = await saveCertifications(
@@ -426,9 +424,13 @@ export default function SettingsPage({
                 hardDeleteIds,
               );
               onCertificationsChange(saved);
-              toast.success("Certifications saved");
+              toast.success(`${certificationLabel} saved`);
             } catch (err) {
-              toast.error(changeFailedMessage("Couldn't save the certifications. Try again."));
+              toast.error(
+                changeFailedMessage(
+                  `Couldn't save the ${pluralLabelNoun(certificationLabel)}. Try again.`,
+                ),
+              );
               throw err;
             }
           }}
@@ -440,11 +442,8 @@ export default function SettingsPage({
       {activeSection === "staff-roles" && (canManageOrgLabels || canViewOrgLabels) && (
         <StringListSettings
           label={roleLabel}
-          sectionTitle={roleLabel}
-          maxWidth={maxWidth}
           items={orgRoles}
           placeholder="e.g. Charge Nurse"
-          hideAbbr
           onSave={async (updated, hardDeleteIds) => {
             try {
               const saved = await saveOrganizationRoles(
@@ -454,15 +453,18 @@ export default function SettingsPage({
                 hardDeleteIds,
               );
               onOrgRolesChange(saved);
-              toast.success("Roles saved");
+              toast.success(`${roleLabel} saved`);
             } catch (err) {
-              toast.error(changeFailedMessage("Couldn't save the roles. Try again."));
+              toast.error(
+                changeFailedMessage(`Couldn't save the ${pluralLabelNoun(roleLabel)}. Try again.`),
+              );
               throw err;
             }
           }}
           canEdit={canManageOrgLabels}
           showScheduleRoleToggle
           certifications={certifications}
+          certificationLabel={certificationLabel}
           showRequiredCertifications
           onCheckDependencies={(id) => checkRoleDependencies(id, organization.id)}
         />
@@ -489,6 +491,8 @@ export default function SettingsPage({
             orgId={organization.id}
             onChange={onIndicatorTypesChange}
             canManageIndicatorTypes={canManageIndicatorTypes}
+            shiftCategories={shiftCategories}
+            shiftDisplayMode={organization.shiftDisplayMode}
           />
         )}
 

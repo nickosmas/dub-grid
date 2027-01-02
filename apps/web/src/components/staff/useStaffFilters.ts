@@ -5,13 +5,14 @@ import { getEmployeeDisplayName } from "@/lib/utils";
 import { getStaffAccountState, type StaffAccountState } from "./staff-account-state";
 
 export type EmployeeTab = "all" | "active" | "inactive" | "suspended" | "removed";
-export type SortKey = "seniority" | "name" | "access";
+export type SortKey = "seniority" | "name" | "access" | "joined";
 
-/** What the toolbar's sort dropdown offers, in the order it lists them. */
+/** What a phone's sort dropdown offers; wider screens sort by the table's headings. */
 export const STAFF_SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: "seniority", label: "Sort: Seniority" },
   { value: "name", label: "Sort: Name" },
   { value: "access", label: "Sort: Access role" },
+  { value: "joined", label: "Sort: Joined" },
 ];
 export type EmploymentType = NonNullable<Employee["employmentType"]>;
 export type PhonePresence = "present" | "missing";
@@ -53,7 +54,7 @@ interface UseStaffFiltersOptions {
    * when the Access column and its filter stay hidden.
    */
   orgRoleByEmployeeId?: ReadonlyMap<string, OrganizationRole>;
-  /** People with an open invitation, the same map the Account column reads. */
+  /** People with an open invitation, the same map the Access role column reads. */
   pendingInviteEmployeeIds?: ReadonlyMap<string, unknown>;
 }
 
@@ -311,6 +312,11 @@ export function useStaffFilters({
             a.firstName.localeCompare(b.firstName) ||
             a.lastName.localeCompare(b.lastName)) * mul
         );
+      }
+      if (sortConfig.key === "joined") {
+        // Anyone who hasn't joined stays last whichever way the dates run.
+        if (!a.joinedAt || !b.joinedAt) return Number(!a.joinedAt) - Number(!b.joinedAt);
+        return (Date.parse(a.joinedAt) - Date.parse(b.joinedAt)) * mul;
       }
       return (a.seniority - b.seniority) * mul;
     });

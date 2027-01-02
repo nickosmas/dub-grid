@@ -58,17 +58,17 @@ test.describe("settings states", () => {
     await page.goto(`${QA_CALM_HAVEN_ORIGIN}/settings?section=schedule-absence-types`);
     await page.waitForLoadState("networkidle");
 
-    // AbsenceTypes.tsx (same editor pattern as Indicators.tsx, which the QA
-    // org has no rows for): each row is a button with aria-expanded that
-    // opens the inline editor; its Archive action checks dependencies, then
-    // opens a ConfirmDialog (archive when referenced, delete when not).
-    // Cancelling mutates nothing.
-    // The settings shell renders no <main>; rows carry the dg-list-row class.
-    const firstRow = page.locator(".dg-list-row").first();
-    const rowToggle = firstRow.locator("button[aria-expanded]");
-    await expect(rowToggle).toBeVisible({ timeout: 15_000 });
-    const rowText = (await rowToggle.innerText()).trim();
-    await rowToggle.click();
+    // AbsenceTypes.tsx: each row's Edit button opens an editor in its place;
+    // its Archive action checks dependencies, then opens a ConfirmDialog
+    // (archive when referenced, delete when not). Cancelling mutates nothing
+    // and leaves the editor open.
+    const firstRow = page.locator("[data-row-id]").first();
+    const editRow = firstRow.getByRole("button", { name: /^Edit / });
+    await expect(editRow).toBeVisible({ timeout: 15_000 });
+    const typeName = ((await editRow.getAttribute("aria-label")) ?? "").replace(/^Edit /, "");
+    expect(typeName).not.toBe("");
+    await editRow.click();
+    await expect(editRow).toHaveCount(0);
 
     await page.getByRole("button", { name: "Archive", exact: true }).click();
 
@@ -77,9 +77,14 @@ test.describe("settings states", () => {
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toBeVisible({ timeout: 10_000 });
     await expect(dialog).toContainText(/(Archive|Delete) ".+"\?/);
+    await expect(dialog).toContainText(`"${typeName}"?`);
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
 
     await expect(dialog).toBeHidden();
-    await expect(firstRow).toContainText(rowText.split("\n")[0]);
+    await expect(firstRow.getByRole("textbox", { name: "Name", exact: true })).toHaveValue(
+      typeName,
+    );
+    await firstRow.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(firstRow.getByRole("button", { name: `Edit ${typeName}` })).toBeVisible();
   });
 });

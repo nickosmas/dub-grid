@@ -54,7 +54,7 @@ const OPENS = {
   claim: { of: "claim", region: [0, 0, 480, 190] },
   copy: { of: "shiftMenu", region: whole("shiftMenu"), point: "copy" },
   import: { of: "toolsMenu", region: whole("toolsMenu"), point: "import" },
-  addStaff: { of: "addStaff", region: [0, 0, 976, 500] },
+  addStaff: { of: "addStaff", region: [0, 0, pictures.addStaff.width, 500] },
   invite: { of: "invite", region: [0, 27, 360, 94], point: "box" },
   status: { of: "status", region: [0, 0, 540, 308] },
 } as const satisfies Record<string, { of: PictureName; region: Box; point?: string }>;

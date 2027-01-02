@@ -7,22 +7,25 @@ description: "Set how many people each shift and job needs, and see where the sc
 
 ## Setting requirements
 
-1. Find the schedule area, then the shift and job. Jobs that don't belong to a shift are under **General jobs**.
-2. Turn on **Same every day** and enter one **Minimum Staff** number, or enter a number for each day.
-3. Save your changes.
+Each schedule area has a table with a row for each job and a column for each shift.
 
-- **Numbers** go from 0 to 999.
-- **To remove a requirement**, set it to **0**. It then reads **No requirement**.
+1. Find the job's row and the shift's column.
+2. Enter the fewest staff you need. The number applies to every day.
+3. If some days need a different number, select **Days and max**, untick **Same every day**, enter a number for each day, and select **Done**.
+4. Select **Save**.
+
+- **Numbers** go from 0 to 999. **0** means no requirement.
+- **General jobs** aren't listed, because they have no shift.
 - **Shifts already on the schedule** don't change.
 
 ### Maximum
 
 A maximum limits how many people [Auto-build](/features/coverage-and-open-shifts#auto-build) and its suggestions schedule, for example to keep a shift to one supervisor. You can still add more people by hand, and recurring schedules still fill.
 
-- **To set one**, turn on **Set a maximum** and enter **Maximum Staff**. The requirement needs a minimum above 0 first.
+- **To set one**, select **Days and max**, tick **Set a maximum**, enter the number, and select **Done**. Then select **Save**. At least one day needs a minimum above 0 first.
 - **It applies every day**, even when your minimum differs by day.
 - **It can't be lower than the minimum**. If you raise the minimum past it, the maximum rises too.
-- **For no limit**, turn **Set a maximum** off.
+- **For no limit**, untick **Set a maximum**.
 
 ### Shifts without a job
 

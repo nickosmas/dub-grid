@@ -55,7 +55,7 @@ function sectionWords({
     },
     "staff-departments": {
       title: "Departments",
-      body: `Departments organize your staff. Scheduled departments appear on the schedule and are divided into ${areasLabel}. Administrative teams are for people who use the app but don’t work shifts, such as HR.`,
+      body: `Departments organize your staff. Scheduled departments appear on the schedule and can be divided into ${areasLabel}. Administrative teams are for people who use the app but don’t work shifts, such as HR.`,
     },
     "staff-roles": {
       title: `${capitalizeFirst(rolesLabel)}`,
@@ -90,7 +90,7 @@ function sectionWords({
       body: "Coverage is how many people you need on each shift. Once you set these numbers, the schedule shows which shifts are short, and Auto-build knows how many people to add.",
     },
     "staff-indicators": {
-      title: "Schedule notes",
+      title: "Schedule Notes",
       body: "Schedule notes are short labels you can add to a shift, such as a reminder or a special duty. Each has its own color and appears on the schedule as a dot. Create the ones you need here.",
     },
     "org-billing": {

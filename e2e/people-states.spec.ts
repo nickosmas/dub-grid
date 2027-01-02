@@ -80,13 +80,13 @@ test.describe("people states", () => {
       await scheduledStaffItem.click();
     }
 
-    await expect(page.getByRole("dialog", { name: /Add Staff Members/i })).toBeVisible({
+    await expect(page.getByRole("dialog", { name: "Add staff" })).toBeVisible({
       timeout: 10_000,
     });
 
     await page.keyboard.press("Escape");
 
-    await expect(page.getByRole("dialog", { name: /Add Staff Members/i })).toBeHidden();
+    await expect(page.getByRole("dialog", { name: "Add staff" })).toBeHidden();
   });
 
   test("shows the not-found boundary for a malformed person id", async ({ page }) => {
@@ -166,17 +166,15 @@ test.describe("person detail states", () => {
     // (has an account yet, already management, already on schedule) - try
     // each of StaffDetailPage.tsx's conditional actions and use whichever
     // one this seeded employee actually shows.
-    const candidates = ["Send invitation", "Add to an administrative team", "Add to schedule"];
-    let opened = false;
-    for (const label of candidates) {
-      const button = page.getByRole("button", { name: label });
-      if (await button.isVisible({ timeout: 3_000 }).catch(() => false)) {
-        await button.click();
-        opened = true;
-        break;
-      }
-    }
-    expect(opened, "expected at least one action button to be visible").toBe(true);
+    const action = page
+      .getByRole("button", {
+        name: /^(Send invitation|Add to an administrative team|Edit administrative teams|Add to schedule)$/,
+      })
+      .first();
+    await expect(action, "expected at least one action button to be visible").toBeVisible({
+      timeout: 15_000,
+    });
+    await action.click();
 
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible({ timeout: 10_000 });

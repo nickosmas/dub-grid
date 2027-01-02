@@ -14,11 +14,8 @@ describe("People responsive layout", () => {
     );
 
     expect(members).toContain('data-testid="people-toolbar"');
-    expect(members).toContain('className="dg-toolbar-type dg-field-raised"');
-    expect(members).toContain(
-      '{ display: "flex", flexDirection: "column", gap: 8, paddingBottom: 8 }',
-    );
-    expect(members).toContain('flex: isMobile ? "1 1 160px" : "1 1 300px"');
+    expect(members).toContain('className="dg-toolbar-type dg-field-raised flex flex-wrap');
+    expect(members).toContain("flex-[1_1_160px] max-md:basis-full");
     expect(members).toContain("<ScrollableTabs");
     expect(members).not.toMatch(/data-testid="people-toolbar"[\s\S]{0,180}overflow-x-auto/);
   });
@@ -33,8 +30,10 @@ describe("People responsive layout", () => {
       "utf8",
     );
 
-    expect(members).toContain("min-w-[1280px]");
-    expect(members).toContain('Table className="min-w-[900px]"');
+    // Wide enough to read on a phone, and narrow enough to fit a 1280px
+    // window beside the People menu.
+    expect(members.match(/min-w-\[940px\]/g)).toHaveLength(3);
+    expect(members).not.toContain("min-w-[1280px]");
     expect(members.match(/showScrollCues/g)).toHaveLength(2);
     expect(members).not.toMatch(/<TableHead className="hidden[^\n]+(?:md|lg):table-cell/);
     expect(rows).not.toMatch(/(?:tableClassName|gridClassName)="[^"]*\bhidden\b/);

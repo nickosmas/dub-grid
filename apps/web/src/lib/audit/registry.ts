@@ -1006,7 +1006,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const from = d.date("plannedFrom");
       const until = d.date("plannedUntil");
       const name = who(d, ctx, "a team member");
-      if (!from) return `Planned time away for ${name}`;
+      if (!from) return `Planned time away for ${name || "them"}`;
       return until
         ? `Planned ${name} away ${from} to ${until}`
         : `Planned ${name} away from ${from}`;
@@ -1071,7 +1071,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
           : areas.length === 1
             ? ` in ${areas[0]}`
             : "";
-      return `Cleared ${shifts} for ${who(d, ctx, "a team member")}${where}`;
+      return `Cleared ${shifts} for ${who(d, ctx, "a team member", "them")}${where}`;
     },
     details: (d) =>
       factRows([
@@ -1143,7 +1143,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const from = d.date("plannedFrom");
       const until = d.date("plannedUntil");
       const name = who(d, ctx, "a team member");
-      if (!from) return `Planned a suspension for ${name}`;
+      if (!from) return `Planned a suspension for ${name || "them"}`;
       return until
         ? `Planned ${whose(d, ctx, "a team member")}suspension ${from} to ${until}`
         : `Planned ${whose(d, ctx, "a team member")}suspension from ${from}`;
@@ -1481,7 +1481,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     category: "access",
     severity: "warning",
     headline: (d, ctx) => {
-      const target = who(d, ctx, "a team member");
+      const target = who(d, ctx, "a team member", "them");
       const role = d.label("role", "toRole", "to_role", "newRole", "new_role", "orgRole");
       return role ? `Gave ${target} the ${role} role` : `Assigned ${target} a role`;
     },
@@ -1495,7 +1495,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
   "permissions.updated": {
     category: "access",
     severity: "warning",
-    headline: (d, ctx) => `Changed what ${who(d, ctx, "a team member")} can do`,
+    headline: (d, ctx) => `Changed what ${who(d, ctx, "a team member", "they")} can do`,
     details: (d) => {
       const permissions = d.record("permissions");
       if (!permissions) return [];

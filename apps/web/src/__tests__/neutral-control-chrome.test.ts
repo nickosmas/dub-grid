@@ -36,7 +36,10 @@ const membersSection = readFileSync(
   resolveWebSource("components/staff/MembersSection.tsx"),
   "utf-8",
 );
-const jobsSettings = readFileSync(resolveWebSource("components/settings/Jobs.tsx"), "utf-8");
+const settingsList = readFileSync(
+  resolveWebSource("components/settings/EditableList.tsx"),
+  "utf-8",
+);
 const toolbar = readFileSync(resolveWebSource("components/Toolbar.tsx"), "utf-8");
 const repeatForm = readFileSync(resolveWebSource("components/RepeatForm.tsx"), "utf-8");
 const shiftPicker = readFileSync(resolveWebSource("components/ShiftPicker.tsx"), "utf-8");
@@ -250,8 +253,8 @@ describe("shared chrome theming", () => {
   });
 
   it("keeps audited primary buttons and selectors on theme blue", () => {
-    expect(jobsSettings).toContain('className="dg-btn dg-btn-primary dg-btn-sm"');
-    expect(jobsSettings).toContain('className="dg-btn dg-btn-secondary dg-btn-sm"');
+    expect(settingsList).toContain('className="dg-btn dg-btn-primary dg-btn-sm"');
+    expect(settingsList).toContain('className="dg-btn dg-btn-secondary dg-btn-sm"');
     // The open-state tint moved out of inline styles into .dg-btn-toggled, so
     // that an inline background stops outranking the button's own :hover.
     expect(toolbar).toContain('toolsOpen ? " dg-btn-toggled" : ""');
@@ -283,7 +286,6 @@ describe("shared chrome theming", () => {
       // The landing page's pictures of the shared button press as the button does.
       "apps/web/src/app/landing.css",
       "apps/web/src/components/staff/MembersSection.tsx",
-      "apps/web/src/components/staff/StaffContextBar.tsx",
       "apps/web/src/components/staff/StaffTableRow.tsx",
       "apps/web/src/components/ui/button.tsx",
     ].sort();

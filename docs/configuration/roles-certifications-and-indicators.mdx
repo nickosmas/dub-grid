@@ -9,21 +9,20 @@ Three sections in **Settings** describe your people and your schedule. Your orga
 
 Roles are tags on a person, such as Charge Nurse or Supervisor. Only some of them affect scheduling.
 
-Select **Edit** to add, rename, reorder, or remove roles. For each role:
+Select **Add role**, or **Edit** on a role to change or remove it. Each role has its own **Save**. Drag roles to reorder them; the new order is saved right away.
 
-| Column             | What it does                                                                                                                  |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| **Name**           | Up to 80 characters, unique.                                                                                                  |
-| **Can limit jobs** | On by default. Only roles with this on can limit who works a job.                                                             |
-| **Requires**       | The certifications a person needs to hold this role. **Anyone** means none; if you choose several, any one of them is enough. |
-
-**Edit abbreviations** adds an abbreviation of up to 20 characters for places where space is tight, or keeps the automatic one.
+| Field                    | What it does                                                                                                         |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| **Name**                 | Up to 80 characters, unique.                                                                                         |
+| **Abbreviation**         | Up to 20 characters, for places where space is tight. Leave it empty to use the automatic one.                       |
+| **Certification needed** | What a person needs to hold this role. Check nothing to let anyone have it. If you check several, any one is enough. |
+| **Can limit jobs**       | On by default. Only roles with this on can limit who works a job.                                                    |
 
 ## Certifications
 
 A certification is the credential shown next to a person's name on the schedule, such as Registered Nurse. It can also limit which roles and jobs a person can take.
 
-Certifications work like roles: add, rename, reorder, give them abbreviations, and remove them.
+Certifications work like roles. Each has a **Name** and an **Abbreviation**.
 
 ## Schedule notes
 
@@ -31,14 +30,17 @@ Schedule notes flag readings, conflicts, and other details on a person's shift, 
 
 Select **Add schedule note** and give it:
 
-- a name of up to 50 characters, unique
-- a color, which is how the note shows on the schedule
+- **Name**: up to 50 characters, unique.
+- **Color**: the color of its dot on the schedule. Choose one, or select **Custom color**.
 
 Adding or removing a note follows the schedule's draft-and-publish workflow. A note is tied to its shift, so a published schedule can show the note's change alongside a shift change.
 
 ## Removing one
 
-Removing a role, certification, or schedule note that's in use asks to **Archive** it; for roles you can **Rename instead**. Archiving keeps existing uses. An archived schedule note stays on the shifts that have it but can't be added to new ones. Anything unused is deleted instead.
+Select **Edit** on it, then **Archive**.
+
+- **In use, or used before**: you're asked to archive it. Existing uses stay, but it can't be used for anything new. To change only a role's or certification's name, select **Rename instead**.
+- **Never used**: you're asked to delete it. This is permanent.
 
 ## Who can do what
 

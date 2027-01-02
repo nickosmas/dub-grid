@@ -2,15 +2,13 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { useSlideoverClose } from "@/hooks/useSlideoverClose";
-import { useTheme } from "next-themes";
 import { createPortal } from "react-dom";
-import { Award, Building2, Layers, Mail, Phone, Tag } from "lucide-react";
 import type { Employee, FocusArea, NamedItem, OrganizationRole } from "@/types";
-import { CloseButton } from "@/components/ui/CloseButton";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
-import { getInitials, getEmployeeDisplayName } from "@/lib/utils";
+import { getEmployeeDisplayName } from "@/lib/utils";
 import { AccessInsignia } from "./AccessInsignia";
-import { getAvatarTypography, getAvatarTone, resolveAvatarSeed } from "@dubgrid/design-tokens";
+import { StaffPanelHeader, StaffPanelRow, StaffPanelRows } from "./StaffPanelParts";
+import { resolveAvatarSeed } from "@dubgrid/design-tokens";
 
 interface StaffReadOnlyDetailPanelProps {
   employee: Employee;
@@ -36,7 +34,7 @@ interface StaffReadOnlyDetailPanelProps {
 function formatList(ids: number[], map: Map<number, string>): string {
   // The map is built from the list in Settings order, so names follow it.
   const names = [...map].filter(([id]) => ids.includes(id)).map(([, name]) => name);
-  return names.length > 0 ? names.join(", ") : "-";
+  return names.length > 0 ? names.join(", ") : "None";
 }
 
 function deriveScheduledDepartmentIds(focusAreaIds: number[], focusAreas: FocusArea[]): number[] {
@@ -66,12 +64,6 @@ export function StaffReadOnlyDetailPanel({
   canViewEmployeeDetails = false,
   onClose,
 }: StaffReadOnlyDetailPanelProps) {
-  const { resolvedTheme } = useTheme();
-  const avatarTone = getAvatarTone(
-    resolveAvatarSeed(employee),
-    resolvedTheme === "dark",
-    employee.avatarColor,
-  );
   const scrollRef = useRef<HTMLDivElement>(null);
   const { closing, close: closePanel, panelProps } = useSlideoverClose(onClose);
 
@@ -92,7 +84,9 @@ export function StaffReadOnlyDetailPanel({
   const departmentIds = deriveScheduledDepartmentIds(employee.focusAreaIds, focusAreas);
   const departmentNames = formatList(departmentIds, deptMap);
   const certificationName =
-    employee.certificationId != null ? (certMap.get(employee.certificationId) ?? "Unknown") : "-";
+    employee.certificationId != null
+      ? (certMap.get(employee.certificationId) ?? "Unknown")
+      : "None";
   const employmentLabel = employee.employmentType === "part_time" ? "Part-time" : "Full-time";
   const isOnSchedule = employee.focusAreaIds.length > 0;
   // A colleague's record for someone who doesn't manage staff carries none.
@@ -100,175 +94,66 @@ export function StaffReadOnlyDetailPanel({
   // The employees API blanks a coworker's email and phone for viewers without
   // employee details, so for them this section was two dashes under a heading.
   const showContact = Boolean(employee.email || employee.phone);
-  const displayName = getEmployeeDisplayName(employee);
-  const initials = getInitials(displayName);
 
   return createPortal(
     <>
       <div className={`dg-panel-overlay${closing ? " closing" : ""}`} onClick={closePanel} />
       <div
         {...panelProps}
-        className={`dg-panel dg-panel--x-wide${closing ? " closing" : ""}`}
+        className={`dg-panel${closing ? " closing" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-label="Staff detail"
       >
-        {/* Header */}
-        <div className="staff-detail-header">
-          <CloseButton
-            size="lg"
-            className="staff-detail-header__close"
-            onClick={closePanel}
-            aria-label="Close detail panel"
-          />
+        <StaffPanelHeader
+          name={getEmployeeDisplayName(employee)}
+          avatarSeed={resolveAvatarSeed(employee)}
+          avatarColor={employee.avatarColor}
+          marks={<AccessInsignia orgRole={orgRole} size="md" />}
+          onClose={closePanel}
+          closeLabel="Close detail panel"
+        />
 
-          <div className="staff-detail-header__profile">
-            <div
-              style={{
-                ...getAvatarTypography(44),
-                width: 44,
-                height: 44,
-                borderRadius: "50%",
-                background: avatarTone.background,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: avatarTone.textColor,
-                flexShrink: 0,
-              }}
-            >
-              {initials}
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  minWidth: 0,
-                }}
-              >
-                <span className="dg-overlay-title staff-detail-header__name">{displayName}</span>
-                <AccessInsignia orgRole={orgRole} size="md" />
-                {showEmployment && (
-                  <span
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      fontSize: "var(--dg-fs-footnote)",
-                      fontWeight: 600,
-                      padding: "3px 9px",
-                      borderRadius: 20,
-                      background: "var(--dg-color-bg-secondary)",
-                      color: "var(--dg-color-text-muted)",
-                      border: "1px solid var(--dg-color-border)",
-                      flexShrink: 0,
-                    }}
-                  >
-                    {employmentLabel}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Body */}
         <div
           ref={scrollRef}
-          style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "20px 24px 32px" }}
+          className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pb-8"
         >
-          {/* Quick action */}
-          {employee.email && (
-            <a
-              href={`mailto:${employee.email}`}
-              className="dg-btn dg-btn-secondary"
-              style={{
-                display: "flex",
-                width: "100%",
-                textDecoration: "none",
-                marginBottom: 22,
-              }}
-            >
-              <Mail size={15} strokeWidth={2.2} />
-              Email
-            </a>
-          )}
-
           {isOnSchedule && (
-            <ReadOnlySection title="Staff profile">
-              <ReadOnlyRow
-                icon={<Tag size={15} strokeWidth={1.8} />}
-                label={roleLabel}
-                value={roleNames}
-              />
-              <ReadOnlyRow
-                icon={<Award size={15} strokeWidth={1.8} />}
-                label={certificationLabel}
-                value={certificationName}
-              />
-              <ReadOnlyRow
-                icon={<Layers size={15} strokeWidth={1.8} />}
-                label={focusAreaLabel}
-                value={focusAreaNames}
-                isLast
-              />
+            <ReadOnlySection title="Work">
+              <StaffPanelRow label={focusAreaLabel}>{focusAreaNames}</StaffPanelRow>
+              <StaffPanelRow label={roleLabel}>{roleNames}</StaffPanelRow>
+              <StaffPanelRow label={certificationLabel}>{certificationName}</StaffPanelRow>
+              {showEmployment && (
+                <StaffPanelRow label="Employment">{employmentLabel}</StaffPanelRow>
+              )}
+              {departments && departments.length > 0 && departmentIds.length > 0 && (
+                <StaffPanelRow label={departmentLabel ?? "Departments"}>
+                  {departmentNames}
+                </StaffPanelRow>
+              )}
             </ReadOnlySection>
           )}
 
           {showContact && (
             <ReadOnlySection title="Contact">
-              <ReadOnlyRow
-                icon={<Mail size={15} strokeWidth={1.8} />}
-                label="Email"
-                value={
-                  employee.email ? (
-                    <a
-                      href={`mailto:${employee.email}`}
-                      style={{
-                        color: "var(--dg-color-link)",
-                        textDecoration: "none",
-                        fontWeight: 500,
-                      }}
-                    >
-                      {employee.email}
-                    </a>
-                  ) : (
-                    <span style={{ color: "var(--dg-color-text-faint)" }}>-</span>
-                  )
-                }
-              />
-              <ReadOnlyRow
-                icon={<Phone size={15} strokeWidth={1.8} />}
-                label="Phone"
-                value={
-                  employee.phone ? (
-                    <a
-                      href={`tel:${employee.phone}`}
-                      style={{
-                        color: "var(--dg-color-link)",
-                        textDecoration: "none",
-                        fontWeight: 500,
-                      }}
-                    >
-                      {employee.phone}
-                    </a>
-                  ) : (
-                    <span style={{ color: "var(--dg-color-text-faint)" }}>-</span>
-                  )
-                }
-                isLast
-              />
-            </ReadOnlySection>
-          )}
-
-          {departments && departments.length > 0 && departmentIds.length > 0 && (
-            <ReadOnlySection title={departmentLabel ?? "Departments"}>
-              <ReadOnlyRow
-                icon={<Building2 size={15} strokeWidth={1.8} />}
-                value={departmentNames}
-                isLast
-              />
+              <StaffPanelRow label="Email">
+                {employee.email ? (
+                  <a href={`mailto:${employee.email}`} className={CONTACT_LINK}>
+                    {employee.email}
+                  </a>
+                ) : (
+                  <span className="text-[var(--dg-color-text-muted)]">None</span>
+                )}
+              </StaffPanelRow>
+              <StaffPanelRow label="Phone">
+                {employee.phone ? (
+                  <a href={`tel:${employee.phone}`} className={CONTACT_LINK}>
+                    {employee.phone}
+                  </a>
+                ) : (
+                  <span className="text-[var(--dg-color-text-muted)]">None</span>
+                )}
+              </StaffPanelRow>
             </ReadOnlySection>
           )}
         </div>
@@ -279,94 +164,13 @@ export function StaffReadOnlyDetailPanel({
   );
 }
 
+const CONTACT_LINK = "text-[var(--dg-color-link)] no-underline hover:underline";
+
 function ReadOnlySection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section style={{ marginBottom: 22 }}>
-      <h3
-        className="dg-type-content-group-heading"
-        style={{
-          margin: "0 0 10px 2px",
-        }}
-      >
-        {title}
-      </h3>
-      <div
-        style={{
-          background: "var(--dg-color-surface)",
-          border: "1px solid var(--dg-color-border)",
-          borderRadius: "var(--dg-radius-lg)",
-          overflow: "hidden",
-        }}
-      >
-        {children}
-      </div>
+    <section>
+      <h3 className="dg-type-content-group-heading m-0">{title}</h3>
+      <StaffPanelRows>{children}</StaffPanelRows>
     </section>
-  );
-}
-
-function ReadOnlyRow({
-  icon,
-  label,
-  value,
-  isLast = false,
-}: {
-  icon: ReactNode;
-  /** Left out when the section's title already names its only row. */
-  label?: string;
-  value: ReactNode;
-  isLast?: boolean;
-}) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 14,
-        padding: "12px 14px",
-        borderBottom: isLast ? "none" : "1px solid var(--dg-color-border)",
-      }}
-    >
-      <span
-        style={{
-          width: 28,
-          height: 28,
-          borderRadius: "var(--dg-radius-md)",
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "var(--dg-color-bg-secondary)",
-          color: "var(--dg-color-text-muted)",
-          flexShrink: 0,
-        }}
-      >
-        {icon}
-      </span>
-      {label ? (
-        <span
-          style={{
-            fontSize: "var(--dg-fs-caption)",
-            color: "var(--dg-color-text-muted)",
-            fontWeight: 500,
-            flexShrink: 0,
-            width: 110,
-          }}
-        >
-          {label}
-        </span>
-      ) : null}
-      <span
-        style={{
-          fontSize: "var(--dg-fs-body)",
-          color: "var(--dg-color-text-primary)",
-          fontWeight: 500,
-          flex: 1,
-          minWidth: 0,
-          textAlign: label ? "right" : "left",
-          overflowWrap: "anywhere",
-        }}
-      >
-        {value}
-      </span>
-    </div>
   );
 }

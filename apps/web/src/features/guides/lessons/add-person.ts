@@ -66,7 +66,7 @@ export const addPersonLesson = ({ hasAddMenu, areaNoun }: AddPersonFacts): Lesso
       target: "add-staff-submit",
       side: "top",
       title: "Save the new person",
-      body: "You can fill in several rows to add more than one person, and empty rows are ignored.",
+      body: "The Add another person button lets you enter more people first. This button then adds them all at once.",
       act: "Click this button.",
       words: () => ({ act: clickNamed("add-staff-submit") }),
       done: { leaves: ["add-staff"] },
