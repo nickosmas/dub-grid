@@ -28,7 +28,14 @@ export function peopleTourSteps({
       target: "people-sections",
       side: "right",
       title: "Sections",
-      body: "People is divided into sections. We’ll start with the Directory, which lists your staff, and then open the others.",
+      body: "People has two sections. We’ll start with the Directory, which lists your staff, and then open Recurring schedules.",
+    },
+    {
+      id: "requests",
+      target: "people-requests",
+      side: "bottom",
+      title: "Account requests",
+      body: "Staff can ask you to correct their name or to delete their account. Click Account requests to answer them, or to look back at the ones already answered. Requests about shifts are on the Schedule instead.",
     },
     {
       id: "group",
@@ -127,14 +134,6 @@ export function peopleTourSteps({
       side: "right",
       title: "Edit several people at once",
       body: "When more than one person needs the same change, you can make it in one go. Check the box next to each name, then choose the change you want to make.",
-    },
-    {
-      id: "requests",
-      view: "people-requests",
-      target: "people-requests-title",
-      side: "bottom",
-      title: "Account requests",
-      body: "Staff can ask you to correct their name or to delete their account. Those still waiting are under Waiting, and the ones already answered are under History. Requests about shifts are on the Schedule instead.",
     },
     canViewRecurring && {
       id: "recurring",

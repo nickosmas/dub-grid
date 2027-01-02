@@ -28,9 +28,6 @@ import type { BulkStatusChangeHandler, BulkStatusOutcome } from "@/features/empl
 import type { NewStaffInvite } from "@/features/employees/client/new-staff-invites";
 import { useInviteNewStaff } from "@/features/employees/client/use-invite-new-staff";
 
-// The People sections other than the directory, which draw their own content.
-const OTHER_SECTIONS = new Set(["requests", "recurring-schedule"]);
-
 function PeopleContent() {
   const {
     canViewStaff,
@@ -156,12 +153,7 @@ function PeopleContent() {
   const searchParams = useSearchParams();
   // StaffView shows its sub-navigation only with a second section to switch to.
   const withSidebar =
-    !isMobile &&
-    (permsLoading ||
-      canManageEmployees ||
-      isSuperAdmin ||
-      isGridmaster ||
-      Boolean((orgId ?? org?.id) && canViewRecurringShifts));
+    !isMobile && (permsLoading || Boolean((orgId ?? org?.id) && canViewRecurringShifts));
   const [sidebarCollapsed] = useState(() => {
     if (typeof window === "undefined") return false;
     try {
@@ -193,7 +185,7 @@ function PeopleContent() {
       withSidebar={withSidebar}
       sidebarCollapsed={sidebarCollapsed}
       showSummaries={permsLoading || canManageEmployees}
-      showDirectory={!OTHER_SECTIONS.has(searchParams.get("section") ?? "")}
+      showDirectory={searchParams.get("section") !== "recurring-schedule"}
     />
   ) : null;
   if (permsLoading) {

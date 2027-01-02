@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ProfileChangeRequestQueue } from "@/components/staff/ProfileChangeRequestQueue";
+import { AccountRequestsButton } from "@/components/people-requests/AccountRequestsButton";
+import { AccountRequestsPanel } from "@/components/people-requests/AccountRequestsPanel";
 import {
   cancelOwnProfileChangeRequest,
   fetchPeopleProfileChangeRequests,
@@ -9,6 +10,7 @@ import {
   resolvePeopleProfileChangeRequest,
   type ProfileChangeRequest,
 } from "@/features/account/client";
+import { queryKeys } from "@/lib/query-keys";
 import type { Department, FocusArea, NamedItem } from "@/types";
 
 const { mockToastError, mockToastSuccess } = vi.hoisted(() => ({
@@ -117,13 +119,15 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(nav.search),
 }));
 
+const onClose = vi.fn();
+
 function renderQueue() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <ProfileChangeRequestQueue
+      <AccountRequestsPanel
         orgId="org-1"
         timeZone="America/Los_Angeles"
         viewer={{ canManageEmployees: true, isSuperAdmin: true }}
@@ -131,6 +135,7 @@ function renderQueue() {
         certifications={certifications}
         roles={roles}
         departments={departments}
+        onClose={onClose}
       />
     </QueryClientProvider>,
   );
@@ -175,7 +180,7 @@ const confirmIn = (title: string, label: string) =>
     within(screen.getByRole("alertdialog", { name: title })).getByRole("button", { name: label }),
   );
 
-describe("ProfileChangeRequestQueue", () => {
+describe("AccountRequestsPanel", () => {
   it("says what is asked in one row, with no before and after", async () => {
     serve([nameChange()]);
     renderQueue();
@@ -328,5 +333,75 @@ describe("ProfileChangeRequestQueue", () => {
     serve([nameChange()]);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Change name to Alicia Smith")).toBeInTheDocument();
+  });
+
+  it("closes at once, and asks first when a note would be lost", async () => {
+    serve([nameChange()]);
+    renderQueue();
+    await openRow("Alice Smith, Change name to Alicia Smith");
+    fireEvent.change(screen.getByLabelText("Note to Alice (optional)"), {
+      target: { value: "Bring your license" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Discard/ }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+  });
+});
+
+describe("AccountRequestsButton", () => {
+  const renderButton = () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AccountRequestsButton orgId="org-1" onClick={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    return queryClient;
+  };
+  const answered = nameChange({ status: "approved", resolvedAt: "2026-05-01T18:00:00.000Z" });
+
+  it("is absent until someone has made a request", async () => {
+    serve([]);
+    renderButton();
+    await waitFor(() =>
+      expect(fetchPeopleProfileChangeRequests).toHaveBeenCalledWith("org-1", "past"),
+    );
+    await waitFor(() => expect(screen.queryByRole("button")).not.toBeInTheDocument());
+  });
+
+  it("counts what waits, without reading the past", async () => {
+    serve([nameChange()]);
+    renderButton();
+    expect(
+      await screen.findByRole("button", { name: "Account requests, 1 waiting" }),
+    ).toBeInTheDocument();
+    expect(fetchPeopleProfileChangeRequests).not.toHaveBeenCalledWith("org-1", "past");
+  });
+
+  it("stays at 0 once everything is answered", async () => {
+    serve([], [answered]);
+    renderButton();
+    expect(
+      await screen.findByRole("button", { name: "Account requests, 0 waiting" }),
+    ).toBeInTheDocument();
+  });
+
+  it("never goes away while the last one is being answered", async () => {
+    serve([nameChange()]);
+    const queryClient = renderButton();
+    await screen.findByRole("button", { name: "Account requests, 1 waiting" });
+    vi.mocked(fetchPeopleProfileChangeRequests).mockReturnValue(new Promise(() => {}));
+    act(() => {
+      queryClient.setQueryData(queryKeys.org.peopleChangeRequests("org-1", "pending"), []);
+    });
+    expect(
+      await screen.findByRole("button", { name: "Account requests, 0 waiting" }),
+    ).toBeInTheDocument();
+  });
+
+  it("offers a way in, with no count, when the requests can't be read", async () => {
+    vi.mocked(fetchPeopleProfileChangeRequests).mockRejectedValue(new Error("offline"));
+    renderButton();
+    expect(await screen.findByRole("button", { name: "Account requests" })).toBeInTheDocument();
   });
 });

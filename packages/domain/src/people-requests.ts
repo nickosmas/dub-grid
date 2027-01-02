@@ -331,7 +331,7 @@ export function describePeopleRequestSteps(
   return steps;
 }
 
-/** The request itself on the web's People > Requests; the app maps it to its own page. */
+/** The request itself on the web, over the People directory; the app maps it to its own page. */
 export function peopleRequestHref(requestId: string): string {
   return `/people?section=requests&requestId=${requestId}`;
 }

@@ -856,6 +856,9 @@ one it names.
   of People in the app (three rows, the longest waiting first), and a row with a
   filled amber clock under the contact buttons on the person's page there. The
   app's Home still lists no requests.
+- On the web, requests open over the People directory in the same panel as Shift
+  requests, from an Account requests button across from the title with how many
+  wait. It has no page or side menu entry of its own (owner, 2027-01-01).
 - Past ones stay a tap away: History on the web, and in the app the Past requests
   pill at the foot of the Account requests page, or of People while nothing waits.
   With no request ever made, nothing shows.

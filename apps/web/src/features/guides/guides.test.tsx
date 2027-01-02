@@ -364,9 +364,7 @@ describe("page tours", () => {
   it("goes through every section of People", () => {
     const viewsOf = (facts: Partial<typeof people>) =>
       peopleTourSteps({ ...people, ...facts }).flatMap(({ view }) => view ?? []);
-    expect(new Set(viewsOf({}))).toEqual(
-      new Set(["people", "people-requests", "people-recurring"]),
-    );
+    expect(new Set(viewsOf({}))).toEqual(new Set(["people", "people-recurring"]));
     expect(viewsOf({ canViewRecurring: false })).not.toContain("people-recurring");
   });
 
